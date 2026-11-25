@@ -1,0 +1,602 @@
+# Livre Arbítrio — Backlog da fase 1
+
+24/11/2026 · Eli · montado pelo Claude a partir dos documentos do projeto
+
+Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem IA) e etapa 1b (IA e lembretes). As etapas 0 e 1a estão em tarefas; a 1b está em épicos, porque depende do teste da IA. Cada tarefa de código cabe numa sessão do Claude Code e num pull request.
+
+## Como usar com o Claude Code
+
+1. Eli coloca na pasta `docs/` do repositório: os documentos do projeto (este incluído, como `docs/backlog-fase-1.md`), o guia "Design system e telas" em PDF e os arquivos do kit da marca.
+2. Na primeira sessão, pedir ao Claude Code:
+
+> Leia `docs/backlog-fase-1.md`. Crie no GitHub os marcos "Etapa 0", "Etapa 1a" e "Etapa 1b" e os rótulos da seção "Rótulos". Para cada tarefa com ID (F0, R, DA, RG, MD, ER, PV, PD, PU, QA, D, C, B, IA e J), crie uma issue com o ID e o título, o texto da tarefa, os critérios de aceite como lista de verificação, o marco e os rótulos. Depois, troque os IDs de "Depende de" pelos números das issues. Não comece nenhuma tarefa ainda.
+
+3. Cada sessão de código trabalha uma issue: lê a issue e os documentos que ela cita, abre um PR e fecha a issue quando Eli aceitar o PR.
+
+**Rótulos:** `etapa-0`, `etapa-1a`, `etapa-1b`, `regras`, `dados`, `front`, `back`, `infra`, `design`, `conteudo`, `decisao`, `qualidade`, `fora-do-codigo`.
+
+**Quem faz:**
+- **Claude Code:** tarefas de código, com revisão de Eli em cada PR.
+- **Claude, no projeto do claude.ai:** desenho das telas (D) e rascunho dos textos (C), para aprovação de Eli.
+- **Eli:** decisões, contas de serviços, aprovação de desenhos, textos e PRs.
+
+## Definição de pronto das tarefas de código
+
+- Critérios de aceite atendidos, com testes automatizados para regras e fluxos principais.
+- Lint, tipos e testes passando no CI.
+- Acessível: teclado, foco visível, nomes e papéis para leitor de tela, alvo de toque de 44 px, contraste dos tokens oficiais e movimento conforme as regras das baterias.
+- Funciona no celular e no computador, nos temas claro e escuro.
+- Textos em português do Brasil, iguais aos aprovados.
+- Nenhum conteúdo de registro em logs, URLs ou serviços de terceiros.
+- Regras do produto respeitadas: o código não tem operação para editar texto, pilares ou emoções de um registro; nenhum texto aconselha, opina ou antecipa; o app não se apresenta como terapia.
+
+## Decisões que este backlog assume
+
+- **Arquitetura (20/11):** Expo com Expo Router, web primeiro como PWA; regras num pacote TypeScript puro; IndexedDB com Dexie no navegador; FastAPI em Vercel Functions; Supabase (São Paulo) só para contadores da IA e lembretes. Ver "Arquitetura da fase 1 (sem login)".
+- **Produto (17/11 a 20/11):** documento "Ideação da versão para produção".
+- **Identidade (23/11 e 24/11):** guia "Design system e telas"; Source Serif 4 e Source Sans 3; paleta do guia como oficial, com o Verde de seleção na opção selecionada; sol para Lazer; onda por até 5 s nas telas do diário e contínua no modo vitrine; tema do aparelho, com escolha Automático, Claro ou Escuro. Ver "Identidade visual".
+- **Etapa 1a (24/11):**
+  1. Retorno: os pilares e as emoções já vêm marcados da escolha original, e a pessoa pode mudar.
+  2. Exportar e importar: arquivo JSON; a importação só acrescenta registros com ID novo e nunca substitui um registro guardado.
+  3. Calendário: marcador em duas cores, proporcional ao peso de cada dia, com nome acessível.
+  4. Evolução: compara o período atual com o anterior; as estatísticas seguem o período e o filtro escolhidos.
+  5. Linha do tempo: cada registro usa o ícone do primeiro pilar marcado.
+  6. Apagar o diário inteiro: a pessoa digita APAGAR para confirmar.
+  7. Aviso "não é terapia": numa tela de boas-vindas no primeiro uso e sempre disponível em Privacidade e dados.
+  8. Logo em vetor: o Claude redesenha a partir do kit.
+
+### Propostas que o Claude Code segue, salvo objeção de Eli
+
+| Ponto | Proposta |
+| --- | --- |
+| Semana na Evolução | Domingo a sábado, como o calendário do guia |
+| Prazo de "3 meses" | Três meses de calendário a partir do dia do registro |
+| % Leve médio do período | Média do peso final dos registros do período |
+| Emoção predominante do dia | A mais marcada no dia, com a intensidade mais marcada para ela |
+| Empate em "mais presente" | Vale a mais recente |
+| Contagem dos 5.000 caracteres | Caracteres como a pessoa vê (um emoji conta como 1) |
+| Percentuais na tela | Leve arredondado para inteiro; Pesado = 100 − Leve |
+| Texto da revisão (p. 15 do guia) | "Depois de guardar, o registro pode ser consultado ou apagado, mas não pode ser editado." |
+| Registros com texto na 1a | Mostram o peso pelas emoções e ficam marcados para a leitura pela IA quando a 1b chegar e houver consentimento |
+| Onde fica o tema escolhido | No `localStorage`, para ser lido antes do primeiro desenho (não é dado sensível); as outras preferências ficam no IndexedDB |
+| Ícones | Biblioteca Lucide (licença ISC), no traço de contorno do guia, com o sol para Lazer |
+| Fontes | Arquivos oficiais da Adobe, sem modificar, dentro do app; nada carregado do Google Fonts |
+
+## Visão geral
+
+| Etapa | O que entrega | Tarefas |
+| --- | --- | --- |
+| 0 · Fundação | Repositório, CI, app Expo publicado, tokens, fontes, componentes base, bateria, navegação e PWA | F0-01 a F0-10 |
+| 1a · App sem IA | Registrar, Meu diário, escolhas e retornos, pilares, modo vitrine, privacidade e dados, primeiro uso e qualidade | R, DA, RG, MD, ER, PV, PD, PU e QA |
+| 1b · IA e lembretes | API, leituras pela IA, consentimento, limites e notificações | B-01 a B-10 (épicos) |
+| Fora do código | Desenhos, textos, teste da IA e revisão jurídica | D-01 a D-11, C-01 a C-05, IA-01 a IA-05 e J-01 |
+
+## Ordem sugerida
+
+1. **Agora, em paralelo:** F0-01 a F0-03 (Claude Code), D-01 e D-02 (Claude) e C-01 (Claude escreve, Eli aprova).
+2. **Fundação:** F0-04 a F0-10.
+3. **Regras e dados**, que podem começar logo depois de F0-01: R-01 a R-10 e DA-01 a DA-03.
+4. **Telas da 1a**, na ordem do fluxo principal: registrar (RG), Meu diário (MD), pilares e vitrine (PV), escolhas e retornos (ER), privacidade e dados (PD), primeiro uso e estados vazios (PU). Cada tela começa quando o desenho dela estiver aprovado.
+5. **Qualidade (QA)** no fim da 1a.
+6. **Etapa 1b** depois do teste da IA (IA-01 a IA-05). A abertura ao público depende da revisão jurídica (J-01).
+
+## Etapa 0 · Fundação
+
+#### F0-01 · Estrutura do repositório
+**Rótulos:** `etapa-0` `infra` · **Quem:** Eli e Claude Code · **Depende de:** —
+
+Pastas da arquitetura: `compartilhado/`, `pacotes/dominio/`, `app/`, `api/`, `prompts/` e `docs/`. Workspaces do npm, TypeScript estrito, ESLint, Prettier, `.editorconfig` e versão do Node fixada. Eli coloca os documentos, o guia e o kit em `docs/`.
+
+Pronto quando:
+- [ ] `npm install`, `npm run lint`, `npm run typecheck` e `npm test` funcionam na raiz.
+- [ ] O README explica a estrutura, como rodar e onde estão os documentos.
+- [ ] `docs/` tem os documentos do projeto, o guia em PDF e o kit da marca.
+
+#### F0-02 · Integração contínua
+**Rótulos:** `etapa-0` `infra` · **Quem:** Claude Code · **Depende de:** F0-01
+
+GitHub Actions em cada PR: instalação, lint, tipos, testes e build do site.
+
+Pronto quando:
+- [ ] Os PRs mostram as checagens.
+- [ ] Um PR com teste quebrado fica vermelho.
+- [ ] Se o plano do GitHub permitir regras de branch em repositório privado, o merge exige as checagens; se não permitir, fica combinado não fazer merge com checagem vermelha.
+
+#### F0-03 · App Expo para web
+**Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-01
+
+Expo com TypeScript e Expo Router, publicado como site. Rotas vazias das seis áreas (Meu diário, Escolhas e retornos, Leituras, Pilares, Modo vitrine, Privacidade e dados) e das três abas de Meu diário (Linha do tempo, Calendário, Evolução).
+
+Pronto quando:
+- [ ] O site roda localmente e o build estático é gerado.
+- [ ] Cada rota mostra o título da área.
+- [ ] Testes de componente configurados (jest-expo e Testing Library).
+
+#### F0-04 · Tokens e tema claro e escuro
+**Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-03
+
+Cores dos modos claro e escuro do documento "Identidade visual", escala de espaço (4, 8, 12, 16, 24 e 32 px) e tamanhos de texto do guia. O tema segue o aparelho; a preferência Automático, Claro ou Escuro fica guardada no aparelho e é lida antes do primeiro desenho.
+
+Pronto quando:
+- [ ] Nenhum componente usa cor fora dos tokens.
+- [ ] Os pares de contraste do documento "Identidade visual" estão cobertos por teste.
+- [ ] Ao abrir o app, o tema errado não aparece nem por um instante.
+- [ ] Os raios de canto, que o guia não define, são propostos a partir das pranchas e aprovados por Eli no PR.
+
+#### F0-05 · Fontes dentro do app
+**Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-03
+
+Source Serif 4 nos títulos e rótulos (regular, negrito e itálico) e Source Sans 3 nos textos auxiliares, com os arquivos oficiais da Adobe sem modificar e a licença OFL no repositório. Tamanhos ópticos ligados no site.
+
+Pronto quando:
+- [ ] Nenhuma requisição a domínios do Google ao abrir o app.
+- [ ] As fontes aparecem sem internet depois da primeira visita.
+- [ ] Acentos e cedilha conferidos ("Ação, emoção, não é terapia").
+
+#### F0-06 · Componentes base
+**Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-04, F0-05
+
+Botões (principal, secundário, apagar e só ícone com nome acessível), campo de texto com rótulo persistente e contador, seleção segmentada e pílulas com o Verde de seleção e sinal de marcado, interruptor, etiqueta, painel, aviso, diálogo de confirmação e ícones (Lucide, com o sol para Lazer).
+
+Pronto quando:
+- [ ] Uma rota de catálogo, só em desenvolvimento, mostra cada componente com seus estados (foco, pressionado, desabilitado) nos dois temas.
+- [ ] Nenhuma violação no axe; tudo funciona pelo teclado; alvos de 44 px.
+
+#### F0-07 · Componente da bateria
+**Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-04, D-08 (só o estado sem valor)
+
+Tamanhos grande (cartão principal e modo vitrine), médio (peso do dia) e compacto (faixa do cabeçalho). Onda conforme o documento "Identidade visual": o dobro da largura da bateria, 4,4 s por ciclo no Leve e 5,8 s no Pesado, linha mais escura na crista. Nome e percentual sempre visíveis.
+
+Pronto quando:
+- [ ] Nas telas do diário, a onda se move por até 5 s ao aparecer e quando o valor muda, e depois para.
+- [ ] No modo vitrine, a onda é contínua.
+- [ ] Na faixa compacta, a onda fica parada.
+- [ ] Com "reduzir movimento" ligado no sistema, nada se move.
+- [ ] O leitor de tela lê "Leve 62%" e "Pesado 38%"; o líquido é decorativo.
+- [ ] Mostra o estado sem valor desenhado em D-08.
+- [ ] Testes com relógio simulado cobrem as regras de movimento.
+
+#### F0-08 · Navegação e cabeçalho
+**Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-06, F0-07, D-01, D-05
+
+Menu lateral com as seis áreas no computador (cerca de um quinto da largura), menu recolhido no celular, logo no cabeçalho, faixa compacta das baterias e abas de Meu diário que guardam a posição.
+
+Pronto quando:
+- [ ] Segue as pranchas das páginas 11 e 19 do guia.
+- [ ] O menu do celular abre e fecha pelo teclado, prende o foco enquanto aberto e fecha com Esc.
+- [ ] A passagem entre uma e duas colunas segue o conteúdo, sem quebrar em 320 px de largura.
+
+#### F0-09 · PWA
+**Rótulos:** `etapa-0` `infra` · **Quem:** Claude Code · **Depende de:** F0-03, D-01
+
+Manifesto com nome, cores e ícones (192 px, 512 px e versão adaptável), service worker para o app abrir sem internet e pedido de armazenamento persistente ao navegador.
+
+Pronto quando:
+- [ ] O Chrome considera o app instalável.
+- [ ] Depois da primeira visita, o app abre sem internet.
+- [ ] O resultado do pedido de armazenamento persistente fica guardado nas preferências.
+
+#### F0-10 · Publicação na Vercel
+**Rótulos:** `etapa-0` `infra` · **Quem:** Eli (conta e projeto) e Claude Code · **Depende de:** F0-03
+
+Projeto na Vercel ligado ao repositório, com prévia em cada PR e produção na branch principal. Cabeçalhos de segurança, com uma política de conteúdo que bloqueia domínios de terceiros.
+
+Pronto quando:
+- [ ] O endereço de produção abre o app.
+- [ ] Cada PR ganha um link de prévia.
+- [ ] Nenhum script, fonte ou imagem de terceiros carrega.
+
+## Etapa 1a · App sem IA
+
+### Regras (`pacotes/dominio`, TypeScript puro)
+
+#### R-01 · Catálogo versionado
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** F0-01, C-01
+
+`compartilhado/catalogo.json` com os 7 pilares e suas 3 partes (com texto de ajuda), as 22 emoções (leves, pesadas e neutro), as intensidades, a régua de 5 níveis, os prazos das escolhas e os limites de IA, com número de versão. Esquema de validação e tipos gerados.
+
+Pronto quando:
+- [ ] O catálogo é validado no CI.
+- [ ] App e regras leem o mesmo arquivo.
+- [ ] Cada registro guarda a versão do catálogo usada.
+
+#### R-02 · Nota das emoções
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-01
+
+Peso de cada emoção pela intensidade (baixa 1, média 1,5, alta 2; sem intensidade vale média); neutro divide a contribuição entre os dois lados; % Leve = peso das leves ÷ peso total.
+
+Pronto quando:
+- [ ] Testes cobrem só leves, só pesadas, só neutro (50%), mistura e intensidades em branco.
+
+#### R-03 · Peso final
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-02
+
+Peso final = 60% da nota da IA + 40% da nota das emoções; sem leitura pela IA, vale a nota das emoções. Régua: níveis 1 a 5 valem 0, 25, 50, 75 e 100% Leve. As duas notas ficam guardadas separadas.
+
+Pronto quando:
+- [ ] Testes cobrem registro com nota da IA, sem nota da IA e sem texto.
+
+#### R-04 · Baterias
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-03
+
+Principal: média ponderada por recência, com meia-vida de 30 dias. Pilar: a mesma conta, só com os registros do pilar (um registro com dois pilares conta nos dois). Dia: média dos registros do dia. Pesado = 100 − Leve. Sem registros: sem valor.
+
+Pronto quando:
+- [ ] Teste confirma que um registro de 30 dias atrás pesa metade de um de hoje.
+- [ ] Os percentuais mostrados somam 100.
+
+#### R-05 · Evolução e estatísticas
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-04
+
+Semana ou mês; % Leve médio do período e diferença em pontos para o período anterior; filtro "só escolhas" com os retornos; estatísticas do período e do filtro: total de registros, total de escolhas, emoção mais presente e pilar mais presente.
+
+Pronto quando:
+- [ ] Período anterior sem registros devolve "sem comparação".
+- [ ] Testes cobrem semanas que cruzam meses e o filtro com retornos.
+
+#### R-06 · Dados do calendário
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-04
+
+Por dia, pelo `dia_local`: peso do dia, emoção predominante com a intensidade, registros e marcador proporcional ao peso, com nome acessível (ex.: "20 de novembro: Leve 85%, Pesado 15%").
+
+Pronto quando:
+- [ ] Dia sem registros não tem marcador.
+- [ ] Um registro continua no dia em que foi feito mesmo depois de trocar o fuso do aparelho.
+
+#### R-07 · Escolhas e retornos
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-01
+
+Data do retorno pelo prazo (7 dias, 30 dias ou 3 meses); pedido pendente quando a data chega e não há retorno; retorno ligado à escolha; pilares e emoções do retorno começam iguais aos da escolha; apagar a escolha apaga o retorno.
+
+Pronto quando:
+- [ ] Testes cobrem os três prazos, fim de mês e ano bissexto.
+
+#### R-08 · Limite de texto e continuação
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-01
+
+Até 5.000 caracteres; continuação em novo registro com os pilares e as emoções do anterior marcados, ligados por `continuacao_de`.
+
+Pronto quando:
+- [ ] Emojis e acentos contam como a pessoa vê.
+
+#### R-09 · Formato de exportação e importação
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** R-01
+
+JSON com identificação e versão do formato, versão do catálogo e data; traz registros, pilares, emoções, análises, consentimentos e preferências. A importação valida o arquivo, acrescenta só o que tem ID novo e nunca substitui o que já está guardado.
+
+Pronto quando:
+- [ ] Exportar e importar no mesmo aparelho não muda nada (teste).
+- [ ] Um arquivo alterado à mão não consegue mudar um registro existente.
+- [ ] O resultado informa quantos itens entraram, quantos já existiam e quantos foram recusados.
+
+#### R-10 · Detector do aviso de apoio
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** C-02
+
+Procura no texto os termos da lista aprovada, sem diferença de maiúsculas e acentos. Não muda o peso.
+
+Pronto quando:
+- [ ] Testes cobrem os termos da lista e frases parecidas que não devem disparar o aviso.
+
+### Dados no aparelho
+
+#### DA-01 · Banco no navegador
+**Rótulos:** `etapa-1a` `dados` · **Quem:** Claude Code · **Depende de:** R-01
+
+IndexedDB com Dexie e as tabelas da arquitetura (`registro`, `registro_pilar`, `registro_emocao`, `analise`, `consentimento`, `preferencia`), IDs UUID v7, `dia_local` e migrações versionadas, atrás de uma interface de repositório que também servirá ao expo-sqlite nos apps.
+
+Pronto quando:
+- [ ] A interface não tem operação para editar texto, pilares ou emoções.
+- [ ] Os testes rodam com IndexedDB simulado.
+
+#### DA-02 · Apagar registros
+**Rótulos:** `etapa-1a` `dados` · **Quem:** Claude Code · **Depende de:** DA-01, R-07
+
+Apaga só o registro; numa escolha, apaga também o retorno ligado a ela. O aviso sobre análises e o lembrete no servidor entram na 1b.
+
+Pronto quando:
+- [ ] Testes cobrem vivência, escolha com retorno e retorno.
+
+#### DA-03 · Apagar o diário inteiro
+**Rótulos:** `etapa-1a` `dados` · **Quem:** Claude Code · **Depende de:** DA-01
+
+Apaga do aparelho registros, análises e consentimentos.
+
+Pronto quando:
+- [ ] Depois de apagar, o app abre como no primeiro uso.
+
+### Registrar
+
+#### RG-01 · Seletor de pilar e parte
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-06, R-01, D-02, C-01
+
+Vários pilares, ao menos 1, com o texto de ajuda de cada parte, conforme o desenho D-02.
+
+Pronto quando:
+- [ ] Funciona pelo teclado e com leitor de tela.
+- [ ] Não deixa seguir sem ao menos um pilar.
+
+#### RG-02 · Seletor de emoções e intensidade
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-06, R-01, D-02
+
+As 22 emoções em leves, pesadas e neutro; várias, ao menos 1; intensidade opcional (baixa, média, alta) para cada uma.
+
+Pronto quando:
+- [ ] Funciona pelo teclado e com leitor de tela.
+- [ ] Não deixa seguir sem ao menos uma emoção.
+
+#### RG-03 · Tela Novo registro
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** RG-01, RG-02, R-08
+
+Anotação opcional com contador "x / 5.000", pilar e parte, emoções e intensidade, "É uma escolha" com o prazo (7 dias, 30 dias, 3 meses) e "Revisar registro", como na página 15 do guia.
+
+Pronto quando:
+- [ ] Ao chegar a 5.000 caracteres, oferece "Continuar em novo registro" (p. 18).
+- [ ] Segue o guia no celular e no computador.
+
+#### RG-04 · Revisar registro
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** RG-03
+
+Mostra o texto (ou "Nenhuma anotação feita no registro") e as escolhas, sem sugerir nada; "Voltar ao registro" mantém tudo; "Guardar para sempre" grava.
+
+Pronto quando:
+- [ ] Usa o texto corrigido da revisão.
+- [ ] Voltar e revisar de novo não perde nada.
+
+#### RG-05 · Guardar e "Registro guardado"
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** RG-04, DA-01, R-03
+
+Grava no aparelho na hora, com a nota das emoções. Mostra "Registro guardado · Salvo neste aparelho", o peso deste registro, a data do retorno quando houver e "Voltar ao diário".
+
+Pronto quando:
+- [ ] Funciona sem internet.
+- [ ] O registro aparece na linha do tempo e muda as baterias.
+
+#### RG-06 · Continuar em novo registro
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** RG-03, R-08
+
+Abre um novo registro com os pilares e as emoções do anterior marcados, que a pessoa pode mudar, e liga os dois registros.
+
+Pronto quando:
+- [ ] O novo registro passa pela mesma revisão.
+
+### Meu diário
+
+#### MD-01 · Cartão principal e linha do tempo
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-07, F0-08, DA-01, R-04, D-01
+
+Cartão "Seu diário em duas baterias" com a ilustração do caderno e as duas baterias; linha do tempo agrupada por dia, do mais recente para o mais antigo, com descrição, horário, tipo, etiquetas e o ícone do primeiro pilar (p. 11 e 19).
+
+Pronto quando:
+- [ ] Registro sem texto aparece como "Nenhuma anotação feita no registro".
+- [ ] A rolagem continua fluida com 5.000 registros.
+
+#### MD-02 · Registro aberto e apagar
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** MD-01, DA-02, D-03
+
+Abre pela linha do tempo e mostra tudo, sem permitir edição. "Apagar registro" em terracota escura, com confirmação; numa escolha, avisa que o retorno também será apagado.
+
+Pronto quando:
+- [ ] Não existe caminho na interface para editar um registro.
+
+#### MD-03 · Calendário e detalhe do dia
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** MD-01, R-06
+
+Grade do mês começando no domingo, setas para trocar o mês, marcador proporcional com nome acessível e detalhe do dia com o peso do dia, a emoção predominante e os registros (p. 12 e 20). A análise do dia entra na 1b.
+
+Pronto quando:
+- [ ] No celular, o detalhe vem depois da grade; no computador, os dois ficam lado a lado.
+
+#### MD-04 · Evolução
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** MD-01, R-05
+
+Semana e Mês, "Só escolhas" (com os retornos), "62% Leve nesta semana" com a diferença em pontos, barras comparativas e as quatro estatísticas (p. 13 e 21).
+
+Pronto quando:
+- [ ] As estatísticas passam de duas colunas para uma com a fonte ampliada.
+- [ ] O estado sem período anterior segue D-08.
+
+### Escolhas e retornos
+
+#### ER-01 · Pedido "Como foram suas escolhas?"
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** MD-01, R-07
+
+Cartão em Meu diário quando chega a data do retorno, com a escolha original (p. 16).
+
+Pronto quando:
+- [ ] O cartão aparece ao abrir o app no dia do prazo ou depois.
+
+#### ER-02 · Responder o retorno
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** ER-01, RG-03, D-04
+
+Escrever o retorno com os pilares e as emoções já marcados da escolha, revisar e guardar, ligado à escolha.
+
+Pronto quando:
+- [ ] O retorno aparece ligado à escolha na linha do tempo e no registro aberto.
+
+#### ER-03 · Área Escolhas e retornos
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** ER-02, D-04
+
+Lista de escolhas com retorno pendente e feito, com a ligação entre escolha e retorno. Retorno antes do prazo e prazo vencido conforme o desenho aprovado.
+
+Pronto quando:
+- [ ] Segue o desenho D-04 aprovado.
+
+### Pilares e modo vitrine
+
+#### PV-01 · Pilares
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-06, R-04, D-08
+
+Os sete pilares com ícone (Lazer com o sol) e cadeado fechado por padrão; abrir mostra Leve e Pesado do pilar; a escolha fica guardada no aparelho (p. 14).
+
+Pronto quando:
+- [ ] Cadeado aberto e fechado têm nome acessível.
+- [ ] Pilar sem registros segue D-08.
+
+#### PV-02 · Modo vitrine
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-07, F0-08
+
+Só as duas baterias com nome e percentual, em tela cheia quando o navegador permitir, com a onda contínua.
+
+Pronto quando:
+- [ ] Sai pelo teclado (Esc) e por botão.
+
+### Privacidade e dados
+
+#### PD-01 · Tela Privacidade e dados
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-06, D-06
+
+Exportar, importar e instalar ("Neste aparelho"), Aparência (Automático, Claro, Escuro), o aviso de que o app não é terapia e "Apagar o diário inteiro", conforme o desenho D-06. As permissões de IA e de notificações entram na 1b.
+
+Pronto quando:
+- [ ] Segue o desenho D-06 aprovado.
+
+#### PD-02 · Exportar
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** PD-01, R-09
+
+Baixa o arquivo JSON com o diário inteiro (ex.: `livre-arbitrio-diario-2026-11-24.json`).
+
+Pronto quando:
+- [ ] Funciona no celular e no computador.
+- [ ] O arquivo baixado pode ser importado de volta.
+
+#### PD-03 · Importar
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** PD-01, R-09
+
+A pessoa escolhe o arquivo; o app valida, acrescenta e mostra o resultado.
+
+Pronto quando:
+- [ ] Arquivo inválido mostra uma mensagem clara e não muda nada.
+
+#### PD-04 · Instalar na tela inicial
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** PD-01, F0-09
+
+No Android e no computador, usa o pedido de instalação do navegador. No iPhone, mostra como instalar pelo menu Compartilhar e explica que instalar ajuda a manter os dados guardados.
+
+Pronto quando:
+- [ ] Testado no Chrome do Android, no Safari do iPhone e no Chrome do computador.
+
+#### PD-05 · Apagar o diário inteiro
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** PD-01, DA-03, D-06
+
+Confirmação digitando APAGAR, conforme o desenho D-06.
+
+Pronto quando:
+- [ ] Nada é apagado sem a palavra digitada.
+
+### Primeiro uso, estados vazios e aviso de apoio
+
+#### PU-01 · Boas-vindas no primeiro uso
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-06, D-07, C-03
+
+Tela de boas-vindas com o aviso "O Livre Arbítrio não é terapia e não substitui um psicólogo.", que aparece uma vez. O mesmo aviso fica em Privacidade e dados.
+
+Pronto quando:
+- [ ] Aparece só no primeiro uso e de novo depois de apagar o diário inteiro.
+
+#### PU-02 · Estados vazios
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** D-08, C-04
+
+Baterias sem registros, pilar sem registros, dia sem registros e Evolução sem período anterior.
+
+Pronto quando:
+- [ ] Segue o desenho D-08 aprovado.
+
+#### PU-03 · Aviso de apoio (CVV)
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** R-10, D-09
+
+Mostra "Apoio emocional · CVV · 188 · cvv.org.br" quando o detector encontra um termo da lista, no momento e no lugar definidos em D-09.
+
+Pronto quando:
+- [ ] O aviso não muda o peso do registro.
+
+### Qualidade
+
+#### QA-01 · Testes de ponta a ponta
+**Rótulos:** `etapa-1a` `qualidade` · **Quem:** Claude Code · **Depende de:** RG-05, MD-04, ER-02, PD-03
+
+Playwright no site: registrar e ver as baterias mudarem; continuação; escolha e retorno; exportar e importar; apagar registro; apagar o diário inteiro.
+
+Pronto quando:
+- [ ] Os testes rodam no CI.
+
+#### QA-02 · Revisão de acessibilidade
+**Rótulos:** `etapa-1a` `qualidade` · **Quem:** Claude Code e Eli · **Depende de:** QA-01
+
+axe em todas as telas, teclado, leitor de tela (NVDA e VoiceOver), zoom de 200%, temas claro e escuro e movimento reduzido.
+
+Pronto quando:
+- [ ] Os problemas encontrados viram issues ou são corrigidos.
+
+#### QA-03 · Desempenho com muitos registros
+**Rótulos:** `etapa-1a` `qualidade` · **Quem:** Claude Code · **Depende de:** MD-04, PD-02
+
+Gerador de registros fictícios, só em desenvolvimento. Com 5.000 registros, medir o tempo de abrir Meu diário, rolar a linha do tempo, calcular as baterias e exportar.
+
+Pronto quando:
+- [ ] Os números medidos ficam registrados no PR.
+
+#### QA-04 · Teste de usabilidade da 1a (sugestão, a confirmar)
+**Rótulos:** `etapa-1a` `qualidade` `fora-do-codigo` · **Quem:** Eli · **Depende de:** QA-01
+
+Com poucas pessoas e conteúdo fictício, antes de investir na 1b.
+
+Pronto quando:
+- [ ] Eli decide se faz o teste; se fizer, os achados viram issues.
+
+## Desenho e textos (no projeto do claude.ai)
+
+Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
+
+| ID | O que | Quem | Bloqueia |
+| --- | --- | --- | --- |
+| D-01 | Logo, símbolo e ilustração do caderno em vetor, com versão para o modo escuro, e ícones do app (192 px, 512 px e adaptável) | Claude desenha; Eli aprova | F0-08, F0-09, MD-01 |
+| D-02 | Seletores do registro: pilar e parte, emoções e intensidade | Claude desenha; Eli aprova | RG-01, RG-02 |
+| D-03 | Registro aberto, com apagar | Claude desenha; Eli aprova | MD-02 |
+| D-04 | Escolhas e retornos: área, responder o retorno, retorno antes do prazo e prazo vencido | Claude desenha; Eli aprova | ER-02, ER-03 |
+| D-05 | Menu aberto no celular | Claude desenha; Eli aprova | F0-08 |
+| D-06 | Privacidade e dados por dentro: exportar, importar, instalar, Aparência, aviso de que não é terapia e apagar o diário com APAGAR | Claude desenha; Eli aprova | PD-01, PD-05 |
+| D-07 | Boas-vindas do primeiro uso | Claude desenha; Eli aprova | PU-01 |
+| D-08 | Estados vazios: baterias, pilar, dia e Evolução | Claude desenha; Eli aprova | F0-07, MD-04, PV-01, PU-02 |
+| D-09 | Aviso de apoio (CVV): quando e onde aparece | Claude desenha; Eli aprova | PU-03 |
+| D-10 | Leituras: área, gerar resumo com intervalo, apagar leituras e limite atingido | Claude desenha; Eli aprova | B-08 |
+| D-11 | Notificações: pedido de permissão e recusa | Claude desenha; Eli aprova | B-09 |
+| C-01 | Textos de ajuda das 21 partes (faltam 20), seguindo as regras de conflito da Ideação | Claude escreve; Eli aprova | R-01, RG-01 |
+| C-02 | Lista de termos do aviso de apoio; vale a revisão de um profissional de saúde mental | Claude rascunha; Eli aprova | R-10 |
+| C-03 | Texto das boas-vindas | Claude escreve; Eli aprova | PU-01 |
+| C-04 | Textos dos estados vazios e das mensagens de exportar, importar e apagar | Claude escreve; Eli aprova | PU-02, PD-02, PD-03, PD-05 |
+| C-05 | Termos de uso e política de privacidade | Advogado, a partir de J-01 | Abertura ao público, B-06 |
+
+## Etapa 1b · IA e lembretes (épicos)
+
+Começa depois do teste da IA. Cada épico vira tarefas quando a 1a estiver perto do fim.
+
+| ID | Épico | Depende de |
+| --- | --- | --- |
+| B-01 | API FastAPI na Vercel: estrutura, tempo limite de 240 s, nenhum corpo de requisição em log, identificador da instalação, limites por instalação e por IP, teto de gasto diário e contadores no Supabase (São Paulo) | F0-10 |
+| B-02 | Provedores de IA configuráveis (Haiku e Gemini), saída em JSON validada, detector de conselho e prompts versionados em `prompts/` | IA-05 |
+| B-03 | `/v1/peso` (nível 1 a 5, descrição neutra e sinal de apoio) e `/v1/retorno` | B-01, B-02 |
+| B-04 | `/v1/analise-dia`, `/v1/resumo` e `/v1/padroes` | B-01, B-02 e as decisões da 1b |
+| B-05 | Lembretes: `/v1/lembretes`, notificação web push, tarefa diária e lembrete apagado junto com a escolha | B-01 |
+| B-06 | Consentimento (p. 17 do guia): texto versionado, "Permitir leitura" e "Usar só as emoções", e como desligar depois | B-03, C-05 |
+| B-07 | Fila de leitura no aparelho: pendente, ok e falha, nova tentativa, limites diários e os estados da p. 18; leitura dos registros feitos na 1a | B-03, B-06 |
+| B-08 | Leituras no app: análise do dia no calendário, área Leituras, resumo com intervalo, padrões, apagar leituras e o aviso ao apagar um registro usado em análises | B-04, D-10 |
+| B-09 | Notificações no app: pedido de permissão, recusa e iPhone com o app na tela inicial | B-05, D-11 |
+| B-10 | Permissões em Privacidade e dados: leitura pela IA e notificações | B-06, B-09 |
+
+Decisões da 1b ainda abertas (ver "Cobertura do guia visual"): o botão "Resumo do dia"; onde ficam o Resumo e os Padrões; padrões agrupados por pilar; o que acontece com registros pendentes quando a pessoa desliga a leitura pela IA.
+
+## Trilhas fora do código
+
+| ID | O que | Quem | Bloqueia |
+| --- | --- | --- | --- |
+| IA-01 | Revisar as 27 linhas amarelas da planilha de rotulagem e confirmar a convenção de intensidade | Eli | IA-02 |
+| IA-02 | Rodar o teste do Haiku (o peso é a tarefa central do app e ainda não foi testado) | Eli, com o kit de teste | IA-05 |
+| IA-03 | Terminar o nível low do Gemini: os 3 resumos agora; as 3 leituras de padrões depois de decidir o formato por pilar | Eli | IA-05 |
+| IA-04 | Se os padrões ficarem por pilar, ajustar o prompt e testar de novo | Claude e Eli | IA-05 |
+| IA-05 | Fechar a versão 1 dos prompts, com o modelo e o nível de raciocínio de cada tarefa | Claude e Eli | B-02 |
+| J-01 | Revisão jurídica: primeiro contato com um advogado de LGPD e dados de saúde. O Claude prepara o resumo dos pontos: menores sem conta usando a IA, verificação de idade, transferência internacional de dados, consentimento, termos e política, ECA Digital e se apagar e registrar de novo basta para o direito de correção, já que registros não podem ser editados | Eli; Claude prepara o resumo | C-05 e a abertura ao público |
+
+## Pendências fora deste backlog
+
+- Respiro de 2 px entre Leve e Pesado na barra da Evolução (sugestão do Claude, sem aprovação).
+- Como medir a validação: se houver números de uso, entram consentimento e mudanças na arquitetura.

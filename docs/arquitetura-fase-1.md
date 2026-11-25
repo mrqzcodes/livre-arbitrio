@@ -1,0 +1,127 @@
+# Livre Arbítrio — Arquitetura da fase 1 (sem login)
+
+19/11/2026 · Eli · **aprovada por Eli em 20/11/2026** (atualizada em 20/11/2026)
+
+A fase 1 é o app **sem conta**: os registros ficam só no aparelho da pessoa. O servidor existe para a IA (sem guardar conteúdo) e para os lembretes das escolhas (guarda só o endereço de notificação do aparelho e a data). Conta, sincronização, verificação de idade e responsáveis ficam para a fase 2, sem mudar o que for construído aqui.
+
+O desenvolvimento será feito no Claude Code, num repositório que Eli criará ao iniciar. Este documento é a referência de arquitetura para esse trabalho.
+
+## Decisões de Eli que esta arquitetura segue
+
+19/11/2026:
+
+- Uso sem login; os dados de quem não tem conta ficam no aparelho ou no navegador. Ao criar conta (fase 2), o app pergunta se a pessoa quer levar os registros, e nada sobe sem ela pedir.
+- A IA funciona para quem não tem login.
+- Menores (fase 2): precisam da permissão de um responsável; o responsável só vê que a conta está ativa, nunca registros nem conteúdo.
+- Expo (web na validação; Android e iOS depois), FastAPI, Vercel (Hobby) + Supabase (Free), IA paga desde o início.
+- Ordem: primeiro a versão sem login funcionando bem; depois login e verificação de idade.
+- O app **não apaga dados por falta de uso**. (O Safari pode apagar dados de sites por conta própria; ver "Por que cada escolha".)
+- Análise do dia: **no máximo 200 palavras**, como teto, não como meta.
+
+20/11/2026:
+
+- **Registro: até 5.000 caracteres**, com contador visível. Ao chegar no limite, o app ajuda a pessoa a continuar em um novo registro, com os pilares e as emoções do primeiro já marcados (a pessoa pode mudar antes de guardar).
+- **Texto opcional:** sem texto, o registro mostra "Nenhuma anotação feita no registro" e **não chama a IA**: o peso fica só pelas emoções e não gasta o limite.
+- **Apagar:** só o registro é apagado; análises, resumos e leituras de padrões feitos antes continuam guardados. Apagar uma escolha apaga o retorno ligado a ela. Ao apagar um registro usado em análises, o app avisa que esses textos continuam guardados e permite apagá-los separadamente.
+- **Filtro "só escolhas" do dashboard** inclui os retornos.
+- **Resumo para a terapia:** a pessoa escolhe um mês do calendário ou um período de até 30 dias.
+- **Limites diários de IA por aparelho:** 30 registros com IA, 2 análises do dia, 1 resumo para a terapia; leitura de padrões 1 por semana, olhando os últimos 3 meses. Só conta no limite a chamada que deu certo.
+- **Lembretes das escolhas sempre que possível:** notificação no aparelho (web push) quando a pessoa permitir; quem não permitir vê o lembrete ao abrir o app. O servidor pode guardar o endereço de notificação do aparelho e a data do lembrete, sem conteúdo.
+
+## Visão geral
+
+| Peça | Tecnologia | Papel na fase 1 | Custo |
+| --- | --- | --- | --- |
+| App | Expo (React Native + TypeScript, Expo Router), publicado como site (PWA) | Todas as telas: registros, baterias, calendário, dashboard, exportação | Grátis (Vercel Hobby) |
+| Regras do app | Pacote TypeScript puro, sem depender do Expo | Notas, peso final, baterias, validação, limites; testado à parte | — |
+| Dados da pessoa | IndexedDB no navegador (biblioteca Dexie); SQLite (expo-sqlite) nos apps, depois | Guarda registros, análises e preferências **só no aparelho** | Grátis |
+| API | FastAPI (Python) em Vercel Functions | IA (recebe, chama a IA, devolve e esquece) e lembretes | Grátis (Vercel Hobby) |
+| Controle de uso e lembretes | Supabase Free (Postgres, região São Paulo) | Contadores de uso da IA por instalação; endereços de notificação e datas dos lembretes | Grátis |
+| IA | Claude Haiku 5.5 (peso, descrição, retorno); Gemini 4 Hydrogen, nível pago (análise do dia, resumo, padrões) | Classificar e descrever | Pago por uso (estimativa abaixo) |
+
+Fluxo de um registro:
+1. A pessoa escreve (opcional, até 5.000 caracteres), escolhe pilares e emoções, revisa e toca em "Guardar para sempre".
+2. O app grava o registro no aparelho com a **nota das emoções** e o peso provisório (só emoções). Funciona sem internet.
+3. Se houver texto e a pessoa tiver consentido com a IA, o app envia texto, pilares e emoções para a API. Sem texto, o registro fica com o peso das emoções e o fluxo termina aqui.
+4. A API chama o Haiku, valida a resposta (nível 1–5, descrição neutra, sinal de apoio) e devolve. Nada é gravado no servidor.
+5. O app grava a nota da IA, a descrição e o **peso final** (60% IA + 40% emoções). Se a IA falhar, o registro fica na fila do próprio aparelho e é recalculado depois.
+
+## Por que cada escolha (e o que se perde)
+
+- **Regras num pacote separado:** as contas (notas, baterias, meia-vida, evolução) não dependem de tela nem de banco. Ficam testadas à parte e são as mesmas na web e nos apps. Custo: um pacote a mais no repositório.
+- **IndexedDB com Dexie, e não expo-sqlite, na web:** o suporte do expo-sqlite à web está em fase alpha e exige cabeçalhos especiais no site. Para o lugar onde ficam os registros, prefiro uma tecnologia madura. Custo: duas implementações de armazenamento (web e apps), escondidas atrás de uma mesma interface no código.
+- **PWA ("adicionar à tela inicial"):** o Safari apaga os dados de um site que a pessoa não visita por 7 dias de uso do navegador; apps adicionados à tela inicial têm contagem própria. O app vai pedir armazenamento persistente ao navegador, sugerir a instalação na tela inicial e oferecer a exportação como cópia de segurança. No iPhone, a notificação também só funciona com o app na tela inicial.
+- **Servidor sem conteúdo:** o texto só passa pela memória da API durante a chamada. O corpo das requisições nunca vai para logs.
+- **Supabase só para contadores e lembretes:** guarda um identificador aleatório da instalação (sem dado pessoal), contadores diários e, para os lembretes, o endereço de notificação e a data. O lembrete é apagado depois de enviado ou se a escolha for apagada.
+- **Vercel Functions:** cada chamada pode durar até 300 s no plano Hobby. Pelos tempos públicos do Hydrogen, uma análise leva de segundos a cerca de 30 s. A API usa tempo limite de 240 s; se estourar, nada conta no limite e a pessoa pode tentar de novo. O nível de raciocínio xhigh não é usado.
+- **Lembretes uma vez por dia:** no plano Hobby, tarefas agendadas rodam uma vez por dia, com horário dentro de uma janela de 1 hora. Como os prazos são de 7 dias, 30 dias ou 3 meses, o lembrete chega na manhã do dia do prazo.
+
+## IA sem login: proteções
+
+1. **Limite por instalação e por IP**, por dia (valores acima).
+2. **Teto de gasto diário global**: ao chegar nele, a API responde "IA indisponível" e o app segue com o peso das emoções, como já previsto.
+3. **Limites de gasto nas provedoras** (Console da Anthropic e orçamento no Google Cloud), como última barreira.
+
+Consentimento: antes da primeira chamada à IA, o app mostra uma tela clara dizendo que o texto vai para as provedoras de IA (Anthropic e Google), que o Livre Arbítrio não guarda o conteúdo e que a pessoa pode recusar e usar o app só com as emoções. A escolha fica gravada no aparelho, com a versão do texto aceito.
+
+Risco registrado para a revisão jurídica: sem conta, não há verificação de idade; menores podem usar a IA sem a permissão de um responsável. Também a transferência de dados para provedoras fora do Brasil (LGPD, art. 33).
+
+## Custo estimado da IA (estimativas com registros de ~100 palavras)
+
+| Uso | Estimativa |
+| --- | --- |
+| Peso de um registro (Haiku, prompt em cache) | ~US$ 0,0001 (registro de 5.000 caracteres: ~US$ 0,0007) |
+| Análise do dia (Hydrogen) | ~US$ 0,01 a 0,02 |
+| Resumo de um mês com 300 registros | ~US$ 0,06 a 0,08, menos de 1 minuto |
+| Pior caso por pessoa (10 registros e 2 análises por dia, todo dia) | ~US$ 1,25 por mês |
+
+## Modelo de dados no aparelho
+
+| Tabela | Campos principais |
+| --- | --- |
+| `registro` | id (UUID v7), criado_em, dia_local, tipo (vivência, escolha, retorno), texto (opcional), escolha_id, prazo_retorno, data_retorno, continuacao_de, nota_emocoes, nivel_ia, nota_ia, peso_final, descricao_ia, status_ia (pendente, ok, sem_texto, sem_consentimento, falhou), alerta_apoio, versao_catalogo, versao_prompt |
+| `registro_pilar` | registro_id, pilar, parte |
+| `registro_emocao` | registro_id, emocao, intensidade (opcional) |
+| `analise` | id, tipo (dia, resumo, padroes), periodo_inicio, periodo_fim, texto, registros_considerados, criado_em |
+| `consentimento` | tipo (ia, notificacoes), versao_texto, aceito, data |
+| `preferencia` | chave, valor (pilares visíveis nas mini baterias etc.) |
+
+- Texto, pilares e emoções nunca são alterados depois de gravados: o código não tem operação de edição para eles. Só os campos calculados (nota da IA, peso final, descrição) são preenchidos depois.
+- Registro sem texto: o texto fica vazio no banco, `status_ia` = sem_texto, e a tela mostra "Nenhuma anotação feita no registro".
+- `continuacao_de` liga o registro de continuação ao anterior (proposta técnica; só serve para mostrar a sequência).
+- `dia_local` guarda o dia no fuso do aparelho no momento do registro, para o registro não "mudar de dia" ao trocar de fuso.
+- Apagar um registro apaga só o registro (e, se for uma escolha, o retorno ligado a ela e o lembrete no servidor). As análises guardam a lista dos registros que usaram (`registros_considerados`), que pode conter IDs de registros já apagados; é por essa lista que o app sabe quando mostrar o aviso ao apagar.
+- Catálogo (pilares, partes, emoções, régua, limites) num arquivo versionado compartilhado entre app e API.
+
+## Estrutura do repositório (proposta)
+
+```
+livre-arbitrio/
+├─ compartilhado/catalogo.json   # pilares, emoções, régua, limites (versionado)
+├─ pacotes/dominio/              # regras puras em TypeScript, com testes
+├─ app/                          # Expo (TypeScript)
+│  ├─ src/app/                   # rotas (Expo Router)
+│  ├─ src/dados/                 # repositórios: web (Dexie) e nativo (expo-sqlite, depois)
+│  ├─ src/ia/                    # cliente da API, fila de recálculo
+│  └─ src/ui/                    # design system acessível (tokens, componentes)
+├─ api/                          # FastAPI (Python) para Vercel Functions
+│  ├─ app/rotas/                 # /v1/peso, /v1/retorno, /v1/analise-dia, /v1/resumo, /v1/padroes, /v1/lembretes
+│  ├─ app/ia/                    # provedores, validação, detector de conselho
+│  └─ app/limites/               # contadores e teto de gasto (Supabase)
+├─ prompts/                      # prompts versionados (vindos do kit de teste)
+└─ docs/
+```
+
+## Etapas
+
+| Etapa | Entrega |
+| --- | --- |
+| 1a | Regras e app sem IA: registrar, revisar, guardar; nota das emoções; baterias; calendário; dashboard; ver e apagar registros; exportar e importar; aviso de apoio (CVV) por lista de termos no aparelho; lembrete ao abrir o app; PWA |
+| 1b | API: peso, descrição, retorno, análise do dia, resumo para a terapia, padrões; consentimento; limites e teto de gasto; notificações dos lembretes |
+| 2 | Conta (Supabase Auth), levar registros para a conta, sincronização com criptografia, verificação de idade, permissão e tela do responsável |
+| Depois | Apps Android e iOS (EAS), ditado por voz |
+
+## Em aberto
+
+- Nível de raciocínio de cada modelo: o teste do Gemini está em andamento e o do Haiku foi adiado; começa com o nível mais baixo e fica configurável.
+- Revisão jurídica antes de abrir ao público: menores sem conta usando a IA, transferência internacional, termos e política de privacidade.

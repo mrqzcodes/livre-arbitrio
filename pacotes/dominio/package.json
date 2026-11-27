@@ -1,0 +1,10 @@
+{
+  "name": "@livre-arbitrio/dominio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.teste.json",
+    "test": "vitest run"
+  }
+}

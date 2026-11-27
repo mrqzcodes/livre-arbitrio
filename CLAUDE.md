@@ -19,7 +19,8 @@ App de autoanálise: a pessoa registra escolhas e vivências; o app classifica p
 - `docs/cobertura-guia-visual.md`: o que o guia cobre, o que falta desenhar e as divergências já decididas.
 - `docs/ia-do-analista.md`: a IA da 1b.
 - `docs/versoes-futuras.md`: ideias para depois da fase 1. Não são tarefas; o que vale agora já está no backlog.
-  Leia só a seção e as páginas que a tarefa cita. Se dois documentos discordarem, não escolha: leve ao techlead.
+
+Leia só a seção e as páginas que a tarefa cita. Se dois documentos discordarem, não escolha: leve ao techlead.
 
 ## Stack e pastas
 

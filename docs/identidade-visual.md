@@ -1,14 +1,15 @@
 # Livre Arbítrio — Identidade visual
 
-20/11/2026 · Eli · atualizado em 24/11/2026
+20/11/2026 · Eli · atualizado em 27/11/2026
 
-## Situação (24/11/2026)
+## Situação (27/11/2026)
 
 - **Eli escolheu a identidade do guia "Livre Arbítrio — Design system e telas"** (PDF de 22 páginas, datado de 21/11/2026, trazido por Eli em 23/11/2026). Ele é a referência visual da fase 1 e substitui as rodadas 1 a 3 do canvas.
 - **Da rodada 3 do Claude, fica só o estilo de movimento das baterias** (especificação abaixo). Eli confirmou em 23/11 que não quer trazer nenhum outro detalhe.
 - **Paleta do modo escuro aprovada por Eli em 23/11** (seção "Modo escuro").
 - **Decisões da fundação fechadas por Eli em 24/11** (seção "Decisões de Eli em 24/11/2026"): fontes, cor da opção selecionada, paleta oficial, ícone de Lazer, movimento das baterias e tema. As opções estão desenhadas no canvas [Livre Arbítrio — Decisões da fundação](https://claude.ai/artifact/AhrbdxoYo8zqQcmm21Ny8t).
 - **Kit da marca recebido em 24/11**, em PNG (seção "Kit da marca").
+- **Logo com a sigla L.A a partir da fase 1** (decidido por Eli em 27/11; seção "Decisões de Eli em 27/11/2026"): a bifurcação com folhas continua, com a sigla L.A embaixo dela. O nome do app continua Livre Arbítrio.
 - No canvas [Livre Arbítrio — Direções de identidade visual](https://claude.ai/artifact/X8edvhgPStpAgQ2EPwaVuJ): página "Identidade escolhida" (baterias do guia com o movimento da rodada 3) e página "Modo escuro" (paleta aprovada e telas de exemplo).
 - O design system "Livre Arbítrio" (artifact de 21/11, com Nunito e tons pastel) é da rodada 3 e não vale mais.
 
@@ -36,11 +37,31 @@ Notas para a Fundação (propostas do Claude, 24/11):
 - O tema escolhido precisa ser lido antes de desenhar a primeira tela, para não aparecer o tema errado por um instante.
 - O controle "Aparência" ainda não tem tela no guia: entra no desenho de Privacidade e dados (ver "Livre Arbítrio — Cobertura do guia visual").
 
+## Decisões de Eli em 27/11/2026: logo com a sigla L.A
+
+- **O nome do app continua Livre Arbítrio.** L.A é só a sigla, usada na logo para dar um ar mais moderno à marca.
+- **A logo é a bifurcação com folhas e, embaixo dela, a sigla L.A.** A sigla não substitui a bifurcação.
+- **O ícone é sempre a bifurcação com folhas:** ícone do app, favicon e espaços quadrados usam o símbolo isolado, como no guia.
+- A grafia é "L.A", como Eli escreve.
+- Entra já na fase 1, no desenho D-01. Compartilhamento e pilares configuráveis, pedidos no mesmo dia, ficam para versões futuras (ver "Livre Arbítrio — Versões futuras").
+
+Como o Claude Code aplica, salvo objeção de Eli (propostas do Claude, 27/11):
+
+- O nome por extenso continua nos textos: título do site, aviso "O Livre Arbítrio não é terapia", boas-vindas e nome do arquivo exportado.
+- A logo tem nome acessível "Livre Arbítrio", para o leitor de tela não ler a sigla letra por letra.
+- No manifesto do app instalado: nome "Livre Arbítrio" e nome curto "L.A" (o texto que aparece embaixo do ícone na tela inicial).
+
+Pontos que o Claude levantou em 27/11, sem mudar a decisão:
+
+- "L.A." costuma ser lido como Los Angeles, e uma sigla de duas letras é difícil de achar em buscas e lojas de apps; o nome completo ajuda nesses lugares.
+- Vale pesquisar a marca no INPI antes de investir nela; entra como pergunta para a revisão jurídica (J-01).
+- As pranchas do guia mostram a logo na horizontal (símbolo ao lado do nome) no cabeçalho. Com a sigla embaixo do símbolo, a logo fica mais alta: o desenho D-01 mostra como ela cabe no cabeçalho do celular, no menu lateral e na faixa das baterias, para Eli aprovar.
+
 ## Identidade escolhida (resumo do guia)
 
 | Tema | Definição no guia |
 | --- | --- |
-| Marca | Bifurcação com folhas dos dois lados (sálvia e terracota: perspectivas com a mesma importância). Versão horizontal no cabeçalho e no menu lateral; símbolo isolado no ícone e em espaços quadrados |
+| Marca | Bifurcação com folhas dos dois lados (sálvia e terracota: perspectivas com a mesma importância). Desde 27/11, a logo é o símbolo com a sigla L.A embaixo, no cabeçalho e no menu lateral; símbolo isolado no ícone e em espaços quadrados. O nome do app continua Livre Arbítrio |
 | Voz | Português do Brasil. Dar nome ao que a pessoa registrou e à ação disponível; a interpretação das escolhas cabe a ela |
 | Ilustração | Caderno aberto (páginas marfim, marcador sálvia) no cartão principal; sol de contorno para Lazer e Descanso |
 | Ícones | Contorno simples (livro = diário, calendário = data, cadeado = privacidade; cadeado aberto e fechado para a visibilidade dos pilares). Lazer usa o sol (decidido em 24/11) |
@@ -102,20 +123,20 @@ Mesmas famílias de cor do guia, em novos papéis: o carvão vira fundo e o marf
 | Opção selecionada | Verde de seleção #4A6C57, com texto branco e sinal de marcado (24/11; o guia usava o Verde Leve) | Verde de seleção #4A6C57, com sinal de marcado | Texto marfim: 5,6:1 |
 
 - **Tema:** segue o tema do aparelho; a pessoa pode escolher Automático, Claro ou Escuro em Privacidade e dados (decidido por Eli em 24/11).
-- **Marca no escuro:** haste e nome em marfim; folhas sálvia e terracota iguais (feita a partir da logo do guia).
+- **Marca no escuro:** haste e sigla L.A em marfim; folhas sálvia e terracota iguais (feita a partir da logo do guia).
 - **Ilustração do caderno:** a mesma do guia, com brilho levemente reduzido no escuro.
 
 ## Kit da marca (recebido em 24/11/2026)
 
 - Arquivos em PNG, com fundo transparente: logo horizontal (576 × 104 px), símbolo (256 × 256 px) e favicon .ico (16, 32 e 48 px). Estão na conversa de 24/11; ainda não estão nos arquivos do projeto.
 - Cores da logo, amostradas pelo Claude: carvão #303030, sálvia #88A080 e #B8C4B4, terracota por volta de #AE5C46. São cores da marca, não da paleta da interface.
-- Servem como estão: logo no cabeçalho e no menu, e o favicon.
-- Faltam: o símbolo em vetor (SVG) ou com pelo menos 512 px, para o ícone do app instalado; e a versão para o modo escuro (haste e nome em marfim), porque a haste e o nome em carvão ficam com 1,25:1 sobre o fundo escuro.
+- Desde 27/11, a logo horizontal com "Livre Arbítrio" por extenso **deixa de valer** para o cabeçalho e o menu: a logo passa a ser o símbolo com a sigla L.A embaixo, redesenhada em vetor no D-01. O símbolo e o favicon continuam valendo.
+- Faltam: a logo nova (símbolo com L.A) em vetor; o símbolo em vetor (SVG) ou com pelo menos 512 px, para o ícone do app instalado; e a versão para o modo escuro (haste e sigla em marfim), porque a haste em carvão fica com 1,25:1 sobre o fundo escuro.
 
 ## Ainda em aberto
 
+- **Logo nova em vetor (símbolo com L.A embaixo), versão para o modo escuro e encaixe no cabeçalho do celular** (desenho D-01; seção "Decisões de Eli em 27/11/2026").
 - **Demais telas no modo escuro:** só Meu diário, Novo registro e Apagar escolha foram desenhadas no escuro; a paleta aprovada vale para todas.
-- **Logo em vetor e versão para o modo escuro** (seção "Kit da marca").
 - **Sugestão do Claude (23/11), sem aprovação:** respiro de 2 px entre Leve e Pesado na barra da Evolução (ver a seção sobre daltonismo).
 
 ## Cores das baterias e daltonismo (conta feita pelo Claude em 23/11)
@@ -135,6 +156,7 @@ Mesmas famílias de cor do guia, em novos papéis: o carvão vira fundo e o marf
 | 23/11/2026 | Paleta do modo escuro proposta pelo Claude e aprovada por Eli, com telas de exemplo no canvas |
 | 24/11/2026 | Canvas "Decisões da fundação" com as opções desenhadas. Eli escolheu: Source Serif 4 e Source Sans 3; Verde de seleção na opção selecionada; paleta do guia como oficial; sol para Lazer; onda por até 5 s nas telas do diário e contínua no modo vitrine; tema do aparelho, com escolha no app |
 | 24/11/2026 | Kit da marca recebido em PNG: logo horizontal, símbolo e favicon |
+| 27/11/2026 | Logo com a sigla L.A embaixo da bifurcação com folhas, já na fase 1; o nome continua Livre Arbítrio e o ícone continua sendo o símbolo. A logo horizontal do kit deixa de valer |
 
 ## Regras do produto que valem para o visual
 

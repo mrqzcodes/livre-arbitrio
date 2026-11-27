@@ -1,6 +1,6 @@
 # Livre Arbítrio — Backlog da fase 1
 
-24/11/2026 · Eli · montado pelo Claude a partir dos documentos do projeto
+24/11/2026 · Eli · montado pelo Claude a partir dos documentos do projeto (atualizado em 27/11/2026: logo com a sigla L.A e pilar e parte por código fixo)
 
 Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem IA) e etapa 1b (IA e lembretes). As etapas 0 e 1a estão em tarefas; a 1b está em épicos, porque depende do teste da IA. Cada tarefa de código cabe numa sessão do Claude Code e num pull request.
 
@@ -34,7 +34,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 
 - **Arquitetura (20/11):** Expo com Expo Router, web primeiro como PWA; regras num pacote TypeScript puro; IndexedDB com Dexie no navegador; FastAPI em Vercel Functions; Supabase (São Paulo) só para contadores da IA e lembretes. Ver "Arquitetura da fase 1 (sem login)".
 - **Produto (17/11 a 20/11):** documento "Ideação da versão para produção".
-- **Identidade (23/11 e 24/11):** guia "Design system e telas"; Source Serif 4 e Source Sans 3; paleta do guia como oficial, com o Verde de seleção na opção selecionada; sol para Lazer; onda por até 5 s nas telas do diário e contínua no modo vitrine; tema do aparelho, com escolha Automático, Claro ou Escuro. Ver "Identidade visual".
+- **Identidade (23/11, 24/11 e 27/11):** guia "Design system e telas"; Source Serif 4 e Source Sans 3; paleta do guia como oficial, com o Verde de seleção na opção selecionada; sol para Lazer; onda por até 5 s nas telas do diário e contínua no modo vitrine; tema do aparelho, com escolha Automático, Claro ou Escuro; logo com a bifurcação e a sigla L.A embaixo, ícone com o símbolo isolado e nome do app Livre Arbítrio. Ver "Identidade visual".
 - **Etapa 1a (24/11):**
   1. Retorno: os pilares e as emoções já vêm marcados da escolha original, e a pessoa pode mudar.
   2. Exportar e importar: arquivo JSON; a importação só acrescenta registros com ID novo e nunca substitui um registro guardado.
@@ -43,7 +43,8 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
   5. Linha do tempo: cada registro usa o ícone do primeiro pilar marcado.
   6. Apagar o diário inteiro: a pessoa digita APAGAR para confirmar.
   7. Aviso "não é terapia": numa tela de boas-vindas no primeiro uso e sempre disponível em Privacidade e dados.
-  8. Logo em vetor: o Claude redesenha a partir do kit.
+  8. Logo em vetor: o Claude redesenha a partir do kit, com a sigla L.A embaixo da bifurcação (decidido por Eli em 27/11).
+- **Fora da fase 1 (27/11):** compartilhar registros nas redes sociais e pilares criados pela pessoa. Ver "Versões futuras".
 
 ### Propostas que o Claude Code segue, salvo objeção de Eli
 
@@ -61,6 +62,8 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 | Onde fica o tema escolhido | No `localStorage`, para ser lido antes do primeiro desenho (não é dado sensível); as outras preferências ficam no IndexedDB |
 | Ícones | Biblioteca Lucide (licença ISC), no traço de contorno do guia, com o sol para Lazer |
 | Fontes | Arquivos oficiais da Adobe, sem modificar, dentro do app; nada carregado do Google Fonts |
+| Nome do app e sigla (27/11) | O nome por extenso "Livre Arbítrio" continua nos textos, no título do site e no arquivo exportado; a logo tem nome acessível "Livre Arbítrio"; no manifesto, nome "Livre Arbítrio" e nome curto "L.A" |
+| Pilar e parte no registro (27/11) | Guardados por código fixo (ex.: `lazer` e `lazer.descanso`), nunca pelo nome exibido. Segue a decisão de Eli de 27/11: os pilares poderão ser personalizados no futuro, e um pilar alterado ou removido continua nos registros antigos como foi marcado |
 
 ## Visão geral
 
@@ -159,20 +162,22 @@ Pronto quando:
 #### F0-08 · Navegação e cabeçalho
 **Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-06, F0-07, D-01, D-05
 
-Menu lateral com as seis áreas no computador (cerca de um quinto da largura), menu recolhido no celular, logo no cabeçalho, faixa compacta das baterias e abas de Meu diário que guardam a posição.
+Menu lateral com as seis áreas no computador (cerca de um quinto da largura), menu recolhido no celular, logo no cabeçalho (bifurcação com a sigla L.A, conforme D-01), faixa compacta das baterias e abas de Meu diário que guardam a posição.
 
 Pronto quando:
-- [ ] Segue as pranchas das páginas 11 e 19 do guia.
+- [ ] Segue as pranchas das páginas 11 e 19 do guia, com a logo de D-01.
+- [ ] A logo tem nome acessível "Livre Arbítrio".
 - [ ] O menu do celular abre e fecha pelo teclado, prende o foco enquanto aberto e fecha com Esc.
 - [ ] A passagem entre uma e duas colunas segue o conteúdo, sem quebrar em 320 px de largura.
 
 #### F0-09 · PWA
 **Rótulos:** `etapa-0` `infra` · **Quem:** Claude Code · **Depende de:** F0-03, D-01
 
-Manifesto com nome, cores e ícones (192 px, 512 px e versão adaptável), service worker para o app abrir sem internet e pedido de armazenamento persistente ao navegador.
+Manifesto com nome "Livre Arbítrio", nome curto "L.A", cores e ícones com o símbolo da bifurcação (192 px, 512 px e versão adaptável), service worker para o app abrir sem internet e pedido de armazenamento persistente ao navegador.
 
 Pronto quando:
 - [ ] O Chrome considera o app instalável.
+- [ ] Instalado, o app mostra o símbolo da bifurcação com "L.A" embaixo do ícone.
 - [ ] Depois da primeira visita, o app abre sem internet.
 - [ ] O resultado do pedido de armazenamento persistente fica guardado nas preferências.
 
@@ -549,7 +554,7 @@ Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
 
 | ID | O que | Quem | Bloqueia |
 | --- | --- | --- | --- |
-| D-01 | Logo, símbolo e ilustração do caderno em vetor, com versão para o modo escuro, e ícones do app (192 px, 512 px e adaptável) | Claude desenha; Eli aprova | F0-08, F0-09, MD-01 |
+| D-01 | Logo em vetor com a bifurcação e a sigla L.A embaixo (27/11), com versão para o modo escuro e o encaixe no cabeçalho do celular, no menu lateral e na faixa das baterias; símbolo isolado e ilustração do caderno em vetor; ícones do app com o símbolo (192 px, 512 px e adaptável) | Claude desenha; Eli aprova | F0-08, F0-09, MD-01 |
 | D-02 | Seletores do registro: pilar e parte, emoções e intensidade | Claude desenha; Eli aprova | RG-01, RG-02 |
 | D-03 | Registro aberto, com apagar | Claude desenha; Eli aprova | MD-02 |
 | D-04 | Escolhas e retornos: área, responder o retorno, retorno antes do prazo e prazo vencido | Claude desenha; Eli aprova | ER-02, ER-03 |
@@ -594,9 +599,10 @@ Decisões da 1b ainda abertas (ver "Cobertura do guia visual"): o botão "Resumo
 | IA-03 | Terminar o nível low do Gemini: os 3 resumos agora; as 3 leituras de padrões depois de decidir o formato por pilar | Eli | IA-05 |
 | IA-04 | Se os padrões ficarem por pilar, ajustar o prompt e testar de novo | Claude e Eli | IA-05 |
 | IA-05 | Fechar a versão 1 dos prompts, com o modelo e o nível de raciocínio de cada tarefa | Claude e Eli | B-02 |
-| J-01 | Revisão jurídica: primeiro contato com um advogado de LGPD e dados de saúde. O Claude prepara o resumo dos pontos: menores sem conta usando a IA, verificação de idade, transferência internacional de dados, consentimento, termos e política, ECA Digital e se apagar e registrar de novo basta para o direito de correção, já que registros não podem ser editados | Eli; Claude prepara o resumo | C-05 e a abertura ao público |
+| J-01 | Revisão jurídica: primeiro contato com um advogado de LGPD e dados de saúde. O Claude prepara o resumo dos pontos: menores sem conta usando a IA, verificação de idade, transferência internacional de dados, consentimento, termos e política, ECA Digital, se apagar e registrar de novo basta para o direito de correção, já que registros não podem ser editados, e a pesquisa da marca e da sigla L.A no INPI (27/11) | Eli; Claude prepara o resumo | C-05 e a abertura ao público |
 
 ## Pendências fora deste backlog
 
 - Respiro de 2 px entre Leve e Pesado na barra da Evolução (sugestão do Claude, sem aprovação).
 - Como medir a validação: se houver números de uso, entram consentimento e mudanças na arquitetura.
+- Compartilhamento nas redes sociais e pilares criados pela pessoa: versões futuras (ver "Versões futuras").

@@ -20,8 +20,16 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   { rules: { 'no-console': 'error' } },
   {
-    files: ['pacotes/dominio/**/*.ts'],
+    files: ['pacotes/dominio/**/*.{ts,tsx,mts,cts,js,mjs,cjs}'],
     rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportExpression',
+          message:
+            'pacotes/dominio não usa import dinâmico: sem React, Expo ou Dexie.',
+        },
+      ],
       'no-restricted-imports': [
         'error',
         {

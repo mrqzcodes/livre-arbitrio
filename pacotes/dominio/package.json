@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.teste.json",
-    "test": "vitest run"
+    "test": "jest --silent"
   }
 }

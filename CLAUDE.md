@@ -38,7 +38,7 @@ Na raiz, com Node da `.nvmrc` e `npm install` feito:
 
 - `npm run lint`: ESLint, sem avisos permitidos.
 - `npm run typecheck`: tipos de todos os workspaces.
-- `npm test`: testes de todos os workspaces (Vitest em `pacotes/dominio`).
+- `npm test`: testes de todos os workspaces (Jest em `pacotes/dominio`).
 - `npm run format`: Prettier em tudo.
 - `npm run check`: lint, tipos e testes em sequência. Rode antes do PR.
 

@@ -9,6 +9,7 @@ export type RegistroMinimo = {
   dia_local: string;
   escolha_id?: string | null;
   prazo_retorno?: string | null;
+  /** A DA-01 grava esta coluna com o valor de `dataDoRetorno` (decisão na #21). */
   data_retorno?: string | null;
 };
 
@@ -25,9 +26,7 @@ const diasNoMes = (ano: number, mes: number): number =>
   new Date(Date.UTC(ano, mes, 0)).getUTCDate();
 
 const formatar = (ano: number, mes: number, dia: number): string =>
-  [ano, mes, dia]
-    .map((n, i) => String(n).padStart(i === 0 ? 4 : 2, '0'))
-    .join('-');
+  `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 
 function lerDia(dia: string): [number, number, number] {
   const m = FORMATO.exec(dia);

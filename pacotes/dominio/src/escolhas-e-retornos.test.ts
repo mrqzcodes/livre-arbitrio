@@ -14,6 +14,9 @@ describe('dataDoRetorno', () => {
     ['2028-02-29', '3_meses', '2028-05-29'],
     ['2026-01-31', '3_meses', '2026-04-30'],
     ['2026-11-15', '3_meses', '2027-02-15'],
+    ['2026-08-31', '3_meses', '2026-11-30'],
+    ['2026-12-31', '3_meses', '2027-03-31'],
+    ['2026-09-30', '3_meses', '2026-12-30'],
     ['2026-12-31', '7_dias', '2027-01-07'],
     ['2026-12-31', '30_dias', '2027-01-30'],
     ['2028-02-29', '30_dias', '2028-03-30'],
@@ -25,9 +28,12 @@ describe('dataDoRetorno', () => {
   });
 
   it('rejeita entrada inválida', () => {
-    expect(() => dataDoRetorno('2026-02-30', '7_dias')).toThrow();
-    expect(() => dataDoRetorno('26-01-01', '7_dias')).toThrow();
-    expect(() => dataDoRetorno('2026-01-01', '1_dia')).toThrow();
+    const dataRuim = /^dia_local inválido: esperado AAAA-MM-DD$/;
+    expect(() => dataDoRetorno('2026-02-30', '7_dias')).toThrow(dataRuim);
+    expect(() => dataDoRetorno('26-01-01', '7_dias')).toThrow(dataRuim);
+    expect(() => dataDoRetorno('2026-01-01', '1_dia')).toThrow(
+      /^prazo inválido$/,
+    );
   });
 });
 
@@ -71,6 +77,27 @@ describe('pedidoPendente', () => {
   it('só escolha com prazo pende', () => {
     expect(pedidoPendente(vivencia, [vivencia], '2026-12-01')).toBe(false);
   });
+  it('escolha sem prazo_retorno não pende', () => {
+    const semPrazo = { ...escolha, prazo_retorno: null };
+    expect(pedidoPendente(semPrazo, [semPrazo], '2026-12-01')).toBe(false);
+  });
+  it('hoje inválido lança erro', () => {
+    expect(() => pedidoPendente(escolha, [escolha], '2026-1-5')).toThrow(
+      /^dia_local inválido: esperado AAAA-MM-DD$/,
+    );
+  });
+  it('dia_local inválido na escolha lança erro', () => {
+    const ruim = { ...escolha, dia_local: '2026-02-30' };
+    expect(() => pedidoPendente(ruim, [ruim], '2026-12-01')).toThrow(
+      /^dia_local inválido: esperado AAAA-MM-DD$/,
+    );
+  });
+  it('duas escolhas: só a sem retorno pende', () => {
+    const e2 = { ...escolha, id: 'e2' };
+    const lista = [escolha, e2, retorno];
+    expect(pedidoPendente(escolha, lista, '2026-11-08')).toBe(false);
+    expect(pedidoPendente(e2, lista, '2026-11-08')).toBe(true);
+  });
 });
 
 describe('selecaoInicialDoRetorno', () => {
@@ -86,7 +113,9 @@ describe('selecaoInicialDoRetorno', () => {
     expect(copia.pilares[0]).not.toBe(origem.pilares[0]);
     expect(copia.emocoes[0]).not.toBe(origem.emocoes[0]);
     copia.pilares[0]!.parte = 'x';
+    copia.emocoes[0]!.intensidade = 'z';
     copia.emocoes.push({ emocao: 'y' });
+    expect(origem.emocoes[0]!.intensidade).toBe('d');
     expect(origem.pilares[0]!.parte).toBe('b');
     expect(origem.emocoes).toHaveLength(2);
   });
@@ -99,6 +128,15 @@ describe('idsParaApagar', () => {
   });
   it('escolha sem retorno', () => {
     expect(idsParaApagar(escolha, [vivencia, escolha])).toEqual(['e1']);
+  });
+  it('retornos de duas escolhas: só o ligado', () => {
+    const e2 = { ...escolha, id: 'e2' };
+    const r2 = { ...retorno, id: 'r2', escolha_id: 'e2' };
+    expect(idsParaApagar(escolha, [escolha, e2, retorno, r2])).toEqual([
+      'e1',
+      'r1',
+    ]);
+    expect(idsParaApagar(e2, [escolha, e2, retorno, r2])).toEqual(['e2', 'r2']);
   });
   it('registro comum', () => {
     expect(idsParaApagar(vivencia, todos)).toEqual(['v1']);

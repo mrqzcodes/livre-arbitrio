@@ -14,10 +14,15 @@ const reg = (
 ): RegistroDaBateria => ({
   dia_local,
   peso_final,
-  pilares: pilares.map((pilar) => ({ pilar, parte: 'x' })),
+  // 'pilar.parte' define a parte; sem ponto, parte 'x'.
+  pilares: pilares.map((p) => {
+    const [pilar = '', parte = 'x'] = p.split('.');
+    return { pilar, parte };
+  }),
 });
 
 const HOJE = '2026-06-15';
+const PESO = /^peso invalido: esperado numero de 0 a 100$/;
 const INVALIDO = /^dia_local inválido: esperado AAAA-MM-DD$/;
 
 describe('bateriaPrincipal', () => {
@@ -36,6 +41,22 @@ describe('bateriaPrincipal', () => {
       50,
       5,
     );
+  });
+  it('366 dias e virada de fevereiro bissexto', () => {
+    expect(
+      bateriaPrincipal([reg('2026-06-15', 100), reg('2025-06-14', 0)], HOJE),
+    ).toBeCloseTo(100 / (1 + 0.5 ** (366 / 30)), 5);
+    expect(
+      bateriaPrincipal(
+        [reg('2024-03-01', 100), reg('2024-02-28', 0)],
+        '2024-03-01',
+      ),
+    ).toBeCloseTo(100 / (1 + 0.5 ** (2 / 30)), 5);
+  });
+  it('peso fora de 0 a 100 ou NaN lança erro sem o valor', () => {
+    for (const v of [-1, 101, NaN, Infinity]) {
+      expect(() => bateriaPrincipal([reg(HOJE, v)], HOJE)).toThrow(PESO);
+    }
   });
   it('dia futuro conta como idade 0', () => {
     expect(
@@ -69,6 +90,17 @@ describe('bateriaDoPilar', () => {
     expect(bateriaDoPilar(regs, 'trabalho', HOJE)).toBeCloseTo(50, 5);
     expect(bateriaDoPilar(regs, 'fe', HOJE)).toBeCloseTo(100, 5);
   });
+  it('registro com duas partes do mesmo pilar conta uma vez', () => {
+    const v = bateriaDoPilar(
+      [
+        reg(HOJE, 100, 'trabalho.carreira', 'trabalho.salario'),
+        reg(HOJE, 0, 'trabalho'),
+      ],
+      'trabalho',
+      HOJE,
+    );
+    expect(v).toBeCloseTo(50, 5);
+  });
   it('pilar sem registros é null', () => {
     expect(bateriaDoPilar(regs, 'familia', HOJE)).toBeNull();
   });
@@ -85,6 +117,12 @@ describe('bateriaDoDia', () => {
   it('dia sem registros é null', () => {
     expect(bateriaDoDia(regs, '2026-06-01')).toBeNull();
   });
+  it('peso inválido lança erro', () => {
+    expect(() => bateriaDoDia([reg(HOJE, NaN)], HOJE)).toThrow(PESO);
+  });
+  it('dia_local inválido num registro lança como na principal', () => {
+    expect(() => bateriaDoDia([reg('2026-02-30', 1)], HOJE)).toThrow(INVALIDO);
+  });
   it('dia inválido lança erro', () => {
     expect(() => bateriaDoDia(regs, '2026-13-01')).toThrow(INVALIDO);
   });
@@ -100,6 +138,15 @@ describe('percentuaisExibidos', () => {
     }
     expect(percentuaisExibidos(66.5)).toEqual({ leve: 67, pesado: 33 });
     expect(percentuaisExibidos(33.5)).toEqual({ leve: 34, pesado: 66 });
+  });
+  it('extremos 0 e 100', () => {
+    expect(percentuaisExibidos(0)).toEqual({ leve: 0, pesado: 100 });
+    expect(percentuaisExibidos(100)).toEqual({ leve: 100, pesado: 0 });
+  });
+  it('fora de 0 a 100 ou NaN lança erro sem o valor', () => {
+    for (const v of [-0.6, 100.5, NaN]) {
+      expect(() => percentuaisExibidos(v)).toThrow(PESO);
+    }
   });
   it('null segue null', () => {
     expect(percentuaisExibidos(null)).toBeNull();

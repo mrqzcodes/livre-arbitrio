@@ -13,6 +13,13 @@ export type PercentuaisExibidos = { leve: number; pesado: number };
 
 const MS_POR_DIA = 86_400_000;
 
+function validarPeso(valor: number): number {
+  if (!Number.isFinite(valor) || valor < 0 || valor > 100) {
+    throw new Error('peso invalido: esperado numero de 0 a 100');
+  }
+  return valor;
+}
+
 /** Dias inteiros de `dia` até `hoje` (AAAA-MM-DD), sem fuso. Futuro vale 0. */
 function idadeEmDias(dia: string, hoje: string): number {
   const [a, m, d] = lerDia(dia);
@@ -33,7 +40,7 @@ export function bateriaPrincipal(
   let pesos = 0;
   for (const r of registros) {
     const peso = 0.5 ** (idadeEmDias(r.dia_local, hoje) / MEIA_VIDA_DIAS);
-    soma += peso * r.peso_final;
+    soma += peso * validarPeso(r.peso_final);
     pesos += peso;
   }
   return pesos === 0 ? null : soma / pesos;
@@ -57,6 +64,10 @@ export function bateriaDoDia(
   dia: string,
 ): number | null {
   lerDia(dia);
+  for (const r of registros) {
+    lerDia(r.dia_local);
+    validarPeso(r.peso_final);
+  }
   const doDia = registros.filter((r) => r.dia_local === dia);
   if (doDia.length === 0) return null;
   return doDia.reduce((s, r) => s + r.peso_final, 0) / doDia.length;
@@ -67,6 +78,6 @@ export function percentuaisExibidos(
   leve: number | null,
 ): PercentuaisExibidos | null {
   if (leve === null) return null;
-  const inteiro = Math.round(leve);
+  const inteiro = Math.round(validarPeso(leve));
   return { leve: inteiro, pesado: 100 - inteiro };
 }

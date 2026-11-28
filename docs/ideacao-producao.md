@@ -35,7 +35,7 @@
 | Financeiro | Contas · Gastos · Ganhos | Novo pilar (17/11) |
 | Saúde | Corpo · Mente · Hábitos | Mantido do exemplar (confirmado em 17/11) |
 | Lazer | Descanso · Diversão · Viagens | Mantido do exemplar (confirmado em 17/11) |
-| Religião | Fé · Prática · Comunidade | Mantido do exemplar (confirmado em 17/11) |
+| Fé | Crenças · Prática · Comunidade | Mantido do exemplar (confirmado em 17/11); pilar renomeado de Religião para Fé e parte Fé renomeada para Crenças por Eli em 28/11 |
 
 - A pessoa escolhe **pilar + parte**, pode marcar **mais de 1 pilar** por registro (sem limite definido) e **ao menos 1 é obrigatório** (decidido em 17/11).
 - Cada parte tem um texto de ajuda. Para as partes que se cruzam, o texto de ajuda segue as regras abaixo (aprovadas em 17/11):

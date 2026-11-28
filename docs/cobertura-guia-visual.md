@@ -8,7 +8,7 @@ Para que serve: montar o backlog. Cada funcionalidade aponta para a tela ou o es
 
 - O guia cobre o caminho principal (novo registro → revisar → guardado), Meu diário nas três abas no computador e no celular, pilares, modo vitrine, os estados do registro e da IA, o consentimento, Privacidade e dados e a confirmação de apagar uma escolha.
 - Faltam sete telas ou fluxos, mais o menu aberto no celular e a arte em vetor (seção "O que falta desenhar").
-- Das seis divergências, três foram decididas em 24/11 (calendário, Evolução e ícones); as outras três são da etapa 1b (seção "Divergências").
+- Das sete divergências, quatro foram decididas (calendário, Evolução e ícones em 24/11; o pilar Fé em 28/11); as outras três são da etapa 1b (seção "Divergências").
 - O guia responde a uma pergunta que estava aberta: a bateria principal usa só a recência (p. 7).
 - Os links do guia (kit da marca na p. 3, PNGs originais nas p. 11 a 18 e "especificação funcional da fase 1" na p. 22) apontam para a biblioteca de Eli no ChatGPT, que o Claude e o Claude Code não conseguem abrir. O kit da marca chegou em PNG em 24/11 (ver "Livre Arbítrio — Identidade visual"); a versão em vetor fica com o Claude (D-01).
 
@@ -127,6 +127,7 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Evolução | "Gráfico das baterias por semana ou mês, com a evolução" (Ideação) | Compara só o período atual com o anterior (p. 13 e 21) | Decidido por Eli em 24/11: período atual e anterior, como no guia; estatísticas do período e do filtro escolhidos |
 | Leitura de padrões | Kit de teste da IA: 3 a 5 itens, sem pilar | Itens agrupados por pilar (p. 16) | Em aberto (1b). Proposta: seguir o guia; o prompt e o formato da resposta mudam e voltam ao teste antes da 1b |
 | Ícones | — | A linha do tempo usa ícones que parecem vir do texto (caminhada, livro); a tela Pilares dá um ícone a cada pilar (Lazer = bicicleta); a p. 3 e o registro usam o sol para Lazer e Descanso | Decidido por Eli em 24/11: cada registro usa o ícone do primeiro pilar marcado, e Lazer usa o sol |
+| Pilar Fé | O pilar passa a se chamar Fé, com as partes Crenças, Prática e Comunidade (Ideação, atualizada no PR #89) | A prancha "Catálogo e tipos de registro" mostra "Religião: Fé · Prática · Comunidade" (p. 8) | Decidido por Eli em 28/11 (issue #62): valem a Ideação e o catálogo, não a p. 8 do guia |
 
 ## Ajustes no guia
 

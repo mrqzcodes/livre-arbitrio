@@ -1,2 +1,3 @@
 export * from './catalogo';
 export * from './nota-das-emocoes';
+export * from './escolhas-e-retornos';

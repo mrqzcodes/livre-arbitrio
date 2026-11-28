@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { CATALOGO } from './catalogo';
-import { PESO_POR_INTENSIDADE, notaDasEmocoes } from './notaEmocoes';
+import { PESO_POR_INTENSIDADE, notaDasEmocoes } from './nota-das-emocoes';
 
 describe('notaDasEmocoes', () => {
   it('pesos cobrem exatamente as intensidades do catálogo', () => {
@@ -41,7 +41,7 @@ describe('notaDasEmocoes', () => {
         { codigo: 'alegria', intensidade: 'alta' },
         { codigo: 'raiva', intensidade: 'baixa' },
       ]),
-    ).toBeCloseTo(66.6667, 4);
+    ).toBeCloseTo((2 / 3) * 100, 10);
   });
 
   it('mistura com neutro divide o peso', () => {
@@ -76,7 +76,31 @@ describe('notaDasEmocoes', () => {
       { codigo: 'medo', intensidade: 'baixa' },
       { codigo: 'raiva', intensidade: 'baixa' },
     ]);
-    expect(Number.isInteger(n)).toBe(false);
+    expect(n).toBe((1 / 3) * 100);
+  });
+
+  it('neutro sem intensidade na mistura vale média', () => {
+    // leve 1 + neutro 1,5/2 = 1,75 de 1 + 1,5 + 1 = 3,5
+    expect(
+      notaDasEmocoes([
+        { codigo: 'alegria', intensidade: 'baixa' },
+        { codigo: 'neutro' },
+        { codigo: 'medo', intensidade: 'baixa' },
+      ]),
+    ).toBeCloseTo((1.75 / 3.5) * 100, 10);
+  });
+
+  it('grupo desconhecido no catálogo lança erro', () => {
+    const emocoes = CATALOGO.emocoes as { codigo: string; grupo: string }[];
+    const original = emocoes[0]!;
+    emocoes[0] = { codigo: original.codigo, grupo: 'xyz' };
+    try {
+      expect(() => notaDasEmocoes([{ codigo: original.codigo }])).toThrow(
+        new RegExp(`^grupo desconhecido para ${original.codigo}$`),
+      );
+    } finally {
+      emocoes[0] = original;
+    }
   });
 
   it('lista vazia lança erro', () => {
@@ -85,7 +109,7 @@ describe('notaDasEmocoes', () => {
 
   it('código fora do catálogo lança erro só com o código', () => {
     expect(() => notaDasEmocoes([{ codigo: 'xyz' }])).toThrow(
-      'emocao fora do catalogo: xyz',
+      /^emocao fora do catalogo: xyz$/,
     );
   });
 
@@ -93,7 +117,10 @@ describe('notaDasEmocoes', () => {
     for (const ruim of ['', 'forte', 'toString', '__proto__']) {
       expect(() =>
         notaDasEmocoes([{ codigo: 'alegria', intensidade: ruim }]),
-      ).toThrow('intensidade invalida para alegria');
+      ).toThrow(/^intensidade invalida para alegria$/);
     }
+    expect(() =>
+      notaDasEmocoes([{ codigo: 'neutro', intensidade: 'forte' }]),
+    ).toThrow(/^intensidade invalida para neutro$/);
   });
 });

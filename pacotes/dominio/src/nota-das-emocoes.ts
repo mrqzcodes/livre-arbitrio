@@ -38,6 +38,8 @@ export function notaDasEmocoes(emocoes: readonly EmocaoMarcada[]): number {
     total += peso;
     if (emocao.grupo === 'leve') leve += peso;
     else if (emocao.grupo === 'neutro') leve += peso / 2;
+    else if (emocao.grupo !== 'pesada')
+      throw new Error(`grupo desconhecido para ${codigo}`);
   }
   return (leve / total) * 100;
 }

@@ -1,2 +1,2 @@
 export * from './catalogo';
-export * from './notaEmocoes';
+export * from './nota-das-emocoes';

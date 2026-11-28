@@ -21,6 +21,8 @@ npm run check
 
 Scripts na raiz: `lint`, `typecheck`, `test`, `format` e `check` (lint, tipos e testes em sequência). A cada commit, Husky e lint-staged rodam o Prettier nos arquivos alterados.
 
+Telemetria do Expo CLI: para não enviar eventos de uso à Expo no uso local, defina `EXPO_NO_TELEMETRY=1`. No bash ou zsh, acrescente `export EXPO_NO_TELEMETRY=1` ao perfil do shell. No PowerShell, rode `$env:EXPO_NO_TELEMETRY=1` (vale só para a sessão) ou acrescente a linha ao perfil. O CI já define a variável.
+
 ## Documentos
 
 - `docs/backlog-fase-1.md`: tarefas e critérios de aceite.

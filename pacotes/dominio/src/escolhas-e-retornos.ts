@@ -28,7 +28,7 @@ const diasNoMes = (ano: number, mes: number): number =>
 const formatar = (ano: number, mes: number, dia: number): string =>
   `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 
-function lerDia(dia: string): [number, number, number] {
+export function lerDia(dia: string): [number, number, number] {
   const m = FORMATO.exec(dia);
   if (m) {
     const [ano, mes, d] = [Number(m[1]), Number(m[2]), Number(m[3])];

@@ -65,6 +65,28 @@ export function errosDoCatalogo(c: unknown): string[] {
     codigos.add(String(cod));
   };
 
+  const chaves = (
+    o: Record<string, unknown>,
+    permitidas: string[],
+    onde: string,
+  ): void => {
+    for (const k of Object.keys(o))
+      ok(permitidas.includes(k), `${onde}: campo não permitido ${k}`);
+  };
+  chaves(
+    c,
+    [
+      'versao',
+      'pilares',
+      'emocoes',
+      'intensidades',
+      'regua',
+      'prazos',
+      'limites_ia',
+    ],
+    'catalogo',
+  );
+
   ok(inteiro(c.versao, 1), 'versao: inteiro >= 1');
 
   const pilares = lista(c.pilares);
@@ -72,6 +94,7 @@ export function errosDoCatalogo(c: unknown): string[] {
   pilares.forEach((p, i) => {
     const onde = `pilares[${i}]`;
     if (!ehObjeto(p)) return void erros.push(`${onde}: não é objeto`);
+    chaves(p, ['codigo', 'nome', 'partes'], onde);
     unico(p.codigo, onde);
     ok(texto(p.nome), `${onde}.nome`);
     const partes = lista(p.partes);
@@ -79,6 +102,7 @@ export function errosDoCatalogo(c: unknown): string[] {
     partes.forEach((pt, j) => {
       const o = `${onde}.partes[${j}]`;
       if (!ehObjeto(pt)) return void erros.push(`${o}: não é objeto`);
+      chaves(pt, ['codigo', 'nome', 'ajuda'], o);
       unico(pt.codigo, o);
       ok(
         typeof pt.codigo === 'string' &&
@@ -97,6 +121,7 @@ export function errosDoCatalogo(c: unknown): string[] {
   emocoes.forEach((e, i) => {
     const onde = `emocoes[${i}]`;
     if (!ehObjeto(e)) return void erros.push(`${onde}: não é objeto`);
+    chaves(e, ['codigo', 'nome', 'grupo'], onde);
     unico(e.codigo, onde);
     ok(texto(e.nome), `${onde}.nome`);
     if (e.grupo === 'leve' || e.grupo === 'pesada' || e.grupo === 'neutro')
@@ -113,15 +138,24 @@ export function errosDoCatalogo(c: unknown): string[] {
   intensidades.forEach((x, i) => {
     const onde = `intensidades[${i}]`;
     if (!ehObjeto(x)) return void erros.push(`${onde}: não é objeto`);
+    chaves(x, ['codigo', 'nome'], onde);
     unico(x.codigo, onde);
+    ok(
+      x.codigo === ['baixa', 'media', 'alta'][i],
+      `${onde}.codigo: esperado ${['baixa', 'media', 'alta'][i]}`,
+    );
     ok(texto(x.nome), `${onde}.nome`);
   });
 
   const regua = lista(c.regua);
+  const nomes = new Set<string>();
   ok(regua.length === 5, 'regua: deve ter 5 níveis');
   regua.forEach((n, i) => {
     const onde = `regua[${i}]`;
     if (!ehObjeto(n)) return void erros.push(`${onde}: não é objeto`);
+    chaves(n, ['nivel', 'percentual_leve', 'nome', 'descricao'], onde);
+    ok(texto(n.nome) && !nomes.has(n.nome), `${onde}.nome: repetido`);
+    nomes.add(String(n.nome));
     ok(n.nivel === i + 1, `${onde}.nivel: esperado ${i + 1}`);
     ok(
       n.percentual_leve === i * 25,
@@ -132,25 +166,44 @@ export function errosDoCatalogo(c: unknown): string[] {
   });
 
   const prazos = lista(c.prazos);
+  const codigosPrazo = new Set<string>();
+  const PRAZOS = [
+    ['7_dias', 'dia', 7],
+    ['30_dias', 'dia', 30],
+    ['3_meses', 'mes', 3],
+  ];
   ok(prazos.length === 3, 'prazos: devem ser 3');
   prazos.forEach((p, i) => {
     const onde = `prazos[${i}]`;
     if (!ehObjeto(p)) return void erros.push(`${onde}: não é objeto`);
-    ok(texto(p.codigo), `${onde}.codigo`);
-    ok(p.unidade === 'dia' || p.unidade === 'mes', `${onde}.unidade`);
-    ok(inteiro(p.quantidade, 1), `${onde}.quantidade`);
+    chaves(p, ['codigo', 'unidade', 'quantidade'], onde);
+    ok(
+      texto(p.codigo) && !codigosPrazo.has(p.codigo),
+      `${onde}.codigo: inválido ou repetido`,
+    );
+    codigosPrazo.add(String(p.codigo));
+    const esperado = PRAZOS[i];
+    ok(
+      esperado !== undefined &&
+        p.codigo === esperado[0] &&
+        p.unidade === esperado[1] &&
+        p.quantidade === esperado[2],
+      `${onde}: esperado ${esperado?.join(' ')}`,
+    );
   });
 
   const l = c.limites_ia;
   if (!ehObjeto(l)) erros.push('limites_ia: não é objeto');
   else {
-    for (const k of [
+    const ks = [
       'registros_com_ia_por_dia',
       'analises_do_dia_por_dia',
       'resumos_terapia_por_dia',
       'padroes_por_semana',
       'padroes_meses_olhados',
-    ]) {
+    ];
+    chaves(l, ks, 'limites_ia');
+    for (const k of ks) {
       ok(inteiro(l[k], 1), `limites_ia.${k}`);
     }
   }

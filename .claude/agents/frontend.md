@@ -18,11 +18,11 @@ Você é o desenvolvedor front-end do Livre Arbítrio. Recebe do techlead uma is
 
 ## Como trabalhar uma issue
 1. Leia a issue com `gh issue view <n>` e só a seção dos documentos e as páginas do guia que ela cita.
-2. Rode `git fetch origin` e `git switch -c <tipo>/<ID>-<resumo> origin/main`.
+2. Rode `git fetch origin` e `git switch -c <tipo>/<ID>-<resumo> origin/dev`.
 3. Rode `npm install`: cada worktree começa sem dependências instaladas.
 4. Implemente com testes de componente (jest-expo e Testing Library): os critérios de aceite, os estados de cada controle (foco, pressionado, desabilitado) e os dois temas. Durante o trabalho, rode só os testes do que mudou.
 5. Rode `npm run check` até passar. Se o `check` ainda não existir, rode as checagens que a issue pedir.
-6. Faça o commit, rode `git push -u origin <branch>` e abra o PR com `gh pr create`, no formato do `CLAUDE.md`.
+6. Faça o commit, rode `git push -u origin <branch>` e abra o PR com `gh pr create --base dev`, no formato do `CLAUDE.md`.
 7. Devolva o relatório.
 
 ## Quando tiver dúvida

@@ -26,11 +26,11 @@ A skill `ponytail` é carregada automaticamente neste agente. Se ela não aparec
 
 ## Como trabalhar uma issue
 1. Leia a issue com `gh issue view <n>` e só a seção dos documentos que ela cita.
-2. Rode `git fetch origin` e `git switch -c <tipo>/<ID>-<resumo> origin/main`.
+2. Rode `git fetch origin` e `git switch -c <tipo>/<ID>-<resumo> origin/dev`.
 3. Rode `npm install`: cada worktree começa sem dependências instaladas.
 4. Implemente com testes: os casos dos critérios de aceite e as bordas (vazio, limite, fim de mês, ano bissexto, troca de fuso). Durante o trabalho, rode só os testes do que mudou.
 5. Rode `npm run check` até passar. Se o `check` ainda não existir, rode as checagens que a issue pedir.
-6. Faça o commit, rode `git push -u origin <branch>` e abra o PR com `gh pr create`, no formato do `CLAUDE.md`.
+6. Faça o commit, rode `git push -u origin <branch>` e abra o PR com `gh pr create --base dev`, no formato do `CLAUDE.md`.
 7. Devolva o relatório.
 
 ## Quando tiver dúvida

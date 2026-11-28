@@ -44,10 +44,11 @@ Na raiz, com Node da `.nvmrc` e `npm install` feito:
 
 ## Git e PRs
 
-- Uma issue, uma branch, um PR. Branch `<tipo>/<ID>-<resumo>`, por exemplo `feat/R-02-nota-das-emocoes`, criada a partir de `origin/main` depois de `git fetch origin`.
+- Uma issue, uma branch, um PR. Branch `<tipo>/<ID>-<resumo>`, por exemplo `feat/R-02-nota-das-emocoes`, criada a partir de `origin/dev` depois de `git fetch origin`.
 - Idioma dos nomes no código e dos commits: português do Brasil, como nas pastas e tabelas da arquitetura (`pacotes/dominio`, `dia_local`), sem acento nos identificadores.
 - Título do PR: `<ID> · <título da issue>`. Corpo: `Closes #<n>`, o que mudou, como testar, critérios de aceite marcados e suposições.
-- Ninguém faz push na `main` nem merge. O merge é do Eli.
+- O PR é aberto para a `dev`, com `gh pr create --base dev`. Para publicar, o Eli abre um PR da `dev` para a `main`, com o CI verde.
+- Ninguém faz push na `dev` nem na `main`, nem merge. O merge é do Eli.
 
 ## Agentes
 

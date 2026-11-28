@@ -5,7 +5,7 @@ type Props = { titulo: string };
 export function TituloDaArea({ titulo }: Props) {
   return (
     <View>
-      <Text accessibilityRole="header" aria-level={1}>
+      <Text role="heading" aria-level={1}>
         {titulo}
       </Text>
     </View>

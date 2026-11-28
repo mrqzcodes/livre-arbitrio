@@ -127,7 +127,7 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Evolução | "Gráfico das baterias por semana ou mês, com a evolução" (Ideação) | Compara só o período atual com o anterior (p. 13 e 21) | Decidido por Eli em 24/11: período atual e anterior, como no guia; estatísticas do período e do filtro escolhidos |
 | Leitura de padrões | Kit de teste da IA: 3 a 5 itens, sem pilar | Itens agrupados por pilar (p. 16) | Em aberto (1b). Proposta: seguir o guia; o prompt e o formato da resposta mudam e voltam ao teste antes da 1b |
 | Ícones | — | A linha do tempo usa ícones que parecem vir do texto (caminhada, livro); a tela Pilares dá um ícone a cada pilar (Lazer = bicicleta); a p. 3 e o registro usam o sol para Lazer e Descanso | Decidido por Eli em 24/11: cada registro usa o ícone do primeiro pilar marcado, e Lazer usa o sol |
-| Pilar Fé | O pilar passa a se chamar Fé, com as partes Crenças, Prática e Comunidade (Ideação, atualizada no PR #89) | A prancha "Catálogo e tipos de registro" mostra "Religião: Fé · Prática · Comunidade" (p. 8) | Decidido por Eli em 28/11 (issue #62): valem a Ideação e o catálogo, não a p. 8 do guia |
+| Pilar Fé | O pilar passa a se chamar Fé, com as partes Crenças, Prática e Comunidade (Ideação, atualizada no PR #89) | A prancha "Catálogo e tipos de registro" mostra "Religião: Fé · Prática · Comunidade" (p. 8) | Decidido por Eli em 28/11 (issue #62): o pilar é Fé, com as partes Crenças, Prática e Comunidade. Por isso, valem a Ideação e o catálogo, não a p. 8 do guia (tech lead, issue #90) |
 
 ## Ajustes no guia
 

@@ -16,7 +16,15 @@ const proibidosNoDominio = [
 ];
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '.claude/**', 'docs/**', '**/dist/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '.claude/**',
+      'docs/**',
+      '**/dist/**',
+      '**/.expo/**',
+    ],
+  },
   ...tseslint.configs.recommended,
   { rules: { 'no-console': 'error' } },
   {
@@ -38,6 +46,24 @@ export default tseslint.config(
               group: proibidosNoDominio,
               message:
                 'pacotes/dominio é TypeScript puro: sem React, Expo ou Dexie.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['app/src/dados/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['dexie', 'dexie/*'],
+              message:
+                'Dados só pela interface de app/src/dados, nunca o IndexedDB direto na tela.',
             },
           ],
         },

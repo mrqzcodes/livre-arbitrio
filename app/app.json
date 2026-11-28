@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Livre Arbítrio",
+    "slug": "livre-arbitrio",
+    "version": "0.0.0",
+    "scheme": "livre-arbitrio",
+    "orientation": "portrait",
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": ["expo-router"]
+  }
+}

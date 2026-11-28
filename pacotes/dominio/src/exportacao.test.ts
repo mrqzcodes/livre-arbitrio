@@ -85,7 +85,7 @@ const valido = (v: unknown): ArquivoExportado => {
   if (!r.valido) throw new Error('esperado válido');
   return r.arquivo;
 };
-const nenhum = { registros: [], analises: [] };
+const nenhum = { registros: [], analises: [], escolhas: [] };
 
 describe('montarArquivo', () => {
   it('traz identificação, versões, data e dados', () => {
@@ -220,6 +220,7 @@ describe('planejarImportacao', () => {
       {
         registros: d.registros.map((r) => r.id),
         analises: d.analises.map((a) => a.id),
+        escolhas: ['r1'],
       },
     );
     expect(plano.contagem).toEqual({
@@ -234,16 +235,21 @@ describe('planejarImportacao', () => {
   });
 
   it('item novo entra com pilares e emoções; análise entra por id', () => {
-    const plano = planejarImportacao(arquivo(), nenhum);
+    const d = diario();
+    d.registros[1] = { ...reg(d, 1), texto: 'ação 😀 coração' };
+    const plano = planejarImportacao(
+      valido(JSON.parse(JSON.stringify(arquivo(d)))),
+      nenhum,
+    );
     expect(plano.contagem).toEqual({
       entraram: 4,
       ja_existiam: 0,
       recusados: 0,
     });
-    expect(plano.registros).toHaveLength(3);
-    expect(plano.registro_pilares).toHaveLength(2);
-    expect(plano.registro_emocoes).toHaveLength(2);
-    expect(plano.analises).toHaveLength(1);
+    expect(plano.registros).toEqual(d.registros);
+    expect(plano.registro_pilares).toEqual(d.registro_pilares);
+    expect(plano.registro_emocoes).toEqual(d.registro_emocoes);
+    expect(plano.analises).toEqual(d.analises);
   });
 
   it('arquivo alterado à mão não muda registro existente', () => {
@@ -256,6 +262,7 @@ describe('planejarImportacao', () => {
     const plano = planejarImportacao(arquivo(d), {
       registros: ['r2'],
       analises: ['a1'],
+      escolhas: [],
     });
     expect(plano.contagem).toEqual({
       entraram: 2,
@@ -348,6 +355,7 @@ describe('planejarImportacao', () => {
     const plano = planejarImportacao(arquivo(d), {
       registros: ['r1'],
       analises: [],
+      escolhas: ['r1'],
     });
     expect(plano.contagem).toEqual({
       entraram: 1,

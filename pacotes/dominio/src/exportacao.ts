@@ -108,7 +108,27 @@ const em =
   (v) =>
     typeof v === 'string' && ops.includes(v);
 
-/** Confere uma tabela. Erros só com o caminho do campo, nunca o valor. */
+const MAX_ERROS = 50;
+
+/** Lê só chave própria: `__proto__`, `constructor` etc. nunca vêm do protótipo. */
+const ler = (o: Objeto, k: string): unknown =>
+  Object.hasOwn(o, k) ? o[k] : undefined;
+
+/** Registra um erro por chave própria fora da lista (sem citar a chave). */
+function chavesPermitidas(
+  o: Objeto,
+  permitidas: readonly string[],
+  onde: string,
+  erros: string[],
+): void {
+  for (const k of Object.keys(o))
+    if (!permitidas.includes(k)) erros.push(`${onde}: campo não permitido`);
+}
+
+/**
+ * Confere uma tabela e devolve cópias só com as chaves permitidas.
+ * Erros só com o caminho do campo, nunca o valor.
+ */
 function checarLinhas(
   valor: unknown,
   onde: string,
@@ -123,11 +143,14 @@ function checarLinhas(
   valor.forEach((l, i) => {
     const o = `${onde}[${i}]`;
     if (!ehObjeto(l)) return void erros.push(`${o}: não é objeto`);
-    for (const k of Object.keys(l))
-      if (!(k in campos)) erros.push(`${o}: campo não permitido`);
-    for (const [k, regra] of Object.entries(campos))
-      if (!regra(l[k])) erros.push(`${o}.${k}: inválido`);
-    linhas.push(l);
+    chavesPermitidas(l, Object.keys(campos), o, erros);
+    const copia: Objeto = {};
+    for (const [k, regra] of Object.entries(campos)) {
+      const v = ler(l, k);
+      if (!regra(v)) erros.push(`${o}.${k}: inválido`);
+      if (v !== undefined) copia[k] = v;
+    }
+    linhas.push(copia);
   });
   return linhas;
 }
@@ -194,28 +217,25 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
   const erros: string[] = [];
   if (!ehObjeto(valor))
     return { valido: false, erros: ['arquivo: não é objeto'] };
-  for (const k of Object.keys(valor))
-    if (!CHAVES_DO_ARQUIVO.includes(k))
-      erros.push('arquivo: campo não permitido');
-  if (valor.formato !== FORMATO_ARQUIVO) erros.push('formato: inválido');
-  if (valor.versao_formato !== VERSAO_FORMATO)
+  chavesPermitidas(valor, CHAVES_DO_ARQUIVO, 'arquivo', erros);
+  const versaoCatalogo = ler(valor, 'versao_catalogo');
+  const exportadoEm = ler(valor, 'exportado_em');
+  if (ler(valor, 'formato') !== FORMATO_ARQUIVO)
+    erros.push('formato: inválido');
+  if (ler(valor, 'versao_formato') !== VERSAO_FORMATO)
     erros.push('versao_formato: versão desconhecida');
-  if (
-    !Number.isInteger(valor.versao_catalogo) ||
-    Number(valor.versao_catalogo) < 1
-  )
+  if (!Number.isInteger(versaoCatalogo) || Number(versaoCatalogo) < 1)
     erros.push('versao_catalogo: inválido');
-  if (!idValido(valor.exportado_em)) erros.push('exportado_em: inválido');
-  const dados = valor.dados;
+  if (!idValido(exportadoEm)) erros.push('exportado_em: inválido');
+  const dados = ler(valor, 'dados');
   if (!ehObjeto(dados)) {
     erros.push('dados: não é objeto');
-    return { valido: false, erros };
+    return { valido: false, erros: erros.slice(0, MAX_ERROS) };
   }
-  for (const k of Object.keys(dados))
-    if (!TABELAS.includes(k)) erros.push('dados: campo não permitido');
+  chavesPermitidas(dados, TABELAS, 'dados', erros);
 
   const registros = checarLinhas(
-    dados.registros,
+    ler(dados, 'registros'),
     'dados.registros',
     CAMPOS_REGISTRO,
     erros,
@@ -226,13 +246,13 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
       erros.push('dados.registros: retorno sem escolha_id');
 
   const pilares = checarLinhas(
-    dados.registro_pilares,
+    ler(dados, 'registro_pilares'),
     'dados.registro_pilares',
     { registro_id: idValido, pilar: texto, parte: texto },
     erros,
   );
   const emocoes = checarLinhas(
-    dados.registro_emocoes,
+    ler(dados, 'registro_emocoes'),
     'dados.registro_emocoes',
     { registro_id: idValido, emocao: texto, intensidade: opcional(texto) },
     erros,
@@ -242,7 +262,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
       erros.push('dados: pilar ou emoção sem registro no arquivo');
 
   const analises = checarLinhas(
-    dados.analises,
+    ler(dados, 'analises'),
     'dados.analises',
     {
       id: idValido,
@@ -256,8 +276,8 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     erros,
   );
   idsUnicos(analises, 'dados.analises', erros);
-  checarLinhas(
-    dados.consentimentos,
+  const consentimentos = checarLinhas(
+    ler(dados, 'consentimentos'),
     'dados.consentimentos',
     {
       tipo: em('ia', 'notificacoes'),
@@ -267,16 +287,31 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     },
     erros,
   );
-  checarLinhas(
-    dados.preferencias,
+  const preferencias = checarLinhas(
+    ler(dados, 'preferencias'),
     'dados.preferencias',
     { chave: idValido, valor: () => true },
     erros,
   );
 
-  return erros.length > 0
-    ? { valido: false, erros }
-    : { valido: true, arquivo: valor as unknown as ArquivoExportado };
+  if (erros.length > 0)
+    return { valido: false, erros: erros.slice(0, MAX_ERROS) };
+  // Cópias só com as chaves permitidas: nada do objeto recebido passa adiante.
+  const arquivo = {
+    formato: FORMATO_ARQUIVO,
+    versao_formato: VERSAO_FORMATO,
+    versao_catalogo: versaoCatalogo,
+    exportado_em: exportadoEm,
+    dados: {
+      registros,
+      registro_pilares: pilares,
+      registro_emocoes: emocoes,
+      analises,
+      consentimentos,
+      preferencias,
+    },
+  };
+  return { valido: true, arquivo: arquivo as unknown as ArquivoExportado };
 }
 
 export type PlanoDeImportacao = {
@@ -290,7 +325,12 @@ export type PlanoDeImportacao = {
 export type IdsGuardados = {
   registros: Iterable<string>;
   analises: Iterable<string>;
+  /** Ids dos registros guardados do tipo `escolha` (alvo válido de um retorno). */
+  escolhas: Iterable<string>;
 };
+
+const entre = (v: number | null | undefined, min: number, max: number) =>
+  v == null || (v >= min && v <= max);
 
 function diaValido(dia: string): boolean {
   try {
@@ -308,6 +348,15 @@ function conteudoValido(
   emocoes: RegistroEmocaoExportado[],
 ): boolean {
   if (!diaValido(r.dia_local)) return false;
+  // TODO(#19): limite de 5.000 grafemas do texto (R-08), quando o #102 entrar na dev.
+  if (
+    !entre(r.peso_final, 0, 100) ||
+    !entre(r.nota_emocoes, 0, 100) ||
+    !entre(r.nota_ia, 0, 100) ||
+    !entre(r.nivel_ia, 1, 5) ||
+    (r.nivel_ia != null && !Number.isInteger(r.nivel_ia))
+  )
+    return false;
   const pilaresOk = pilares.every((p) =>
     CATALOGO.pilares.some(
       (c) =>
@@ -335,6 +384,7 @@ export function planejarImportacao(
   const { dados } = arquivo;
   const idsRegistros = new Set(guardados.registros);
   const idsAnalises = new Set(guardados.analises);
+  const idsEscolhas = new Set(guardados.escolhas);
   const plano: PlanoDeImportacao = {
     registros: [],
     registro_pilares: [],
@@ -344,21 +394,26 @@ export function planejarImportacao(
   };
   const { contagem } = plano;
 
-  const doRegistro = <T extends { registro_id: string }>(
+  const porRegistro = <T extends { registro_id: string }>(
     linhas: T[],
-    id: string,
-  ): T[] => linhas.filter((l) => l.registro_id === id);
+  ): Map<string, T[]> => {
+    const mapa = new Map<string, T[]>();
+    for (const l of linhas) {
+      const lista = mapa.get(l.registro_id);
+      if (lista) lista.push(l);
+      else mapa.set(l.registro_id, [l]);
+    }
+    return mapa;
+  };
+  const pilares = porRegistro(dados.registro_pilares);
+  const emocoes = porRegistro(dados.registro_emocoes);
 
   const novos = dados.registros.filter((r) => !idsRegistros.has(r.id));
   contagem.ja_existiam += dados.registros.length - novos.length;
   const conteudoOk = new Set(
     novos
       .filter((r) =>
-        conteudoValido(
-          r,
-          doRegistro(dados.registro_pilares, r.id),
-          doRegistro(dados.registro_emocoes, r.id),
-        ),
+        conteudoValido(r, pilares.get(r.id) ?? [], emocoes.get(r.id) ?? []),
       )
       .map((r) => r.id),
   );
@@ -367,7 +422,7 @@ export function planejarImportacao(
     const escolha = r.escolha_id ?? '';
     const retornoOk =
       r.tipo !== 'retorno' ||
-      idsRegistros.has(escolha) ||
+      idsEscolhas.has(escolha) ||
       (noArquivo.get(escolha)?.tipo === 'escolha' && conteudoOk.has(escolha));
     if (!conteudoOk.has(r.id) || !retornoOk) {
       contagem.recusados++;
@@ -375,8 +430,8 @@ export function planejarImportacao(
     }
     contagem.entraram++;
     plano.registros.push(r);
-    plano.registro_pilares.push(...doRegistro(dados.registro_pilares, r.id));
-    plano.registro_emocoes.push(...doRegistro(dados.registro_emocoes, r.id));
+    plano.registro_pilares.push(...(pilares.get(r.id) ?? []));
+    plano.registro_emocoes.push(...(emocoes.get(r.id) ?? []));
   }
 
   // Análises entram por id; `registros_considerados` pode citar ids apagados.

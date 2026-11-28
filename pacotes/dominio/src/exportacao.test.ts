@@ -1,0 +1,394 @@
+import { describe, expect, it } from '@jest/globals';
+import { VERSAO_CATALOGO } from './catalogo';
+import {
+  montarArquivo,
+  planejarImportacao,
+  validarArquivo,
+  type ArquivoExportado,
+  type DadosDoDiario,
+  type RegistroExportado,
+} from './exportacao';
+
+const diario = (): DadosDoDiario => ({
+  registros: [
+    {
+      id: 'r1',
+      criado_em: '2026-11-20T10:00:00Z',
+      dia_local: '2026-11-20',
+      tipo: 'escolha',
+      texto: 'texto fictício um',
+      prazo_retorno: '7_dias',
+    },
+    {
+      id: 'r2',
+      criado_em: '2026-11-21T10:00:00Z',
+      dia_local: '2026-11-21',
+      tipo: 'vivencia',
+      texto: 'texto fictício dois',
+    },
+    {
+      id: 'r3',
+      criado_em: '2026-11-27T10:00:00Z',
+      dia_local: '2026-11-27',
+      tipo: 'retorno',
+      escolha_id: 'r1',
+    },
+  ],
+  registro_pilares: [
+    {
+      registro_id: 'r1',
+      pilar: 'relacionamento',
+      parte: 'relacionamento.amoroso',
+    },
+    {
+      registro_id: 'r2',
+      pilar: 'relacionamento',
+      parte: 'relacionamento.familia',
+    },
+  ],
+  registro_emocoes: [
+    { registro_id: 'r1', emocao: 'alegria', intensidade: 'alta' },
+    { registro_id: 'r2', emocao: 'calma' },
+  ],
+  analises: [
+    {
+      id: 'a1',
+      tipo: 'dia',
+      periodo_inicio: '2026-11-20',
+      periodo_fim: '2026-11-20',
+      texto: 'análise fictícia',
+      registros_considerados: ['r1', 'apagado'],
+      criado_em: '2026-11-20T23:00:00Z',
+    },
+  ],
+  consentimentos: [
+    {
+      tipo: 'ia',
+      versao_texto: '1',
+      aceito: true,
+      data: '2026-11-20T09:00:00Z',
+    },
+  ],
+  preferencias: [{ chave: 'pilares_visiveis', valor: ['relacionamento'] }],
+});
+
+const reg = (d: DadosDoDiario, i: number): RegistroExportado => {
+  const r = d.registros[i];
+  if (!r) throw new Error('sem registro');
+  return r;
+};
+
+const arquivo = (dados = diario()): ArquivoExportado =>
+  montarArquivo(dados, '2026-11-28T12:00:00Z');
+const valido = (v: unknown): ArquivoExportado => {
+  const r = validarArquivo(v);
+  if (!r.valido) throw new Error('esperado válido');
+  return r.arquivo;
+};
+const nenhum = { registros: [], analises: [] };
+
+describe('montarArquivo', () => {
+  it('traz identificação, versões, data e dados', () => {
+    const a = arquivo();
+    expect(a).toMatchObject({
+      formato: 'livre-arbitrio-diario',
+      versao_formato: 1,
+      versao_catalogo: VERSAO_CATALOGO,
+      exportado_em: '2026-11-28T12:00:00Z',
+    });
+    expect(a.dados).toEqual(diario());
+  });
+});
+
+describe('validarArquivo', () => {
+  it('aceita o arquivo montado, inclusive depois de JSON', () => {
+    expect(validarArquivo(arquivo()).valido).toBe(true);
+    expect(validarArquivo(JSON.parse(JSON.stringify(arquivo()))).valido).toBe(
+      true,
+    );
+  });
+
+  it('aceita diário vazio', () => {
+    const vazio: DadosDoDiario = {
+      registros: [],
+      registro_pilares: [],
+      registro_emocoes: [],
+      analises: [],
+      consentimentos: [],
+      preferencias: [],
+    };
+    expect(validarArquivo(arquivo(vazio)).valido).toBe(true);
+  });
+
+  const erros = (v: unknown): string[] => {
+    const r = validarArquivo(v);
+    return r.valido ? [] : r.erros;
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mexe no JSON à mão
+  const mexer = (f: (a: Record<string, any>) => void): unknown => {
+    const a = JSON.parse(JSON.stringify(arquivo()));
+    f(a);
+    return a;
+  };
+
+  it.each([
+    ['null', null, /^arquivo: não é objeto$/],
+    ['lista', [], /^arquivo: não é objeto$/],
+    ['texto', 'x', /^arquivo: não é objeto$/],
+  ])('recusa %s', (_n, v, re) => {
+    expect(erros(v)).toEqual([expect.stringMatching(re)]);
+  });
+
+  it('recusa formato e versão do formato desconhecidos', () => {
+    expect(erros(mexer((a) => (a.formato = 'outro')))).toEqual([
+      'formato: inválido',
+    ]);
+    expect(erros(mexer((a) => (a.versao_formato = 2)))).toEqual([
+      'versao_formato: versão desconhecida',
+    ]);
+    expect(erros(mexer((a) => (a.versao_formato = '1')))).toEqual([
+      'versao_formato: versão desconhecida',
+    ]);
+  });
+
+  it('recusa campos extras sem citar o nome', () => {
+    expect(erros(mexer((a) => (a.segredo = 1)))).toEqual([
+      'arquivo: campo não permitido',
+    ]);
+    expect(erros(mexer((a) => (a.dados.extra = []))).join()).toMatch(
+      /^dados: campo não permitido$/,
+    );
+    expect(erros(mexer((a) => (a.dados.registros[1].extra = 1)))).toEqual([
+      'dados.registros[1]: campo não permitido',
+    ]);
+  });
+
+  it('recusa tipos errados e traz só o caminho', () => {
+    expect(erros(mexer((a) => (a.dados.registros[0].texto = 5)))).toEqual([
+      'dados.registros[0].texto: inválido',
+    ]);
+    expect(
+      erros(mexer((a) => (a.dados.registros[0].tipo = 'opiniao'))),
+    ).toEqual(['dados.registros[0].tipo: inválido']);
+    expect(erros(mexer((a) => (a.dados.registros[0].id = '')))).toContain(
+      'dados.registros[0].id: inválido',
+    );
+    expect(erros(mexer((a) => (a.dados.analises = {})))).toEqual([
+      'dados.analises: esperado lista',
+    ]);
+    expect(
+      erros(mexer((a) => (a.dados.consentimentos[0].aceito = 'sim'))),
+    ).toEqual(['dados.consentimentos[0].aceito: inválido']);
+    expect(erros(mexer((a) => (a.dados.registros[0] = 7)))).toContain(
+      'dados.registros[0]: não é objeto',
+    );
+    expect(erros(mexer((a) => (a.dados = null)))).toEqual([
+      'dados: não é objeto',
+    ]);
+  });
+
+  it('não vaza valores nas mensagens', () => {
+    const e = erros(
+      mexer((a) => {
+        a.dados.registros[0].texto = 123456;
+        a.dados.registros[0].id = 'segredo-id';
+        a.dados.registros[1].id = 'segredo-id';
+      }),
+    );
+    expect(e.length).toBeGreaterThan(0);
+    expect(e.join('|')).not.toMatch(/segredo|123456|fictício/);
+  });
+
+  it('recusa id repetido, retorno sem escolha e linhas órfãs', () => {
+    expect(erros(mexer((a) => (a.dados.registros[1].id = 'r1')))).toContain(
+      'dados.registros: id repetido',
+    );
+    expect(
+      erros(mexer((a) => delete a.dados.registros[2].escolha_id)),
+    ).toContain('dados.registros: retorno sem escolha_id');
+    expect(
+      erros(mexer((a) => (a.dados.registro_emocoes[0].registro_id = 'zzz'))),
+    ).toEqual(['dados: pilar ou emoção sem registro no arquivo']);
+  });
+});
+
+describe('planejarImportacao', () => {
+  it('exportar e importar no mesmo aparelho não muda nada', () => {
+    const d = diario();
+    const plano = planejarImportacao(
+      valido(JSON.parse(JSON.stringify(arquivo(d)))),
+      {
+        registros: d.registros.map((r) => r.id),
+        analises: d.analises.map((a) => a.id),
+      },
+    );
+    expect(plano.contagem).toEqual({
+      entraram: 0,
+      ja_existiam: 4,
+      recusados: 0,
+    });
+    expect(plano.registros).toEqual([]);
+    expect(plano.registro_pilares).toEqual([]);
+    expect(plano.registro_emocoes).toEqual([]);
+    expect(plano.analises).toEqual([]);
+  });
+
+  it('item novo entra com pilares e emoções; análise entra por id', () => {
+    const plano = planejarImportacao(arquivo(), nenhum);
+    expect(plano.contagem).toEqual({
+      entraram: 4,
+      ja_existiam: 0,
+      recusados: 0,
+    });
+    expect(plano.registros).toHaveLength(3);
+    expect(plano.registro_pilares).toHaveLength(2);
+    expect(plano.registro_emocoes).toHaveLength(2);
+    expect(plano.analises).toHaveLength(1);
+  });
+
+  it('arquivo alterado à mão não muda registro existente', () => {
+    const d = diario();
+    d.registros[1] = { ...reg(d, 1), texto: 'texto trocado' };
+    d.registro_pilares = [
+      { registro_id: 'r2', pilar: 'saude', parte: 'saude.corpo' },
+    ];
+    d.registro_emocoes = [{ registro_id: 'r2', emocao: 'amor' }];
+    const plano = planejarImportacao(arquivo(d), {
+      registros: ['r2'],
+      analises: ['a1'],
+    });
+    expect(plano.contagem).toEqual({
+      entraram: 2,
+      ja_existiam: 2,
+      recusados: 0,
+    });
+    expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
+    expect(plano.registro_pilares).toEqual([]);
+    expect(plano.registro_emocoes).toEqual([]);
+  });
+
+  it('recusa emoção, pilar, parte e intensidade fora do catálogo; filhos não entram', () => {
+    for (const mexer of [
+      (d: DadosDoDiario) =>
+        (d.registro_emocoes[1] = { registro_id: 'r2', emocao: 'inexistente' }),
+      (d: DadosDoDiario) =>
+        (d.registro_emocoes[1] = {
+          registro_id: 'r2',
+          emocao: 'calma',
+          intensidade: 'enorme',
+        }),
+      (d: DadosDoDiario) =>
+        (d.registro_pilares[1] = {
+          registro_id: 'r2',
+          pilar: 'x',
+          parte: 'x.y',
+        }),
+      (d: DadosDoDiario) =>
+        (d.registro_pilares[1] = {
+          registro_id: 'r2',
+          pilar: 'relacionamento',
+          parte: 'saude.corpo',
+        }),
+    ]) {
+      const d = diario();
+      mexer(d);
+      const plano = planejarImportacao(arquivo(d), nenhum);
+      expect(plano.contagem).toEqual({
+        entraram: 3,
+        ja_existiam: 0,
+        recusados: 1,
+      });
+      expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
+      expect(plano.registro_pilares.every((p) => p.registro_id !== 'r2')).toBe(
+        true,
+      );
+      expect(plano.registro_emocoes.every((e) => e.registro_id !== 'r2')).toBe(
+        true,
+      );
+    }
+  });
+
+  it.each(['2026-02-30', '2026-13-01', '20-11-2026', ''])(
+    'recusa dia_local inválido %p',
+    (dia) => {
+      const d = diario();
+      d.registros[1] = { ...reg(d, 1), dia_local: dia };
+      expect(planejarImportacao(arquivo(d), nenhum).contagem).toEqual({
+        entraram: 3,
+        ja_existiam: 0,
+        recusados: 1,
+      });
+    },
+  );
+
+  it('aceita 29/02 de ano bissexto', () => {
+    const d = diario();
+    d.registros[1] = { ...reg(d, 1), dia_local: '2028-02-29' };
+    expect(planejarImportacao(arquivo(d), nenhum).contagem.recusados).toBe(0);
+  });
+
+  it('retorno aponta para escolha que não existe no arquivo nem no aparelho: recusado', () => {
+    const d = diario();
+    d.registros = [reg(d, 2)];
+    d.registro_pilares = [];
+    d.registro_emocoes = [];
+    expect(planejarImportacao(arquivo(d), nenhum).contagem).toEqual({
+      entraram: 1,
+      ja_existiam: 0,
+      recusados: 1,
+    });
+  });
+
+  it('retorno cuja escolha já está no aparelho entra', () => {
+    const d = diario();
+    d.registros = [reg(d, 2)];
+    d.registro_pilares = [];
+    d.registro_emocoes = [];
+    d.analises = [];
+    const plano = planejarImportacao(arquivo(d), {
+      registros: ['r1'],
+      analises: [],
+    });
+    expect(plano.contagem).toEqual({
+      entraram: 1,
+      ja_existiam: 0,
+      recusados: 0,
+    });
+  });
+
+  it('retorno cuja escolha do arquivo foi recusada também é recusado', () => {
+    const d = diario();
+    d.registros[0] = { ...reg(d, 0), dia_local: 'ruim' };
+    const plano = planejarImportacao(arquivo(d), nenhum);
+    expect(plano.contagem).toEqual({
+      entraram: 2,
+      ja_existiam: 0,
+      recusados: 2,
+    });
+    expect(plano.registros.map((r) => r.id)).toEqual(['r2']);
+  });
+
+  it('retorno cujo escolha_id aponta para vivência do arquivo é recusado', () => {
+    const d = diario();
+    d.registros[2] = { ...reg(d, 2), escolha_id: 'r2' };
+    expect(planejarImportacao(arquivo(d), nenhum).contagem.recusados).toBe(1);
+  });
+
+  it('versão de catálogo diferente: aceita se os códigos existem', () => {
+    const a = arquivo();
+    a.versao_catalogo = VERSAO_CATALOGO + 5;
+    expect(planejarImportacao(valido(a), nenhum).contagem.entraram).toBe(4);
+  });
+
+  it('consentimentos e preferências ficam fora do plano e das contagens', () => {
+    const plano = planejarImportacao(arquivo(), nenhum);
+    expect(Object.keys(plano).sort()).toEqual([
+      'analises',
+      'contagem',
+      'registro_emocoes',
+      'registro_pilares',
+      'registros',
+    ]);
+    expect(plano.contagem.entraram).toBe(4);
+  });
+});

@@ -3,7 +3,7 @@ import { cores, type Cores, type NomeDoTema } from '../tokens';
 function luminancia(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -58,8 +58,8 @@ describe('pares de contraste da Identidade visual', () => {
   it.each(pares)('$tema: $nome', (par) => {
     const c = cores[par.tema];
     const razao = razaoDeContraste(c[par.primeiro], c[par.segundo]);
-    // 0,05 de folga: o documento arredonda para 1 ou 2 casas.
-    expect(razao).toBeGreaterThanOrEqual(par.documentado - 0.05);
+    // O documento arredonda para 1 ou 2 casas.
+    expect(razao).toBeCloseTo(par.documentado, 1);
     expect(razao).toBeGreaterThanOrEqual(par.minimo);
   });
 });

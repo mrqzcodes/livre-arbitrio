@@ -77,12 +77,18 @@ export default tseslint.config(
             'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
         },
         {
-          selector: 'TemplateElement[value.raw=/#[0-9a-fA-F]{3,8}\\b/]',
+          selector:
+            'TemplateElement[value.raw=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
           message:
             'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
         },
         {
           selector: 'Literal[value=/\\b(rgb|rgba|hsl|hsla)\\(/i]',
+          message:
+            'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
+        },
+        {
+          selector: 'TemplateElement[value.raw=/\\b(rgb|rgba|hsl|hsla)\\(/i]',
           message:
             'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
         },

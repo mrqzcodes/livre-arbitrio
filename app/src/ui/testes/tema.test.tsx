@@ -32,10 +32,17 @@ function simularAparelho(esquema: 'light' | 'dark') {
 }
 
 let temaAtual: ReturnType<typeof useTema>;
+// Cada nome renderizado, na ordem: pega um tema errado mostrado por um instante.
+let nomes: string[] = [];
 function Sonda() {
   temaAtual = useTema();
+  nomes.push(temaAtual.nome);
   return <Text>{temaAtual.nome}</Text>;
 }
+
+beforeEach(() => {
+  nomes = [];
+});
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -52,7 +59,7 @@ describe('tema', () => {
         <Sonda />
       </ProvedorDeTema>,
     );
-    expect(temaAtual.nome).toBe('escuro');
+    expect(nomes).toEqual(['escuro']);
     expect(temaAtual.preferencia).toBe('automatico');
     expect(temaAtual.cores).toBe(cores.escuro);
   });
@@ -76,8 +83,19 @@ describe('tema', () => {
         <Sonda />
       </ProvedorDeTema>,
     );
-    expect(temaAtual.nome).toBe('claro');
+    expect(nomes).toEqual(['claro']);
     expect(temaAtual.preferencia).toBe('claro');
+  });
+
+  it('Escuro guardado vence o aparelho claro, já no primeiro desenho', async () => {
+    instalarArmazenamento(criarArmazenamento('escuro'));
+    simularAparelho('light');
+    await render(
+      <ProvedorDeTema>
+        <Sonda />
+      </ProvedorDeTema>,
+    );
+    expect(nomes).toEqual(['escuro']);
   });
 
   it('definirPreferencia troca o tema e guarda no aparelho', async () => {

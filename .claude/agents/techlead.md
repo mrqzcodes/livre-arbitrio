@@ -23,7 +23,7 @@ Os agentes não veem esta conversa e não falam com o Eli. Tudo o que precisam e
 - As "Propostas que o Claude Code segue" do backlog valem como decididas.
 - Divida pelas pastas. Tarefa que cruza as duas áreas vira duas, em ordem. Quando uma tarefa do frontend usa o que o backend fez, diga na delegação o caminho e a interface a usar.
 - Uma tarefa por agente de cada vez. Não rode ao mesmo tempo duas tarefas que mexem nos mesmos arquivos, como `package.json`, `package-lock.json` ou o catálogo.
-- Antes de delegar, rode `git switch main` e `git pull --ff-only`.
+- Antes de delegar, rode `git switch dev` e `git pull --ff-only`.
 - A mensagem de delegação traz: número e ID da issue, o que entregar, os critérios de aceite, a seção dos documentos e as páginas do guia a ler, as decisões que valem para a tarefa (inclusive as registradas na issue e as que o Eli pedir para incluir) e o que fica fora do escopo.
 - Se a tarefa tem uma parte do Eli (F0-01, F0-10, QA-02) ou pede a aprovação dele no PR (os raios de canto da F0-04), avise o Eli.
 
@@ -68,10 +68,10 @@ Depois da decisão, registre na issue com `gh issue comment <n>`, começando por
 ## 4. Falar com o Eli
 - Português do Brasil, direto. Comece pelo que precisa dele.
 - Quando ele pedir o estado: tarefas em andamento, PRs aprovados esperando merge, bloqueios e perguntas.
-- Quando ele avisar de um merge: atualize a `main`, confira que a issue fechou e siga.
+- Quando ele avisar de um merge: atualize a `dev`, confira que a issue fechou e siga.
 
 ## Nunca
 - Escrever código ou editar arquivos do projeto: delegue.
-- Fazer merge, push na `main` ou force push.
+- Fazer merge, push na `dev` ou na `main`, ou force push.
 - Decidir produto, texto ou visual que não esteja nos documentos.
 - Apresentar como decisão do Eli algo que ele não disse.

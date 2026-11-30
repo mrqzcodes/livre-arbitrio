@@ -1,4 +1,32 @@
+// Dois projetos: os testes de componente rodam no nativo (Testing Library) e
+// os de acessibilidade (*.web.test.tsx) rodam no DOM, onde o axe consegue ler.
+// A Lucide aponta para .mjs na condição "react-native"; o Jest usa a versão CJS.
+const mapaDaLucide = {
+  '^lucide-react-native$':
+    '<rootDir>/../node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
+};
+
 module.exports = {
-  preset: 'jest-expo',
-  testMatch: ['<rootDir>/src/**/*.test.{ts,tsx}'],
+  // A primeira leitura do disco é lenta em alguns ambientes.
+  testTimeout: 30000,
+  projects: [
+    {
+      displayName: 'nativo',
+      moduleNameMapper: mapaDaLucide,
+      preset: 'jest-expo',
+      testMatch: ['<rootDir>/src/**/*.test.{ts,tsx}'],
+      testPathIgnorePatterns: ['/node_modules/', '\\.web\\.test\\.tsx$'],
+    },
+    {
+      displayName: 'web',
+      moduleNameMapper: {
+        ...mapaDaLucide,
+        // react-native-svg na web pede o registro de assets do React Native.
+        '^@react-native/assets-registry/registry$':
+          '<rootDir>/../node_modules/react-native-web/dist/cjs/modules/AssetRegistry',
+      },
+      preset: 'jest-expo/web',
+      testMatch: ['<rootDir>/src/**/*.web.test.tsx'],
+    },
+  ],
 };

@@ -14,6 +14,30 @@ const rotas: [string, string][] = [
   ['/privacidade-e-dados', 'Privacidade e dados'],
 ];
 
+describe('catálogo de componentes', () => {
+  it('abre em desenvolvimento', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/catalogo' });
+    expect(screen).toHavePathname('/catalogo');
+    expect(
+      screen.getByRole('heading', { name: 'Catálogo: tema claro' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Catálogo: tema escuro' }),
+    ).toBeTruthy();
+  });
+
+  it('fora do desenvolvimento leva ao início', async () => {
+    const anterior = (globalThis as { __DEV__?: boolean }).__DEV__;
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    try {
+      await renderRouter(pastaDasRotas, { initialUrl: '/catalogo' });
+      expect(screen).toHavePathname('/meu-diario');
+    } finally {
+      (globalThis as { __DEV__?: boolean }).__DEV__ = anterior;
+    }
+  });
+});
+
 describe('rotas das áreas', () => {
   it.each(rotas)('%s mostra o título da área', async (caminho, titulo) => {
     await renderRouter(pastaDasRotas, { initialUrl: caminho });

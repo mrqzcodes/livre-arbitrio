@@ -1,0 +1,368 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+import { Aviso } from '../aviso';
+import { Botao, BotaoDeIcone } from '../botao';
+import { CampoDeTexto } from '../campo-de-texto';
+import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
+import { Etiqueta } from '../etiqueta';
+import { Interruptor } from '../interruptor';
+import { Painel } from '../painel';
+import { Pilula, SelecaoSegmentada } from '../selecao';
+import { ProvedorDeTema } from '../tema';
+import { alvoMinimo, cores, familiaDeFonte, type NomeDoTema } from '../tokens';
+import * as ReactNative from 'react-native';
+
+function noTema(nome: NomeDoTema, elemento: React.ReactElement) {
+  jest
+    .spyOn(ReactNative, 'useColorScheme')
+    .mockReturnValue(nome === 'escuro' ? 'dark' : 'light');
+  return render(<ProvedorDeTema>{elemento}</ProvedorDeTema>);
+}
+
+const temas: NomeDoTema[] = ['claro', 'escuro'];
+
+afterEach(() => jest.restoreAllMocks());
+
+describe.each(temas)('botões no tema %s', (tema) => {
+  const c = cores[tema];
+
+  it('principal usa a ação principal e dispara ao pressionar', async () => {
+    const aoPressionar = jest.fn();
+    await noTema(tema, <Botao rotulo="Salvar" aoPressionar={aoPressionar} />);
+    const botao = screen.getByRole('button', { name: 'Salvar' });
+    expect(botao).toHaveStyle({
+      backgroundColor: c.acaoPrincipal,
+      minHeight: alvoMinimo,
+    });
+    await fireEvent.press(botao);
+    expect(aoPressionar).toHaveBeenCalledTimes(1);
+  });
+
+  it('apagar usa terracota escura, não o azul', async () => {
+    await noTema(
+      tema,
+      <Botao rotulo="Apagar" variante="apagar" aoPressionar={() => {}} />,
+    );
+    expect(screen.getByRole('button', { name: 'Apagar' })).toHaveStyle({
+      backgroundColor: c.apagar,
+    });
+  });
+
+  it('secundário tem contorno e fundo transparente', async () => {
+    await noTema(
+      tema,
+      <Botao rotulo="Voltar" variante="secundario" aoPressionar={() => {}} />,
+    );
+    expect(screen.getByRole('button', { name: 'Voltar' })).toHaveStyle({
+      backgroundColor: 'transparent',
+      borderColor: c.acaoSecundaria,
+    });
+  });
+
+  it('desabilitado não dispara e é anunciado como desabilitado', async () => {
+    const aoPressionar = jest.fn();
+    await noTema(
+      tema,
+      <Botao rotulo="Salvar" aoPressionar={aoPressionar} desabilitado />,
+    );
+    const botao = screen.getByRole('button', { name: 'Salvar' });
+    await fireEvent.press(botao);
+    expect(aoPressionar).not.toHaveBeenCalled();
+    expect(botao).toBeDisabled();
+  });
+
+  it('foco mostra o anel com a cor do tema; botão colorido ganha a faixa', async () => {
+    await noTema(tema, <Botao rotulo="Salvar" aoPressionar={() => {}} />);
+    const botao = screen.getByRole('button', { name: 'Salvar' });
+    expect(botao).not.toHaveStyle({ outlineWidth: 2 });
+    await fireEvent(botao, 'focus');
+    expect(botao).toHaveStyle({
+      outlineWidth: 2,
+      outlineOffset: 2,
+      outlineColor: c.anelDeFoco,
+      boxShadow: `0 0 0 2px ${c.fundo}`,
+    });
+    await fireEvent(botao, 'blur');
+    expect(botao).not.toHaveStyle({ outlineWidth: 2 });
+  });
+
+  it('foco no secundário não tem a faixa interna', async () => {
+    await noTema(
+      tema,
+      <Botao
+        rotulo="Voltar"
+        variante="secundario"
+        aoPressionar={() => {}}
+        demonstracao="foco"
+      />,
+    );
+    const estilo = ReactNative.StyleSheet.flatten(
+      screen.getByRole('button', { name: 'Voltar' }).props.style,
+    );
+    expect(estilo.outlineColor).toBe(c.anelDeFoco);
+    expect(estilo.boxShadow).toBeUndefined();
+  });
+
+  it('pressionado muda a aparência', async () => {
+    await noTema(tema, <Botao rotulo="Salvar" aoPressionar={() => {}} />);
+    const botao = screen.getByRole('button', { name: 'Salvar' });
+    await fireEvent(botao, 'pressIn');
+    expect(botao).toHaveStyle({ opacity: 0.8 });
+    await fireEvent(botao, 'pressOut');
+    expect(botao).toHaveStyle({ opacity: 1 });
+  });
+
+  it('só de ícone tem nome acessível e alvo de 44 px', async () => {
+    const aoPressionar = jest.fn();
+    await noTema(
+      tema,
+      <BotaoDeIcone
+        icone="fechar"
+        nome="Fechar aviso"
+        aoPressionar={aoPressionar}
+      />,
+    );
+    const botao = screen.getByRole('button', { name: 'Fechar aviso' });
+    expect(botao).toHaveStyle({ width: 44, height: 44 });
+    await fireEvent.press(botao);
+    expect(aoPressionar).toHaveBeenCalled();
+  });
+});
+
+describe.each(temas)('campo de texto no tema %s', (tema) => {
+  function Campo({ limite }: { limite?: number }) {
+    const [valor, definir] = useState('abc');
+    return (
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor={valor}
+        aoMudar={definir}
+        limite={limite}
+      />
+    );
+  }
+
+  it('mantém o rótulo visível com o campo preenchido e mostra o contador', async () => {
+    await noTema(tema, <Campo limite={10} />);
+    expect(screen.getByText('Descrição')).toBeTruthy();
+    expect(screen.getByLabelText('Descrição')).toBeTruthy();
+    expect(screen.getByText('3/10')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Descrição'), 'abcde');
+    expect(screen.getByText('5/10')).toBeTruthy();
+    expect(screen.getByText('Descrição')).toBeTruthy();
+  });
+
+  it('sem limite não mostra contador', async () => {
+    await noTema(tema, <Campo />);
+    expect(screen.queryByText('3/10')).toBeNull();
+  });
+
+  it('desabilitado não é editável', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        desabilitado
+      />,
+    );
+    expect(screen.getByLabelText('Descrição').props.editable).toBe(false);
+  });
+
+  it('foco mostra o anel', async () => {
+    await noTema(tema, <Campo />);
+    await fireEvent(screen.getByLabelText('Descrição'), 'focus');
+    expect(screen.getByLabelText('Descrição')).toHaveStyle({
+      outlineColor: cores[tema].anelDeFoco,
+    });
+  });
+});
+
+describe.each(temas)('seleção no tema %s', (tema) => {
+  const opcoes = [
+    { valor: 'a', rotulo: 'Semana' },
+    { valor: 'b', rotulo: 'Mês' },
+  ];
+
+  it('segmentada: a selecionada tem Verde de seleção, sinal de marcado e estado', async () => {
+    const aoMudar = jest.fn();
+    await noTema(
+      tema,
+      <SelecaoSegmentada
+        nome="Período"
+        opcoes={opcoes}
+        valor="a"
+        aoMudar={aoMudar}
+      />,
+    );
+    const a = screen.getByRole('radio', { name: 'Semana' });
+    const b = screen.getByRole('radio', { name: 'Mês' });
+    expect(a).toBeChecked();
+    expect(b).not.toBeChecked();
+    expect(a).toHaveStyle({ backgroundColor: cores[tema].selecionada });
+    expect(a).toHaveStyle({ minHeight: alvoMinimo });
+    await fireEvent.press(b);
+    expect(aoMudar).toHaveBeenCalledWith('b');
+  });
+
+  it('pílula alterna e anuncia o estado', async () => {
+    const aoAlternar = jest.fn();
+    await noTema(
+      tema,
+      <Pilula rotulo="Trabalho" selecionada={false} aoAlternar={aoAlternar} />,
+    );
+    const pilula = screen.getByRole('checkbox', { name: 'Trabalho' });
+    expect(pilula).not.toBeChecked();
+    await fireEvent.press(pilula);
+    expect(aoAlternar).toHaveBeenCalledWith(true);
+  });
+
+  it('pílula selecionada e desabilitada', async () => {
+    const aoAlternar = jest.fn();
+    await noTema(
+      tema,
+      <>
+        <Pilula rotulo="Marcada" selecionada aoAlternar={aoAlternar} />
+        <Pilula
+          rotulo="Bloqueada"
+          selecionada={false}
+          aoAlternar={aoAlternar}
+          desabilitada
+        />
+      </>,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Marcada' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Bloqueada' }));
+    expect(aoAlternar).not.toHaveBeenCalled();
+  });
+
+  it('foco numa opção selecionada ganha anel duplo', async () => {
+    await noTema(
+      tema,
+      <Pilula
+        rotulo="Marcada"
+        selecionada
+        aoAlternar={() => {}}
+        demonstracao="foco"
+      />,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Marcada' })).toHaveStyle({
+      outlineColor: cores[tema].anelDeFoco,
+      boxShadow: `0 0 0 2px ${cores[tema].fundo}`,
+    });
+  });
+});
+
+describe.each(temas)('interruptor no tema %s', (tema) => {
+  it('alterna e anuncia o estado', async () => {
+    const aoAlternar = jest.fn();
+    await noTema(
+      tema,
+      <Interruptor rotulo="Lembrete" ligado={false} aoAlternar={aoAlternar} />,
+    );
+    const chave = screen.getByRole('switch', { name: 'Lembrete' });
+    expect(chave).not.toBeChecked();
+    expect(chave).toHaveStyle({ minHeight: alvoMinimo });
+    await fireEvent.press(chave);
+    expect(aoAlternar).toHaveBeenCalledWith(true);
+  });
+
+  it('desabilitado não dispara', async () => {
+    const aoAlternar = jest.fn();
+    await noTema(
+      tema,
+      <Interruptor
+        rotulo="Lembrete"
+        ligado
+        aoAlternar={aoAlternar}
+        desabilitado
+      />,
+    );
+    await fireEvent.press(screen.getByRole('switch', { name: 'Lembrete' }));
+    expect(aoAlternar).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
+  it('etiqueta usa os tokens e fonte sem serifa', async () => {
+    await noTema(tema, <Etiqueta rotulo="Leve" />);
+    expect(screen.getByText('Leve')).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+    });
+  });
+
+  it('painel mostra título e filhos', async () => {
+    await noTema(
+      tema,
+      <Painel titulo="Resumo">
+        <ReactNative.Text>conteúdo</ReactNative.Text>
+      </Painel>,
+    );
+    expect(screen.getByRole('heading', { name: 'Resumo' })).toHaveStyle({
+      fontFamily: familiaDeFonte.serifada,
+    });
+    expect(screen.getByText('conteúdo')).toBeTruthy();
+  });
+
+  it('aviso mostra título, texto e ação', async () => {
+    const aoPressionar = jest.fn();
+    await noTema(
+      tema,
+      <Aviso
+        titulo="Título"
+        texto="Texto"
+        acao={<Botao rotulo="Entendi" aoPressionar={aoPressionar} />}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Título' })).toBeTruthy();
+    expect(screen.getByText('Texto')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Entendi' }));
+    expect(aoPressionar).toHaveBeenCalled();
+  });
+});
+
+describe.each(temas)('diálogo de confirmação no tema %s', (tema) => {
+  async function montar(visivel: boolean) {
+    const aoConfirmar = jest.fn();
+    const aoCancelar = jest.fn();
+    await noTema(
+      tema,
+      <DialogoDeConfirmacao
+        visivel={visivel}
+        titulo="Título"
+        texto="Texto"
+        rotuloDeConfirmar="Apagar"
+        rotuloDeCancelar="Cancelar"
+        varianteDeConfirmar="apagar"
+        aoConfirmar={aoConfirmar}
+        aoCancelar={aoCancelar}
+      />,
+    );
+    return { aoConfirmar, aoCancelar };
+  }
+
+  it('fechado não mostra nada', async () => {
+    await montar(false);
+    expect(screen.queryByText('Título')).toBeNull();
+  });
+
+  it('aberto mostra os dois botões; apagar usa terracota', async () => {
+    const { aoConfirmar, aoCancelar } = await montar(true);
+    expect(screen.getByRole('button', { name: 'Apagar' })).toHaveStyle({
+      backgroundColor: cores[tema].apagar,
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(aoCancelar).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Apagar' }));
+    expect(aoConfirmar).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc (onRequestClose) cancela', async () => {
+    const { aoCancelar } = await montar(true);
+    let modal = screen.getByText('Título').parent;
+    while (modal && modal.type !== 'Modal') modal = modal.parent;
+    await fireEvent(modal!, 'requestClose');
+    expect(aoCancelar).toHaveBeenCalled();
+  });
+});

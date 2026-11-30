@@ -23,6 +23,7 @@ export type Cores = {
   textoSobreApagar: string;
   selecionada: string;
   textoSobreSelecionada: string;
+  anelDeFoco: string;
 };
 
 const marfim = '#FCFAF5';
@@ -55,6 +56,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     textoSobreApagar: branco,
     selecionada: verdeDeSelecao,
     textoSobreSelecionada: branco,
+    anelDeFoco: carvao,
   },
   escuro: {
     fundo: '#1A201D',
@@ -76,6 +78,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     textoSobreApagar: marfim,
     selecionada: verdeDeSelecao,
     textoSobreSelecionada: marfim,
+    anelDeFoco: marfim,
   },
 };
 
@@ -112,3 +115,13 @@ export const raio = {
   grande: 12,
   pilula: 999,
 } as const;
+
+// Anel de foco (decisão de Eli em 30/11): 2 px de espessura, afastado 2 px.
+// Sobre botões coloridos, uma faixa da cor do fundo fica por dentro do anel.
+export const anelDeFoco = {
+  espessura: 2,
+  afastamento: 2,
+} as const;
+
+// Alvo mínimo de toque e de clique (guia, p. 6; WCAG 2.1 AA).
+export const alvoMinimo = 44;

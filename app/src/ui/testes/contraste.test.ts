@@ -54,6 +54,22 @@ const pares: Par[] = [
   { nome: 'marfim sobre verde de seleção', tema: 'escuro', primeiro: 'textoSobreSelecionada', segundo: 'selecionada', documentado: 5.6, minimo: 4.5 },
 ];
 
+describe('anel de foco', () => {
+  // Decisão de Eli em 30/11: 3:1 contra as superfícies onde os controles
+  // aparecem (WCAG 2.1, 1.4.11).
+  it.each([
+    ['claro', 'fundo'],
+    ['claro', 'painel'],
+    ['escuro', 'fundo'],
+    ['escuro', 'painel'],
+  ] as const)('%s sobre %s', (tema, superficie) => {
+    const c = cores[tema];
+    expect(
+      razaoDeContraste(c.anelDeFoco, c[superficie]),
+    ).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('pares de contraste da Identidade visual', () => {
   it.each(pares)('$tema: $nome', (par) => {
     const c = cores[par.tema];

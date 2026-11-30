@@ -1,0 +1,47 @@
+import {
+  selecaoInicialDoRetorno,
+  type SelecaoDoRegistro,
+} from './escolhas-e-retornos';
+
+/** Limite único de caracteres (como a pessoa vê) do texto de um registro. */
+export const LIMITE_DE_CARACTERES = 5000;
+
+const segmentador = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+function grafemas(texto: string): string[] {
+  return Array.from(segmentador.segment(texto), (s) => s.segment);
+}
+
+/** Conta os caracteres como a pessoa vê, por grafema. */
+export function contarCaracteres(texto: string): number {
+  return grafemas(texto).length;
+}
+
+/** Diz se o texto cabe no limite. */
+export function dentroDoLimite(texto: string): boolean {
+  return contarCaracteres(texto) <= LIMITE_DE_CARACTERES;
+}
+
+/** Corta o texto no limite sem quebrar um grafema. */
+export function cortarNoLimite(texto: string): string {
+  const g = grafemas(texto);
+  return g.length <= LIMITE_DE_CARACTERES
+    ? texto
+    : g.slice(0, LIMITE_DE_CARACTERES).join('');
+}
+
+export type RascunhoDeContinuacao = SelecaoDoRegistro & {
+  texto: string;
+  continuacao_de: string;
+};
+
+/** Rascunho do novo registro: seleção copiada, texto vazio, ligado ao anterior. */
+export function rascunhoDeContinuacao(
+  registro: SelecaoDoRegistro & { id: string },
+): RascunhoDeContinuacao {
+  return {
+    ...selecaoInicialDoRetorno(registro),
+    texto: '',
+    continuacao_de: registro.id,
+  };
+}

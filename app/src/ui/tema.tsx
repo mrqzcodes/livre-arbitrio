@@ -71,6 +71,33 @@ export function ProvedorDeTema({ children }: { children: ReactNode }) {
   );
 }
 
+// Só para o catálogo de desenvolvimento: mostra os filhos num tema fixo,
+// sem mexer na preferência da pessoa.
+export function TemaFixo({
+  nome,
+  children,
+}: {
+  nome: NomeDoTema;
+  children: ReactNode;
+}) {
+  const pai = useTema();
+  const tema = useMemo<Tema>(
+    () => ({
+      ...pai,
+      nome,
+      cores: cores[nome],
+      // O catálogo não mexe na preferência da pessoa.
+      definirPreferencia: () => {},
+    }),
+    [pai, nome],
+  );
+  return (
+    <ContextoDeTema.Provider value={tema}>
+      <View style={{ backgroundColor: tema.cores.fundo }}>{children}</View>
+    </ContextoDeTema.Provider>
+  );
+}
+
 export function useTema(): Tema {
   const tema = useContext(ContextoDeTema);
   if (!tema) throw new Error('useTema fora do ProvedorDeTema');

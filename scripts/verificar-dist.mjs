@@ -11,28 +11,41 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..');
 
+// O navegador hasheia o texto com quebras de linha normalizadas para \n.
 const sha256 = (texto) =>
-  `'sha256-${createHash('sha256').update(texto, 'utf8').digest('base64')}'`;
+  `'sha256-${createHash('sha256')
+    .update(texto.replace(/\r\n?/g, '\n'), 'utf8')
+    .digest('base64')}'`;
+
+// O react-native-web cria <style id="react-native-stylesheet"> vazio e insere
+// as regras por insertRule. Sem este hash (texto vazio) o navegador pode
+// bloquear o elemento e o app ficar sem estilo.
+const hashEstiloVazio = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
 
 export function textosInline(html) {
   const scripts = [
-    ...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g),
+    ...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi),
   ];
-  const estilos = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)];
+  const estilos = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)];
   return {
     scripts: scripts.map((m) => m[1]),
     estilos: estilos.map((m) => m[1]),
     // style="..." e onclick="..." não cabem em hash: a CSP os bloquearia.
-    atributosInline: /<[a-z][^>]*\s(style|on[a-z]+)=/i.test(html),
+    atributosInline: [
+      ...html.matchAll(/<[a-z][^>]*\s(?:style|on[a-z]+)=[^>]*>/gi),
+    ].map((m) => m[0].slice(0, 80)),
   };
 }
 
 export function montarCsp({ scripts, estilos }) {
-  const unicos = (textos) => [...new Set(textos.map(sha256))].sort();
+  const unicos = (textos) => [...new Set(textos.map(sha256))];
   return [
     "default-src 'self'",
-    ["script-src 'self'", ...unicos(scripts)].join(' '),
-    ["style-src 'self'", ...unicos(estilos)].join(' '),
+    ["script-src 'self'", ...unicos(scripts).sort()].join(' '),
+    [
+      "style-src 'self'",
+      ...[...new Set([...unicos(estilos), hashEstiloVazio])].sort(),
+    ].join(' '),
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
@@ -61,8 +74,8 @@ export function cspDoDist(dist) {
     const t = textosInline(readFileSync(arquivo, 'utf8'));
     todos.scripts.push(...t.scripts);
     todos.estilos.push(...t.estilos);
-    if (t.atributosInline) {
-      erros.push(`${arquivo}: atributo style ou on* inline`);
+    for (const trecho of t.atributosInline) {
+      erros.push(`${arquivo}: atributo style ou on* inline: ${trecho}`);
     }
   }
   return { csp: montarCsp(todos), erros };
@@ -87,11 +100,15 @@ export const urlsConhecidas = [
   /^http:\/\/(www\.adobe\.com|scripts\.sil\.org)\//, // licenças das fontes (.md)
 ];
 
+// http(s)://, ws(s):// e //host (URL sem protocolo).
+const padraoUrl =
+  /(?:(?:https?|wss?):\/\/|(?<![:\w/])\/\/(?=[a-z0-9-]+\.[a-z]))[^"'\s<>`)\\]+/gi;
+
 export function urlsDoDist(dist) {
   const achadas = new Set();
   for (const arquivo of arquivos(dist, '')) {
     const texto = readFileSync(arquivo).toString('latin1');
-    for (const m of texto.matchAll(/https?:\/\/[^"' ]+/g)) achadas.add(m[0]);
+    for (const m of texto.matchAll(padraoUrl)) achadas.add(m[0]);
   }
   return [...achadas].sort();
 }
@@ -100,15 +117,14 @@ export function urlsDesconhecidas(urls) {
   return urls.filter((u) => !urlsConhecidas.some((r) => r.test(u)));
 }
 
-function principal() {
-  const dist = join(raiz, 'app', 'dist');
-  const caminhoJson = join(raiz, 'vercel.json');
+// Devolve a lista de erros; com escrever, regrava a CSP em caminhoJson.
+export function verificar(dist, caminhoJson, escrever = false) {
   const json = JSON.parse(readFileSync(caminhoJson, 'utf8'));
   const { csp, erros } = cspDoDist(dist);
   const atual = cspDeVercelJson(json);
   if (!atual) {
     erros.push('vercel.json sem cabeçalho Content-Security-Policy');
-  } else if (process.argv.includes('--escrever')) {
+  } else if (escrever) {
     atual.value = csp;
     writeFileSync(caminhoJson, `${JSON.stringify(json, null, 2)}\n`);
   } else if (atual.value !== csp) {
@@ -119,6 +135,15 @@ function principal() {
   for (const u of urlsDesconhecidas(urlsDoDist(dist))) {
     erros.push(`URL externa no dist: ${u}`);
   }
+  return erros;
+}
+
+function principal() {
+  const erros = verificar(
+    join(raiz, 'app', 'dist'),
+    join(raiz, 'vercel.json'),
+    process.argv.includes('--escrever'),
+  );
   if (erros.length > 0) {
     process.stderr.write(`${erros.join('\n')}\n`);
     process.exit(1);

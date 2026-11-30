@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event';
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Botao } from '../botao';
+import { CampoDeTexto } from '../campo-de-texto';
 import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
 import { Interruptor } from '../interruptor';
 import { Pilula, SelecaoSegmentada } from '../selecao';
@@ -175,5 +176,17 @@ describe('diálogo de confirmação na web', () => {
     await act(async () => usuario.keyboard('{Enter}'));
     await act(async () => usuario.keyboard('{Escape}'));
     expect(aoCancelar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('campo de texto na web', () => {
+  it('sem props, o DOM sai com spellcheck e autocomplete desligados', async () => {
+    await montar(
+      <CampoDeTexto rotulo="Descrição" valor="" aoMudar={() => {}} />,
+    );
+    const campo = document.querySelector('input, textarea') as HTMLElement;
+    expect(campo.getAttribute('spellcheck')).toBe('false');
+    expect(campo.getAttribute('autocomplete')).toBe('off');
+    expect(campo.getAttribute('autocorrect')).toBe('off');
   });
 });

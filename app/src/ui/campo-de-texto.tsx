@@ -25,7 +25,8 @@ type Props = {
   // Com limite (o do registro, vindo do domínio), o contador "atual/limite"
   // fica sempre visível. A contagem é por caracteres como a pessoa vê.
   comLimite?: boolean;
-  // Padrão do navegador; o campo do registro (RG-03) desliga os dois.
+  // Registro é dado de saúde: por padrão o corretor, o preenchimento e a
+  // autocorreção ficam desligados. Ligar exige passar a prop.
   spellCheck?: boolean;
   autoComplete?: TextInputProps['autoComplete'];
   linhas?: number;
@@ -39,8 +40,8 @@ export function CampoDeTexto({
   aoMudar,
   ajuda,
   comLimite = false,
-  spellCheck,
-  autoComplete,
+  spellCheck = false,
+  autoComplete = 'off',
   linhas = 1,
   desabilitado = false,
   demonstracao,
@@ -71,6 +72,9 @@ export function CampoDeTexto({
         }
         spellCheck={spellCheck}
         autoComplete={autoComplete}
+        autoCorrect={false}
+        // O tipo do TextInput não declara aria-describedby, que o
+        // react-native-web repassa ao DOM; por isso o cast.
         {...(temRodape ? ({ 'aria-describedby': idDaAjuda } as object) : {})}
         editable={!desabilitado}
         aria-disabled={desabilitado}

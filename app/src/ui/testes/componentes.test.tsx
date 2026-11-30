@@ -193,6 +193,17 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
     expect(screen.getByLabelText('Descrição').props.maxLength).toBeUndefined();
   });
 
+  it('sem props, desliga corretor, preenchimento e autocorreção', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto rotulo="Descrição" valor="" aoMudar={() => {}} />,
+    );
+    const campo = screen.getByLabelText('Descrição');
+    expect(campo.props.spellCheck).toBe(false);
+    expect(campo.props.autoComplete).toBe('off');
+    expect(campo.props.autoCorrect).toBe(false);
+  });
+
   it('repassa spellCheck e autoComplete', async () => {
     await noTema(
       tema,
@@ -200,13 +211,13 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
         rotulo="Descrição"
         valor=""
         aoMudar={() => {}}
-        spellCheck={false}
-        autoComplete="off"
+        spellCheck
+        autoComplete="name"
       />,
     );
     const campo = screen.getByLabelText('Descrição');
-    expect(campo.props.spellCheck).toBe(false);
-    expect(campo.props.autoComplete).toBe('off');
+    expect(campo.props.spellCheck).toBe(true);
+    expect(campo.props.autoComplete).toBe('name');
   });
 
   it('sem limite não mostra contador', async () => {

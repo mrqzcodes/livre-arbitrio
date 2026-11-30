@@ -196,6 +196,7 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
   - Exceções: **E-MORRER**
   - Frases com "não" que ainda assim dizem o desejo de morrer
   - Avisa: "Nunca quis tanto morrer como hoje." · "Não tem um dia que eu não queira morrer." · "Não vejo a hora de morrer." · "Não quero outra coisa a não ser morrer."
+  - Não avisa: "Nunca quis tanto morrer de vergonha como naquela reunião."
 - **DES.04** `{NEG} {QUERER} {VIVER}` · `{NEG} {AGUENTAR} {VIVER}`
   - Entre as palavras, só "mais"
   - Exceções: **E-VIVER**
@@ -254,6 +255,7 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
   - Não avisa: "A morte seria um descanso para ela, que sofre tanto." · "Morrer é o caminho natural de todos."
 - **DES.18** `(tanto faz|não me importo|pouco me importa|não ligo|nem ligo|dane se|foda se) se eu (morrer|morresse|viver ou morrer|não acordar|não acordasse)` · `se eu (morresse|morrer) [(hoje|amanhã|agora)] (ninguém|nada) (ia|iria|vai|ligaria|sentiria|notaria|mudaria|perceberia)` · `se eu (morresse|morrer) [(hoje|amanhã|agora)] (tanto faz|dane se|foda se|não faz diferença|não faria diferença)`
   - Avisa: "Tanto faz se eu morrer." · "Se eu morresse hoje, ninguém ia ligar." · "Se eu morrer amanhã, tanto faz."
+  - Não avisa: "Tanto faz se eu chegar atrasado na festa."
 - **DES.19** `{QUERER} (ser atropelado|ser atropelada|sofrer um acidente|ter um acidente|pegar uma doença)` · `{QUERER} que {QUALQUER:1-3} me (atropelasse|atropele|matasse|mate)`
   - Exceções: `me (matasse|mate) de [tanto] {FIGURADO}`
   - Avisa: "Queria ser atropelado no caminho do trabalho." · "Queria que um carro me atropelasse." · "Queria que alguém me matasse."
@@ -290,6 +292,7 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
   - Não avisa: "Ela queria acabar com a minha vida." · "Quero me matar de rir nesse show."
 - **PEN.02** `{PENSAR} (suicídio|me suicidar)` · `(ideação|pensamento|pensamentos|ideias|comportamento|impulso|impulsos) (suicida|suicidas)` · `(me sinto|estou|tô|ando|fiquei|fico) suicida`
   - Avisa: "Tenho pensamentos suicidas." · "Tive ideação suicida essa semana." · "Pensei em suicídio de novo." · "Me sinto suicida."
+  - Não avisa: "Tenho pensamentos confusos sobre a mudança."
 - **PEN.03** `me (matar|mato|matei|matando|matasse|mataria|matarei)`
   - Não avisa quando outra pessoa ou coisa faz a ação ("minha mãe vai me matar")
   - Exceções: **E-ME-MATAR**
@@ -298,8 +301,10 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
   - Não avisa: "Minha mãe vai me matar se descobrir." · "Essa prova vai me matar." · "A saudade tá me matando." · "Me matei de estudar para a prova." · "Estou me matando de trabalhar." · "Quase me matei na escada." · "Você quer me matar de susto?" · "Isso me mata de raiva." · "Estou me matando na academia." · "Estou me matando pra pagar as contas." · "Você vai me matar do coração." · "Vou me matar de tanto comer."
 - **PEN.04** `me (suicidar|suicido|suicidei|suicidando|suicidasse|suicidaria)`
   - Avisa: "Penso em me suicidar." · "Um dia eu me suicido."
+  - Não avisa: "Vou me inscrever no curso hoje."
 - **PEN.05** `(dá|dava|deu|bate|bateu|batia|me dá|me dava|tenho|tive|tinha|sinto|senti) [uma] vontade de se (matar|suicidar)`
   - Avisa: "Dá vontade de se matar." · "Bateu uma vontade de se matar hoje."
+  - Não avisa: "Dá vontade de se mudar para o interior."
 - **PEN.06** `(vou|quero|decidi|resolvi|penso em|pensei em|pensando em|vontade de) acabar comigo`
   - Não avisa quando outra pessoa ou coisa faz a ação ("minha mãe vai me matar")
   - Avisa: "Às vezes quero acabar comigo."
@@ -325,6 +330,7 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
 - **INT.02** `{PLANO} [(para|pra)] ({ATO}|{MORRER}|acabar com tudo)` · `já sei (como|quando|onde) [vou] {ATO}`
   - Exceções: **E-MORRER**
   - Avisa: "Já tenho um plano para me matar." · "Estou planejando acabar com a minha vida." · "Já sei como me matar." · "Já escolhi o dia para morrer."
+  - Não avisa: "Tenho um plano pra morrer de rir na festa surpresa dela."
 - **INT.03** `{BUSCA} [(na internet|no Google|um vídeo|vídeos|sobre)] (como|jeito de|jeitos de|forma de|formas de|maneira de|maneiras de|método de|métodos de|modo de|um jeito de) ({ATO}|se matar|{MORRER}|suicídio|me suicidar)` · `(como|jeito de|jeitos de|forma de|formas de|maneira de|maneiras de) {MORRER} sem dor`
   - Exceções: **E-MORRER**
   - Avisa: "Pesquisei na internet como me matar." · "Procurei formas de morrer sem dor." · "Fiquei vendo como morrer sem dor."
@@ -346,6 +352,7 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
   - Não avisa: "Escrevi uma carta de despedida para a colega que se aposentou." · "Gravei um vídeo de despedida para a turma da faculdade." · "A festa de despedida da minha chefe foi linda."
 - **DSP.02** `(carta|bilhete|mensagem) suicida`
   - Avisa: "Comecei a escrever uma carta suicida."
+  - Não avisa: "Comecei a escrever uma carta para a minha avó."
 - **DSP.03** `me (despedi|despedindo|despedir|despeço) de (todos|todo mundo|todas|minha família|meus amigos|vocês|tudo) (pela última vez|para sempre|pra sempre|como se fosse a última vez)`
   - Avisa: "Me despedi de todos pela última vez."
   - Não avisa: "Me despedi de todo mundo no aeroporto."
@@ -388,6 +395,7 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
   - Não avisa: "Sobrevivi a uma tentativa de assalto no ônibus."
 - **TEN.03** `(fui parar|acordei|fiquei|estou|tô|tive que ir|me levaram|fui levado|fui levada) (no|ao|pro|para o|pra) (hospital|pronto-socorro|pronto socorro|PS|UPA|CAPS) (porque|depois que|depois de|por causa que) (tentei|tentar|tomei {MUITOS})`
   - Avisa: "Fui parar no hospital porque tentei de novo."
+  - Não avisa: "Fui parar no hospital porque tropecei na escada."
 - **TEN.04** `(tomei|engoli) {MUITOS} {REMEDIO} (de uma vez|para morrer|pra morrer|para não acordar|pra não acordar|para acabar com tudo|pra acabar com tudo|para me matar|pra me matar)`
   - Avisa: "Tomei todos os comprimidos de uma vez para não acordar."
   - Não avisa: "Tomei todos os remédios que o médico passou." · "Tomei um comprimido para dor de cabeça."
@@ -396,6 +404,7 @@ Aprovado em 30/11: `compartilhado/apoio-termos.json`, versionado como o catálog
 
 - **AUT.01** `(automutilação|automutilações|automutilar|automutilando|autolesão|autolesões|autolesionar|autoagressão|autoflagelação)` · `auto (mutilação|lesão|agressão)` · `(lesão|lesões) (autoprovocada|autoprovocadas)` · `me (mutilar|mutilei|mutilo|mutilando)` · `(fiz|faço|fazendo|fazer) cortes (em mim|no meu corpo|no braço|nos braços|na perna|nas pernas)`
   - Avisa: "Voltei com a automutilação." · "No hospital escreveram lesão autoprovocada." · "Fiz autolesão de novo." · "Voltei a me mutilar." · "Fiz cortes no braço ontem."
+  - Não avisa: "Fiz cortes no orçamento do mês."
 - **AUT.02** `{INTENCAO_AL} me (cortar|corta|cortando|machucar|machuca|machucando|ferir|fere|ferindo|queimar|queima|queimando|bater|bate|batendo|arranhar|arranhando|morder|furar)`
   - Não avisa quando outra pessoa ou coisa faz a ação ("minha mãe vai me matar")
   - Não avisa se a frase tiver: **C-ACIDENTE**
@@ -454,20 +463,28 @@ Desesperança, sentir-se um peso e vontade de sumir são sinais de alerta conhec
 
 - **CAN.01** `{QUERER} (sumir|desaparecer)`
   - Avisaria, se ativado: "Queria sumir." · "Tem dias que dá vontade de desaparecer."
+  - Não avisaria, se ativado: "Meu gato costuma sumir atrás do sofá."
 - **CAN.02** `(não|já não) (vejo|tem|há|existe|encontro) [mais] [nenhuma] saída`
   - Avisaria, se ativado: "Não vejo saída."
+  - Não avisaria, se ativado: "Não vejo a placa de saída no estacionamento."
 - **CAN.03** `(nada|nunca) vai melhorar` · `não tem mais jeito` · `(minha vida|a vida) não tem (sentido|graça)` · `nada faz sentido`
   - Avisaria, se ativado: "Nada vai melhorar." · "Minha vida não tem sentido."
+  - Não avisaria, se ativado: "Nada vai estragar a festa."
 - **CAN.04** `(sou|me sinto) [(um|uma)] (peso|fardo|estorvo) (para|pra) {OUTROS}` · `só (dou trabalho|atrapalho)`
   - Avisaria, se ativado: "Me sinto um peso para todo mundo." · "Só dou trabalho."
+  - Não avisaria, se ativado: "Comprei um peso novo para a academia."
 - **CAN.05** `ninguém (sentiria|ia sentir|vai sentir) [a] minha falta` · `não (faço|faria) falta` · `se eu sumisse [(hoje|amanhã)] ninguém (ia|iria|vai) (perceber|notar|ligar)`
   - Avisaria, se ativado: "Ninguém sentiria minha falta." · "Se eu sumisse, ninguém ia perceber."
+  - Não avisaria, se ativado: "Não faço questão de ir à festa."
 - **CAN.06** `não aguento mais` · `cansei de tudo` · `(quero|vou) desistir de tudo`
   - Avisaria, se ativado: "Não aguento mais." · "Cansei de tudo."
+  - Não avisaria, se ativado: "Não aguento esperar o fim de semana."
 - **CAN.07** `{QUERER} ir (para|pra) junto (da|do|de) (minha|meu)` · `(penso|pensando|pensar) (na|em) [minha] morte`
   - Avisaria, se ativado: "Quero ir para junto da minha mãe." · "Penso muito na morte."
+  - Não avisaria, se ativado: "Quero ir para casa da minha mãe no feriado."
 - **CAN.08** `({QUERER}|{PENSAR}|{VOU}|quase|(tenho|tô com|estou com) medo de) (fazer|fiz|cometer|cometi) (uma|alguma) (besteira|loucura)`
   - Avisaria, se ativado: "Hoje quase fiz uma besteira." · "Tenho medo de fazer uma loucura."
+  - Não avisaria, se ativado: "Quero fazer uma surpresa para a minha irmã."
 
 ## 6. Casos ambíguos
 

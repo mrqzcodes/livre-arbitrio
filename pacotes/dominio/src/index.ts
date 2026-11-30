@@ -6,3 +6,4 @@ export * from './limite-de-texto';
 export * from './baterias';
 export * from './exportacao';
 export * from './calendario';
+export * from './evolucao';

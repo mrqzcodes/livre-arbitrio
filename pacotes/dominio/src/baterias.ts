@@ -13,7 +13,7 @@ export type PercentuaisExibidos = { leve: number; pesado: number };
 
 const MS_POR_DIA = 86_400_000;
 
-function validarPeso(valor: number): number {
+export function validarPeso(valor: number): number {
   if (!Number.isFinite(valor) || valor < 0 || valor > 100) {
     throw new Error('peso invalido: esperado numero de 0 a 100');
   }

@@ -1,0 +1,131 @@
+// Confere app/dist depois do build (F0-10):
+// 1. a CSP de vercel.json libera exatamente os textos inline do HTML gerado,
+//    por hash sha256 calculado aqui, nunca à mão;
+// 2. o bundle não referencia URL externa fora da lista conhecida.
+// Uso: node scripts/verificar-dist.mjs [--escrever]
+// --escrever grava a CSP recalculada em vercel.json; sem ele, só confere.
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = resolve(fileURLToPath(import.meta.url), '..', '..');
+
+const sha256 = (texto) =>
+  `'sha256-${createHash('sha256').update(texto, 'utf8').digest('base64')}'`;
+
+export function textosInline(html) {
+  const scripts = [
+    ...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g),
+  ];
+  const estilos = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)];
+  return {
+    scripts: scripts.map((m) => m[1]),
+    estilos: estilos.map((m) => m[1]),
+    // style="..." e onclick="..." não cabem em hash: a CSP os bloquearia.
+    atributosInline: /<[a-z][^>]*\s(style|on[a-z]+)=/i.test(html),
+  };
+}
+
+export function montarCsp({ scripts, estilos }) {
+  const unicos = (textos) => [...new Set(textos.map(sha256))].sort();
+  return [
+    "default-src 'self'",
+    ["script-src 'self'", ...unicos(scripts)].join(' '),
+    ["style-src 'self'", ...unicos(estilos)].join(' '),
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    'upgrade-insecure-requests',
+  ].join('; ');
+}
+
+function arquivos(pasta, extensao) {
+  return readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
+    const caminho = join(pasta, e.name);
+    if (e.isDirectory()) return arquivos(caminho, extensao);
+    return caminho.endsWith(extensao) ? [caminho] : [];
+  });
+}
+
+export function cspDoDist(dist) {
+  const todos = { scripts: [], estilos: [] };
+  const erros = [];
+  for (const arquivo of arquivos(dist, '.html')) {
+    const t = textosInline(readFileSync(arquivo, 'utf8'));
+    todos.scripts.push(...t.scripts);
+    todos.estilos.push(...t.estilos);
+    if (t.atributosInline) {
+      erros.push(`${arquivo}: atributo style ou on* inline`);
+    }
+  }
+  return { csp: montarCsp(todos), erros };
+}
+
+export function cspDeVercelJson(json) {
+  for (const regra of json.headers ?? []) {
+    const h = regra.headers.find((x) => x.key === 'Content-Security-Policy');
+    if (h) return h;
+  }
+  return undefined;
+}
+
+// URLs que aparecem no bundle e são só texto: namespaces XML/SVG, links de
+// documentação em mensagens de erro, base fictícia do parser de URL.
+export const urlsConhecidas = [
+  /^http:\/\/www\.w3\.org\/(1998\/Math\/MathML|1999\/xlink|2000\/svg|XML\/1998\/namespace)$/,
+  /^http:\/\/hostname\//,
+  /^https:\/\/docs\.expo\.dev\//,
+  /^https:\/\/github\.com\/(expo\/expo\/issues|gre\/bezier-easing|react-native-community\/cli\/)/,
+  /^https:\/\/react\.dev\/errors\//,
+  /^http:\/\/(www\.adobe\.com|scripts\.sil\.org)\//, // licenças das fontes (.md)
+];
+
+export function urlsDoDist(dist) {
+  const achadas = new Set();
+  for (const arquivo of arquivos(dist, '')) {
+    const texto = readFileSync(arquivo).toString('latin1');
+    for (const m of texto.matchAll(/https?:\/\/[^"' ]+/g)) achadas.add(m[0]);
+  }
+  return [...achadas].sort();
+}
+
+export function urlsDesconhecidas(urls) {
+  return urls.filter((u) => !urlsConhecidas.some((r) => r.test(u)));
+}
+
+function principal() {
+  const dist = join(raiz, 'app', 'dist');
+  const caminhoJson = join(raiz, 'vercel.json');
+  const json = JSON.parse(readFileSync(caminhoJson, 'utf8'));
+  const { csp, erros } = cspDoDist(dist);
+  const atual = cspDeVercelJson(json);
+  if (!atual) {
+    erros.push('vercel.json sem cabeçalho Content-Security-Policy');
+  } else if (process.argv.includes('--escrever')) {
+    atual.value = csp;
+    writeFileSync(caminhoJson, `${JSON.stringify(json, null, 2)}\n`);
+  } else if (atual.value !== csp) {
+    erros.push(
+      'CSP de vercel.json não bate com os textos inline do build. Rode: node scripts/verificar-dist.mjs --escrever',
+    );
+  }
+  for (const u of urlsDesconhecidas(urlsDoDist(dist))) {
+    erros.push(`URL externa no dist: ${u}`);
+  }
+  if (erros.length > 0) {
+    process.stderr.write(`${erros.join('\n')}\n`);
+    process.exit(1);
+  }
+  process.stdout.write(
+    'dist ok: CSP bate com o build e sem URL externa nova.\n',
+  );
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) principal();

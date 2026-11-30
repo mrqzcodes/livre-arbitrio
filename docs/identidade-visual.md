@@ -143,7 +143,7 @@ Mesmas famílias de cor do guia, em novos papéis: o carvão vira fundo e o marf
 
 - Diferença entre Verde Leve e Terracota Pesado (ΔE2000, simulação de Machado et al., 2009): 41,4 na visão comum, **4,0 na protanopia** (luminosidade quase igual: L* 53 × 52), 13,5 na deuteranopia e 45,8 na tritanopia. Para quem tem protanopia, as duas cores quase se igualam; o par da entrevista ficava em 34,1 e 25,5.
 - O guia já compensa com nome, percentual e posição fixa. Onde as duas cores se encostam (barra da Evolução), a proposta do Claude é um respiro de 2 px entre Leve e Pesado.
-- Contra o interior branco, os líquidos passam no contraste mínimo de 3:1 para elementos gráficos (Leve 4,25:1; Pesado 3,62:1).
+- Contra o interior Marfim, os líquidos passam no contraste mínimo de 3:1 para elementos gráficos (Leve 4,07:1; Pesado 3,47:1).
 
 ## Histórico
 

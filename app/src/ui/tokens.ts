@@ -46,7 +46,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     etiquetaBorda: '#D3C8B6',
     liquidoLeve: verdeLeve,
     liquidoPesado: terracotaPesado,
-    interiorDaBateria: branco,
+    interiorDaBateria: marfim,
     contornoDaBateria: carvao,
     acaoPrincipal: azulArdosia,
     textoSobreAcaoPrincipal: branco,
@@ -99,7 +99,7 @@ export const tamanhoDeTexto = {
 } as const;
 
 // Raios de canto propostos a partir das pranchas (p. 11 a 21); o guia não os
-// define. Aguardam aprovação de Eli no PR da F0-04.
+// define; aprovados por Eli em 30/11 no #4.
 export const raio = {
   media: 8,
   grande: 12,

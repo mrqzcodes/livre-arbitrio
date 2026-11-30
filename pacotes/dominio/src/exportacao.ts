@@ -277,17 +277,8 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     erros,
   );
   idsUnicos(analises, 'dados.analises', erros);
-  const consentimentos = checarLinhas(
-    ler(dados, 'consentimentos'),
-    'dados.consentimentos',
-    {
-      tipo: em('ia', 'notificacoes'),
-      versao_texto: texto,
-      aceito: booleano,
-      data: idValido,
-    },
-    erros,
-  );
+  // Decisão do Eli (#19): consentimentos do arquivo não são conferidos nem
+  // importados. Podem faltar ou vir malformados sem invalidar o arquivo.
   const preferencias = checarLinhas(
     ler(dados, 'preferencias'),
     'dados.preferencias',
@@ -308,7 +299,8 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
       registro_pilares: pilares,
       registro_emocoes: emocoes,
       analises,
-      consentimentos,
+      // Sempre vazio: nenhum consentimento do arquivo chega a quem grava.
+      consentimentos: [],
       preferencias,
     },
   };

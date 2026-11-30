@@ -113,6 +113,36 @@ describe('validarArquivo', () => {
     );
   });
 
+  describe('consentimentos (decisão do #19)', () => {
+    const mudar = (f: (dados: Record<string, unknown>) => void) => {
+      const a = JSON.parse(JSON.stringify(arquivo()));
+      f(a.dados);
+      return validarArquivo(a);
+    };
+    it.each([
+      [
+        'linha malformada',
+        (d: Record<string, unknown>) =>
+          (d.consentimentos = [{ aceito: 'sim', x: 1 }]),
+      ],
+      ['não é lista', (d: Record<string, unknown>) => (d.consentimentos = 'x')],
+      ['null', (d: Record<string, unknown>) => (d.consentimentos = null)],
+      [
+        'chave ausente',
+        (d: Record<string, unknown>) => delete d.consentimentos,
+      ],
+    ])('%s não invalida o arquivo', (_n, f) => {
+      expect(mudar(f).valido).toBe(true);
+    });
+
+    it('a cópia validada traz consentimentos vazio', () => {
+      const r = mudar(() => undefined);
+      expect(r.valido && r.arquivo.dados.consentimentos).toEqual([]);
+      const r2 = mudar((d) => (d.consentimentos = [{ aceito: 'sim' }]));
+      expect(r2.valido && r2.arquivo.dados.consentimentos).toEqual([]);
+    });
+  });
+
   it('aceita diário vazio', () => {
     const vazio: DadosDoDiario = {
       registros: [],
@@ -181,9 +211,6 @@ describe('validarArquivo', () => {
     expect(erros(mexer((a) => (a.dados.analises = {})))).toEqual([
       'dados.analises: esperado lista',
     ]);
-    expect(
-      erros(mexer((a) => (a.dados.consentimentos[0].aceito = 'sim'))),
-    ).toEqual(['dados.consentimentos[0].aceito: inválido']);
     expect(erros(mexer((a) => (a.dados.registros[0] = 7)))).toContain(
       'dados.registros[0]: não é objeto',
     );
@@ -226,7 +253,7 @@ describe('planejarImportacao', () => {
         registros: d.registros.map((r) => r.id),
         analises: d.analises.map((a) => a.id),
         escolhas: ['r1'],
-        preferencias: [],
+        preferencias: ['pilares_visiveis'],
       },
     );
     expect(plano.contagem).toEqual({
@@ -234,6 +261,7 @@ describe('planejarImportacao', () => {
       ja_existiam: 4,
       recusados: 0,
     });
+    expect(plano.preferencias).toEqual([]);
     expect(plano.registros).toEqual([]);
     expect(plano.registro_pilares).toEqual([]);
     expect(plano.registro_emocoes).toEqual([]);
@@ -433,6 +461,19 @@ describe('planejarImportacao', () => {
     });
   });
 
+  it('chave repetida no arquivo e já existente no aparelho: nada entra', () => {
+    const d = diario();
+    d.preferencias = [
+      { chave: 'k', valor: 1 },
+      { chave: 'k', valor: 2 },
+    ];
+    const plano = planejarImportacao(arquivo(d), {
+      ...nenhum,
+      preferencias: ['k'],
+    });
+    expect(plano.preferencias).toEqual([]);
+  });
+
   it('chave de preferência repetida no arquivo entra uma vez só', () => {
     const d = diario();
     d.preferencias = [
@@ -474,6 +515,12 @@ describe('planejarImportacao', () => {
         recusados: 1,
       });
       expect(plano.registros).toEqual([]);
+    });
+
+    it('grafema combinado (e + U+0301) conta como 1', () => {
+      const e = 'é';
+      expect(comTexto(e.repeat(5000)).contagem.recusados).toBe(0);
+      expect(comTexto(e.repeat(5001)).contagem.recusados).toBe(1);
     });
 
     it('emoji de vários code points conta como 1 grafema no limite', () => {

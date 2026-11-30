@@ -73,7 +73,6 @@ const niveis: Nivel[] = [
   ['dados.registro_pilares[0]', tabela('registro_pilares')],
   ['dados.registro_emocoes[0]', tabela('registro_emocoes')],
   ['dados.analises[0]', tabela('analises')],
-  ['dados.consentimentos[0]', tabela('consentimentos')],
   ['dados.preferencias[0]', tabela('preferencias')],
 ];
 const casos = niveis.flatMap(([caminho, montar]) =>
@@ -100,7 +99,10 @@ describe('chaves de protótipo e cópias', () => {
     const r = validarArquivo(a);
     expect(r.valido).toBe(true);
     if (r.valido) {
-      expect(r.arquivo).toEqual(a);
+      expect(r.arquivo).toEqual({
+        ...a,
+        dados: { ...a.dados, consentimentos: [] },
+      });
       expect(r.arquivo).not.toBe(a);
       expect(r.arquivo.dados.registros[0]).not.toBe(a.dados.registros[0]);
     }

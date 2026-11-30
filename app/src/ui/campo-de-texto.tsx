@@ -1,4 +1,10 @@
-import { Text, TextInput, View } from 'react-native';
+import { useId } from 'react';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import {
+  contarCaracteres,
+  cortarNoLimite,
+  LIMITE_DE_CARACTERES,
+} from '../../../pacotes/dominio/src/limite-de-texto';
 import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
 import { useTema } from './tema';
 import {
@@ -16,8 +22,12 @@ type Props = {
   aoMudar: (valor: string) => void;
   // Texto auxiliar abaixo do campo (por exemplo, a identificação de opcional).
   ajuda?: string;
-  // Com limite, o contador "atual/limite" fica sempre visível.
-  limite?: number;
+  // Com limite (o do registro, vindo do domínio), o contador "atual/limite"
+  // fica sempre visível. A contagem é por caracteres como a pessoa vê.
+  comLimite?: boolean;
+  // Padrão do navegador; o campo do registro (RG-03) desliga os dois.
+  spellCheck?: boolean;
+  autoComplete?: TextInputProps['autoComplete'];
   linhas?: number;
   desabilitado?: boolean;
   demonstracao?: Demonstracao;
@@ -28,7 +38,9 @@ export function CampoDeTexto({
   valor,
   aoMudar,
   ajuda,
-  limite,
+  comLimite = false,
+  spellCheck,
+  autoComplete,
   linhas = 1,
   desabilitado = false,
   demonstracao,
@@ -36,6 +48,8 @@ export function CampoDeTexto({
   const { cores } = useTema();
   const { focado, eventos } = useInteracao(demonstracao);
   const multilinha = linhas > 1;
+  const idDaAjuda = useId();
+  const temRodape = Boolean(ajuda) || comLimite;
   return (
     <View style={{ gap: espaco.p4 }}>
       <Text
@@ -52,10 +66,14 @@ export function CampoDeTexto({
       <TextInput
         accessibilityLabel={rotulo}
         value={valor}
-        onChangeText={aoMudar}
+        onChangeText={(texto) =>
+          aoMudar(comLimite ? cortarNoLimite(texto) : texto)
+        }
+        spellCheck={spellCheck}
+        autoComplete={autoComplete}
+        {...(temRodape ? ({ 'aria-describedby': idDaAjuda } as object) : {})}
         editable={!desabilitado}
         aria-disabled={desabilitado}
-        maxLength={limite}
         multiline={multilinha}
         numberOfLines={multilinha ? linhas : 1}
         onFocus={eventos.onFocus}
@@ -78,8 +96,9 @@ export function CampoDeTexto({
           estiloDeFoco(cores, focado),
         ]}
       />
-      {ajuda || limite !== undefined ? (
+      {temRodape ? (
         <View
+          id={idDaAjuda}
           style={{
             flexDirection: 'row',
             justifyContent: 'space-between',
@@ -96,7 +115,7 @@ export function CampoDeTexto({
           >
             {ajuda}
           </Text>
-          {limite !== undefined ? (
+          {comLimite ? (
             <Text
               style={{
                 color: cores.textoDeApoio,
@@ -104,7 +123,7 @@ export function CampoDeTexto({
                 fontSize: tamanhoDeTexto.textoAuxiliar.celular,
               }}
             >
-              {`${valor.length}/${limite}`}
+              {`${contarCaracteres(valor)}/${LIMITE_DE_CARACTERES}`}
             </Text>
           ) : null}
         </View>

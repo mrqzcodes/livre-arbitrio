@@ -5,6 +5,7 @@ import { useTema } from './tema';
 import {
   alvoMinimo,
   espaco,
+  estadoDeInteracao,
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
@@ -84,8 +85,19 @@ export function Botao({
           borderWidth: 2,
           borderColor: visual.borda,
           backgroundColor: visual.fundo,
-          opacity: desabilitado ? 0.5 : pressionado ? 0.8 : 1,
-          transform: [{ scale: pressionado && !desabilitado ? 0.98 : 1 }],
+          opacity: desabilitado
+            ? estadoDeInteracao.opacidadeDesabilitado
+            : pressionado
+              ? estadoDeInteracao.opacidadePressionado
+              : 1,
+          transform: [
+            {
+              scale:
+                pressionado && !desabilitado
+                  ? estadoDeInteracao.escalaPressionado
+                  : 1,
+            },
+          ],
         },
         estiloDeFoco(visual.cores, focado, visual.colorido),
       ]}
@@ -139,8 +151,19 @@ export function BotaoDeIcone({
           borderWidth: 2,
           borderColor: visual.borda,
           backgroundColor: visual.fundo,
-          opacity: desabilitado ? 0.5 : pressionado ? 0.8 : 1,
-          transform: [{ scale: pressionado && !desabilitado ? 0.98 : 1 }],
+          opacity: desabilitado
+            ? estadoDeInteracao.opacidadeDesabilitado
+            : pressionado
+              ? estadoDeInteracao.opacidadePressionado
+              : 1,
+          transform: [
+            {
+              scale:
+                pressionado && !desabilitado
+                  ? estadoDeInteracao.escalaPressionado
+                  : 1,
+            },
+          ],
         },
         estiloDeFoco(visual.cores, focado, visual.colorido),
       ]}

@@ -181,7 +181,7 @@ function Componentes() {
           valor={texto}
           aoMudar={definirTexto}
           ajuda="Texto de ajuda de demonstração"
-          limite={100}
+          comLimite
         />
         <CampoDeTexto
           rotulo="Campo com foco"

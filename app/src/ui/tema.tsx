@@ -82,7 +82,13 @@ export function TemaFixo({
 }) {
   const pai = useTema();
   const tema = useMemo<Tema>(
-    () => ({ ...pai, nome, cores: cores[nome] }),
+    () => ({
+      ...pai,
+      nome,
+      cores: cores[nome],
+      // O catálogo não mexe na preferência da pessoa.
+      definirPreferencia: () => {},
+    }),
     [pai, nome],
   );
   return (

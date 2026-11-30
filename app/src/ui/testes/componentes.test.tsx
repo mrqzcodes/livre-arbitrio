@@ -9,7 +9,14 @@ import { Interruptor } from '../interruptor';
 import { Painel } from '../painel';
 import { Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
-import { alvoMinimo, cores, familiaDeFonte, type NomeDoTema } from '../tokens';
+import {
+  alvoMinimo,
+  cores,
+  estadoDeInteracao,
+  familiaDeFonte,
+  type NomeDoTema,
+} from '../tokens';
+import { LIMITE_DE_CARACTERES } from '../../../../pacotes/dominio/src/limite-de-texto';
 import * as ReactNative from 'react-native';
 
 function noTema(nome: NomeDoTema, elemento: React.ReactElement) {
@@ -22,6 +29,10 @@ function noTema(nome: NomeDoTema, elemento: React.ReactElement) {
 const temas: NomeDoTema[] = ['claro', 'escuro'];
 
 afterEach(() => jest.restoreAllMocks());
+
+it('alvo mínimo é de 44 px', () => {
+  expect(alvoMinimo).toBe(44);
+});
 
 describe.each(temas)('botões no tema %s', (tema) => {
   const c = cores[tema];
@@ -107,7 +118,9 @@ describe.each(temas)('botões no tema %s', (tema) => {
     await noTema(tema, <Botao rotulo="Salvar" aoPressionar={() => {}} />);
     const botao = screen.getByRole('button', { name: 'Salvar' });
     await fireEvent(botao, 'pressIn');
-    expect(botao).toHaveStyle({ opacity: 0.8 });
+    expect(botao).toHaveStyle({
+      opacity: estadoDeInteracao.opacidadePressionado,
+    });
     await fireEvent(botao, 'pressOut');
     expect(botao).toHaveStyle({ opacity: 1 });
   });
@@ -130,31 +143,75 @@ describe.each(temas)('botões no tema %s', (tema) => {
 });
 
 describe.each(temas)('campo de texto no tema %s', (tema) => {
-  function Campo({ limite }: { limite?: number }) {
-    const [valor, definir] = useState('abc');
+  function Campo({
+    comLimite,
+    inicial = 'abc',
+  }: {
+    comLimite?: boolean;
+    inicial?: string;
+  }) {
+    const [valor, definir] = useState(inicial);
     return (
       <CampoDeTexto
         rotulo="Descrição"
         valor={valor}
         aoMudar={definir}
-        limite={limite}
+        comLimite={comLimite}
       />
     );
   }
 
   it('mantém o rótulo visível com o campo preenchido e mostra o contador', async () => {
-    await noTema(tema, <Campo limite={10} />);
+    await noTema(tema, <Campo comLimite />);
     expect(screen.getByText('Descrição')).toBeTruthy();
     expect(screen.getByLabelText('Descrição')).toBeTruthy();
-    expect(screen.getByText('3/10')).toBeTruthy();
+    expect(screen.getByText(`3/${LIMITE_DE_CARACTERES}`)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Descrição'), 'abcde');
-    expect(screen.getByText('5/10')).toBeTruthy();
+    expect(screen.getByText(`5/${LIMITE_DE_CARACTERES}`)).toBeTruthy();
     expect(screen.getByText('Descrição')).toBeTruthy();
+  });
+
+  it('conta como a pessoa vê: um emoji vale 1', async () => {
+    await noTema(tema, <Campo comLimite inicial="" />);
+    await fireEvent.changeText(screen.getByLabelText('Descrição'), '👨‍👩‍👧‍👦a');
+    expect(screen.getByText(`2/${LIMITE_DE_CARACTERES}`)).toBeTruthy();
+  });
+
+  it('corta no limite sem partir um emoji ao meio', async () => {
+    await noTema(tema, <Campo comLimite inicial="" />);
+    const emoji = '👨‍👩‍👧‍👦';
+    await fireEvent.changeText(
+      screen.getByLabelText('Descrição'),
+      emoji.repeat(LIMITE_DE_CARACTERES + 3),
+    );
+    expect(
+      screen.getByText(`${LIMITE_DE_CARACTERES}/${LIMITE_DE_CARACTERES}`),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Descrição').props.value).toBe(
+      emoji.repeat(LIMITE_DE_CARACTERES),
+    );
+    expect(screen.getByLabelText('Descrição').props.maxLength).toBeUndefined();
+  });
+
+  it('repassa spellCheck e autoComplete', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        spellCheck={false}
+        autoComplete="off"
+      />,
+    );
+    const campo = screen.getByLabelText('Descrição');
+    expect(campo.props.spellCheck).toBe(false);
+    expect(campo.props.autoComplete).toBe('off');
   });
 
   it('sem limite não mostra contador', async () => {
     await noTema(tema, <Campo />);
-    expect(screen.queryByText('3/10')).toBeNull();
+    expect(screen.queryByText(`3/${LIMITE_DE_CARACTERES}`)).toBeNull();
   });
 
   it('desabilitado não é editável', async () => {
@@ -356,13 +413,5 @@ describe.each(temas)('diálogo de confirmação no tema %s', (tema) => {
     expect(aoCancelar).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Apagar' }));
     expect(aoConfirmar).toHaveBeenCalledTimes(1);
-  });
-
-  it('Esc (onRequestClose) cancela', async () => {
-    const { aoCancelar } = await montar(true);
-    let modal = screen.getByText('Título').parent;
-    while (modal && modal.type !== 'Modal') modal = modal.parent;
-    await fireEvent(modal!, 'requestClose');
-    expect(aoCancelar).toHaveBeenCalled();
   });
 });

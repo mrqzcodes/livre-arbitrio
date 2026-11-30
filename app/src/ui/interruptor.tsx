@@ -1,9 +1,15 @@
 import { Pressable, Text, View } from 'react-native';
-import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
+import {
+  aoTeclarEspaco,
+  estiloDeFoco,
+  useInteracao,
+  type Demonstracao,
+} from './interacao';
 import { useTema } from './tema';
 import {
   alvoMinimo,
   espaco,
+  estadoDeInteracao,
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
@@ -38,6 +44,7 @@ export function Interruptor({
       accessibilityLabel={rotulo}
       disabled={desabilitado}
       onPress={() => aoAlternar(!ligado)}
+      {...aoTeclarEspaco(() => aoAlternar(!ligado))}
       {...eventos}
       style={[
         {
@@ -45,7 +52,11 @@ export function Interruptor({
           flexDirection: 'row',
           alignItems: 'center',
           gap: espaco.p12,
-          opacity: desabilitado ? 0.5 : pressionado ? 0.8 : 1,
+          opacity: desabilitado
+            ? estadoDeInteracao.opacidadeDesabilitado
+            : pressionado
+              ? estadoDeInteracao.opacidadePressionado
+              : 1,
           borderRadius: raio.media,
         },
         estiloDeFoco(cores, focado),
@@ -67,9 +78,9 @@ export function Interruptor({
           width: larguraDaTrilha,
           height: alturaDaTrilha,
           borderRadius: raio.pilula,
-          borderWidth: 2,
-          borderColor: ligado ? cores.selecionada : cores.texto,
-          backgroundColor: ligado ? cores.selecionada : 'transparent',
+          // Guia, p. 6: trilha Sálvia clara com botão verde; o estado vem da
+          // posição do botão e é anunciado por aria-checked.
+          backgroundColor: cores.painel,
           justifyContent: 'center',
           paddingHorizontal: 4,
           alignItems: ligado ? 'flex-end' : 'flex-start',
@@ -80,7 +91,7 @@ export function Interruptor({
             width: botao,
             height: botao,
             borderRadius: raio.pilula,
-            backgroundColor: ligado ? cores.textoSobreSelecionada : cores.texto,
+            backgroundColor: cores.liquidoLeve,
           }}
         />
       </View>

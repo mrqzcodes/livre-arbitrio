@@ -43,7 +43,8 @@ export function DialogoDeConfirmacao({
           alignItems: 'center',
           justifyContent: 'center',
           padding: espaco.p16,
-          backgroundColor: cores.fundo,
+          // Véu translúcido: a tela continua visível por baixo.
+          backgroundColor: cores.veuDoDialogo,
         }}
       >
         <View

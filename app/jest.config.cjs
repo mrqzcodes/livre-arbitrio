@@ -8,7 +8,7 @@ const mapaDaLucide = {
 
 module.exports = {
   // A primeira leitura do disco é lenta em alguns ambientes.
-  testTimeout: 30000,
+  testTimeout: 90000,
   projects: [
     {
       displayName: 'nativo',

@@ -38,3 +38,19 @@ export function estiloDeFoco(
       : {}),
   };
 }
+
+// No react-native-web, o Espaço só ativa o papel "button". Checkbox, radio e
+// switch também ativam com Espaço; o Enter já vem do Pressable.
+export function aoTeclarEspaco(ativar: () => void) {
+  return {
+    onKeyDown: (evento: {
+      key?: string;
+      repeat?: boolean;
+      preventDefault?: () => void;
+    }) => {
+      if (evento.key !== ' ') return;
+      evento.preventDefault?.();
+      if (!evento.repeat) ativar();
+    },
+  } as object;
+}

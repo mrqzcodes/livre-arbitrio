@@ -34,7 +34,10 @@ async function montar(elemento: React.ReactElement) {
   });
   return {
     raiz,
-    desmontar: () => act(async () => react.unmount()),
+    desmontar: async () => {
+      await act(async () => react.unmount());
+      raiz.remove();
+    },
   };
 }
 
@@ -56,6 +59,12 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
 
   it('catálogo sem violações', async () => {
     const { raiz, desmontar } = await montar(<CatalogoDeComponentes />);
+    // O axe precisa ter visto o catálogo de verdade.
+    expect(raiz.querySelectorAll('[role="button"]').length).toBeGreaterThan(20);
+    expect(raiz.querySelectorAll('[role="switch"]').length).toBeGreaterThan(0);
+    expect(raiz.querySelectorAll('[role="checkbox"]').length).toBeGreaterThan(
+      0,
+    );
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });
@@ -73,6 +82,7 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
         aoCancelar={() => {}}
       />,
     );
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     expect(await violacoes(document.body)).toEqual([]);
     await desmontar();
   });

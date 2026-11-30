@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { Icone } from './icone';
+import { Icone, type NomeDoIcone } from './icone';
 import { useTema } from './tema';
 import { espaco, familiaDeFonte, raio, tamanhoDeTexto } from './tokens';
 
@@ -9,25 +9,23 @@ type Props = {
   titulo: string;
   texto: string;
   acao?: ReactNode;
+  // Ícone próprio da situação (guia, p. 18); padrão: informação.
+  icone?: NomeDoIcone;
 };
 
-export function Aviso({ titulo, texto, acao }: Props) {
+export function Aviso({ titulo, texto, acao, icone = 'informacao' }: Props) {
   const { cores } = useTema();
   return (
     <View
-      role="group"
-      aria-label={titulo}
       style={{
         flexDirection: 'row',
         gap: espaco.p12,
         padding: espaco.p16,
         borderRadius: raio.grande,
-        borderWidth: 2,
-        borderColor: cores.texto,
-        backgroundColor: cores.fundo,
+        backgroundColor: cores.painel,
       }}
     >
-      <Icone nome="informacao" cor={cores.texto} tamanho={24} />
+      <Icone nome={icone} cor={cores.texto} tamanho={24} />
       <View style={{ flex: 1, gap: espaco.p8, alignItems: 'flex-start' }}>
         <Text
           role="heading"

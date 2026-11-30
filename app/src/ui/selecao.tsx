@@ -1,10 +1,16 @@
 import { Pressable, Text, View } from 'react-native';
 import { Icone } from './icone';
-import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
+import {
+  aoTeclarEspaco,
+  estiloDeFoco,
+  useInteracao,
+  type Demonstracao,
+} from './interacao';
 import { useTema } from './tema';
 import {
   alvoMinimo,
   espaco,
+  estadoDeInteracao,
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
@@ -49,6 +55,7 @@ function OpcaoVisual({
       accessibilityLabel={rotulo}
       disabled={desabilitada}
       onPress={aoPressionar}
+      {...aoTeclarEspaco(aoPressionar)}
       {...eventos}
       style={[
         {
@@ -63,7 +70,11 @@ function OpcaoVisual({
           borderWidth: 2,
           borderColor: selecionada ? cores.selecionada : cores.texto,
           backgroundColor: selecionada ? cores.selecionada : 'transparent',
-          opacity: desabilitada ? 0.5 : pressionado ? 0.8 : 1,
+          opacity: desabilitada
+            ? estadoDeInteracao.opacidadeDesabilitado
+            : pressionado
+              ? estadoDeInteracao.opacidadePressionado
+              : 1,
         },
         estiloDeFoco(cores, focado, selecionada),
       ]}
@@ -102,7 +113,7 @@ export function SelecaoSegmentada<T extends string>({
     <View
       role="radiogroup"
       aria-label={nome}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p4 }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}
     >
       {opcoes.map((opcao) => (
         <OpcaoVisual

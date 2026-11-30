@@ -54,6 +54,13 @@ const pares: Par[] = [
   { nome: 'marfim sobre verde de seleção', tema: 'escuro', primeiro: 'textoSobreSelecionada', segundo: 'selecionada', documentado: 5.6, minimo: 4.5 },
 ];
 
+describe('botão do interruptor sobre a trilha (guia, p. 6)', () => {
+  it.each(['claro', 'escuro'] as const)('%s', (tema) => {
+    const c = cores[tema];
+    expect(razaoDeContraste(c.liquidoLeve, c.painel)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('anel de foco', () => {
   // Decisão de Eli em 30/11: 3:1 contra as superfícies onde os controles
   // aparecem (WCAG 2.1, 1.4.11).

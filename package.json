@@ -16,7 +16,8 @@
     "build": "npm run build --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint --silent && npm run typecheck && npm test",
+    "test:scripts": "node --test scripts/verificar-dist.test.mjs",
+    "check": "npm run lint --silent && npm run typecheck && npm test && npm run test:scripts",
     "prepare": "husky"
   },
   "lint-staged": {

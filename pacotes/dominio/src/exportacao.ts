@@ -1,5 +1,6 @@
 import { CATALOGO, VERSAO_CATALOGO } from './catalogo';
 import { lerDia, type TipoRegistro } from './escolhas-e-retornos';
+import { dentroDoLimite } from './limite-de-texto';
 
 export const FORMATO_ARQUIVO = 'livre-arbitrio-diario';
 export const VERSAO_FORMATO = 1;
@@ -319,6 +320,8 @@ export type PlanoDeImportacao = {
   registro_pilares: RegistroPilarExportado[];
   registro_emocoes: RegistroEmocaoExportado[];
   analises: AnaliseExportada[];
+  /** Só chaves que ainda não existem no aparelho. */
+  preferencias: PreferenciaExportada[];
   contagem: { entraram: number; ja_existiam: number; recusados: number };
 };
 
@@ -327,6 +330,8 @@ export type IdsGuardados = {
   analises: Iterable<string>;
   /** Ids dos registros guardados do tipo `escolha` (alvo válido de um retorno). */
   escolhas: Iterable<string>;
+  /** Chaves de preferência já gravadas no aparelho. */
+  preferencias: Iterable<string>;
 };
 
 const entre = (v: number | null | undefined, min: number, max: number) =>
@@ -348,7 +353,8 @@ function conteudoValido(
   emocoes: RegistroEmocaoExportado[],
 ): boolean {
   if (!diaValido(r.dia_local)) return false;
-  // TODO(#19): limite de 5.000 grafemas do texto (R-08), quando o #102 entrar na dev.
+  // Texto acima do limite é recusado com o registro, nunca cortado.
+  if (typeof r.texto === 'string' && !dentroDoLimite(r.texto)) return false;
   if (
     !entre(r.peso_final, 0, 100) ||
     !entre(r.nota_emocoes, 0, 100) ||
@@ -390,6 +396,7 @@ export function planejarImportacao(
     registro_pilares: [],
     registro_emocoes: [],
     analises: [],
+    preferencias: [],
     contagem: { entraram: 0, ja_existiam: 0, recusados: 0 },
   };
   const { contagem } = plano;
@@ -443,7 +450,15 @@ export function planejarImportacao(
     }
   }
 
-  // Consentimentos e preferências: ficam fora do plano e das contagens por
-  // enquanto. A regra de importação deles está com o Eli (issue #19).
+  // Regra do Eli (issue #19): consentimentos do arquivo nunca são importados,
+  // são ignorados em silêncio e não entram em nenhuma contagem. Preferências
+  // entram por chave, só se a chave não existe no aparelho; nunca substituem e
+  // também não entram nas contagens.
+  const chavesPreferencias = new Set(guardados.preferencias);
+  for (const p of dados.preferencias) {
+    if (chavesPreferencias.has(p.chave)) continue;
+    chavesPreferencias.add(p.chave);
+    plano.preferencias.push(p);
+  }
   return plano;
 }

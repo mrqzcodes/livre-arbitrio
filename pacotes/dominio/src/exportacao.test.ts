@@ -85,7 +85,12 @@ const valido = (v: unknown): ArquivoExportado => {
   if (!r.valido) throw new Error('esperado válido');
   return r.arquivo;
 };
-const nenhum = { registros: [], analises: [], escolhas: [] };
+const nenhum = {
+  registros: [],
+  analises: [],
+  escolhas: [],
+  preferencias: [],
+};
 
 describe('montarArquivo', () => {
   it('traz identificação, versões, data e dados', () => {
@@ -221,6 +226,7 @@ describe('planejarImportacao', () => {
         registros: d.registros.map((r) => r.id),
         analises: d.analises.map((a) => a.id),
         escolhas: ['r1'],
+        preferencias: [],
       },
     );
     expect(plano.contagem).toEqual({
@@ -263,6 +269,7 @@ describe('planejarImportacao', () => {
       registros: ['r2'],
       analises: ['a1'],
       escolhas: [],
+      preferencias: [],
     });
     expect(plano.contagem).toEqual({
       entraram: 2,
@@ -356,6 +363,7 @@ describe('planejarImportacao', () => {
       registros: ['r1'],
       analises: [],
       escolhas: ['r1'],
+      preferencias: [],
     });
     expect(plano.contagem).toEqual({
       entraram: 1,
@@ -388,15 +396,90 @@ describe('planejarImportacao', () => {
     expect(planejarImportacao(valido(a), nenhum).contagem.entraram).toBe(4);
   });
 
-  it('consentimentos e preferências ficam fora do plano e das contagens', () => {
+  // Regra do Eli (#19): consentimentos nunca são importados.
+  it('consentimento aceito no arquivo não aparece no plano nem nas contagens', () => {
     const plano = planejarImportacao(arquivo(), nenhum);
     expect(Object.keys(plano).sort()).toEqual([
       'analises',
       'contagem',
+      'preferencias',
       'registro_emocoes',
       'registro_pilares',
       'registros',
     ]);
+    expect(plano.contagem).toEqual({
+      entraram: 4,
+      ja_existiam: 0,
+      recusados: 0,
+    });
+  });
+
+  it('preferência nova entra, sem entrar nas contagens', () => {
+    const plano = planejarImportacao(arquivo(), nenhum);
+    expect(plano.preferencias).toEqual(diario().preferencias);
     expect(plano.contagem.entraram).toBe(4);
+  });
+
+  it('preferência com chave já existente fica com o valor do aparelho', () => {
+    const plano = planejarImportacao(arquivo(), {
+      ...nenhum,
+      preferencias: ['pilares_visiveis'],
+    });
+    expect(plano.preferencias).toEqual([]);
+    expect(plano.contagem).toEqual({
+      entraram: 4,
+      ja_existiam: 0,
+      recusados: 0,
+    });
+  });
+
+  it('chave de preferência repetida no arquivo entra uma vez só', () => {
+    const d = diario();
+    d.preferencias = [
+      { chave: 'k', valor: 1 },
+      { chave: 'k', valor: 2 },
+    ];
+    expect(planejarImportacao(arquivo(d), nenhum).preferencias).toEqual([
+      { chave: 'k', valor: 1 },
+    ]);
+  });
+
+  describe('limite de texto', () => {
+    const comTexto = (texto: string) => {
+      const d = diario();
+      d.registros = [{ ...reg(d, 1), texto }];
+      d.registro_pilares = [];
+      d.registro_emocoes = [];
+      d.analises = [];
+      return planejarImportacao(arquivo(d), nenhum);
+    };
+    const familia = '👨‍👩‍👧‍👦'; // 1 grafema, 7 code points
+
+    it('5000 grafemas: aceito, sem cortar', () => {
+      const t = 'a'.repeat(5000);
+      const plano = comTexto(t);
+      expect(plano.contagem).toEqual({
+        entraram: 1,
+        ja_existiam: 0,
+        recusados: 0,
+      });
+      expect(plano.registros[0]?.texto).toBe(t);
+    });
+
+    it('5001 grafemas: recusado', () => {
+      const plano = comTexto('a'.repeat(5001));
+      expect(plano.contagem).toEqual({
+        entraram: 0,
+        ja_existiam: 0,
+        recusados: 1,
+      });
+      expect(plano.registros).toEqual([]);
+    });
+
+    it('emoji de vários code points conta como 1 grafema no limite', () => {
+      expect(comTexto(familia.repeat(5000)).contagem.recusados).toBe(0);
+      expect(comTexto(familia.repeat(5001)).contagem.recusados).toBe(1);
+      expect(comTexto('a'.repeat(4999) + familia).contagem.recusados).toBe(0);
+    });
   });
 });

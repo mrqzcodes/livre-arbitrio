@@ -47,7 +47,12 @@ const completo = (): DadosDoDiario => ({
 
 const arquivo = (d = completo()): ArquivoExportado =>
   montarArquivo(d, '2026-11-28T12:00:00Z');
-const nenhum = { registros: [], analises: [], escolhas: [] };
+const nenhum = {
+  registros: [],
+  analises: [],
+  escolhas: [],
+  preferencias: [],
+};
 
 type Solto = Record<string, unknown>;
 /** Objeto com a chave própria `k` (via JSON.parse) mais os campos de `o`. */
@@ -123,6 +128,7 @@ describe('regras extras do plano', () => {
       registros: ['r1'],
       analises: [],
       escolhas: [],
+      preferencias: [],
     });
     expect(plano.contagem).toEqual({
       entraram: 0,

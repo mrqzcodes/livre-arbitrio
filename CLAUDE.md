@@ -18,6 +18,7 @@ App de autoanálise: a pessoa registra escolhas e vivências; o app classifica p
 - `docs/identidade-visual.md` e `docs/guia-design-system-e-telas.pdf`: cores, fontes, tokens, movimento e telas.
 - `docs/cobertura-guia-visual.md`: o que o guia cobre, o que falta desenhar e as divergências já decididas.
 - `docs/ia-do-analista.md`: a IA da 1b.
+- `docs/termos-aviso-de-apoio.md`: aviso de apoio (C-02): método do detector, lista e frases de teste. Método aprovado; lista em rascunho.
 - `docs/versoes-futuras.md`: ideias para depois da fase 1. Não são tarefas; o que vale agora já está no backlog.
 
 Leia só a seção e as páginas que a tarefa cita. Se dois documentos discordarem, não escolha: leve ao techlead.

@@ -37,4 +37,5 @@ A CSP libera os textos inline do `<head>` por hash sha256. O build (`app/package
 - `docs/identidade-visual.md` e `docs/guia-design-system-e-telas.pdf`: identidade visual e telas.
 - `docs/cobertura-guia-visual.md`: cobertura do guia e divergências decididas.
 - `docs/ia-do-analista.md`: a IA da fase 1b.
+- `docs/termos-aviso-de-apoio.md`: método e lista do aviso de apoio (C-02).
 - `CLAUDE.md`: regras para os agentes.

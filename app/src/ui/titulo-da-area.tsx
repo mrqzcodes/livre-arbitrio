@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { useTema } from './tema';
-import { espaco, tamanhoDeTexto } from './tokens';
+import { espaco, familiaDeFonte, tamanhoDeTexto } from './tokens';
 
 type Props = { titulo: string };
 
@@ -13,6 +13,7 @@ export function TituloDaArea({ titulo }: Props) {
         aria-level={1}
         style={{
           color: cores.texto,
+          fontFamily: familiaDeFonte.serifada,
           fontSize: tamanhoDeTexto.tituloDaPagina.celular,
         }}
       >

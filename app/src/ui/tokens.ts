@@ -98,6 +98,13 @@ export const tamanhoDeTexto = {
   textoAuxiliar: { celular: 14, computador: 16 },
 } as const;
 
+// Famílias de fonte (decisão de Eli em 24/11, #4): Source Serif 4 nos títulos
+// e rótulos, Source Sans 3 nos textos auxiliares, cada uma com fallback.
+export const familiaDeFonte = {
+  serifada: "'Source Serif 4', Georgia, serif",
+  semSerifa: "'Source Sans 3', system-ui, sans-serif",
+} as const;
+
 // Raios de canto propostos a partir das pranchas (p. 11 a 21); o guia não os
 // define; aprovados por Eli em 30/11 no #4.
 export const raio = {

@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 import { cores } from '../ui/tokens';
+import { cssDasFontes } from '../ui/fontes';
 import { cssDoTema, scriptDoTema } from '../ui/tema-inicial';
 
 export default function Raiz({ children }: PropsWithChildren) {
@@ -26,6 +27,7 @@ export default function Raiz({ children }: PropsWithChildren) {
         <script dangerouslySetInnerHTML={{ __html: scriptDoTema }} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: cssDoTema }} />
+        <style dangerouslySetInnerHTML={{ __html: cssDasFontes }} />
       </head>
       <body>{children}</body>
     </html>

@@ -1,11 +1,21 @@
 import { Text, View } from 'react-native';
+import { useTema } from './tema';
+import { espaco, tamanhoDeTexto } from './tokens';
 
 type Props = { titulo: string };
 
 export function TituloDaArea({ titulo }: Props) {
+  const { cores } = useTema();
   return (
-    <View>
-      <Text role="heading" aria-level={1}>
+    <View style={{ padding: espaco.p16 }}>
+      <Text
+        role="heading"
+        aria-level={1}
+        style={{
+          color: cores.texto,
+          fontSize: tamanhoDeTexto.tituloDaPagina.celular,
+        }}
+      >
         {titulo}
       </Text>
     </View>

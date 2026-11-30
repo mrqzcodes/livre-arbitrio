@@ -1,0 +1,65 @@
+import { cores, type Cores, type NomeDoTema } from '../tokens';
+
+function luminancia(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Razão de contraste da WCAG 2.1.
+function razaoDeContraste(a: string, b: string): number {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m) as [
+    number,
+    number,
+  ];
+  return (x + 0.05) / (y + 0.05);
+}
+
+type Par = {
+  nome: string;
+  tema: NomeDoTema;
+  primeiro: keyof Cores;
+  segundo: keyof Cores;
+  // Razão publicada em docs/identidade-visual.md (arredondada em 1 ou 2 casas).
+  documentado: number;
+  // Mínimo da WCAG: 4,5 para texto, 3 para gráficos e bordas.
+  minimo: 4.5 | 3;
+};
+
+/* prettier-ignore */
+const pares: Par[] = [
+  { nome: 'carvão sobre marfim', tema: 'claro', primeiro: 'texto', segundo: 'fundo', documentado: 14.06, minimo: 4.5 },
+  { nome: 'carvão sobre sálvia clara', tema: 'claro', primeiro: 'texto', segundo: 'painel', documentado: 12.4, minimo: 4.5 },
+  { nome: 'carvão sobre sálvia de seleção', tema: 'claro', primeiro: 'texto', segundo: 'navegacaoAtual', documentado: 9.5, minimo: 4.5 },
+  { nome: 'branco sobre azul ardósia', tema: 'claro', primeiro: 'textoSobreAcaoPrincipal', segundo: 'acaoPrincipal', documentado: 6.04, minimo: 4.5 },
+  { nome: 'branco sobre terracota escura', tema: 'claro', primeiro: 'textoSobreApagar', segundo: 'apagar', documentado: 5.6, minimo: 4.5 },
+  { nome: 'branco sobre verde de seleção', tema: 'claro', primeiro: 'textoSobreSelecionada', segundo: 'selecionada', documentado: 5.88, minimo: 4.5 },
+  { nome: 'azul ardósia como texto no marfim', tema: 'claro', primeiro: 'acaoSecundaria', segundo: 'fundo', documentado: 5.79, minimo: 4.5 },
+  { nome: 'líquido Leve contra o interior', tema: 'claro', primeiro: 'liquidoLeve', segundo: 'interiorDaBateria', documentado: 4.07, minimo: 3 },
+  { nome: 'líquido Pesado contra o interior', tema: 'claro', primeiro: 'liquidoPesado', segundo: 'interiorDaBateria', documentado: 3.47, minimo: 3 },
+  { nome: 'marfim sobre o fundo', tema: 'escuro', primeiro: 'texto', segundo: 'fundo', documentado: 15.9, minimo: 4.5 },
+  { nome: 'marfim sobre o painel', tema: 'escuro', primeiro: 'texto', segundo: 'painel', documentado: 14.1, minimo: 4.5 },
+  { nome: 'marfim sobre a sálvia noturna', tema: 'escuro', primeiro: 'texto', segundo: 'navegacaoAtual', documentado: 9.2, minimo: 4.5 },
+  { nome: 'texto de apoio sobre o painel', tema: 'escuro', primeiro: 'textoDeApoio', segundo: 'painel', documentado: 7.8, minimo: 4.5 },
+  { nome: 'texto da etiqueta', tema: 'escuro', primeiro: 'texto', segundo: 'etiqueta', documentado: 12.3, minimo: 4.5 },
+  { nome: 'borda da etiqueta sobre o painel', tema: 'escuro', primeiro: 'etiquetaBorda', segundo: 'painel', documentado: 3.1, minimo: 3 },
+  { nome: 'líquido Leve contra o interior', tema: 'escuro', primeiro: 'liquidoLeve', segundo: 'interiorDaBateria', documentado: 4.3, minimo: 3 },
+  { nome: 'líquido Pesado contra o interior', tema: 'escuro', primeiro: 'liquidoPesado', segundo: 'interiorDaBateria', documentado: 5.0, minimo: 3 },
+  { nome: 'contorno da bateria sobre o painel', tema: 'escuro', primeiro: 'contornoDaBateria', segundo: 'painel', documentado: 10.7, minimo: 3 },
+  { nome: 'marfim sobre azul ardósia (ação principal)', tema: 'escuro', primeiro: 'textoSobreAcaoPrincipal', segundo: 'acaoPrincipal', documentado: 5.8, minimo: 4.5 },
+  { nome: 'azul ardósia claro sobre o fundo', tema: 'escuro', primeiro: 'acaoSecundaria', segundo: 'fundo', documentado: 8.7, minimo: 4.5 },
+  { nome: 'marfim sobre terracota escura', tema: 'escuro', primeiro: 'textoSobreApagar', segundo: 'apagar', documentado: 5.4, minimo: 4.5 },
+  { nome: 'marfim sobre verde de seleção', tema: 'escuro', primeiro: 'textoSobreSelecionada', segundo: 'selecionada', documentado: 5.6, minimo: 4.5 },
+];
+
+describe('pares de contraste da Identidade visual', () => {
+  it.each(pares)('$tema: $nome', (par) => {
+    const c = cores[par.tema];
+    const razao = razaoDeContraste(c[par.primeiro], c[par.segundo]);
+    // O documento arredonda para 1 ou 2 casas.
+    expect(razao).toBeCloseTo(par.documentado, 1);
+    expect(razao).toBeGreaterThanOrEqual(par.minimo);
+  });
+});

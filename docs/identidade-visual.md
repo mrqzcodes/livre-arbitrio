@@ -84,7 +84,7 @@ Paleta do modo claro (oficial desde 24/11/2026; o guia chamava os códigos de ap
 | Terracota escura | #A34F40 | Ações de apagar (confirmado por Eli em 23/11) |
 | Verde de seleção | #4A6C57 | Opção selecionada, com texto branco e sinal de marcado (decidido por Eli em 24/11) |
 
-Contrastes conferidos pelo Claude em 24/11 (fórmula da WCAG): carvão sobre marfim 14,06:1, sobre sálvia clara 12,40:1 e sobre sálvia de seleção 9,50:1; branco sobre azul ardósia 6,04:1, sobre terracota escura 5,60:1 e sobre verde de seleção 5,88:1; azul ardósia como texto no marfim 5,79:1; líquidos contra o interior branco: Leve 4,25:1 e Pesado 3,62:1 (mínimo de 3:1 para gráficos).
+Contrastes conferidos pelo Claude em 24/11 (fórmula da WCAG): carvão sobre marfim 14,06:1, sobre sálvia clara 12,40:1 e sobre sálvia de seleção 9,50:1; branco sobre azul ardósia 6,04:1, sobre terracota escura 5,60:1 e sobre verde de seleção 5,88:1; azul ardósia como texto no marfim 5,79:1; líquidos contra o interior Marfim: Leve 4,07:1 e Pesado 3,47:1 (mínimo de 3:1 para gráficos).
 
 Baterias no guia: Leve à esquerda e Pesado à direita; contorno, terminal superior e superfície ondulada; nome e percentual sempre visíveis, mesmo em miniatura; movimento discreto, respeitando o movimento reduzido do sistema.
 

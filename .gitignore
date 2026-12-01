@@ -158,6 +158,7 @@ vite.config.ts.timestamp-*
 
 #Claude
 .claude/worktrees/
+
 # Python
 __pycache__/
 .pytest_cache/

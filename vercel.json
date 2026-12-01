@@ -7,7 +7,8 @@
   "outputDirectory": "app/dist",
   "functions": {
     "api/index.py": {
-      "maxDuration": 240
+      "maxDuration": 240,
+      "excludeFiles": "api/_testes/**"
     }
   },
   "rewrites": [

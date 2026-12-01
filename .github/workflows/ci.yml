@@ -45,6 +45,8 @@ jobs:
         with:
           python-version-file: api/.python-version
           cache: pip
-          cache-dependency-path: api/requirements-dev.txt
+          cache-dependency-path: |
+            api/requirements.txt
+            api/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q

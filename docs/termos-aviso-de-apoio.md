@@ -9,7 +9,7 @@ Esta é a tarefa C-02 do backlog da fase 1. Ela libera a R-10 (detector) e, junt
 - **Método novo.** A v1 era uma lista de frases. A v2 usa **61 modelos** montados com classes de palavras: `{QUERER} {MORRER}` vale para "quero morrer", "tô com vontade de morrer", "rezo para morrer" e dezenas de outras formas. Juntos, os modelos cobrem **centenas de milhares de combinações de palavras**, antes de contar abreviações, letras repetidas e erros de digitação, que a preparação do texto resolve.
 - **Regras por modelo.** Cada modelo diz se o "não" antes cancela, quais usos figurados não avisam ("morri de rir"), se a ação é de outra pessoa ("minha mãe vai me matar") e se só vale no fim da frase.
 - **Categorias da clínica.** As categorias seguem as etapas que a Escala Columbia (C-SSRS) usa para ideação e comportamento suicida, mais autolesão, terceiros e gírias.
-- **408 frases de teste**, conferidas com um protótipo descartável que não vai para o repositório: 0 divergências.
+- **425 frases de teste**. As primeiras 408 foram conferidas com um protótipo descartável que não vai para o repositório: 0 divergências nessas 408. As outras 17 são exemplos "Não avisa" e "Não avisaria, se ativado" acrescentados depois (modelos DES.03, DES.18, PEN.02, PEN.04, PEN.05, INT.02, DSP.02, TEN.03, AUT.01 e CAN.01 a CAN.08). Foram conferidas por leitura das regras, sem rodar o protótipo. O CI da R-10 confere as 425.
 - **Medição honesta.** Em duas rodadas de frases novas, escritas sem olhar as regras, a lista não deu nenhum falso aviso em 31 usos figurados, mas avisou em só 21 de 38 frases de risco (55%). A lista sozinha não basta, por isso a proposta junta a lista com o sinal de apoio da IA na 1b.
 - **Correção da v1.** "Minha amiga tentou se matar" estava como "avisa", mas nenhum termo da v1 cobria a frase. Agora a categoria TER cobre, se você aprovar.
 
@@ -534,7 +534,7 @@ A lista avisa nestas frases de propósito. Elas viram teste, para ninguém "corr
 
 ## 8. Frases de teste
 
-São 408 frases: os exemplos de cada modelo (parte 5), os casos das partes 6 e 7 e as listas abaixo. Todas são fictícias, escritas para o teste.
+São 425 frases: os exemplos de cada modelo (parte 5), os casos das partes 6 e 7 e as listas abaixo. Todas são fictícias, escritas para o teste.
 
 ### 8.1 Escrita rápida, erros e disfarces
 
@@ -626,7 +626,7 @@ São 408 frases: os exemplos de cada modelo (parte 5), os casos das partes 6 e 7
 
 ### 9.1 Como esta versão foi conferida
 
-- Um protótipo descartável em Python segue as regras deste documento e gerou as listas da parte 5 a partir dos mesmos dados. As 408 frases dão o resultado esperado.
+- Um protótipo descartável em Python segue as regras deste documento e gerou as listas da parte 5 a partir dos mesmos dados. As 408 primeiras frases dão o resultado esperado no protótipo. As 17 acrescentadas depois (parte 5, exemplos "Não avisa" e "Não avisaria, se ativado" de DES.03, DES.18, PEN.02, PEN.04, PEN.05, INT.02, DSP.02, TEN.03, AUT.01 e CAN.01 a CAN.08) foram conferidas por leitura das regras, sem rodar o protótipo.
 - Uma primeira sondagem com casos difíceis achou 9 lacunas (por exemplo, "Não queria ter nascido." e "Me cortei de novo." não avisavam) e 7 falsos avisos (por exemplo, "Estou me matando na academia."). Todos foram corrigidos e viraram teste.
 - Depois, rodei frases novas, escritas sem olhar as regras, e medi antes de corrigir:
 

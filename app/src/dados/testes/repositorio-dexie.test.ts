@@ -320,6 +320,7 @@ describe('interface sem edicao', () => {
       .sort();
     expect(nomes).toEqual(
       [
+        'apagarDiario',
         'apagarRegistro',
         'buscarRegistro',
         'completar',
@@ -485,6 +486,84 @@ describe('apagarRegistro', () => {
     await repo.guardarRegistro(base);
     expect(await repo.apagarRegistro('nao-existe')).toEqual([]);
     expect(await repo.listarRegistros()).toHaveLength(1);
+  });
+});
+
+describe('apagarDiario', () => {
+  const tabelas = (): Record<string, Table> =>
+    (repo as unknown as { banco: Record<string, Table> }).banco;
+  const apagaveis = [
+    'registro',
+    'registro_pilar',
+    'registro_emocao',
+    'analise',
+    'consentimento',
+  ];
+
+  async function popular() {
+    await repo.guardarRegistro(base);
+    const e = await repo.guardarRegistro({
+      ...base,
+      tipo: 'escolha',
+      prazo_retorno: CATALOGO.prazos[0]!.codigo,
+    });
+    await repo.guardarRegistro({
+      ...base,
+      tipo: 'retorno',
+      escolha_id: e.registro.id,
+    });
+    await repo.guardarAnalise({
+      tipo: 'dia',
+      periodo_inicio: '2026-01-31',
+      periodo_fim: '2026-01-31',
+      texto: 'analise ficticia',
+      registros_considerados: [e.registro.id],
+    });
+    await repo.registrarConsentimento({
+      tipo: 'ia',
+      versao_texto: '1',
+      aceito: true,
+      data: '2026-01-31T10:00:00.000Z',
+    });
+    await repo.gravarPreferencia('tema', 'escuro');
+  }
+
+  it('esvazia diario, analises e consentimentos; preferencias ficam', async () => {
+    await popular();
+    for (const t of apagaveis)
+      expect(await tabelas()[t]!.count()).toBeGreaterThan(0);
+    await repo.apagarDiario();
+    for (const t of apagaveis) expect(await tabelas()[t]!.count()).toBe(0);
+    expect(await repo.listarRegistros()).toEqual([]);
+    expect(await repo.listarAnalises()).toEqual([]);
+    expect(await repo.lerConsentimento('ia')).toBeUndefined();
+    expect(await repo.lerPreferencia('tema')).toBe('escuro');
+    expect(await tabelas().preferencia!.count()).toBe(1);
+  });
+
+  it('banco vazio: sem erro', async () => {
+    await expect(repo.apagarDiario()).resolves.toBeUndefined();
+  });
+
+  it('depois de apagar, grava registro novo', async () => {
+    await popular();
+    await repo.apagarDiario();
+    const r = await repo.guardarRegistro(base);
+    expect(await repo.listarRegistros()).toEqual([r]);
+  });
+
+  it('e atomico: falha no meio nao apaga nada', async () => {
+    await popular();
+    const antes: Record<string, number> = {};
+    for (const t of [...apagaveis, 'preferencia'])
+      antes[t] = await tabelas()[t]!.count();
+    jest
+      .spyOn(tabelas().consentimento!, 'clear')
+      .mockRejectedValue(new Error('falha simulada'));
+    await expect(repo.apagarDiario()).rejects.toThrow('falha simulada');
+    jest.restoreAllMocks();
+    for (const t of Object.keys(antes))
+      expect(await tabelas()[t]!.count()).toBe(antes[t]);
   });
 });
 

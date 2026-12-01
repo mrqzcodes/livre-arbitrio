@@ -206,6 +206,27 @@ export class RepositorioDexie implements RepositorioDoDiario {
     );
   }
 
+  async apagarDiario(): Promise<void> {
+    const b = this.banco;
+    await b.transaction(
+      'rw',
+      [
+        b.registro,
+        b.registro_pilar,
+        b.registro_emocao,
+        b.analise,
+        b.consentimento,
+      ],
+      async () => {
+        await b.registro_pilar.clear();
+        await b.registro_emocao.clear();
+        await b.registro.clear();
+        await b.analise.clear();
+        await b.consentimento.clear();
+      },
+    );
+  }
+
   private async completar(registro: Registro): Promise<RegistroCompleto> {
     const [pilares, emocoes] = await Promise.all([
       this.banco.registro_pilar
@@ -239,7 +260,7 @@ export class RepositorioDexie implements RepositorioDoDiario {
     return this.banco.analise.orderBy('criado_em').reverse().toArray();
   }
 
-  /** Só acrescenta: cada resposta é uma linha nova, nada é sobrescrito. */
+  /** Só acrescenta: cada resposta é uma linha nova, nada é sobrescrito (exceto em `apagarDiario`). */
   async registrarConsentimento(e: Consentimento): Promise<void> {
     const tabela = this.banco.consentimento;
     await this.banco.transaction('rw', tabela, async () => {

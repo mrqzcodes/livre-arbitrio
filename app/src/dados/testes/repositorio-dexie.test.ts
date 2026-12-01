@@ -29,7 +29,10 @@ beforeEach(() => {
   relogio = new Date(2026, 0, 31, 23, 30);
   repo = new RepositorioDexie(nome, () => relogio);
 });
-afterEach(() => repo.fechar());
+afterEach(() => {
+  jest.restoreAllMocks(); // spy restaurado mesmo se uma asserção falhar
+  repo.fechar();
+});
 
 describe('uuidV7', () => {
   it('tem versao 7, variante 10 e prefixo do tempo', () => {
@@ -232,7 +235,6 @@ describe('guardarRegistro', () => {
     expect(String((erro as Error).message)).not.toMatch(
       new RegExp([segredo, pilar.codigo, parte, leve, pesada].join('|')),
     );
-    jest.restoreAllMocks();
     expect(await banco.registro!.count()).toBe(0);
     expect(await banco.registro_pilar!.count()).toBe(0);
     expect(await banco.registro_emocao!.count()).toBe(0);
@@ -504,6 +506,7 @@ describe('apagarRegistro', () => {
   it('escolha sem retorno: apaga so a escolha', async () => {
     const e = await repo.guardarRegistro(escolha);
     expect(await repo.apagarRegistro(e.registro.id)).toEqual([e.registro.id]);
+    expect(await linhas(e.registro.id)).toEqual([0, 0, 0]);
   });
 
   it('retorno: apaga so ele e a escolha fica', async () => {
@@ -529,6 +532,27 @@ describe('apagarRegistro', () => {
     });
     await repo.apagarRegistro(v.registro.id);
     expect(await repo.listarAnalises()).toHaveLength(1);
+  });
+
+  it('e atomico: falha no fim desfaz tudo, escolha e retorno', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    const r = await repo.guardarRegistro({
+      ...base,
+      tipo: 'retorno',
+      escolha_id: e.registro.id,
+    });
+    const b = (repo as unknown as { banco: Record<string, Table> }).banco;
+    // pilares e emocoes ja apagados quando o registro falha
+    jest
+      .spyOn(b.registro!, 'bulkDelete')
+      .mockRejectedValue(new Error('falha simulada'));
+    await expect(repo.apagarRegistro(e.registro.id)).rejects.toThrow(
+      'falha simulada',
+    );
+    expect(await repo.buscarRegistro(e.registro.id)).toEqual(e);
+    expect(await repo.buscarRegistro(r.registro.id)).toEqual(r);
+    expect(await linhas(e.registro.id)).toEqual([1, 1, 2]);
+    expect(await linhas(r.registro.id)).toEqual([1, 1, 2]);
   });
 
   it('id inexistente: lista vazia, sem erro', async () => {
@@ -610,7 +634,6 @@ describe('apagarDiario', () => {
       .spyOn(tabelas().consentimento!, 'clear')
       .mockRejectedValue(new Error('falha simulada'));
     await expect(repo.apagarDiario()).rejects.toThrow('falha simulada');
-    jest.restoreAllMocks();
     for (const t of Object.keys(antes))
       expect(await tabelas()[t]!.count()).toBe(antes[t]);
   });

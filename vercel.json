@@ -5,6 +5,17 @@
   "installCommand": "npm ci",
   "buildCommand": "EXPO_NO_TELEMETRY=1 npm run build --workspace app",
   "outputDirectory": "app/dist",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 240
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

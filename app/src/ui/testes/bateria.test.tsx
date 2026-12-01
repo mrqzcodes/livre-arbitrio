@@ -81,7 +81,7 @@ describe('animação da onda: contínua', () => {
         await act(async () => fins[ciclo - 1]!({ finished: true }));
         expect(timing).toHaveBeenCalledTimes(ciclo + 1);
       }
-      // Muito além dos 5 s antigos: nada para a onda.
+      // Dez minutos depois, nada para a onda.
       await act(async () => {
         jest.advanceTimersByTime(10 * 60 * 1000);
       });

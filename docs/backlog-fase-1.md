@@ -34,7 +34,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 
 - **Arquitetura (20/11):** Expo com Expo Router, web primeiro como PWA; regras num pacote TypeScript puro; IndexedDB com Dexie no navegador; FastAPI em Vercel Functions; Supabase (São Paulo) só para contadores da IA e lembretes. Ver "Arquitetura da fase 1 (sem login)".
 - **Produto (17/11 a 20/11):** documento "Ideação da versão para produção".
-- **Identidade (23/11, 24/11 e 27/11):** guia "Design system e telas"; Source Serif 4 e Source Sans 3; paleta do guia como oficial, com o Verde de seleção na opção selecionada; sol para Lazer; onda por até 5 s nas telas do diário e contínua no modo vitrine; tema do aparelho, com escolha Automático, Claro ou Escuro; logo com a bifurcação e a sigla L.A embaixo, ícone com o símbolo isolado e nome do app Livre Arbítrio. Ver "Identidade visual".
+- **Identidade (23/11, 24/11 e 27/11):** guia "Design system e telas"; Source Serif 4 e Source Sans 3; paleta do guia como oficial, com o Verde de seleção na opção selecionada; sol para Lazer; onda contínua em todas as baterias (revisto pelo Eli em 01/12); tema do aparelho, com escolha Automático, Claro ou Escuro; logo com a bifurcação e a sigla L.A embaixo, ícone com o símbolo isolado e nome do app Livre Arbítrio. Ver "Identidade visual".
 - **Etapa 1a (24/11):**
   1. Retorno: os pilares e as emoções já vêm marcados da escolha original, e a pessoa pode mudar.
   2. Exportar e importar: arquivo JSON; a importação só acrescenta registros com ID novo e nunca substitui um registro guardado.

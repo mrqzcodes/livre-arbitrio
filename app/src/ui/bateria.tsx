@@ -48,6 +48,7 @@ const tamanhoDoRotulo = {
 // No web a onda anda por animação CSS, na camada de composição do navegador:
 // sem JavaScript por quadro e sem render do React. A camada tem o dobro da
 // largura do interior, então -50% é uma onda inteira, em qualquer tamanho.
+// `as object`: animationKeyframes e animationPlayState não estão nos tipos do RN.
 const estilosDaOndaNoWeb = StyleSheet.create({
   onda: {
     animationKeyframes: [

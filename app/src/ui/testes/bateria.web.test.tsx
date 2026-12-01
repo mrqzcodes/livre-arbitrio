@@ -1,6 +1,5 @@
 import { act, Profiler } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AccessibilityInfo } from 'react-native';
 import { Bateria } from '../bateria';
 import { ProvedorDeTema } from '../tema';
 
@@ -11,48 +10,45 @@ import { ProvedorDeTema } from '../tema';
 // No web a onda anda por animação CSS: o JavaScript não roda a cada quadro e o
 // React não renderiza de novo. Parar é pausar a animação.
 
-beforeAll(() => {
+// matchMedia controlável: `mudar` dispara o evento "change" dos ouvintes.
+function preferencia(reduzirInicial: boolean) {
+  let reduzir = reduzirInicial;
+  const ouvintes = new Set<(evento: { matches: boolean }) => void>();
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     writable: true,
     value: (consulta: string) => ({
-      matches: false,
+      get matches() {
+        return reduzir;
+      },
       media: consulta,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
+      addEventListener: (_: string, o: (e: { matches: boolean }) => void) =>
+        ouvintes.add(o),
+      removeEventListener: (_: string, o: (e: { matches: boolean }) => void) =>
+        ouvintes.delete(o),
     }),
   });
-});
-
-afterEach(() => {
-  jest.restoreAllMocks();
-});
-
-function preferencia(reduzirInicial: boolean) {
-  const ouvintes: ((valor: boolean) => void)[] = [];
-  jest
-    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
-    .mockResolvedValue(reduzirInicial);
-  jest
-    .spyOn(AccessibilityInfo, 'addEventListener')
-    .mockImplementation((_nome, ouvinte) => {
-      ouvintes.push(ouvinte as (valor: boolean) => void);
-      return { remove: () => {} } as never;
-    });
-  return (valor: boolean) => ouvintes.forEach((o) => o(valor));
+  return {
+    mudar: (valor: boolean) => {
+      reduzir = valor;
+      ouvintes.forEach((o) => o({ matches: valor }));
+    },
+    ouvintes: () => ouvintes.size,
+  };
 }
 
 async function montar(elemento: React.ReactElement) {
   const raiz = document.createElement('div');
   document.body.appendChild(raiz);
   const react = createRoot(raiz);
-  await act(async () => {
-    react.render(<ProvedorDeTema>{elemento}</ProvedorDeTema>);
-  });
+  const desenhar = (e: React.ReactElement) =>
+    act(async () => {
+      react.render(<ProvedorDeTema>{e}</ProvedorDeTema>);
+    });
+  await desenhar(elemento);
   return {
     raiz,
+    redesenhar: desenhar,
     desmontar: async () => {
       await act(async () => react.unmount());
       raiz.remove();
@@ -76,7 +72,7 @@ function estadoDaAnimacao(onda: Element) {
 
 describe('onda no web', () => {
   it.each(['grande', 'medio', 'compacto'] as const)(
-    '%s: animação CSS contínua, sem janela de 5 s',
+    '%s: contínua em todos os tamanhos',
     async (tamanho) => {
       preferencia(false);
       const { raiz, desmontar } = await montar(
@@ -111,7 +107,7 @@ describe('onda no web', () => {
   });
 
   it('ligar e desligar reduzir movimento em execução pausa e retoma', async () => {
-    const mudar = preferencia(false);
+    const { mudar } = preferencia(false);
     const { raiz, desmontar } = await montar(
       <Bateria tipo="leve" percentual={62} tamanho="medio" />,
     );
@@ -134,11 +130,56 @@ describe('onda no web', () => {
       </Profiler>,
     );
     const inicial = renderizacoes;
+    // O harness deixa 1 timer próprio; a onda não pode somar nenhum.
+    const base = jest.getTimerCount();
     await act(async () => {
       jest.advanceTimersByTime(30000);
     });
     expect(renderizacoes).toBe(inicial);
+    expect(jest.getTimerCount()).toBe(base);
     await desmontar();
     jest.useRealTimers();
+  });
+
+  it('trocar o valor mantém o mesmo nó da onda, ainda em movimento', async () => {
+    preferencia(false);
+    const { raiz, redesenhar, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
+    );
+    const antes = ondas(raiz)[0]!;
+    await redesenhar(<Bateria tipo="leve" percentual={40} tamanho="grande" />);
+    const depois = ondas(raiz)[0]!;
+    expect(depois).toBe(antes);
+    expect(estadoDaAnimacao(depois).estado).toBe('running');
+    await desmontar();
+  });
+
+  it('desmontar tira o ouvinte e não deixa nada pendente', async () => {
+    const { ouvintes } = preferencia(false);
+    const { desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
+    );
+    expect(ouvintes()).toBe(1);
+    await desmontar();
+    expect(ouvintes()).toBe(0);
+  });
+
+  it('desmontar uma bateria não tira o ouvinte da outra', async () => {
+    const { mudar, ouvintes } = preferencia(false);
+    const leve = (
+      <Bateria key="a" tipo="leve" percentual={62} tamanho="grande" />
+    );
+    const pesado = (
+      <Bateria key="b" tipo="pesado" percentual={38} tamanho="grande" />
+    );
+    const { raiz, redesenhar, desmontar } = await montar(<>{[leve, pesado]}</>);
+    const restante = ondas(raiz)[0]!;
+    await redesenhar(<>{[leve]}</>);
+    expect(ouvintes()).toBe(1);
+    await act(async () => mudar(true));
+    expect(ondas(raiz)[0]).toBe(restante);
+    expect(ondas(raiz)).toHaveLength(1);
+    expect(estadoDaAnimacao(restante).estado).toBe('paused');
+    await desmontar();
   });
 });

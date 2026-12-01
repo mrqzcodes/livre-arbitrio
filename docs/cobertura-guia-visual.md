@@ -135,7 +135,7 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 - **Opção selecionada (p. 15):** texto branco sobre o Verde Leve fica em 4,25:1, abaixo do AA (4,5:1). Decidido por Eli em 24/11: Verde de seleção (#4A6C57) também no modo claro (5,88:1).
 - **Botões de apagar (p. 17):** a prancha usa azul ardósia; vale a terracota escura (#A34F40), decidida por Eli em 23/11.
 - **Ícone de Lazer (p. 14):** a tela Pilares usa a bicicleta; vale o sol, decidido por Eli em 24/11.
-- **Movimento das baterias:** a onda contínua do guia passa a se mover por até 5 s nas telas do diário, contínua só no modo vitrine, decidido por Eli em 24/11.
+- **Movimento das baterias:** onda contínua em todas as baterias (revisto pelo Eli em 01/12).
 
 ## Pontos que já estavam em aberto
 

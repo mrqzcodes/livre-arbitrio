@@ -12,6 +12,8 @@ import type {
   StatusIa,
 } from '../../../pacotes/dominio/src/exportacao';
 
+import type { ChaveDePreferencia } from '../../../pacotes/dominio/src/preferencias';
+
 export type Registro = RegistroExportado;
 export type Analise = AnaliseExportada;
 export type Consentimento = ConsentimentoExportado;
@@ -96,6 +98,11 @@ export interface RepositorioDoDiario {
     tipo: Consentimento['tipo'],
   ): Promise<ConsentimentoGravado | undefined>;
 
-  gravarPreferencia(chave: string, valor: unknown): Promise<void>;
-  lerPreferencia(chave: string): Promise<unknown>;
+  /**
+   * Grava (ou sobrescreve) uma preferência. Só aceita chave da lista fechada
+   * do domínio e valor do tipo da chave; senão rejeita com erro que traz só o
+   * motivo, nunca o valor. Uma preferência nunca guarda conteúdo de registro.
+   */
+  gravarPreferencia(chave: ChaveDePreferencia, valor: unknown): Promise<void>;
+  lerPreferencia(chave: ChaveDePreferencia): Promise<unknown>;
 }

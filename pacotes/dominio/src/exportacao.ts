@@ -1,6 +1,7 @@
 import { CATALOGO, VERSAO_CATALOGO } from './catalogo';
 import { lerDia, type TipoRegistro } from './escolhas-e-retornos';
 import { dentroDoLimite } from './limite-de-texto';
+import { copiaDoValor, erroDePreferencia } from './preferencias';
 
 export const FORMATO_ARQUIVO = 'livre-arbitrio-diario';
 export const VERSAO_FORMATO = 1;
@@ -54,6 +55,10 @@ export type ConsentimentoExportado = {
   aceito: boolean;
   data: string;
 };
+/**
+ * Linha de `preferencia`. A chave vem da lista fechada de `preferencias.ts`.
+ * Uma preferência nunca guarda conteúdo de registro.
+ */
 export type PreferenciaExportada = { chave: string; valor: unknown };
 
 export type DadosDoDiario = {
@@ -279,12 +284,23 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
   idsUnicos(analises, 'dados.analises', erros);
   // Decisão do Eli (#19): consentimentos do arquivo não são conferidos nem
   // importados. Podem faltar ou vir malformados sem invalidar o arquivo.
-  const preferencias = checarLinhas(
-    ler(dados, 'preferencias'),
-    'dados.preferencias',
-    { chave: idValido, valor: () => true },
-    erros,
-  );
+  // Preferência com chave fora da lista, valor fora do tipo ou linha malformada
+  // é ignorada em silêncio, sem invalidar o arquivo (DA-04). Só a tabela fora
+  // do formato de lista invalida.
+  const brutas = ler(dados, 'preferencias');
+  const preferencias: PreferenciaExportada[] = [];
+  if (!Array.isArray(brutas)) erros.push('dados.preferencias: esperado lista');
+  else
+    for (const l of brutas) {
+      if (!ehObjeto(l)) continue;
+      const chave = ler(l, 'chave');
+      const valor = ler(l, 'valor');
+      if (erroDePreferencia(chave, valor) === undefined)
+        preferencias.push({
+          chave: chave as string,
+          valor: copiaDoValor(valor),
+        });
+    }
 
   if (erros.length > 0)
     return { valido: false, erros: erros.slice(0, MAX_ERROS) };
@@ -448,6 +464,7 @@ export function planejarImportacao(
   // também não entram nas contagens.
   const chavesPreferencias = new Set(guardados.preferencias);
   for (const p of dados.preferencias) {
+    if (erroDePreferencia(p.chave, p.valor) !== undefined) continue;
     if (chavesPreferencias.has(p.chave)) continue;
     chavesPreferencias.add(p.chave);
     plano.preferencias.push(p);

@@ -16,6 +16,7 @@ import type {
   Analise,
   CamposCalculados,
   Consentimento,
+  ConsentimentoGravado,
   NovaAnalise,
   NovoRegistro,
   Registro,
@@ -31,7 +32,7 @@ class Banco extends Dexie {
   registro_pilar!: Table<RegistroPilarExportado>;
   registro_emocao!: Table<RegistroEmocaoExportado>;
   analise!: Table<Analise, string>;
-  consentimento!: Table<Consentimento, string>;
+  consentimento!: Table<ConsentimentoGravado, string>;
   preferencia!: Table<PreferenciaExportada, string>;
 
   constructor(nome: string) {
@@ -43,7 +44,7 @@ class Banco extends Dexie {
       registro_pilar: '[registro_id+pilar+parte], registro_id, pilar',
       registro_emocao: '[registro_id+emocao], registro_id',
       analise: 'id, tipo, criado_em',
-      consentimento: 'tipo',
+      consentimento: 'id, tipo',
       preferencia: 'chave',
     });
   }
@@ -66,10 +67,27 @@ function validar(e: NovoRegistro): void {
   if (e.texto && !dentroDoLimite(e.texto))
     throw new Error('texto acima do limite');
   if (e.pilares.length === 0) throw new Error('pilares: lista vazia');
+  const vistos = new Set<string>();
   for (const { pilar, parte } of e.pilares) {
     const p = CATALOGO.pilares.find((x) => x.codigo === pilar);
     if (!p?.partes.some((x) => x.codigo === parte))
       throw new Error('pilar ou parte fora do catalogo');
+    if (vistos.has(`${pilar}\u0000${parte}`))
+      throw new Error('pilares: item repetido');
+    vistos.add(`${pilar}\u0000${parte}`);
+  }
+  if (e.emocoes.length === 0) throw new Error('emocoes: lista vazia');
+  const emocoesVistas = new Set<string>();
+  for (const { emocao, intensidade } of e.emocoes) {
+    if (!CATALOGO.emocoes.some((x) => x.codigo === emocao))
+      throw new Error('emocao fora do catalogo');
+    if (
+      intensidade !== undefined &&
+      !CATALOGO.intensidades.some((x) => x.codigo === intensidade)
+    )
+      throw new Error('intensidade invalida');
+    if (emocoesVistas.has(emocao)) throw new Error('emocoes: item repetido');
+    emocoesVistas.add(emocao);
   }
   if (e.tipo === 'escolha' && !e.prazo_retorno)
     throw new Error('escolha sem prazo_retorno');
@@ -93,7 +111,6 @@ export class RepositorioDexie implements RepositorioDoDiario {
 
   async guardarRegistro(e: NovoRegistro): Promise<RegistroCompleto> {
     validar(e);
-    // Lança antes de gravar se emoção ou intensidade forem inválidas.
     const peso = pesoFinal(
       e.emocoes.map((x) => ({ codigo: x.emocao, intensidade: x.intensidade })),
     );
@@ -123,7 +140,11 @@ export class RepositorioDexie implements RepositorioDoDiario {
       versao_catalogo: VERSAO_CATALOGO,
       versao_prompt: null,
     };
-    const pilares = e.pilares.map((p) => ({ registro_id: registro.id, ...p }));
+    const pilares = e.pilares.map((p) => ({
+      registro_id: registro.id,
+      pilar: p.pilar,
+      parte: p.parte,
+    }));
     const emocoes = e.emocoes.map((x) => ({
       registro_id: registro.id,
       emocao: x.emocao,
@@ -180,7 +201,11 @@ export class RepositorioDexie implements RepositorioDoDiario {
   async guardarAnalise(e: NovaAnalise): Promise<Analise> {
     const agora = this.agora();
     const analise: Analise = {
-      ...e,
+      tipo: e.tipo,
+      periodo_inicio: e.periodo_inicio,
+      periodo_fim: e.periodo_fim,
+      texto: e.texto,
+      registros_considerados: [...e.registros_considerados],
       id: uuidV7(agora.getTime()),
       criado_em: agora.toISOString(),
     };
@@ -192,14 +217,42 @@ export class RepositorioDexie implements RepositorioDoDiario {
     return this.banco.analise.orderBy('criado_em').reverse().toArray();
   }
 
+  /** Só acrescenta: cada resposta é uma linha nova, nada é sobrescrito. */
   async registrarConsentimento(e: Consentimento): Promise<void> {
-    await this.banco.consentimento.put({ ...e });
+    const tabela = this.banco.consentimento;
+    await this.banco.transaction('rw', tabela, async () => {
+      const anterior = await this.vigente(e.tipo);
+      let ms = this.agora().getTime();
+      let id = uuidV7(ms);
+      // Mesmo milissegundo: o id novo tem de ser maior que o da última resposta.
+      while (anterior && id <= anterior.id) id = uuidV7(++ms);
+      await tabela.add({
+        id,
+        tipo: e.tipo,
+        versao_texto: e.versao_texto,
+        aceito: e.aceito,
+        data: e.data,
+      });
+    });
+  }
+
+  private async vigente(
+    tipo: Consentimento['tipo'],
+  ): Promise<ConsentimentoGravado | undefined> {
+    const linhas = await this.banco.consentimento
+      .where('tipo')
+      .equals(tipo)
+      .toArray();
+    return linhas.reduce<ConsentimentoGravado | undefined>(
+      (a, l) => (!a || l.id > a.id ? l : a),
+      undefined,
+    );
   }
 
   lerConsentimento(
     tipo: Consentimento['tipo'],
-  ): Promise<Consentimento | undefined> {
-    return this.banco.consentimento.get(tipo);
+  ): Promise<ConsentimentoGravado | undefined> {
+    return this.vigente(tipo);
   }
 
   async gravarPreferencia(chave: string, valor: unknown): Promise<void> {

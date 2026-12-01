@@ -26,6 +26,7 @@ module.exports = {
       // jest-expo troca globais (structuredClone) e quebra o fake-indexeddb.
       displayName: 'dados',
       testEnvironment: 'node',
+      globalSetup: '<rootDir>/jest.tz.cjs',
       testMatch: ['<rootDir>/src/dados/**/*.test.ts'],
       transform: {
         '^.+\\.ts$': ['ts-jest', { tsconfig: './tsconfig.dados.json' }],

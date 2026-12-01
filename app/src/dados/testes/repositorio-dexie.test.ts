@@ -1,5 +1,7 @@
 import 'fake-indexeddb/auto';
+import type { Table } from 'dexie';
 import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
+import { dataDoRetorno } from '../../../../pacotes/dominio/src/escolhas-e-retornos';
 import { diaLocalDe } from '../dia-local';
 import { RepositorioDexie } from '../repositorio-dexie';
 import type { NovoRegistro } from '../repositorio';
@@ -37,6 +39,11 @@ describe('uuidV7', () => {
     );
     expect(id.startsWith('018f1234-5678')).toBe(true);
   });
+  it.each([0x00, 0xff])('versao 7 e variante 10 com aleatorio %i', (v) => {
+    const id = uuidV7(0, (n) => new Uint8Array(n).fill(v));
+    expect(id[14]).toBe('7');
+    expect('89ab').toContain(id[19]!);
+  });
   it('ordena pelo tempo e nao repete', () => {
     const a = uuidV7(1000);
     const b = uuidV7(2000);
@@ -50,6 +57,12 @@ describe('diaLocalDe', () => {
     expect(diaLocalDe(new Date(2026, 0, 31, 23, 59))).toBe('2026-01-31');
     expect(diaLocalDe(new Date(2026, 1, 1, 0, 0))).toBe('2026-02-01');
     expect(diaLocalDe(new Date(2028, 1, 29, 12))).toBe('2028-02-29');
+  });
+  it('23:30 local ja e o dia seguinte em UTC e fica no dia local', () => {
+    expect(process.env.TZ).toBe('America/Sao_Paulo');
+    const d = new Date(2026, 0, 31, 23, 30);
+    expect(d.getUTCDate()).toBe(1);
+    expect(diaLocalDe(d)).toBe('2026-01-31');
   });
 });
 
@@ -86,19 +99,33 @@ describe('guardarRegistro', () => {
     expect(r.registro.status_ia).toBe('sem_texto');
   });
 
-  it('escolha grava data_retorno do dominio (fim de mes)', async () => {
-    const prazo = CATALOGO.prazos.find((p) => p.unidade === 'mes')!;
-    const r = await repo.guardarRegistro({
-      ...base,
-      tipo: 'escolha',
-      prazo_retorno: prazo.codigo,
+  it('valores exatos de data_retorno a partir de 31/01/2026', () => {
+    expect(
+      Object.fromEntries(
+        CATALOGO.prazos.map((p) => [
+          p.codigo,
+          dataDoRetorno('2026-01-31', p.codigo),
+        ]),
+      ),
+    ).toEqual({
+      '7_dias': '2026-02-07',
+      '30_dias': '2026-03-02',
+      '3_meses': '2026-04-30',
     });
-    expect(r.registro.prazo_retorno).toBe(prazo.codigo);
-    expect(r.registro.data_retorno).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    // 31/01 + 1 mes cai no ultimo dia de fevereiro
-    if (prazo.quantidade === 1)
-      expect(r.registro.data_retorno).toBe('2026-02-28');
   });
+
+  it.each(CATALOGO.prazos.map((p) => [p.codigo, p.codigo]))(
+    'escolha com prazo %s grava o data_retorno do dominio',
+    async (codigo) => {
+      const r = await repo.guardarRegistro({
+        ...base,
+        tipo: 'escolha',
+        prazo_retorno: codigo,
+      });
+      expect(r.registro.prazo_retorno).toBe(codigo);
+      expect(r.registro.data_retorno).toBe(dataDoRetorno('2026-01-31', codigo));
+    },
+  );
 
   it('retorno liga a escolha', async () => {
     const e = await repo.guardarRegistro({
@@ -127,17 +154,107 @@ describe('guardarRegistro', () => {
     ['escolha sem prazo', { tipo: 'escolha' as const }],
     ['retorno sem escolha_id', { tipo: 'retorno' as const }],
     ['texto acima do limite', { texto: 'a'.repeat(5001) }],
+    [
+      'pilar duplicado',
+      {
+        pilares: [
+          { pilar: pilar.codigo, parte },
+          { pilar: pilar.codigo, parte },
+        ],
+      },
+    ],
+    ['emocao duplicada', { emocoes: [{ emocao: leve }, { emocao: leve }] }],
   ])('rejeita %s e nao grava nada', async (_nome, troca) => {
     await expect(repo.guardarRegistro({ ...base, ...troca })).rejects.toThrow();
     expect(await repo.listarRegistros()).toEqual([]);
   });
 
-  it('erro nao traz o texto do registro', async () => {
+  it('erro nao traz texto, pilar, parte ou emocao', async () => {
     const segredo = 'segredo-ficticio';
+    const proibidos = [
+      segredo,
+      pilar.codigo,
+      parte,
+      leve,
+      pesada,
+      'codigo-inexistente',
+      'intensidade-inexistente',
+    ];
+    const entradas: Partial<NovoRegistro>[] = [
+      { pilares: [] },
+      { pilares: [{ pilar: 'codigo-inexistente', parte: 'x.y' }] },
+      { pilares: [{ pilar: pilar.codigo, parte: 'codigo-inexistente' }] },
+      {
+        pilares: [
+          { pilar: pilar.codigo, parte },
+          { pilar: pilar.codigo, parte },
+        ],
+      },
+      { emocoes: [{ emocao: 'codigo-inexistente' }] },
+      { emocoes: [{ emocao: leve, intensidade: 'intensidade-inexistente' }] },
+      { emocoes: [{ emocao: leve }, { emocao: leve }] },
+      { emocoes: [] },
+    ];
+    for (const troca of entradas) {
+      const erro = await repo
+        .guardarRegistro({ ...base, texto: segredo, ...troca })
+        .catch((e: unknown) => e);
+      expect(erro).toBeInstanceOf(Error);
+      for (const p of proibidos)
+        expect((erro as Error).message).not.toContain(p);
+    }
+  });
+
+  it('ignora campo extra em pilar vindo em runtime', async () => {
+    const r = await repo.guardarRegistro({
+      ...base,
+      // runtime pode trazer campo que o tipo nao permite
+      pilares: [{ pilar: pilar.codigo, parte, registro_id: 'outro' } as never],
+    });
+    expect(r.pilares).toEqual([
+      { registro_id: r.registro.id, pilar: pilar.codigo, parte },
+    ]);
+    expect(await repo.buscarRegistro(r.registro.id)).toEqual(r);
+  });
+
+  it('e atomico: falha em registro_emocao desfaz registro e pilares', async () => {
+    const segredo = 'segredo-ficticio';
+    const banco = (repo as unknown as { banco: Record<string, Table> }).banco;
+    const add = jest.spyOn(banco.registro!, 'add');
+    jest
+      .spyOn(banco.registro_emocao!, 'bulkAdd')
+      .mockRejectedValue(new Error('falha simulada'));
     const erro = await repo
-      .guardarRegistro({ ...base, texto: segredo, pilares: [] })
-      .catch((e: Error) => e);
-    expect((erro as Error).message).not.toContain(segredo);
+      .guardarRegistro({ ...base, texto: segredo })
+      .catch((e: unknown) => e);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(erro).toBeInstanceOf(Error);
+    expect(String((erro as Error).message)).not.toMatch(
+      new RegExp([segredo, pilar.codigo, parte, leve, pesada].join('|')),
+    );
+    jest.restoreAllMocks();
+    expect(await banco.registro!.count()).toBe(0);
+    expect(await banco.registro_pilar!.count()).toBe(0);
+    expect(await banco.registro_emocao!.count()).toBe(0);
+  });
+
+  it('aceita texto de 5000 e recusa 5001 caracteres', async () => {
+    await expect(
+      repo.guardarRegistro({ ...base, texto: 'a'.repeat(5000) }),
+    ).resolves.toBeTruthy();
+    await expect(
+      repo.guardarRegistro({ ...base, texto: 'a'.repeat(5001) }),
+    ).rejects.toThrow();
+  });
+
+  it('conta emoji como um caractere e texto so de espacos vira sem_texto', async () => {
+    const r = await repo.guardarRegistro({ ...base, texto: '😀'.repeat(5000) });
+    expect(r.registro.status_ia).toBe('pendente');
+    await expect(
+      repo.guardarRegistro({ ...base, texto: '😀'.repeat(5001) }),
+    ).rejects.toThrow();
+    const v = await repo.guardarRegistro({ ...base, texto: '   \n ' });
+    expect(v.registro.status_ia).toBe('sem_texto');
   });
 });
 
@@ -185,7 +302,7 @@ describe('preencherCalculados', () => {
       texto: 'outro',
       id: 'outro',
       dia_local: '2000-01-01',
-    } as never);
+    } as never); // campos fora do tipo, para provar a defesa em runtime
     expect((await repo.buscarRegistro(r.registro.id))?.registro).toEqual(
       r.registro,
     );
@@ -198,10 +315,26 @@ describe('preencherCalculados', () => {
 
 describe('interface sem edicao', () => {
   it('nao expoe operacao de editar texto, pilares ou emocoes', () => {
-    const nomes = Object.getOwnPropertyNames(RepositorioDexie.prototype);
-    expect(
-      nomes.filter((n) => /editar|atualizar|alterar|update/i.test(n)),
-    ).toEqual([]);
+    const nomes = Object.getOwnPropertyNames(RepositorioDexie.prototype)
+      .filter((n) => n !== 'constructor')
+      .sort();
+    expect(nomes).toEqual(
+      [
+        'buscarRegistro',
+        'completar',
+        'fechar',
+        'gravarPreferencia',
+        'guardarAnalise',
+        'guardarRegistro',
+        'lerConsentimento',
+        'lerPreferencia',
+        'listarAnalises',
+        'listarRegistros',
+        'preencherCalculados',
+        'registrarConsentimento',
+        'vigente',
+      ].sort(),
+    );
   });
 });
 
@@ -218,7 +351,7 @@ describe('analise, consentimento e preferencia', () => {
     expect(await repo.listarAnalises()).toEqual([a]);
   });
 
-  it('consentimento guarda a resposta mais recente por tipo', async () => {
+  it('consentimento so acrescenta: aceitar e recusar mantem as duas linhas', async () => {
     const c = {
       tipo: 'ia',
       versao_texto: '1',
@@ -227,12 +360,42 @@ describe('analise, consentimento e preferencia', () => {
     } as const;
     await repo.registrarConsentimento(c);
     await repo.registrarConsentimento({ ...c, aceito: false, data: 'd2' });
-    expect(await repo.lerConsentimento('ia')).toEqual({
-      ...c,
+    const vigente = await repo.lerConsentimento('ia');
+    expect(vigente).toMatchObject({ aceito: false, data: 'd2' });
+    const banco = (repo as unknown as { banco: Record<string, Table> }).banco;
+    const linhas = await banco.consentimento!.toArray();
+    expect(linhas).toHaveLength(2);
+    expect(linhas.map((l) => l.aceito).sort()).toEqual([false, true]);
+    expect(linhas.find((l) => l.aceito)).toMatchObject({ data: 'd1' });
+    expect(new Set(linhas.map((l) => l.id)).size).toBe(2);
+  });
+
+  it('a mais recente vence mesmo no mesmo milissegundo', async () => {
+    const c = { tipo: 'ia', versao_texto: '1', data: 'd' } as const;
+    for (let i = 0; i < 20; i++) {
+      await repo.registrarConsentimento({ ...c, aceito: i % 2 === 0 });
+    }
+    // relogio fixo: todas no mesmo ms; a ultima (i = 19) recusa
+    expect((await repo.lerConsentimento('ia'))?.aceito).toBe(false);
+  });
+
+  it('leitura por tipo nao mistura tipos', async () => {
+    expect(await repo.lerConsentimento('ia')).toBeUndefined();
+    await repo.registrarConsentimento({
+      tipo: 'ia',
+      versao_texto: '1',
+      aceito: true,
+      data: 'd1',
+    });
+    expect(await repo.lerConsentimento('notificacoes')).toBeUndefined();
+    await repo.registrarConsentimento({
+      tipo: 'notificacoes',
+      versao_texto: '1',
       aceito: false,
       data: 'd2',
     });
-    expect(await repo.lerConsentimento('notificacoes')).toBeUndefined();
+    expect((await repo.lerConsentimento('ia'))?.aceito).toBe(true);
+    expect((await repo.lerConsentimento('notificacoes'))?.aceito).toBe(false);
   });
 
   it('preferencia grava, sobrescreve e le valor estruturado', async () => {

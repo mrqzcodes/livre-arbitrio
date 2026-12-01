@@ -15,6 +15,8 @@ import type {
 export type Registro = RegistroExportado;
 export type Analise = AnaliseExportada;
 export type Consentimento = ConsentimentoExportado;
+/** Linha da tabela: cada resposta é uma linha nova, com id UUID v7. */
+export type ConsentimentoGravado = Consentimento & { id: string };
 export type { StatusIa, TipoRegistro };
 
 /** Registro com os pilares e as emoções marcados, por código do catálogo. */
@@ -70,11 +72,12 @@ export interface RepositorioDoDiario {
   guardarAnalise(entrada: NovaAnalise): Promise<Analise>;
   listarAnalises(): Promise<Analise[]>;
 
-  /** Guarda a resposta mais recente de cada tipo. */
+  /** Só acrescenta uma linha por resposta; nada é sobrescrito nem apagado. */
   registrarConsentimento(entrada: Consentimento): Promise<void>;
+  /** Resposta vigente do tipo: a mais recente. */
   lerConsentimento(
     tipo: Consentimento['tipo'],
-  ): Promise<Consentimento | undefined>;
+  ): Promise<ConsentimentoGravado | undefined>;
 
   gravarPreferencia(chave: string, valor: unknown): Promise<void>;
   lerPreferencia(chave: string): Promise<unknown>;

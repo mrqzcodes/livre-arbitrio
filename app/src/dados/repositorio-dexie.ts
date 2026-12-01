@@ -10,6 +10,7 @@ import type {
   RegistroPilarExportado,
 } from '../../../pacotes/dominio/src/exportacao';
 import {
+  copiaDoValor,
   erroDePreferencia,
   type ChaveDePreferencia,
 } from '../../../pacotes/dominio/src/preferencias';
@@ -308,7 +309,7 @@ export class RepositorioDexie implements RepositorioDoDiario {
   ): Promise<void> {
     const erro = erroDePreferencia(chave, valor);
     if (erro !== undefined) throw new Error(erro);
-    await this.banco.preferencia.put({ chave, valor });
+    await this.banco.preferencia.put({ chave, valor: copiaDoValor(valor) });
   }
 
   async lerPreferencia(chave: ChaveDePreferencia): Promise<unknown> {

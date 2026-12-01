@@ -88,6 +88,26 @@ describe('chaves de protótipo e cópias', () => {
     });
   });
 
+  it.each(['__proto__', 'constructor', 'toString'])(
+    'em dados.preferencias[0], a chave %s é descartada e o arquivo vale',
+    (k) => {
+      const a = arquivo();
+      const linha = comChave(a.dados.preferencias[0]!, k);
+      const r = validarArquivo({
+        ...a,
+        dados: { ...a.dados, preferencias: [linha] },
+      });
+      expect(r.valido).toBe(true);
+      if (r.valido) {
+        const p = r.arquivo.dados.preferencias[0]!;
+        expect(Object.keys(p)).toEqual(['chave', 'valor']);
+        expect(Object.getPrototypeOf(p)).toBe(Object.prototype);
+      }
+      expect(({} as Record<string, unknown>).a).toBeUndefined();
+      expect(Object.keys(Object.prototype)).toEqual([]);
+    },
+  );
+
   it('valor herdado do protótipo não conta como campo', () => {
     const sem = Object.create({ formato: 'livre-arbitrio-diario' });
     expect(validarArquivo(sem).valido).toBe(false);
@@ -104,6 +124,9 @@ describe('chaves de protótipo e cópias', () => {
       });
       expect(r.arquivo).not.toBe(a);
       expect(r.arquivo.dados.registros[0]).not.toBe(a.dados.registros[0]);
+      expect(r.arquivo.dados.preferencias[0]!.valor).not.toBe(
+        a.dados.preferencias[0]!.valor,
+      );
     }
   });
 

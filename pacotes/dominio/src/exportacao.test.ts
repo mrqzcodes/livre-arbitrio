@@ -489,6 +489,14 @@ describe('planejarImportacao', () => {
     const casos: [string, unknown, unknown][] = [
       ['chave desconhecida', 'k', true],
       ['chave de protótipo', 'toString', true],
+      ['chave __proto__', '__proto__', true],
+      ['chave constructor', 'constructor', true],
+      [
+        'lista com propriedade própria',
+        'pilares_visiveis',
+        Object.assign(['saude'], { x: 'texto fictício' }),
+      ],
+      ['lista esparsa', 'pilares_visiveis', new Array(1)],
       ['tipo errado', 'armazenamento_persistente', 'sim'],
       ['texto livre em chave válida', 'pilares_visiveis', 'texto fictício'],
       ['pilar fora do catálogo', 'pilares_visiveis', ['inexistente']],
@@ -513,13 +521,17 @@ describe('planejarImportacao', () => {
       expect(plano.contagem.entraram).toBe(4);
     });
 
-    it('linha malformada é ignorada sem invalidar o arquivo', () => {
+    it('linha malformada é ignorada; campo extra é descartado e a linha entra', () => {
       const d = diario();
       d.preferencias = [
         { valor: true } as never,
         'x' as never,
         { chave: 'armazenamento_persistente' } as never,
-        { chave: 'armazenamento_persistente', valor: true, extra: 1 } as never,
+        {
+          chave: 'armazenamento_persistente',
+          valor: true,
+          extra: 'x',
+        } as never,
       ];
       const r = validarArquivo(arquivo(d));
       expect(r.valido).toBe(true);

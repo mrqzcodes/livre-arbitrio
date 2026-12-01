@@ -1,7 +1,7 @@
 import { CATALOGO, VERSAO_CATALOGO } from './catalogo';
 import { lerDia, type TipoRegistro } from './escolhas-e-retornos';
 import { dentroDoLimite } from './limite-de-texto';
-import { erroDePreferencia } from './preferencias';
+import { copiaDoValor, erroDePreferencia } from './preferencias';
 
 export const FORMATO_ARQUIVO = 'livre-arbitrio-diario';
 export const VERSAO_FORMATO = 1;
@@ -296,7 +296,10 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
       const chave = ler(l, 'chave');
       const valor = ler(l, 'valor');
       if (erroDePreferencia(chave, valor) === undefined)
-        preferencias.push({ chave: chave as string, valor });
+        preferencias.push({
+          chave: chave as string,
+          valor: copiaDoValor(valor),
+        });
     }
 
   if (erros.length > 0)

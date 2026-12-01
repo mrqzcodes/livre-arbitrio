@@ -5,16 +5,23 @@ import { CATALOGO } from './catalogo';
  * Uma preferência nunca guarda conteúdo de registro. O tema fica no
  * `localStorage` (`la-tema`) e não entra aqui.
  */
-export const PREFERENCIAS = {
+/** Sem buraco e sem propriedade própria fora dos índices (nem símbolo). */
+const ehListaPura = (v: unknown[]): boolean => {
+  const chaves = Reflect.ownKeys(v).filter((k) => k !== 'length');
+  return chaves.length === v.length && chaves.every((k, i) => k === String(i));
+};
+
+export const PREFERENCIAS = Object.freeze({
   /** Resultado do pedido de armazenamento persistente (F0-09). */
   armazenamento_persistente: (v: unknown): v is boolean =>
     typeof v === 'boolean',
   /** Pilares visíveis nas mini baterias: códigos do catálogo, sem repetição. */
   pilares_visiveis: (v: unknown): v is string[] =>
     Array.isArray(v) &&
+    ehListaPura(v) &&
     v.every((c) => CATALOGO.pilares.some((p) => p.codigo === c)) &&
     new Set(v).size === v.length,
-} as const;
+});
 
 export type ChaveDePreferencia = keyof typeof PREFERENCIAS;
 
@@ -30,3 +37,7 @@ export function erroDePreferencia(
   if (!PREFERENCIAS[chave](valor)) return 'preferência: valor fora do tipo';
   return undefined;
 }
+
+/** Cópia de um valor já validado: nunca passa adiante a referência recebida. */
+export const copiaDoValor = (valor: unknown): unknown =>
+  Array.isArray(valor) ? [...valor] : valor;

@@ -417,6 +417,15 @@ describe('analise, consentimento e preferencia', () => {
     const casos: [string, string, unknown, string][] = [
       ['chave desconhecida', 'k', true, 'chave fora da lista'],
       ['chave de prototipo', 'toString', true, 'chave fora da lista'],
+      ['chave __proto__', '__proto__', true, 'chave fora da lista'],
+      ['chave constructor', 'constructor', true, 'chave fora da lista'],
+      [
+        'lista com propriedade propria',
+        'pilares_visiveis',
+        Object.assign(['saude'], { x: segredo }),
+        'valor fora do tipo',
+      ],
+      ['lista esparsa', 'pilares_visiveis', new Array(1), 'valor fora do tipo'],
       ['tipo errado', 'armazenamento_persistente', 'sim', 'valor fora do tipo'],
       ['texto livre', 'pilares_visiveis', segredo, 'valor fora do tipo'],
       [
@@ -441,6 +450,7 @@ describe('analise, consentimento e preferencia', () => {
         );
         expect(erro?.message).toContain(motivo);
         expect(erro?.message).not.toContain(segredo);
+        expect(erro?.message).not.toContain(chave);
         expect(await repo.lerPreferencia(chave as never)).toBeUndefined();
       },
     );

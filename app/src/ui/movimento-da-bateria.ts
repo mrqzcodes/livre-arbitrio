@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { movimentoDaBateria } from './tokens';
-
-// diario: Meu diário, Calendário e Pilares; vitrine: modo vitrine;
-// parado: faixa compacta do cabeçalho.
-export type ModoDeMovimento = 'diario' | 'vitrine' | 'parado';
 
 // "Reduzir movimento" do sistema. Até a resposta chegar vale "reduzido": a
-// onda nunca começa a se mover antes de saber a preferência.
+// onda nunca começa a se mover antes de saber a preferência. A onda é contínua
+// em todas as baterias; só esta preferência a para.
 export function useReduzirMovimento(): boolean {
   const [reduzir, definirReduzir] = useState(true);
   useEffect(() => {
@@ -29,25 +25,4 @@ export function useReduzirMovimento(): boolean {
     };
   }, []);
   return reduzir;
-}
-
-// Diz se a onda deve se mover agora. No diário, move ao aparecer e quando o
-// percentual muda, por até 5 s; depois para.
-export function useOndaEmMovimento(
-  modo: ModoDeMovimento,
-  percentual: number,
-): boolean {
-  const reduzir = useReduzirMovimento();
-  const [noDiario, definirNoDiario] = useState(true);
-  useEffect(() => {
-    if (modo !== 'diario' || reduzir) return;
-    definirNoDiario(true);
-    const fim = setTimeout(
-      () => definirNoDiario(false),
-      movimentoDaBateria.duracaoNoDiario,
-    );
-    return () => clearTimeout(fim);
-  }, [modo, reduzir, percentual]);
-  if (reduzir || modo === 'parado') return false;
-  return modo === 'vitrine' ? true : noDiario;
 }

@@ -147,18 +147,18 @@ export const estadoDeInteracao = {
 } as const;
 
 // Movimento das baterias (identidade visual, "Movimento das baterias"):
-// ciclo da onda em ms, tempo máximo de movimento nas telas do diário e
-// amplitude da onda como fração da altura do interior.
+// ciclo da onda em ms e amplitude da onda como fração da altura do interior.
+// A onda é contínua em todas as baterias (Eli, 01/12); só "reduzir movimento"
+// a para.
 export const movimentoDaBateria = {
   cicloLeve: 4400,
   cicloPesado: 5800,
-  duracaoNoDiario: 5000,
   amplitude: 0.04,
 } as const;
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,
 // 12 e 14): grande (cartão principal e modo vitrine), médio (peso do dia) e
-// compacto (faixa do cabeçalho). Falta aprovação do Eli. Largura e altura são
+// compacto (faixa do cabeçalho). Aprovado pelo Eli em 01/12. Largura e altura são
 // do corpo; o terminal fica acima dele.
 export const tamanhoDaBateria = {
   grande: { largura: 116, altura: 188, terminal: 36, contorno: 3 },

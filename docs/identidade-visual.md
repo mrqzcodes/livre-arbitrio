@@ -28,7 +28,7 @@
 | 2 | Opção selecionada | **Verde de seleção #4A6C57**, com texto branco (5,88:1) e sinal de marcado, nos modos claro e escuro. O guia usava texto branco sobre o Verde Leve (4,25:1, abaixo do AA) |
 | 3 | Paleta | **Os 8 códigos do guia passam a ser os oficiais** (tokens), mais o Verde de seleção |
 | 4 | Ícone de Lazer | **Sol de contorno em todo lugar**: tela Pilares, campo do registro e etiquetas. A bicicleta da prancha de Pilares (p. 14) sai |
-| 5 | Movimento das baterias | **A onda se move por até 5 s nas telas do diário e é contínua só no modo vitrine** (detalhes na seção "Movimento das baterias") |
+| 5 | Movimento das baterias | **A onda se move por até 5 s nas telas do diário e é contínua só no modo vitrine.** Revisto por Eli em 01/12/2026: desde então a onda é contínua em todas as baterias, exceto com "reduzir movimento" ligado (detalhes na seção "Movimento das baterias") |
 | 6 | Tema | **Segue o tema do aparelho, e a pessoa pode escolher Automático, Claro ou Escuro** em Privacidade e dados, num grupo novo "Aparência", como desenhado no canvas. A escolha fica guardada no aparelho |
 
 Notas para a Fundação (propostas do Claude, 24/11):
@@ -95,11 +95,8 @@ Textos aprovados no guia: "Seu diário em duas baterias" e "Um retrato das escol
 - A superfície do líquido é uma onda com o dobro da largura da bateria, que desliza uma onda inteira para a esquerda e recomeça, sem emenda.
 - Velocidade constante: Leve leva 4,4 s por ciclo e Pesado 5,8 s, para as duas nunca ondularem juntas.
 - Uma linha um pouco mais escura que o líquido marca a crista da onda (no guia escolhido: #4A6C57 no Leve e #A25B4C no Pesado).
-- Quando a onda se move (decidido por Eli em 24/11, por causa da WCAG 2.1, critério 2.2.2: movimento que começa sozinho, dura mais de 5 s e aparece junto com outro conteúdo precisa de um jeito de pausar, parar ou esconder):
-  - Meu diário, Calendário e Pilares: por até 5 s ao abrir a tela e quando o nível muda; depois para.
-  - Modo vitrine: contínua, porque as baterias são o único conteúdo da tela.
-  - Faixa compacta do cabeçalho: sempre parada.
-  - Com "reduzir movimento" ligado no sistema: parada em todo lugar.
+- Quando a onda se move (decisão de 24/11 revista por Eli em 01/12/2026): desde 01/12, a onda é contínua em todas as baterias (Meu diário, Calendário, Pilares, modo vitrine e faixa compacta do cabeçalho). A janela de 5 s deixou de existir.
+  - Com "reduzir movimento" ligado no sistema: parada em todo lugar, também quando a preferência muda com o app aberto.
 
 ## Modo escuro (paleta aprovada por Eli em 23/11/2026)
 

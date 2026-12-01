@@ -1,18 +1,47 @@
-import { act, render, renderHook, screen } from '@testing-library/react-native';
+import { Profiler } from 'react';
+import { act, render, screen } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { Animated, processColor } from 'react-native';
-import { Bateria } from '../bateria';
-import {
-  useOndaEmMovimento,
-  type ModoDeMovimento,
-} from '../movimento-da-bateria';
+import { Bateria, type TamanhoDaBateria } from '../bateria';
 import { ProvedorDeTema } from '../tema';
 import { cores, movimentoDaBateria, type NomeDoTema } from '../tokens';
+
+const tamanhos: TamanhoDaBateria[] = ['grande', 'medio', 'compacto'];
 
 function reduzirMovimento(ligado: boolean) {
   jest
     .spyOn(ReactNative.AccessibilityInfo, 'isReduceMotionEnabled')
     .mockResolvedValue(ligado);
+}
+
+// Captura os ouvintes de "reduzir movimento" para mudá-lo em execução.
+function assinar() {
+  const remover = jest.fn();
+  const ouvintes: ((valor: boolean) => void)[] = [];
+  jest
+    .spyOn(ReactNative.AccessibilityInfo, 'addEventListener')
+    .mockImplementation((_nome, ouvinte) => {
+      ouvintes.push(ouvinte as (valor: boolean) => void);
+      return { remove: remover } as never;
+    });
+  return {
+    remover,
+    avisar: (valor: boolean) => ouvintes.forEach((o) => o(valor)),
+  };
+}
+
+// Troca o Animated.timing por um que guarda o fim de cada ciclo, para o teste
+// decidir quando ele termina.
+function espiar() {
+  const fins: ((r: { finished: boolean }) => void)[] = [];
+  const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+    () =>
+      ({
+        start: (fim: (r: { finished: boolean }) => void) => fins.push(fim),
+      }) as never,
+  );
+  const parar = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
+  return { fins, timing, parar };
 }
 
 async function aparecer(tema: NomeDoTema, elemento: React.ReactElement) {
@@ -35,112 +64,38 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function emMovimento(modo: ModoDeMovimento, percentual: number) {
-  return renderHook<boolean, { p: number }>(
-    ({ p }) => useOndaEmMovimento(modo, p),
-    {
-      initialProps: { p: percentual },
+describe('animação da onda: contínua', () => {
+  it.each(tamanhos)(
+    '%s: move ao aparecer e segue por vários ciclos, sem parar',
+    async (tamanho) => {
+      const { fins, timing, parar } = espiar();
+      await aparecer(
+        'claro',
+        <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
+      );
+      expect(timing).toHaveBeenCalledTimes(1);
+      for (let ciclo = 1; ciclo <= 5; ciclo++) {
+        await act(async () => {
+          jest.advanceTimersByTime(movimentoDaBateria.cicloLeve);
+        });
+        await act(async () => fins[ciclo - 1]!({ finished: true }));
+        expect(timing).toHaveBeenCalledTimes(ciclo + 1);
+      }
+      // Muito além dos 5 s antigos: nada para a onda.
+      await act(async () => {
+        jest.advanceTimersByTime(10 * 60 * 1000);
+      });
+      expect(parar).not.toHaveBeenCalled();
     },
   );
-}
-
-describe('regras de movimento', () => {
-  it('diário: move ao aparecer e para depois de 5 s', async () => {
-    const { result } = await emMovimento('diario', 62);
-    await act(async () => {});
-    expect(result.current).toBe(true);
-    await act(async () => {
-      jest.advanceTimersByTime(movimentoDaBateria.duracaoNoDiario - 1);
-    });
-    expect(result.current).toBe(true);
-    await act(async () => {
-      jest.advanceTimersByTime(1);
-    });
-    expect(result.current).toBe(false);
-    await act(async () => {
-      jest.advanceTimersByTime(60000);
-    });
-    expect(result.current).toBe(false);
-  });
-
-  it('diário: volta a mover quando o valor muda, por mais 5 s', async () => {
-    const { result, rerender } = await emMovimento('diario', 62);
-    await act(async () => {});
-    await act(async () => {
-      jest.advanceTimersByTime(6000);
-    });
-    expect(result.current).toBe(false);
-    await act(async () => rerender({ p: 70 }));
-    expect(result.current).toBe(true);
-    await act(async () => {
-      jest.advanceTimersByTime(5000);
-    });
-    expect(result.current).toBe(false);
-  });
-
-  it('vitrine: contínua', async () => {
-    const { result } = await emMovimento('vitrine', 62);
-    await act(async () => {});
-    expect(result.current).toBe(true);
-    await act(async () => {
-      jest.advanceTimersByTime(10 * 60 * 1000);
-    });
-    expect(result.current).toBe(true);
-  });
-
-  it('parado (faixa compacta): nunca se move', async () => {
-    const { result, rerender } = await emMovimento('parado', 62);
-    await act(async () => {});
-    expect(result.current).toBe(false);
-    await act(async () => rerender({ p: 40 }));
-    expect(result.current).toBe(false);
-  });
-
-  it.each(['diario', 'vitrine', 'parado'] as const)(
-    'reduzir movimento ligado: %s fica parado',
-    async (modo) => {
-      reduzirMovimento(true);
-      const { result } = await emMovimento(modo, 62);
-      await act(async () => {});
-      expect(result.current).toBe(false);
-    },
-  );
-
-  it('não se move antes de saber a preferência do sistema', async () => {
-    jest
-      .spyOn(ReactNative.AccessibilityInfo, 'isReduceMotionEnabled')
-      .mockReturnValue(new Promise(() => {}));
-    const { result } = await emMovimento('vitrine', 62);
-    expect(result.current).toBe(false);
-  });
-});
-
-describe('animação da onda', () => {
-  function espiar() {
-    const parar = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
-    const timing = jest
-      .spyOn(Animated, 'timing')
-      .mockReturnValue({ start: jest.fn() } as never);
-    return { parar, timing };
-  }
 
   it('Leve leva 4,4 s por ciclo e Pesado 5,8 s, em velocidade constante', async () => {
     const { timing } = espiar();
     await aparecer(
       'claro',
       <>
-        <Bateria
-          tipo="leve"
-          percentual={62}
-          tamanho="grande"
-          movimento="vitrine"
-        />
-        <Bateria
-          tipo="pesado"
-          percentual={38}
-          tamanho="grande"
-          movimento="vitrine"
-        />
+        <Bateria tipo="leve" percentual={62} tamanho="grande" />
+        <Bateria tipo="pesado" percentual={38} tamanho="grande" />
       </>,
     );
     const duracoes = timing.mock.calls
@@ -150,123 +105,168 @@ describe('animação da onda', () => {
     expect(timing.mock.calls[0]![1].easing!(0.3)).toBeCloseTo(0.3);
   });
 
-  it('diário: anima ao aparecer e para depois de 5 s', async () => {
+  it('trocar o valor não interrompe nem reinicia a onda', async () => {
     const { timing, parar } = espiar();
-    await aparecer(
+    const { rerender } = await aparecer(
       'claro',
       <Bateria tipo="leve" percentual={62} tamanho="medio" />,
     );
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    await rerender(
+      <ProvedorDeTema>
+        <Bateria tipo="leve" percentual={70} tamanho="medio" />
+      </ProvedorDeTema>,
+    );
     expect(timing).toHaveBeenCalledTimes(1);
     expect(parar).not.toHaveBeenCalled();
-    await act(async () => {
-      jest.advanceTimersByTime(5000);
-    });
-    expect(parar).toHaveBeenCalled();
+  });
+
+  it('o ciclo recomeça inteiro quando termina', async () => {
+    const { fins, timing } = espiar();
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
+    );
+    await act(async () => fins[0]!({ finished: true }));
+    expect(timing.mock.calls[1]![1].duration).toBe(
+      movimentoDaBateria.cicloLeve,
+    );
+  });
+
+  it('ciclo interrompido não recomeça sozinho', async () => {
+    const { fins, timing } = espiar();
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
+    );
+    await act(async () => fins[0]!({ finished: false }));
     expect(timing).toHaveBeenCalledTimes(1);
   });
 
-  it('faixa compacta não anima', async () => {
-    const { timing } = espiar();
-    await aparecer(
-      'claro',
-      <Bateria tipo="leve" percentual={62} tamanho="compacto" />,
+  it('o React não renderiza de novo a cada quadro', async () => {
+    let renderizacoes = 0;
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
+    await render(
+      <ProvedorDeTema>
+        <Profiler id="bateria" onRender={() => renderizacoes++}>
+          <Bateria tipo="leve" percentual={62} tamanho="grande" />
+        </Profiler>
+      </ProvedorDeTema>,
     );
-    expect(timing).not.toHaveBeenCalled();
+    await act(async () => {});
+    const inicial = renderizacoes;
+    // 10 s em quadros de 16 ms: dois ciclos e meio.
+    for (let quadro = 0; quadro < 625; quadro++) {
+      await act(async () => {
+        jest.advanceTimersByTime(16);
+      });
+    }
+    expect(renderizacoes).toBe(inicial);
   });
+});
 
-  it('reduzir movimento ligado: nada anima, nem na vitrine', async () => {
+describe('reduzir movimento', () => {
+  it.each(tamanhos)('ligado: %s não anima', async (tamanho) => {
     reduzirMovimento(true);
     const { timing } = espiar();
     await aparecer(
       'claro',
-      <Bateria
-        tipo="leve"
-        percentual={62}
-        tamanho="grande"
-        movimento="vitrine"
-      />,
+      <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
     );
+    await act(async () => {
+      jest.advanceTimersByTime(60000);
+    });
     expect(timing).not.toHaveBeenCalled();
   });
-});
 
-describe('reduzir movimento em tempo de execução', () => {
-  function assinar() {
-    const remover = jest.fn();
-    const ouvintes: ((valor: boolean) => void)[] = [];
+  it('não se move antes de saber a preferência do sistema', async () => {
     jest
-      .spyOn(ReactNative.AccessibilityInfo, 'addEventListener')
-      .mockImplementation((_nome, ouvinte) => {
-        ouvintes.push(ouvinte as (valor: boolean) => void);
-        return { remove: remover } as never;
-      });
-    return { remover, avisar: (v: boolean) => ouvintes.forEach((o) => o(v)) };
-  }
-  function espiar() {
-    const parar = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
-    const timing = jest
-      .spyOn(Animated, 'timing')
-      .mockReturnValue({ start: jest.fn() } as never);
-    return { parar, timing };
-  }
+      .spyOn(ReactNative.AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockReturnValue(new Promise(() => {}));
+    const { timing } = espiar();
+    await render(
+      <ProvedorDeTema>
+        <Bateria tipo="leve" percentual={62} tamanho="grande" />
+      </ProvedorDeTema>,
+    );
+    await act(async () => {});
+    expect(timing).not.toHaveBeenCalled();
+  });
 
-  it('vitrine em movimento para ao ligar reduzir movimento', async () => {
+  it('ligar em execução para a onda e nenhum ciclo novo começa', async () => {
     const { avisar } = assinar();
-    const { parar, timing } = espiar();
+    const { fins, parar, timing } = espiar();
     await aparecer(
       'claro',
-      <Bateria
-        tipo="leve"
-        percentual={62}
-        tamanho="grande"
-        movimento="vitrine"
-      />,
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
     );
     expect(timing).toHaveBeenCalledTimes(1);
-    expect(parar).not.toHaveBeenCalled();
     await act(async () => avisar(true));
     expect(parar).toHaveBeenCalledTimes(1);
+    // O ciclo interrompido avisa o fim com finished: false.
+    await act(async () => fins[0]!({ finished: false }));
     await act(async () => {
       jest.advanceTimersByTime(60000);
     });
     expect(timing).toHaveBeenCalledTimes(1);
   });
 
-  it('desligar reduzir movimento volta a mover vitrine e diário', async () => {
+  it.each(tamanhos)(
+    'ligando e desligando em execução, %s para e volta a mover',
+    async (tamanho) => {
+      const { avisar } = assinar();
+      const { parar, timing } = espiar();
+      await aparecer(
+        'claro',
+        <Bateria tipo="pesado" percentual={38} tamanho={tamanho} />,
+      );
+      expect(timing).toHaveBeenCalledTimes(1);
+      await act(async () => avisar(true));
+      expect(parar).toHaveBeenCalledTimes(1);
+      await act(async () => avisar(false));
+      expect(timing).toHaveBeenCalledTimes(2);
+      await act(async () => avisar(true));
+      await act(async () => avisar(false));
+      expect(timing).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it('começando reduzido e desligando em execução, passa a mover', async () => {
     const { avisar } = assinar();
-    const { parar, timing } = espiar();
+    const { timing } = espiar();
     reduzirMovimento(true);
     await aparecer(
       'claro',
       <>
-        <Bateria
-          tipo="leve"
-          percentual={62}
-          tamanho="grande"
-          movimento="vitrine"
-        />
-        <Bateria
-          tipo="pesado"
-          percentual={38}
-          tamanho="medio"
-          movimento="diario"
-        />
+        <Bateria tipo="leve" percentual={62} tamanho="grande" />
+        <Bateria tipo="pesado" percentual={38} tamanho="compacto" />
       </>,
     );
     expect(timing).not.toHaveBeenCalled();
     await act(async () => avisar(false));
     expect(timing).toHaveBeenCalledTimes(2);
-    expect(parar).not.toHaveBeenCalled();
-    await act(async () => {
-      jest.advanceTimersByTime(movimentoDaBateria.duracaoNoDiario - 1);
-    });
-    expect(parar).not.toHaveBeenCalled();
-    await act(async () => {
-      jest.advanceTimersByTime(1);
-    });
-    // Só o diário para; a vitrine segue.
-    expect(parar).toHaveBeenCalledTimes(1);
-    expect(timing).toHaveBeenCalledTimes(2);
+  });
+
+  it('retoma só o que falta do ciclo depois de uma pausa', async () => {
+    const { avisar } = assinar();
+    const { timing } = espiar();
+    jest
+      .spyOn(Animated.Value.prototype, 'stopAnimation')
+      .mockImplementation(function (this: Animated.Value, retorno) {
+        retorno?.(0.25);
+        return this as never;
+      });
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
+    );
+    await act(async () => avisar(true));
+    await act(async () => avisar(false));
+    expect(timing.mock.calls[1]![1].duration).toBeCloseTo(
+      movimentoDaBateria.cicloLeve * 0.75,
+    );
   });
 
   it('remove a assinatura ao desmontar', async () => {
@@ -281,148 +281,38 @@ describe('reduzir movimento em tempo de execução', () => {
   });
 });
 
-describe('troca de valor durante o movimento', () => {
-  it('reinicia os 5 s e para só no fim da nova janela', async () => {
-    const { result, rerender } = await emMovimento('diario', 62);
-    await act(async () => {});
-    await act(async () => {
-      jest.advanceTimersByTime(3000);
-    });
-    expect(result.current).toBe(true);
-    await act(async () => rerender({ p: 70 }));
-    await act(async () => {
-      jest.advanceTimersByTime(movimentoDaBateria.duracaoNoDiario - 1);
-    });
-    expect(result.current).toBe(true);
-    await act(async () => {
-      jest.advanceTimersByTime(1);
-    });
-    expect(result.current).toBe(false);
-  });
-});
-
-describe('ciclo da onda', () => {
-  function capturar() {
-    const fins: ((r: { finished: boolean }) => void)[] = [];
-    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
-      () =>
-        ({
-          start: (fim: (r: { finished: boolean }) => void) => fins.push(fim),
-        }) as never,
-    );
-    return { fins, timing };
-  }
-
-  it('reinicia o ciclo inteiro quando termina', async () => {
-    const { fins, timing } = capturar();
-    await aparecer(
-      'claro',
-      <Bateria
-        tipo="leve"
-        percentual={62}
-        tamanho="grande"
-        movimento="vitrine"
-      />,
-    );
-    await act(async () => fins[0]!({ finished: true }));
-    expect(timing).toHaveBeenCalledTimes(2);
-    expect(timing.mock.calls[1]![1].duration).toBe(
-      movimentoDaBateria.cicloLeve,
-    );
-  });
-
-  it('ciclo interrompido não recomeça sozinho', async () => {
-    const { fins, timing } = capturar();
-    await aparecer(
-      'claro',
-      <Bateria
-        tipo="leve"
-        percentual={62}
-        tamanho="grande"
-        movimento="vitrine"
-      />,
-    );
-    await act(async () => fins[0]!({ finished: false }));
-    expect(timing).toHaveBeenCalledTimes(1);
-  });
-
-  it('retoma só o que falta do ciclo depois de uma pausa', async () => {
-    const { avisar } = (() => {
-      let aviso: (v: boolean) => void = () => {};
-      jest
-        .spyOn(ReactNative.AccessibilityInfo, 'addEventListener')
-        .mockImplementation((_n, o) => {
-          aviso = o as (v: boolean) => void;
-          return { remove: jest.fn() } as never;
-        });
-      return { avisar: (v: boolean) => aviso(v) };
-    })();
-    jest
-      .spyOn(Animated.Value.prototype, 'stopAnimation')
-      .mockImplementation(function (this: Animated.Value, cb) {
-        cb?.(0.25);
-        return this as never;
-      });
-    const { timing } = capturar();
-    await aparecer(
-      'claro',
-      <Bateria
-        tipo="leve"
-        percentual={62}
-        tamanho="grande"
-        movimento="vitrine"
-      />,
-    );
-    await act(async () => avisar(true));
-    await act(async () => avisar(false));
-    expect(timing).toHaveBeenCalledTimes(2);
-    expect(timing.mock.calls[1]![1].duration).toBeCloseTo(
-      movimentoDaBateria.cicloLeve * 0.75,
-    );
-  });
-});
-
 describe('desmontagem', () => {
-  it.each(['vitrine', 'diario'] as const)(
-    '%s: para a animação e não deixa timer nem timing novo',
-    async (modo) => {
-      const parar = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
-      const timing = jest
-        .spyOn(Animated, 'timing')
-        .mockReturnValue({ start: jest.fn() } as never);
+  it.each(tamanhos)(
+    '%s: para a animação e não deixa timer nem ciclo pendente',
+    async (tamanho) => {
       // Base: timers que o próprio harness de teste deixa depois de montar e
-      // desmontar uma bateria parada.
+      // desmontar uma bateria sem movimento.
+      reduzirMovimento(true);
       const base = await aparecer(
         'claro',
-        <Bateria
-          tipo="leve"
-          percentual={62}
-          tamanho="grande"
-          movimento="parado"
-        />,
+        <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
       await base.unmount();
       await act(async () => {
         jest.advanceTimersByTime(60000);
       });
       const timersDoHarness = jest.getTimerCount();
+
+      reduzirMovimento(false);
+      const { fins, parar, timing } = espiar();
       const { unmount } = await aparecer(
         'claro',
-        <Bateria
-          tipo="leve"
-          percentual={62}
-          tamanho="grande"
-          movimento={modo}
-        />,
+        <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
-      const chamadas = timing.mock.calls.length;
-      expect(chamadas).toBe(1);
+      expect(timing).toHaveBeenCalledTimes(1);
       await unmount();
       expect(parar).toHaveBeenCalled();
+      // O fim do ciclo interrompido, mesmo "terminado", não recomeça nada.
+      await act(async () => fins[0]!({ finished: true }));
       await act(async () => {
         jest.advanceTimersByTime(60000);
       });
-      expect(timing).toHaveBeenCalledTimes(chamadas);
+      expect(timing).toHaveBeenCalledTimes(1);
       expect(jest.getTimerCount()).toBe(timersDoHarness);
     },
   );

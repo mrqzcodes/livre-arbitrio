@@ -348,29 +348,19 @@ function Componentes() {
       </Secao>
 
       <Secao titulo="Bateria">
-        <Linha legenda="grande, onda contínua (modo vitrine)">
+        <Linha legenda="grande, onda contínua">
           <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
-            <Bateria
-              tipo="leve"
-              percentual={62}
-              tamanho="grande"
-              movimento="vitrine"
-            />
-            <Bateria
-              tipo="pesado"
-              percentual={38}
-              tamanho="grande"
-              movimento="vitrine"
-            />
+            <Bateria tipo="leve" percentual={62} tamanho="grande" />
+            <Bateria tipo="pesado" percentual={38} tamanho="grande" />
           </View>
         </Linha>
-        <Linha legenda="médio, move por até 5 s">
+        <Linha legenda="médio, onda contínua">
           <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
             <Bateria tipo="leve" percentual={85} tamanho="medio" />
             <Bateria tipo="pesado" percentual={15} tamanho="medio" />
           </View>
         </Linha>
-        <Linha legenda="compacto, parado">
+        <Linha legenda="compacto, onda contínua">
           <View style={{ flexDirection: 'row', gap: espaco.p16 }}>
             <Bateria tipo="leve" percentual={62} tamanho="compacto" />
             <Bateria tipo="pesado" percentual={38} tamanho="compacto" />

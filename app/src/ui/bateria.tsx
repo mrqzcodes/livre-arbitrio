@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import {
-  useOndaEmMovimento,
-  type ModoDeMovimento,
-} from './movimento-da-bateria';
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useReduzirMovimento } from './movimento-da-bateria';
 import { useTema } from './tema';
 import {
   espaco,
@@ -23,8 +27,6 @@ type Props = {
   // De 0 a 100. A conta (Leve inteiro, Pesado = 100 - Leve) vem do domínio.
   percentual: number;
   tamanho: TamanhoDaBateria;
-  // Padrão: parado no compacto e por até 5 s nas telas do diário nos demais.
-  movimento?: ModoDeMovimento;
 };
 
 const nomes: Record<TipoDeBateria, string> = {
@@ -43,6 +45,27 @@ const tamanhoDoRotulo = {
   compacto: tamanhoDeTexto.textoAuxiliar.celular,
 } as const;
 
+// No web a onda anda por animação CSS, na camada de composição do navegador:
+// sem JavaScript por quadro e sem render do React. A camada tem o dobro da
+// largura do interior, então -50% é uma onda inteira, em qualquer tamanho.
+const estilosDaOndaNoWeb = StyleSheet.create({
+  onda: {
+    animationKeyframes: [
+      {
+        from: { transform: [{ translateX: '0%' }] },
+        to: { transform: [{ translateX: '-50%' }] },
+      },
+    ],
+    animationTimingFunction: 'linear',
+    animationIterationCount: 'infinite',
+    willChange: 'transform',
+  } as object,
+  leve: { animationDuration: `${ciclos.leve}ms` } as object,
+  pesado: { animationDuration: `${ciclos.pesado}ms` } as object,
+  rodando: { animationPlayState: 'running' } as object,
+  pausada: { animationPlayState: 'paused' } as object,
+});
+
 // Duas ondas inteiras (2 x largura), para deslizar uma onda sem emenda.
 function caminhoDaOnda(largura: number, amplitude: number) {
   const meia = largura / 2;
@@ -52,12 +75,11 @@ function caminhoDaOnda(largura: number, amplitude: number) {
   } 0 T${largura * 2} 0`;
 }
 
-export function Bateria({ tipo, percentual, tamanho, movimento }: Props) {
+export function Bateria({ tipo, percentual, tamanho }: Props) {
   const { cores } = useTema();
   const medidas = tamanhoDaBateria[tamanho];
-  const modo: ModoDeMovimento =
-    movimento ?? (tamanho === 'compacto' ? 'parado' : 'diario');
-  const emMovimento = useOndaEmMovimento(modo, percentual);
+  const reduzir = useReduzirMovimento();
+  const emMovimento = !reduzir;
 
   const { largura, altura, contorno } = medidas;
   const larguraInterna = largura - contorno * 2;
@@ -74,14 +96,11 @@ export function Bateria({ tipo, percentual, tamanho, movimento }: Props) {
 
   const fase = useRef(new Animated.Value(0)).current;
   const faseAtual = useRef(0);
+  // No web a onda anda por animação CSS (sem JS por quadro); no nativo, pelo
+  // Animated com o driver nativo. Em ambos o React não renderiza por quadro.
+  const noWeb = Platform.OS === 'web';
   useEffect(() => {
-    const ouvinte = fase.addListener(({ value }) => {
-      faseAtual.current = value;
-    });
-    return () => fase.removeListener(ouvinte);
-  }, [fase]);
-  useEffect(() => {
-    if (!emMovimento) return;
+    if (!emMovimento || noWeb) return;
     let ativo = true;
     // Velocidade constante: ao retomar, completa só o que falta do ciclo.
     const ciclo = () => {
@@ -89,7 +108,7 @@ export function Bateria({ tipo, percentual, tamanho, movimento }: Props) {
         toValue: 1,
         duration: ciclos[tipo] * (1 - faseAtual.current),
         easing: Easing.linear,
-        useNativeDriver: Platform.OS !== 'web',
+        useNativeDriver: true,
       }).start(({ finished }) => {
         if (!ativo || !finished) return;
         fase.setValue(0);
@@ -103,7 +122,34 @@ export function Bateria({ tipo, percentual, tamanho, movimento }: Props) {
         faseAtual.current = valor;
       });
     };
-  }, [emMovimento, fase, tipo]);
+  }, [emMovimento, fase, tipo, noWeb]);
+
+  const estiloBase = {
+    position: 'absolute',
+    left: 0,
+    top: topo - amplitude,
+    width: larguraInterna * 2,
+    height: alturaDaOnda,
+  } as const;
+  // Parar é pausar: a onda fica onde está, sem pulo, e retoma dali.
+  const estiloDaOnda = noWeb
+    ? [
+        estiloBase,
+        estilosDaOndaNoWeb.onda,
+        estilosDaOndaNoWeb[tipo],
+        emMovimento ? estilosDaOndaNoWeb.rodando : estilosDaOndaNoWeb.pausada,
+      ]
+    : {
+        ...estiloBase,
+        transform: [
+          {
+            translateX: fase.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, -larguraInterna],
+            }),
+          },
+        ],
+      };
 
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
@@ -146,24 +192,7 @@ export function Bateria({ tipo, percentual, tamanho, movimento }: Props) {
           }}
         >
           {nivel > 0 && (
-            <Animated.View
-              testID="onda"
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: topo - amplitude,
-                width: larguraInterna * 2,
-                height: alturaDaOnda,
-                transform: [
-                  {
-                    translateX: fase.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0, -larguraInterna],
-                    }),
-                  },
-                ],
-              }}
-            >
+            <Animated.View testID="onda" style={estiloDaOnda}>
               <Svg
                 width={larguraInterna * 2}
                 height={alturaDaOnda}

@@ -151,13 +151,13 @@ Pronto quando:
 Tamanhos grande (cartão principal e modo vitrine), médio (peso do dia) e compacto (faixa do cabeçalho). Onda conforme o documento "Identidade visual": o dobro da largura da bateria, 4,4 s por ciclo no Leve e 5,8 s no Pesado, linha mais escura na crista. Nome e percentual sempre visíveis.
 
 Pronto quando:
-- [ ] Nas telas do diário, a onda se move por até 5 s ao aparecer e quando o valor muda, e depois para.
-- [ ] No modo vitrine, a onda é contínua.
-- [ ] Na faixa compacta, a onda fica parada.
+- [ ] Em todos os tamanhos e telas, a onda se move continuamente.
 - [ ] Com "reduzir movimento" ligado no sistema, nada se move.
+- [ ] A onda desliza sem travar nem piscar.
 - [ ] O leitor de tela lê "Leve 62%" e "Pesado 38%"; o líquido é decorativo.
-- [ ] Mostra o estado sem valor desenhado em D-08.
 - [ ] Testes com relógio simulado cobrem as regras de movimento.
+
+O estado sem valor segue na #123 (F0-07b).
 
 #### F0-08 · Navegação e cabeçalho
 **Rótulos:** `etapa-0` `front` · **Quem:** Claude Code · **Depende de:** F0-06, F0-07, D-01, D-05

@@ -7,7 +7,7 @@ App de autoanálise: a pessoa registra escolhas e vivências; o app classifica p
 - `compartilhado/`: catálogo versionado (pilares, emoções, régua, limites).
 - `pacotes/dominio/`: regras em TypeScript puro, com testes.
 - `app/`: app Expo (entra na F0-03).
-- `api/` e `prompts/`: fase 1b.
+- `api/`: API FastAPI (Python) para a Vercel; `prompts/`: fase 1b.
 - `docs/`: documentos do projeto.
 
 ## Como rodar
@@ -22,6 +22,18 @@ npm run check
 Scripts na raiz: `lint`, `typecheck`, `test`, `format` e `check` (lint, tipos e testes em sequência). A cada commit, Husky e lint-staged rodam o Prettier nos arquivos alterados.
 
 Telemetria do Expo CLI: para não enviar eventos de uso à Expo no uso local, defina `EXPO_NO_TELEMETRY=1`. No bash ou zsh, acrescente `export EXPO_NO_TELEMETRY=1` ao perfil do shell. No PowerShell, rode `$env:EXPO_NO_TELEMETRY=1` (vale só para a sessão) ou acrescente a linha ao perfil. O CI já define a variável.
+
+## API (Python)
+
+Requer Python 3.12 (`api/.python-version`). Na pasta `api/`:
+
+```
+python -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+No Windows, use `.venv\Scripts\python`. Para subir local: `.venv/bin/pip install uvicorn` e `.venv/bin/uvicorn index:app`; a rota de saúde fica em `GET /api/v1/saude`. Na Vercel, `api/index.py` é a função (tempo limite de 240 s em `vercel.json`) e `/api/*` é reescrito para ela. Os testes da API rodam no job `api` do CI, fora do `npm run check`. Nenhum corpo de requisição vai para log nem para resposta de erro.
 
 ## Publicação (Vercel)
 

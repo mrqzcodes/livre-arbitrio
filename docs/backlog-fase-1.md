@@ -275,12 +275,20 @@ Pronto quando:
 - [ ] O resultado informa quantos itens entraram, quantos já existiam e quantos foram recusados.
 
 #### R-10 · Detector do aviso de apoio
-**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** C-02
+**Rótulos:** `etapa-1a` `regras` · **Quem:** Claude Code · **Depende de:** F0-01 (método aprovado por Eli em 30/11; a C-02 continua aberta para o conteúdo final da lista)
 
-Procura no texto os termos da lista aprovada, sem diferença de maiúsculas e acentos. Não muda o peso.
+Detector no aparelho, conforme `docs/termos-aviso-de-apoio.md`: prepara o texto (parte 2.2 e apêndice), procura os modelos com classes de palavras (partes 2.3 e 4) e aplica as regras de cada modelo (parte 2.4 e apêndice). A lista fica em `compartilhado/apoio-termos.json` (parte 2.6), com as classes, os conjuntos compartilhados e os modelos da parte 5, como rascunho `0.1.0`. Função pura em `pacotes/dominio`: para a tela, devolve só "avisa" ou "não avisa"; nos testes, também os modelos encontrados. Não muda o peso e não grava nada; quando e onde o aviso aparece é da PU-03 e da D-09.
 
 Pronto quando:
-- [ ] Testes cobrem os termos da lista e frases parecidas que não devem disparar o aviso.
+- [ ] `compartilhado/apoio-termos.json` tem a versão `0.1.0`, `"revisao_profissional": null`, as listas do apêndice, as classes da parte 4 e os modelos da parte 5 com os mesmos IDs e exemplos, e é validado no CI.
+- [ ] Cada exemplo "avisa" de um modelo avisa por aquele modelo, cada "não avisa" não avisa por nenhum, e o CI recusa modelo sem exemplo de cada lado.
+- [ ] As frases das partes 6, 7 e 8 dão o resultado indicado.
+- [ ] Modelos com `"ativo": false` (CAN) não avisam.
+- [ ] Ativar ou desativar uma categoria, mudar a regra de negação de um modelo ou um caso ambíguo é só mudar o JSON, sem mexer no código.
+- [ ] Nenhum teste usa frase de pessoa real, e nada do detector aparece em log.
+- [ ] O PR informa o tempo para analisar um texto de 5.000 caracteres (sugestão: menos de 50 ms num celular comum).
+
+O teste com os 150 registros do kit da IA (parte 9.2 do documento) entra quando o kit estiver no repositório.
 
 ### Dados no aparelho
 
@@ -566,7 +574,7 @@ Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
 | D-10 | Leituras: área, gerar resumo com intervalo, apagar leituras e limite atingido | Claude desenha; Eli aprova | B-08 |
 | D-11 | Notificações: pedido de permissão e recusa | Claude desenha; Eli aprova | B-09 |
 | C-01 | Textos de ajuda das 21 partes (faltam 20), seguindo as regras de conflito da Ideação | Claude escreve; Eli aprova | R-01, RG-01 |
-| C-02 | Lista de termos do aviso de apoio; vale a revisão de um profissional de saúde mental | Claude rascunha; Eli aprova | R-10 |
+| C-02 | Lista de termos do aviso de apoio; vale a revisão de um profissional de saúde mental. Rascunho v2 em `docs/termos-aviso-de-apoio.md`; método e arquivo aprovados em 30/11 | Claude rascunha; Eli aprova | Versão `1.0.0` da lista da R-10 |
 | C-03 | Texto das boas-vindas | Claude escreve; Eli aprova | PU-01 |
 | C-04 | Textos dos estados vazios e das mensagens de exportar, importar e apagar | Claude escreve; Eli aprova | PU-02, PD-02, PD-03, PD-05 |
 | C-05 | Termos de uso e política de privacidade | Advogado, a partir de J-01 | Abertura ao público, B-06 |

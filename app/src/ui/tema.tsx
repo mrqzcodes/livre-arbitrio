@@ -7,13 +7,14 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import {
   assinarPreferencia,
   gravarPreferencia,
   lerPreferencia,
   type PreferenciaDeTema,
 } from './preferencia-de-tema';
+import { coresPorVariavel } from './tema-inicial';
 import { cores, type Cores, type NomeDoTema } from './tokens';
 
 type Tema = {
@@ -25,11 +26,19 @@ type Tema = {
 
 const ContextoDeTema = createContext<Tema | null>(null);
 
+// Na web o fundo vem de classe (StyleSheet.create) com a variável CSS do tema:
+// atributo style no HTML estático seria bloqueado pela CSP.
+const estilos = StyleSheet.create({
+  raiz: { flex: 1, backgroundColor: coresPorVariavel.fundo },
+});
+
 const semAssinatura = () => () => {};
 
 export function ProvedorDeTema({ children }: { children: ReactNode }) {
-  // No HTML estático (sem acesso ao aparelho) nada é desenhado; o conteúdo só
-  // aparece no cliente, já com o tema certo. O fundo vem do script do <head>.
+  // No HTML estático e na primeira renderização do cliente (a que hidrata) o
+  // tema não é conhecido: as cores vão como variáveis CSS, que o data-tema
+  // marcado pelo script do <head> já resolve no primeiro desenho. Depois da
+  // hidratação entram os valores dos tokens, iguais aos das variáveis.
   const noCliente = useSyncExternalStore(
     semAssinatura,
     () => true,
@@ -57,14 +66,24 @@ export function ProvedorDeTema({ children }: { children: ReactNode }) {
 
   const definirPreferencia = useCallback(gravarPreferencia, []);
   const tema = useMemo<Tema>(
-    () => ({ nome, cores: cores[nome], preferencia, definirPreferencia }),
-    [nome, preferencia, definirPreferencia],
+    () => ({
+      nome,
+      cores: noCliente ? cores[nome] : coresPorVariavel,
+      preferencia,
+      definirPreferencia,
+    }),
+    [nome, noCliente, preferencia, definirPreferencia],
   );
 
-  if (!noCliente) return null;
   return (
     <ContextoDeTema.Provider value={tema}>
-      <View style={{ flex: 1, backgroundColor: tema.cores.fundo }}>
+      <View
+        style={
+          Platform.OS === 'web'
+            ? estilos.raiz
+            : { flex: 1, backgroundColor: tema.cores.fundo }
+        }
+      >
         {children}
       </View>
     </ContextoDeTema.Provider>

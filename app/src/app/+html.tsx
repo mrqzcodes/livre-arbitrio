@@ -11,7 +11,7 @@ export default function Raiz({ children }: PropsWithChildren) {
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } =
     useServerDocumentContext();
   return (
-    <html lang="pt-BR" {...htmlAttributes}>
+    <html {...htmlAttributes} lang="pt-BR">
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />

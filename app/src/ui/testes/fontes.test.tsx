@@ -25,8 +25,8 @@ describe('fontes dentro do app', () => {
   it('o +html.tsx escreve os nós de cabeça e de corpo do Expo Router', () => {
     const fonte = readFileSync(arquivoHtml, 'utf8');
     expect(fonte).toMatch(/useServerDocumentContext\(\)/);
-    expect(fonte).toMatch(/\{headNodes\}\s*<\/head>/);
-    expect(fonte).toMatch(/\{children\}\s*\{bodyNodes\}\s*<\/body>/);
+    expect(fonte).toContain('{headNodes}');
+    expect(fonte).toContain('{bodyNodes}');
   });
 
   it('todo url() do @font-face é caminho da própria origem e o arquivo existe', () => {

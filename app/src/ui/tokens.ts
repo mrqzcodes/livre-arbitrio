@@ -158,8 +158,8 @@ export const movimentoDaBateria = {
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,
 // 12 e 14): grande (cartão principal e modo vitrine), médio (peso do dia) e
-// compacto (faixa do cabeçalho). Largura e altura são do corpo; o terminal
-// fica acima dele.
+// compacto (faixa do cabeçalho). Falta aprovação do Eli. Largura e altura são
+// do corpo; o terminal fica acima dele.
 export const tamanhoDaBateria = {
   grande: { largura: 116, altura: 188, terminal: 36, contorno: 3 },
   medio: { largura: 68, altura: 92, terminal: 22, contorno: 2 },

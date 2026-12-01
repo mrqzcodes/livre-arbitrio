@@ -62,7 +62,7 @@ export function Bateria({ tipo, percentual, tamanho, movimento }: Props) {
   const { largura, altura, contorno } = medidas;
   const larguraInterna = largura - contorno * 2;
   const alturaInterna = altura - contorno * 2;
-  const nivel = Math.min(100, Math.max(0, percentual));
+  const nivel = Math.min(100, Math.max(0, Math.round(percentual)));
   const amplitude = alturaInterna * movimentoDaBateria.amplitude;
   const topo = alturaInterna * (1 - nivel / 100);
   // A crista fica em y = 0 do desenho; a onda sobe e desce `amplitude`.
@@ -107,7 +107,7 @@ export function Bateria({ tipo, percentual, tamanho, movimento }: Props) {
 
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
-  const rotulo = `${nomes[tipo]} ${percentual}%`;
+  const rotulo = `${nomes[tipo]} ${nivel}%`;
   const compacto = tamanho === 'compacto';
 
   return (

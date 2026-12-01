@@ -320,6 +320,7 @@ describe('interface sem edicao', () => {
       .sort();
     expect(nomes).toEqual(
       [
+        'apagarRegistro',
         'buscarRegistro',
         'completar',
         'fechar',
@@ -403,6 +404,87 @@ describe('analise, consentimento e preferencia', () => {
     await repo.gravarPreferencia('k', ['a']);
     await repo.gravarPreferencia('k', ['a', 'b']);
     expect(await repo.lerPreferencia('k')).toEqual(['a', 'b']);
+  });
+});
+
+describe('apagarRegistro', () => {
+  const escolha: NovoRegistro = {
+    ...base,
+    tipo: 'escolha',
+    prazo_retorno: CATALOGO.prazos[0]!.codigo,
+  };
+  const linhas = async (id: string) => {
+    const b = (repo as unknown as { banco: Record<string, Table> }).banco;
+    return [
+      await b.registro!.where('id').equals(id).count(),
+      await b.registro_pilar!.where('registro_id').equals(id).count(),
+      await b.registro_emocao!.where('registro_id').equals(id).count(),
+    ];
+  };
+
+  it('vivencia: apaga so ela, com pilares e emocoes', async () => {
+    const v = await repo.guardarRegistro(base);
+    const outra = await repo.guardarRegistro(base);
+    expect(await repo.apagarRegistro(v.registro.id)).toEqual([v.registro.id]);
+    expect(await linhas(v.registro.id)).toEqual([0, 0, 0]);
+    expect(await repo.buscarRegistro(outra.registro.id)).toEqual(outra);
+  });
+
+  it('escolha: apaga tambem o retorno ligado, nao o de outra escolha', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    const e2 = await repo.guardarRegistro(escolha);
+    const r = await repo.guardarRegistro({
+      ...base,
+      tipo: 'retorno',
+      escolha_id: e.registro.id,
+    });
+    const r2 = await repo.guardarRegistro({
+      ...base,
+      tipo: 'retorno',
+      escolha_id: e2.registro.id,
+    });
+    const ids = await repo.apagarRegistro(e.registro.id);
+    expect(ids.sort()).toEqual([e.registro.id, r.registro.id].sort());
+    expect(await linhas(e.registro.id)).toEqual([0, 0, 0]);
+    expect(await linhas(r.registro.id)).toEqual([0, 0, 0]);
+    expect(await repo.buscarRegistro(e2.registro.id)).toEqual(e2);
+    expect(await repo.buscarRegistro(r2.registro.id)).toEqual(r2);
+  });
+
+  it('escolha sem retorno: apaga so a escolha', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    expect(await repo.apagarRegistro(e.registro.id)).toEqual([e.registro.id]);
+  });
+
+  it('retorno: apaga so ele e a escolha fica', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    const r = await repo.guardarRegistro({
+      ...base,
+      tipo: 'retorno',
+      escolha_id: e.registro.id,
+    });
+    expect(await repo.apagarRegistro(r.registro.id)).toEqual([r.registro.id]);
+    expect(await linhas(r.registro.id)).toEqual([0, 0, 0]);
+    expect(await repo.buscarRegistro(e.registro.id)).toEqual(e);
+  });
+
+  it('nao mexe nas analises', async () => {
+    const v = await repo.guardarRegistro(base);
+    await repo.guardarAnalise({
+      tipo: 'resumo',
+      periodo_inicio: '2026-01-25',
+      periodo_fim: '2026-01-31',
+      texto: 'analise ficticia',
+      registros_considerados: [v.registro.id],
+    });
+    await repo.apagarRegistro(v.registro.id);
+    expect(await repo.listarAnalises()).toHaveLength(1);
+  });
+
+  it('id inexistente: lista vazia, sem erro', async () => {
+    await repo.guardarRegistro(base);
+    expect(await repo.apagarRegistro('nao-existe')).toEqual([]);
+    expect(await repo.listarRegistros()).toHaveLength(1);
   });
 });
 

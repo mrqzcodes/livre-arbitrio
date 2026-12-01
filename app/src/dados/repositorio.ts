@@ -74,11 +74,22 @@ export interface RepositorioDoDiario {
    * Não mexe nas análises.
    */
   apagarRegistro(id: string): Promise<string[]>;
+  /**
+   * Apaga do aparelho, numa única transação, todos os registros (com pilares
+   * e emoções), todas as análises e todos os consentimentos. As preferências
+   * (como o tema) ficam. Tudo ou nada: se falhar, nada é apagado. Com o
+   * diário vazio, não faz nada e não dá erro. Depois, nenhuma leitura devolve
+   * registro, análise ou consentimento (`lerConsentimento` devolve undefined).
+   */
+  apagarDiario(): Promise<void>;
 
   guardarAnalise(entrada: NovaAnalise): Promise<Analise>;
   listarAnalises(): Promise<Analise[]>;
 
-  /** Só acrescenta uma linha por resposta; nada é sobrescrito nem apagado. */
+  /**
+   * Só acrescenta uma linha por resposta; nada é sobrescrito nem apagado.
+   * A única exceção é `apagarDiario`, que apaga todos os consentimentos.
+   */
   registrarConsentimento(entrada: Consentimento): Promise<void>;
   /** Resposta vigente do tipo: a mais recente. */
   lerConsentimento(

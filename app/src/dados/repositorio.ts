@@ -68,6 +68,12 @@ export interface RepositorioDoDiario {
   buscarRegistro(id: string): Promise<RegistroCompleto | undefined>;
   /** Do mais novo para o mais antigo. */
   listarRegistros(): Promise<RegistroCompleto[]>;
+  /**
+   * Apaga o registro com pilares e emoções. Numa escolha, apaga também o
+   * retorno ligado a ela. Devolve os ids apagados; id inexistente: lista vazia.
+   * Não mexe nas análises.
+   */
+  apagarRegistro(id: string): Promise<string[]>;
 
   guardarAnalise(entrada: NovaAnalise): Promise<Analise>;
   listarAnalises(): Promise<Analise[]>;

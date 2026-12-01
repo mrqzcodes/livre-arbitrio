@@ -9,6 +9,7 @@ import type {
   RegistroEmocaoExportado,
   RegistroPilarExportado,
 } from '../../../pacotes/dominio/src/exportacao';
+import { idsParaApagar } from '../../../pacotes/dominio/src/escolhas-e-retornos';
 import { dentroDoLimite } from '../../../pacotes/dominio/src/limite-de-texto';
 import { pesoFinal } from '../../../pacotes/dominio/src/peso-final';
 import { diaLocalDe } from './dia-local';
@@ -182,6 +183,27 @@ export class RepositorioDexie implements RepositorioDoDiario {
       .reverse()
       .toArray();
     return Promise.all(registros.map((r) => this.completar(r)));
+  }
+
+  async apagarRegistro(id: string): Promise<string[]> {
+    const b = this.banco;
+    return b.transaction(
+      'rw',
+      [b.registro, b.registro_pilar, b.registro_emocao],
+      async () => {
+        const registro = await b.registro.get(id);
+        if (!registro) return [];
+        const retornos = await b.registro
+          .where('escolha_id')
+          .equals(id)
+          .toArray();
+        const ids = idsParaApagar(registro, [registro, ...retornos]);
+        await b.registro_pilar.where('registro_id').anyOf(ids).delete();
+        await b.registro_emocao.where('registro_id').anyOf(ids).delete();
+        await b.registro.bulkDelete(ids);
+        return ids;
+      },
+    );
   }
 
   private async completar(registro: Registro): Promise<RegistroCompleto> {

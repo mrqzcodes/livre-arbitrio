@@ -147,13 +147,15 @@ export const estadoDeInteracao = {
 } as const;
 
 // Movimento das baterias (identidade visual, "Movimento das baterias"):
-// ciclo da onda em ms e amplitude da onda como fração da altura do interior.
+// ciclo da onda em ms, amplitude da onda como fração da altura do interior e
+// amplitude mínima em px (Eli, 01/12: nas baterias menores 4% é cerca de 1 px).
 // A onda é contínua em todas as baterias (Eli, 01/12); só "reduzir movimento"
 // a para.
 export const movimentoDaBateria = {
-  cicloLeve: 4400,
-  cicloPesado: 5800,
+  cicloLeve: 7000,
+  cicloPesado: 9000,
   amplitude: 0.04,
+  amplitudeMinima: 3,
 } as const;
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,

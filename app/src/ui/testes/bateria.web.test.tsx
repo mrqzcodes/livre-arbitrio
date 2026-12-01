@@ -83,12 +83,12 @@ describe('onda no web', () => {
       );
       const [leve, pesado] = ondas(raiz);
       expect(estadoDaAnimacao(leve!)).toMatchObject({
-        duracao: '4400ms',
+        duracao: '7000ms',
         repeticoes: 'infinite',
         estado: 'running',
       });
       expect(estadoDaAnimacao(pesado!)).toMatchObject({
-        duracao: '5800ms',
+        duracao: '9000ms',
         repeticoes: 'infinite',
         estado: 'running',
       });
@@ -182,4 +182,24 @@ describe('onda no web', () => {
     expect(estadoDaAnimacao(restante).estado).toBe('paused');
     await desmontar();
   });
+
+  it.each([
+    ['grande', 182 * 0.04],
+    ['medio', 88 * 0.04 < 3 ? 3 : 88 * 0.04],
+    ['compacto', 3],
+  ] as const)(
+    '%s: a crista sobe e desce a amplitude mínima no desenho',
+    async (tamanho, amplitude) => {
+      preferencia(false);
+      const { raiz, desmontar } = await montar(
+        <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
+      );
+      const svg = ondas(raiz)[0]!.querySelector('svg')!;
+      const [, y] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+      const folga = (tamanho === 'compacto' ? 1.5 : 2.5) / 2;
+      expect(y).toBeCloseTo(-amplitude - folga);
+      expect(amplitude).toBeGreaterThanOrEqual(3);
+      await desmontar();
+    },
+  );
 });

@@ -76,9 +76,18 @@ function caminhoDaOnda(largura: number, amplitude: number) {
   } 0 T${largura * 2} 0`;
 }
 
+// Amplitude da onda: 4% da altura do interior, nunca menos de 3 px.
+export function amplitudeDaOnda(alturaInterna: number) {
+  return Math.max(
+    alturaInterna * movimentoDaBateria.amplitude,
+    movimentoDaBateria.amplitudeMinima,
+  );
+}
+
 export function Bateria({ tipo, percentual, tamanho }: Props) {
   const { cores } = useTema();
   const medidas = tamanhoDaBateria[tamanho];
+  const compacto = tamanho === 'compacto';
   const reduzir = useReduzirMovimento();
   const emMovimento = !reduzir;
 
@@ -86,7 +95,10 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
   const larguraInterna = largura - contorno * 2;
   const alturaInterna = altura - contorno * 2;
   const nivel = Math.min(100, Math.max(0, Math.round(percentual)));
-  const amplitude = alturaInterna * movimentoDaBateria.amplitude;
+  const amplitude = amplitudeDaOnda(alturaInterna);
+  const espessuraDaCrista = compacto ? 1.5 : 2.5;
+  // Folga no topo do desenho para a crista não ser cortada pela borda do SVG.
+  const folga = espessuraDaCrista / 2;
   const topo = alturaInterna * (1 - nivel / 100);
   // A crista fica em y = 0 do desenho; a onda sobe e desce `amplitude`.
   const alturaDaOnda = alturaInterna - topo + amplitude * 2;
@@ -128,9 +140,9 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
   const estiloBase = {
     position: 'absolute',
     left: 0,
-    top: topo - amplitude,
+    top: topo - amplitude - folga,
     width: larguraInterna * 2,
-    height: alturaDaOnda,
+    height: alturaDaOnda + folga,
   } as const;
   // Parar é pausar: a onda fica onde está, sem pulo, e retoma dali.
   const estiloDaOnda = noWeb
@@ -155,7 +167,6 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
   const rotulo = `${nomes[tipo]} ${nivel}%`;
-  const compacto = tamanho === 'compacto';
 
   return (
     <View
@@ -196,8 +207,8 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
             <Animated.View testID="onda" style={estiloDaOnda}>
               <Svg
                 width={larguraInterna * 2}
-                height={alturaDaOnda}
-                viewBox={`0 ${-amplitude} ${larguraInterna * 2} ${alturaDaOnda}`}
+                height={alturaDaOnda + folga}
+                viewBox={`0 ${-amplitude - folga} ${larguraInterna * 2} ${alturaDaOnda + folga}`}
               >
                 <Path
                   d={`${caminho} L${larguraInterna * 2} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
@@ -207,7 +218,7 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
                   d={caminho}
                   fill="none"
                   stroke={crista}
-                  strokeWidth={compacto ? 1.5 : 2.5}
+                  strokeWidth={espessuraDaCrista}
                 />
               </Svg>
             </Animated.View>

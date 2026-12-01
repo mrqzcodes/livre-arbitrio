@@ -93,7 +93,8 @@ Textos aprovados no guia: "Seu diário em duas baterias" e "Um retrato das escol
 ## Movimento das baterias (estilo da rodada 3; duração decidida em 24/11)
 
 - A superfície do líquido é uma onda com o dobro da largura da bateria, que desliza uma onda inteira para a esquerda e recomeça, sem emenda.
-- Velocidade constante: Leve leva 4,4 s por ciclo e Pesado 5,8 s, para as duas nunca ondularem juntas.
+- Velocidade constante: Leve leva 7 s por ciclo e Pesado 9 s (revisto pelo Eli em 01/12), para as duas nunca ondularem juntas.
+- Amplitude da onda: 4% da altura do interior, nunca menos de 3 px, para a média e a compacta ondularem de forma visível (Eli, 01/12).
 - Uma linha um pouco mais escura que o líquido marca a crista da onda (no guia escolhido: #4A6C57 no Leve e #A25B4C no Pesado).
 - Quando a onda se move (decisão de 24/11 revista por Eli em 01/12/2026): desde 01/12, a onda é contínua em todas as baterias (Meu diário, Calendário, Pilares, modo vitrine e faixa compacta do cabeçalho). A janela de 5 s deixou de existir.
   - Com "reduzir movimento" ligado no sistema: parada em todo lugar, também quando a preferência muda com o app aberto.

@@ -2,9 +2,14 @@ import { Profiler } from 'react';
 import { act, render, screen } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { Animated, processColor } from 'react-native';
-import { Bateria, type TamanhoDaBateria } from '../bateria';
+import { amplitudeDaOnda, Bateria, type TamanhoDaBateria } from '../bateria';
 import { ProvedorDeTema } from '../tema';
-import { cores, movimentoDaBateria, type NomeDoTema } from '../tokens';
+import {
+  cores,
+  movimentoDaBateria,
+  tamanhoDaBateria,
+  type NomeDoTema,
+} from '../tokens';
 
 const tamanhos: TamanhoDaBateria[] = ['grande', 'medio', 'compacto'];
 
@@ -89,7 +94,7 @@ describe('animação da onda: contínua', () => {
     },
   );
 
-  it('Leve leva 4,4 s por ciclo e Pesado 5,8 s, em velocidade constante', async () => {
+  it('Leve leva 7 s por ciclo e Pesado 9 s, em velocidade constante', async () => {
     const { timing } = espiar();
     await aparecer(
       'claro',
@@ -101,7 +106,7 @@ describe('animação da onda: contínua', () => {
     const duracoes = timing.mock.calls
       .map(([, c]) => c.duration ?? 0)
       .sort((a, b) => a - b);
-    expect(duracoes).toEqual([4400, 5800]);
+    expect(duracoes).toEqual([7000, 9000]);
     expect(timing.mock.calls[0]![1].easing!(0.3)).toBeCloseTo(0.3);
   });
 
@@ -394,5 +399,25 @@ describe.each(['claro', 'escuro'] as const)('bateria no tema %s', (tema) => {
       <Bateria tipo="leve" percentual={0} tamanho="medio" />,
     );
     expect(screen.queryByTestId('onda')).toBeNull();
+  });
+});
+
+describe('amplitude da onda', () => {
+  const interior = (t: TamanhoDaBateria) =>
+    tamanhoDaBateria[t].altura - tamanhoDaBateria[t].contorno * 2;
+
+  it('grande: 4% da altura do interior', () => {
+    expect(amplitudeDaOnda(interior('grande'))).toBeCloseTo(
+      interior('grande') * 0.04,
+    );
+  });
+
+  it('compacto: nunca menos de 3 px', () => {
+    expect(interior('compacto') * 0.04).toBeLessThan(3);
+    expect(amplitudeDaOnda(interior('compacto'))).toBe(3);
+  });
+
+  it('médio: nunca menos de 3 px', () => {
+    expect(amplitudeDaOnda(interior('medio'))).toBeGreaterThanOrEqual(3);
   });
 });

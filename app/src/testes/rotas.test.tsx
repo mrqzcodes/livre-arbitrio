@@ -1,0 +1,47 @@
+import { renderRouter, screen } from 'expo-router/testing-library';
+
+const pastaDasRotas = './src/app';
+
+const rotas: [string, string][] = [
+  ['/meu-diario', 'Meu diário'],
+  ['/meu-diario/linha-do-tempo', 'Linha do tempo'],
+  ['/meu-diario/calendario', 'Calendário'],
+  ['/meu-diario/evolucao', 'Evolução'],
+  ['/escolhas-e-retornos', 'Escolhas e retornos'],
+  ['/leituras', 'Leituras'],
+  ['/pilares', 'Pilares'],
+  ['/modo-vitrine', 'Modo vitrine'],
+  ['/privacidade-e-dados', 'Privacidade e dados'],
+];
+
+describe('catálogo de componentes', () => {
+  it('abre em desenvolvimento', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/catalogo' });
+    expect(screen).toHavePathname('/catalogo');
+    expect(
+      screen.getByRole('heading', { name: 'Catálogo: tema claro' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Catálogo: tema escuro' }),
+    ).toBeTruthy();
+  });
+
+  it('fora do desenvolvimento leva ao início', async () => {
+    const anterior = (globalThis as { __DEV__?: boolean }).__DEV__;
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    try {
+      await renderRouter(pastaDasRotas, { initialUrl: '/catalogo' });
+      expect(screen).toHavePathname('/meu-diario');
+    } finally {
+      (globalThis as { __DEV__?: boolean }).__DEV__ = anterior;
+    }
+  });
+});
+
+describe('rotas das áreas', () => {
+  it.each(rotas)('%s mostra o título da área', async (caminho, titulo) => {
+    await renderRouter(pastaDasRotas, { initialUrl: caminho });
+    expect(screen).toHavePathname(caminho);
+    expect(screen.getByRole('heading', { name: titulo })).toBeTruthy();
+  });
+});

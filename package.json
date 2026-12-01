@@ -6,14 +6,18 @@
     "node": ">=22.13.0 <23"
   },
   "workspaces": [
-    "pacotes/*"
+    "pacotes/*",
+    "app"
   ],
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck --workspaces --if-present --silent",
     "test": "npm run test --workspaces --if-present --silent",
+    "build": "npm run build --workspaces --if-present",
     "format": "prettier --write .",
-    "check": "npm run lint --silent && npm run typecheck && npm test",
+    "format:check": "prettier --check .",
+    "test:scripts": "node --test scripts/verificar-dist.test.mjs",
+    "check": "npm run lint --silent && npm run typecheck && npm test && npm run test:scripts",
     "prepare": "husky"
   },
   "lint-staged": {

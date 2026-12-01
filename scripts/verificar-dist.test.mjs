@@ -1,0 +1,266 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import {
+  cspDeVercelJson,
+  cspDoDist,
+  erroDeBundle,
+  erroDeRaiz,
+  montarCsp,
+  textosInline,
+  urlsDesconhecidas,
+  urlsDoDist,
+  verificar,
+} from './verificar-dist.mjs';
+
+const hash = (t) =>
+  `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
+
+const bundle =
+  '<script src="/_expo/static/js/web/entry-abc123.js" defer></script>';
+
+const raizCheia = '<div id="root"><div><h1>Pilares</h1></div></div>';
+
+const html =
+  '<html><head><script>var a=1;</script><script src="/x.js" defer></script>' +
+  '<style id="r">p{margin:0}</style><style>b{top:0}</style></head><body></body></html>';
+
+test('extrai só os scripts e estilos inline', () => {
+  const t = textosInline(html);
+  assert.deepEqual(t.scripts, ['var a=1;']);
+  assert.deepEqual(t.estilos, ['p{margin:0}', 'b{top:0}']);
+  assert.deepEqual(t.atributosInline, []);
+});
+
+test('detecta style e on* inline', () => {
+  assert.deepEqual(textosInline('<div style="top:0"></div>').atributosInline, [
+    '<div style="top:0">',
+  ]);
+  assert.equal(textosInline('<a onclick="x()"></a>').atributosInline.length, 1);
+});
+
+test('a CSP tem o hash de cada texto inline, sem unsafe-inline', () => {
+  const csp = montarCsp(textosInline(html));
+  assert.ok(csp.includes(`script-src 'self' ${hash('var a=1;')};`));
+  assert.ok(csp.includes(hash('p{margin:0}')));
+  assert.ok(csp.includes(hash('b{top:0}')));
+  assert.ok(!csp.includes('unsafe-inline'));
+  assert.match(csp, /font-src 'self';/);
+  assert.ok(!/font-src[^;]*data:/.test(csp));
+});
+
+test('mudar um texto inline muda a CSP (o build falharia)', () => {
+  const antes = montarCsp(textosInline(html));
+  const depois = montarCsp(textosInline(html.replace('var a=1;', 'var a=2;')));
+  assert.notEqual(antes, depois);
+});
+
+test('textos repetidos em várias páginas geram um hash só', () => {
+  const t = textosInline(html);
+  const csp = montarCsp({
+    scripts: [...t.scripts, ...t.scripts],
+    estilos: t.estilos,
+  });
+  assert.equal(csp.split(hash('var a=1;')).length, 2);
+});
+
+test('acha o cabeçalho de CSP no vercel.json', () => {
+  const h = { key: 'Content-Security-Policy', value: 'x' };
+  assert.equal(cspDeVercelJson({ headers: [{ headers: [h] }] }), h);
+  assert.equal(cspDeVercelJson({ headers: [] }), undefined);
+});
+
+test('URL externa desconhecida é apontada', () => {
+  const urls = [
+    'http://www.w3.org/2000/svg',
+    'https://react.dev/errors/418',
+    'https://cdn.exemplo.com/x.js',
+  ];
+  assert.deepEqual(urlsDesconhecidas(urls), ['https://cdn.exemplo.com/x.js']);
+});
+
+const vazio = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
+
+test('style-src sempre tem o hash do texto vazio (react-native-stylesheet)', () => {
+  const csp = montarCsp({ scripts: [], estilos: [] });
+  assert.ok(csp.includes(`style-src 'self' ${vazio};`));
+  assert.equal(hash(''), vazio);
+});
+
+test('hash tem vetor fixo e normaliza \\r\\n e \\r para \\n', () => {
+  const esperado = "'sha256-fhj3NzEbLcOy8mndeDlrA1HxT7Zu+oefdoyyMYGIPHg='";
+  for (const texto of ['a\nb', 'a\r\nb', 'a\rb']) {
+    const csp = montarCsp({ scripts: [texto], estilos: [] });
+    assert.ok(csp.includes(esperado), JSON.stringify(texto));
+  }
+  const csp = montarCsp({ scripts: ['var a=1;'], estilos: [] });
+  assert.ok(
+    csp.includes("'sha256-gaaMFNHZyRta8zB2VHkWLMP4tMxJ+d8v3dTW7nw2r6M='"),
+  );
+});
+
+test('script vazio, multilinha, maiúsculo e com src', () => {
+  const t = textosInline(
+    '<script></script><SCRIPT>a;\nb;</SCRIPT><script defer src="/x.js"></script>' +
+      '<STYLE>p{}</STYLE>',
+  );
+  assert.deepEqual(t.scripts, ['', 'a;\nb;']);
+  assert.deepEqual(t.estilos, ['p{}']);
+});
+
+test('URLs parecidas com as conhecidas, mas de outro dono, são apontadas', () => {
+  const ruins = [
+    'https://github.com.evil.com/expo/expo/issues',
+    'https://react.dev@evil.com/errors/',
+    'https://react.dev.evil.com/errors/1',
+    'https://docs.expo.dev.evil.com/x',
+    'wss://evil.com/socket',
+    '//evil.com/a.js',
+  ];
+  assert.deepEqual(urlsDesconhecidas(ruins), ruins);
+});
+
+function criarDist() {
+  const base = mkdtempSync(join(tmpdir(), 'dist-falso-'));
+  const dist = join(base, 'dist');
+  mkdirSync(join(dist, 'meu-diario'), { recursive: true });
+  writeFileSync(
+    join(dist, 'index.html'),
+    `<html><head><script>var a=1;</script></head><body>${raizCheia}${bundle}</body></html>`,
+  );
+  writeFileSync(
+    join(dist, 'meu-diario', 'x.html'),
+    `<html><head><style>p{top:0}</style></head><body>${raizCheia}${bundle}</body></html>`,
+  );
+  const caminhoJson = join(base, 'vercel.json');
+  writeFileSync(
+    caminhoJson,
+    JSON.stringify({
+      headers: [
+        {
+          source: '/(.*)',
+          headers: [{ key: 'Content-Security-Policy', value: 'antigo' }],
+        },
+      ],
+    }),
+  );
+  return { dist, caminhoJson };
+}
+
+test('HTML sem o script do bundle falha, em qualquer pasta', () => {
+  assert.equal(erroDeBundle(`<body>${bundle}</body>`), undefined);
+  assert.match(erroDeBundle('<body><div id="root"></div></body>'), /bundle/);
+  assert.match(
+    erroDeBundle('<script src="https://cdn.exemplo.com/entry-a.js"></script>'),
+    /bundle/,
+  );
+  const { dist } = criarDist();
+  writeFileSync(
+    join(dist, 'meu-diario', 'sem-bundle.html'),
+    `<html><body>${raizCheia}</body></html>`,
+  );
+  const { erros } = cspDoDist(dist);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /sem-bundle\.html: sem <script src=/);
+});
+
+test('#root vazio ou ausente falha, em qualquer pasta', () => {
+  assert.equal(erroDeRaiz(`<body>${raizCheia}${bundle}</body>`), undefined);
+  assert.match(
+    erroDeRaiz('<body><div id="root"></div></body>'),
+    /sem conteúdo/,
+  );
+  assert.match(
+    erroDeRaiz(
+      '<body><div id="root"><div class="a"> <div></div></div></div><script>var x="texto"</script></body>',
+    ),
+    /sem conteúdo/,
+  );
+  assert.match(erroDeRaiz('<body>Pilares</body>'), /sem <div id="root">/);
+  const { dist } = criarDist();
+  writeFileSync(
+    join(dist, 'meu-diario', 'vazio.html'),
+    `<html><body><div id="root"><div></div></div>${bundle}</body></html>`,
+  );
+  const { erros } = cspDoDist(dist);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /vazio\.html: #root sem conteúdo/);
+});
+
+test('dist sem nenhum .html falha', () => {
+  const base = mkdtempSync(join(tmpdir(), 'dist-vazio-'));
+  const { erros } = cspDoDist(base);
+  assert.match(erros[0], /nenhum \.html no dist/);
+});
+
+test('o HTML de subpasta entra no hash', () => {
+  const { dist } = criarDist();
+  const { csp, erros } = cspDoDist(dist);
+  assert.deepEqual(erros, []);
+  assert.ok(csp.includes(hash('p{top:0}')));
+  assert.ok(csp.includes(hash('var a=1;')));
+});
+
+test('URL externa em .js, .css e //host é apontada', () => {
+  const { dist } = criarDist();
+  writeFileSync(join(dist, 'a.js'), 'x("https://cdn.exemplo.com/a.js")');
+  writeFileSync(
+    join(dist, 'b.css'),
+    '@import url(https://cdn.exemplo.com/b.css);',
+  );
+  writeFileSync(join(dist, 'c.js'), 'x("//cdn2.exemplo.com/c.js")');
+  assert.deepEqual(urlsDesconhecidas(urlsDoDist(dist)), [
+    '//cdn2.exemplo.com/c.js',
+    'https://cdn.exemplo.com/a.js',
+    'https://cdn.exemplo.com/b.css',
+  ]);
+});
+
+test('style= ou on*= inline falha, com o trecho no erro', () => {
+  const { dist, caminhoJson } = criarDist();
+  writeFileSync(
+    join(dist, 'meu-diario', 'y.html'),
+    `${raizCheia}<a onclick="x()">t</a>${bundle}`,
+  );
+  const erros = verificar(dist, caminhoJson, true);
+  assert.equal(erros.length, 1);
+  assert.match(
+    erros[0],
+    /y\.html: atributo style ou on\* inline: <a onclick="x\(\)">/,
+  );
+});
+
+test('verificar: vercel.json divergente falha; --escrever corrige', () => {
+  const { dist, caminhoJson } = criarDist();
+  const erros = verificar(dist, caminhoJson);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /não bate/);
+  assert.deepEqual(verificar(dist, caminhoJson, true), []);
+  const gravado = JSON.parse(readFileSync(caminhoJson, 'utf8'));
+  assert.equal(cspDeVercelJson(gravado).value, cspDoDist(dist).csp);
+  assert.deepEqual(verificar(dist, caminhoJson), []);
+});
+
+test('verificar: URL externa no dist falha', () => {
+  const { dist, caminhoJson } = criarDist();
+  verificar(dist, caminhoJson, true);
+  writeFileSync(join(dist, 'a.js'), 'x("https://cdn.exemplo.com/a.js")');
+  assert.deepEqual(verificar(dist, caminhoJson), [
+    'URL externa no dist: https://cdn.exemplo.com/a.js',
+  ]);
+});
+
+test('páginas sem conteúdo estático por decisão não falham; as outras sim', () => {
+  const { dist } = criarDist();
+  const vazia = `<html><body><div id="root"></div>${bundle}</body></html>`;
+  writeFileSync(join(dist, '+not-found.html'), vazia);
+  writeFileSync(join(dist, 'catalogo.html'), vazia);
+  assert.deepEqual(cspDoDist(dist).erros, []);
+  writeFileSync(join(dist, 'pilares.html'), vazia);
+  const { erros } = cspDoDist(dist);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /pilares\.html: #root sem conteúdo/);
+});

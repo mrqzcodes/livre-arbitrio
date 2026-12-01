@@ -84,7 +84,7 @@ Paleta do modo claro (oficial desde 24/11/2026; o guia chamava os códigos de ap
 | Terracota escura | #A34F40 | Ações de apagar (confirmado por Eli em 23/11) |
 | Verde de seleção | #4A6C57 | Opção selecionada, com texto branco e sinal de marcado (decidido por Eli em 24/11) |
 
-Contrastes conferidos pelo Claude em 24/11 (fórmula da WCAG): carvão sobre marfim 14,06:1, sobre sálvia clara 12,40:1 e sobre sálvia de seleção 9,50:1; branco sobre azul ardósia 6,04:1, sobre terracota escura 5,60:1 e sobre verde de seleção 5,88:1; azul ardósia como texto no marfim 5,79:1; líquidos contra o interior branco: Leve 4,25:1 e Pesado 3,62:1 (mínimo de 3:1 para gráficos).
+Contrastes conferidos pelo Claude em 24/11 (fórmula da WCAG): carvão sobre marfim 14,06:1, sobre sálvia clara 12,40:1 e sobre sálvia de seleção 9,50:1; branco sobre azul ardósia 6,04:1, sobre terracota escura 5,60:1 e sobre verde de seleção 5,88:1; azul ardósia como texto no marfim 5,79:1; líquidos contra o interior Marfim: Leve 4,07:1 e Pesado 3,47:1 (mínimo de 3:1 para gráficos).
 
 Baterias no guia: Leve à esquerda e Pesado à direita; contorno, terminal superior e superfície ondulada; nome e percentual sempre visíveis, mesmo em miniatura; movimento discreto, respeitando o movimento reduzido do sistema.
 
@@ -143,7 +143,7 @@ Mesmas famílias de cor do guia, em novos papéis: o carvão vira fundo e o marf
 
 - Diferença entre Verde Leve e Terracota Pesado (ΔE2000, simulação de Machado et al., 2009): 41,4 na visão comum, **4,0 na protanopia** (luminosidade quase igual: L* 53 × 52), 13,5 na deuteranopia e 45,8 na tritanopia. Para quem tem protanopia, as duas cores quase se igualam; o par da entrevista ficava em 34,1 e 25,5.
 - O guia já compensa com nome, percentual e posição fixa. Onde as duas cores se encostam (barra da Evolução), a proposta do Claude é um respiro de 2 px entre Leve e Pesado.
-- Contra o interior branco, os líquidos passam no contraste mínimo de 3:1 para elementos gráficos (Leve 4,25:1; Pesado 3,62:1).
+- Contra o interior Marfim, os líquidos passam no contraste mínimo de 3:1 para elementos gráficos (Leve 4,07:1; Pesado 3,47:1).
 
 ## Histórico
 

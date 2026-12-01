@@ -16,7 +16,15 @@ const proibidosNoDominio = [
 ];
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '.claude/**', 'docs/**', '**/dist/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '.claude/**',
+      'docs/**',
+      '**/dist/**',
+      '**/.expo/**',
+    ],
+  },
   ...tseslint.configs.recommended,
   { rules: { 'no-console': 'error' } },
   {
@@ -43,6 +51,53 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['app/src/dados/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['dexie', 'dexie/*'],
+              message:
+                'Dados só pela interface de app/src/dados, nunca o IndexedDB direto na tela.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Literal[value=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
+          message:
+            'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
+        },
+        {
+          selector:
+            'TemplateElement[value.raw=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
+          message:
+            'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
+        },
+        {
+          selector: 'Literal[value=/\\b(rgb|rgba|hsl|hsla)\\(/i]',
+          message:
+            'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
+        },
+        {
+          selector: 'TemplateElement[value.raw=/\\b(rgb|rgba|hsl|hsla)\\(/i]',
+          message:
+            'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['app/src/ui/tokens.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
   prettier,
 );

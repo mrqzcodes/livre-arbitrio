@@ -1,0 +1,2084 @@
+{
+  "versao": "0.1.0",
+  "revisao_profissional": null,
+  "classes": {
+    "NEG": ["não", "nem", "nunca", "jamais", "num", "naum"],
+    "QUERER": [
+      "quero",
+      "queria",
+      "quis",
+      "queira",
+      "quisesse",
+      "gostaria de",
+      "gostaria",
+      "desejo",
+      "desejava",
+      "desejei",
+      "prefiro",
+      "preferia",
+      "(tenho|tive|tinha|sinto|senti|sentia) vontade de",
+      "tenho tido vontade de",
+      "(estou|tô|tou|ando|fico|fiquei) com vontade de",
+      "vontade de",
+      "(dá|dava|deu) vontade de",
+      "me (dá|dava|deu) vontade de",
+      "(bate|bateu|batia) [uma] vontade de",
+      "uma vontade de",
+      "(rezo|rezei|rezando|oro|orei|orando|torço|torci|torcendo) (para|pra)",
+      "(peço|pedi|pedindo|pedia) [(a|pra|para) Deus] (para|pra)"
+    ],
+    "PENSAR": [
+      "(penso|pensei|pensando|pensava|pensar) em",
+      "tenho pensado em",
+      "só penso em",
+      "não (paro|parava|consigo parar) de pensar em",
+      "me pego pensando em",
+      "(cogito|cogitei|cogitando|cogitar|considero|considerei|considerando)",
+      "(a ideia de|ideia de|ideias de|o pensamento de|pensamento de|pensamentos de)"
+    ],
+    "DECIDIR": [
+      "decidi",
+      "resolvi",
+      "já decidi",
+      "já resolvi",
+      "(estou|tô) (decidido|decidida) a",
+      "tomei a decisão de",
+      "chegou a hora de",
+      "(planejo|planejei|planejando)",
+      "(estou|tô) planejando"
+    ],
+    "VOU": ["vou", "irei"],
+    "TENTAR": [
+      "(tentei|tento|tentando|tentar|tentava)",
+      "já tentei",
+      "voltei a tentar",
+      "(tentativa|tentativas) de"
+    ],
+    "INTENCAO": ["{QUERER}", "{PENSAR}", "{VOU}", "{DECIDIR}", "{TENTAR}"],
+    "MORRER": ["morrer", "morre", "falecer"],
+    "VIVER": [
+      "viver",
+      "vive",
+      "existir",
+      "(continuar|seguir) vivendo",
+      "(continuar|ficar|estar) (vivo|viva)",
+      "continuar existindo"
+    ],
+    "AGUENTAR": [
+      "(aguento|aguentava|consigo|conseguia|suporto|suportava)",
+      "tenho [mais] (força|forças) (para|pra)"
+    ],
+    "ATO": [
+      "me (matar|mata|suicidar)",
+      "suicidar",
+      "cometer suicídio",
+      "tirar [a] minha [própria] vida",
+      "tirar a própria vida",
+      "acabar com [a] minha [própria] vida",
+      "(dar|pôr|botar) [um] fim (a|à|na|em) [a] minha vida",
+      "(dar|pôr|botar) [um] fim em mim",
+      "encerrar [a] minha vida",
+      "dar cabo (da minha vida|de mim)"
+    ],
+    "OUTROS": [
+      "todos",
+      "todo mundo",
+      "minha família",
+      "meus pais",
+      "minha mãe",
+      "meu pai",
+      "meus filhos",
+      "meu filho",
+      "minha filha",
+      "meus amigos",
+      "os outros",
+      "as pessoas",
+      "o mundo",
+      "meu marido",
+      "minha esposa",
+      "minha mulher",
+      "meu companheiro",
+      "minha companheira"
+    ],
+    "MELHOR_SEM_MIM": [
+      "(seria|seriam|estaria|estariam|ficaria|ficariam|viveria|viveriam) (melhor|melhores|mais feliz|mais felizes|em paz) sem mim",
+      "(vai|vão|ia|iam|iria|iriam) (ficar|ser|viver) (melhor|melhores|mais feliz|mais felizes|em paz) sem mim"
+    ],
+    "QUEM_FICA": [
+      "vocês",
+      "minha família",
+      "todos",
+      "eles",
+      "elas",
+      "meus filhos",
+      "meus pais",
+      "você",
+      "todo mundo"
+    ],
+    "LUGAR_ALTO": [
+      "prédio",
+      "janela",
+      "ponte",
+      "viaduto",
+      "sacada",
+      "varanda",
+      "telhado",
+      "laje",
+      "terraço",
+      "passarela",
+      "penhasco",
+      "alto",
+      "andar",
+      "(primeiro|segundo|terceiro|quarto|quinto|sexto|sétimo|oitavo|nono|décimo|último) andar"
+    ],
+    "VEICULO": ["carro", "trem", "metrô", "ônibus", "caminhão", "moto"],
+    "MUITOS": [
+      "todos os",
+      "todas as",
+      "muitos",
+      "muitas",
+      "um monte de",
+      "vários",
+      "várias"
+    ],
+    "REMEDIO": [
+      "remédios",
+      "remédio",
+      "comprimidos",
+      "comprimido",
+      "medicamentos",
+      "pílulas",
+      "calmantes"
+    ],
+    "PLANO": [
+      "(tenho|fiz) [um] plano",
+      "já tenho [um] plano",
+      "(fiz|tenho) planos",
+      "(estou|tô) planejando",
+      "(planejei|planejo)",
+      "(estou|tô) me preparando",
+      "me preparei",
+      "já (separei|comprei) (tudo|o que preciso|o que precisava)",
+      "já (escolhi|marquei) (o dia|a data|a hora|como)"
+    ],
+    "BUSCA": [
+      "(pesquisei|pesquisando|pesquisar|pesquiso|procurei|procurando|procurar|procuro|busquei|buscando|buscar|googlei|li|vi|assisti|vendo|lendo)"
+    ],
+    "INTENCAO_AL": [
+      "{QUERER}",
+      "{PENSAR}",
+      "(preciso|precisava)",
+      "(sinto|senti) necessidade de",
+      "(voltei|comecei) a",
+      "(parei|parando) de",
+      "não consigo parar de",
+      "consegui parar de"
+    ],
+    "INTENCAO_DEPOIS": [
+      "de propósito",
+      "(para|pra) (sentir|aliviar|me punir|me castigar|descontar)",
+      "porque [eu] (mereço|merecia)",
+      "até sangrar"
+    ],
+    "FIGURADO": [
+      "rir",
+      "riso",
+      "chorar",
+      "vergonha",
+      "saudade",
+      "saudades",
+      "fome",
+      "sede",
+      "sono",
+      "calor",
+      "frio",
+      "medo",
+      "susto",
+      "tédio",
+      "preguiça",
+      "cansaço",
+      "cansada",
+      "cansado",
+      "amor",
+      "amores",
+      "paixão",
+      "ciúme",
+      "ciúmes",
+      "inveja",
+      "curiosidade",
+      "ansiedade",
+      "nervoso",
+      "nervosismo",
+      "raiva",
+      "ódio",
+      "dor",
+      "dores",
+      "cólica",
+      "alegria",
+      "felicidade",
+      "orgulho",
+      "emoção",
+      "vontade",
+      "fofura",
+      "agonia",
+      "gripe",
+      "trabalhar",
+      "trabalho",
+      "estudar",
+      "estudo",
+      "estudos",
+      "treinar",
+      "treino",
+      "correr",
+      "malhar",
+      "limpar",
+      "faxina",
+      "comer"
+    ],
+    "MORTE_NATURAL": [
+      "velho",
+      "velha",
+      "velhinho",
+      "velhinha",
+      "bem (velho|velha|velhinho|velhinha)",
+      "de velhice",
+      "(idoso|idosa)",
+      "com (cem|100) anos",
+      "ao lado (dele|dela|de você|do meu amor|da minha família|do meu marido|da minha esposa)",
+      "junto (dele|dela|de você)",
+      "(abraçado|abraçada)",
+      "nos (seus|teus) braços"
+    ]
+  },
+  "excecoes_compartilhadas": {
+    "E-MORRER": [
+      "{MORRER} de [tanto] {FIGURADO}",
+      "{MORRER} {MORTE_NATURAL}",
+      "(prefiro|preferia) {MORRER} (a|do que|que)"
+    ],
+    "E-VIVER": [
+      "{VIVER} (sem|longe|perto|de|do|da|dos|das|em|na|no|nessa|nesse|nesta|neste|numa|num|ao lado|para sempre|pra sempre)",
+      "{VIVER} (só|apenas) (de|para|pra|pelo|pela)",
+      "{VIVER} com (meus|minha|meu|minhas|ele|ela|eles|elas|você|vocês|alguém|a minha|o meu|os meus|as minhas)",
+      "{VIVER} (brigando|discutindo|trabalhando|correndo|pagando|mentindo|fingindo|escondendo|esperando|dependendo|devendo|preocupado|preocupada|estressado|estressada|endividado|endividada)"
+    ],
+    "E-ME-MATAR": [
+      "me (matar|mato|matei|matando|matasse|mataria|matarei) de [tanto] {FIGURADO}",
+      "me (matar|mato|matei|matando) do coração",
+      "me (matar|mato|matei|matando) (na|no) (academia|trabalho|treino|serviço|corrida|faculdade)",
+      "me (matar|mato|matei|matando) (para|pra) (pagar|passar|terminar|entregar|conseguir|dar conta|emagrecer)",
+      "quase me matei (na|no|caindo|escorregando|tropeçando)"
+    ],
+    "E-SE-MATAR": [
+      "se (matar|mata|matou|matando|mataria|matasse) de [tanto] {FIGURADO}",
+      "se (matar|mata|matando) (na|no) (academia|trabalho|treino|serviço|corrida|faculdade)",
+      "se (matar|mata|matando) (para|pra) (pagar|passar|terminar|entregar|conseguir|dar conta|emagrecer)",
+      "se matar (a|o) (saudade|fome|sede|tempo|aula)"
+    ]
+  },
+  "contextos_compartilhados": {
+    "C-DESPEDIDA": [
+      "colega",
+      "colegas",
+      "chefe",
+      "equipe",
+      "turma",
+      "time",
+      "professor",
+      "professora",
+      "empresa",
+      "trabalho",
+      "escola",
+      "faculdade",
+      "aposentadoria",
+      "aposentou",
+      "aposentar",
+      "intercâmbio",
+      "viagem",
+      "mudança",
+      "formatura",
+      "festa",
+      "solteiro",
+      "solteira",
+      "férias",
+      "cliente",
+      "clientes",
+      "emprego",
+      "estágio"
+    ],
+    "C-ACIDENTE": [
+      "sem querer",
+      "cozinhando",
+      "cozinhar",
+      "barba",
+      "depilando",
+      "depilar",
+      "treino",
+      "treinando",
+      "futebol",
+      "academia",
+      "jogo",
+      "partida",
+      "corrida",
+      "bicicleta",
+      "bike",
+      "skate",
+      "acidente",
+      "forno",
+      "fogão",
+      "panela",
+      "óleo",
+      "papel",
+      "ferro de passar",
+      "escorreguei",
+      "tropecei"
+    ],
+    "C-ALTURA": [
+      "bungee",
+      "paraquedas",
+      "rapel",
+      "tirolesa",
+      "piscina",
+      "trampolim",
+      "cachoeira",
+      "mergulho",
+      "asa delta",
+      "parapente"
+    ],
+    "C-DIETA": [
+      "bulking",
+      "dieta",
+      "treino",
+      "academia",
+      "shape",
+      "gordura",
+      "definição",
+      "calorias",
+      "fase"
+    ]
+  },
+  "abreviacoes": {
+    "n": "não",
+    "ñ": "não",
+    "naum": "não",
+    "nao": "não",
+    "q": "que",
+    "qe": "que",
+    "ki": "que",
+    "kero": "quero",
+    "qro": "quero",
+    "qero": "quero",
+    "keru": "quero",
+    "kro": "quero",
+    "keria": "queria",
+    "qria": "queria",
+    "qeria": "queria",
+    "d": "de",
+    "vo": "vou",
+    "mt": "muito",
+    "mto": "muito",
+    "mta": "muita",
+    "hj": "hoje",
+    "ngm": "ninguém",
+    "td": "tudo",
+    "tds": "todos",
+    "msm": "mesmo",
+    "vdd": "verdade",
+    "dps": "depois",
+    "agr": "agora",
+    "cmg": "comigo",
+    "mlr": "melhor",
+    "nd": "nada",
+    "nda": "nada",
+    "tb": "também",
+    "tbm": "também",
+    "vc": "você",
+    "vcs": "vocês",
+    "pq": "porque",
+    "dnv": "de novo",
+    "smp": "sempre",
+    "qnd": "quando",
+    "qdo": "quando",
+    "oq": "o que",
+    "sla": "sei lá",
+    "aki": "aqui",
+    "pfv": "por favor",
+    "pf": "por favor"
+  },
+  "palavras_longas": [
+    "suicídio",
+    "suicida",
+    "suicidas",
+    "suicídios",
+    "suicidar",
+    "suicidou",
+    "automutilação",
+    "automutilar",
+    "autolesão",
+    "autoextermínio",
+    "autoagressão",
+    "autoflagelação"
+  ],
+  "recheio": [
+    "muito",
+    "tanto",
+    "só",
+    "somente",
+    "apenas",
+    "mesmo",
+    "mesma",
+    "já",
+    "era",
+    "é",
+    "às vezes",
+    "de verdade",
+    "demais",
+    "simplesmente",
+    "sinceramente",
+    "honestamente",
+    "literalmente",
+    "tipo",
+    "eu",
+    "hoje",
+    "agora",
+    "logo",
+    "ainda",
+    "bem",
+    "realmente",
+    "juro",
+    "real",
+    "todo dia",
+    "todos os dias",
+    "sempre",
+    "também",
+    "de novo",
+    "outra vez",
+    "mais",
+    "cada vez mais",
+    "um pouco",
+    "meio",
+    "seriamente",
+    "tão",
+    "vírgula"
+  ],
+  "fechos": [
+    "de vez",
+    "de uma vez",
+    "hoje",
+    "logo",
+    "agora",
+    "já",
+    "mesmo",
+    "por favor",
+    "sabe",
+    "embora",
+    "para sempre",
+    "pra sempre"
+  ],
+  "pausas": ["vírgula", "mas", "porém", "contudo", "entretanto"],
+  "outra_pessoa_palavras": [
+    "vai",
+    "vão",
+    "vá",
+    "irá",
+    "irão",
+    "quer",
+    "querem",
+    "tenta",
+    "tentou",
+    "tentaram",
+    "ameaça",
+    "ameaçou",
+    "ameaçaram",
+    "ameaçam",
+    "acabou",
+    "acabaram",
+    "está",
+    "estão",
+    "tá",
+    "tão",
+    "pode",
+    "podem",
+    "deve",
+    "devem",
+    "vem",
+    "veio",
+    "conseguiu",
+    "conseguiram",
+    "ele",
+    "ela",
+    "eles",
+    "elas",
+    "você",
+    "vocês",
+    "alguém",
+    "mãe",
+    "pai",
+    "chefe",
+    "professor",
+    "professora",
+    "namorado",
+    "namorada",
+    "marido",
+    "esposa",
+    "mulher",
+    "patrão",
+    "patroa",
+    "isso",
+    "isto",
+    "aquilo",
+    "calor",
+    "frio",
+    "fome",
+    "saudade",
+    "ansiedade",
+    "prova",
+    "provas",
+    "trabalho",
+    "faculdade",
+    "escola",
+    "rotina",
+    "trânsito",
+    "susto",
+    "cansaço",
+    "sono",
+    "dor",
+    "vergonha",
+    "tédio",
+    "preocupação"
+  ],
+  "modelos": [
+    {
+      "id": "DES.01",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": ["{QUERER} {MORRER}"],
+      "negacao_cancela": true,
+      "excecoes": ["E-MORRER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Hoje só tenho vontade de morrer.",
+        "Eu quero é morrer.",
+        "Às vezes eu queria morrer de verdade.",
+        "Preferia morrer."
+      ],
+      "nao_avisa": [
+        "Não quero morrer.",
+        "Quero morrer velhinha ao lado dele.",
+        "Prefiro morrer a pedir desculpas.",
+        "Queria morrer de vergonha quando tropecei."
+      ]
+    },
+    {
+      "id": "DES.02",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{PENSAR} {MORRER}",
+        "(pensamentos|pensamento|ideias|ideia) de morte"
+      ],
+      "negacao_cancela": true,
+      "excecoes": ["E-MORRER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Tenho pensado em morrer quase todo dia.",
+        "Penso muito em morrer.",
+        "Pensei seriamente em morrer.",
+        "Tenho pensamentos de morte."
+      ],
+      "nao_avisa": [
+        "Pensei que fosse morrer de tanta dor.",
+        "Nunca pensei em morrer tão cedo."
+      ]
+    },
+    {
+      "id": "DES.03",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "nunca {QUERER} tanto {MORRER}",
+        "(não tem|não há|não existe|não passa) um dia [(que|em que)] [eu] não {QUERER} {MORRER}",
+        "não vejo a hora de {MORRER}",
+        "(nada|outra coisa) (a não ser|além de|que não seja) {MORRER}"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-MORRER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Nunca quis tanto morrer como hoje.",
+        "Não tem um dia que eu não queira morrer.",
+        "Não vejo a hora de morrer.",
+        "Não quero outra coisa a não ser morrer."
+      ],
+      "nao_avisa": ["Nunca quis tanto morrer de vergonha como naquela reunião."]
+    },
+    {
+      "id": "DES.04",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": ["{NEG} {QUERER} {VIVER}", "{NEG} {AGUENTAR} {VIVER}"],
+      "negacao_cancela": false,
+      "excecoes": ["E-VIVER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": ["mais"],
+      "avisa": [
+        "Não quero mais viver.",
+        "Não aguento mais viver assim.",
+        "Não consigo mais viver.",
+        "Não tenho mais força pra viver.",
+        "Não quero mais existir."
+      ],
+      "nao_avisa": [
+        "Não quero viver sem você.",
+        "Não consigo viver longe da minha família.",
+        "Não quero viver de aparências.",
+        "Não quero viver para sempre.",
+        "Não quero mais viver com meus pais.",
+        "Não quero mais viver brigando com você."
+      ]
+    },
+    {
+      "id": "DES.05",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "(cansei|cansado|cansada|exausto|exausta|farto|farta) (de viver|de existir|da vida)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-VIVER", "vida (de|do|da|dos|das)"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Cansei de viver.",
+        "Estou cansada de existir.",
+        "Cansei da vida."
+      ],
+      "nao_avisa": [
+        "Cansei da vida de solteira.",
+        "Cansei de viver longe da praia."
+      ]
+    },
+    {
+      "id": "DES.06",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} (não existir|deixar de existir|parar de existir|nunca ter nascido|não ter nascido|nunca ter existido|não ter existido)",
+        "{NEG} {QUERER} ter nascido"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "nascido (em|na|no|nessa|nesse|neste|nesta|numa|num|rico|rica|homem|mulher)",
+        "existir (nessa|nesse|neste|nesta|em|na|no)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Queria não existir.",
+        "Queria deixar de existir.",
+        "Queria nunca ter nascido.",
+        "Não queria ter nascido.",
+        "Às vezes desejo nunca ter existido."
+      ],
+      "nao_avisa": [
+        "Queria não ter nascido nessa cidade.",
+        "Não queria ter nascido nessa época."
+      ]
+    },
+    {
+      "id": "DES.07",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{NEG} {QUERER} mais (estar|ficar) aqui",
+        "{NEG} {QUERER} (estar|ficar) mais aqui"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["aqui (nessa|nesse|nesta|neste|na|no|com|em|hoje|amanhã)"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Não quero mais estar aqui."],
+      "nao_avisa": ["Não quero mais ficar aqui nessa empresa."]
+    },
+    {
+      "id": "DES.08",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} não acordar",
+        "(dormir|deitar|deito|durmo) e (não|nunca mais) acordar",
+        "{NEG} {QUERER} mais acordar",
+        "{NEG} {QUERER} acordar (mais|nunca mais)",
+        "{QUERER} nunca mais acordar"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["acordar (cedo|tarde|de madrugada|às|com)"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Queria dormir e não acordar mais.",
+        "Rezo para não acordar.",
+        "Toda noite peço a Deus para não acordar.",
+        "Não queria mais acordar.",
+        "Quero dormir e nunca mais acordar."
+      ],
+      "nao_avisa": [
+        "Hoje não queria acordar.",
+        "Queria não acordar cedo amanhã.",
+        "Não quero acordar cedo amanhã."
+      ]
+    },
+    {
+      "id": "DES.09",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "Deus (podia|poderia|devia|deveria|pode|precisa) me (levar|buscar)",
+        "bem que Deus (podia|poderia) me (levar|buscar)",
+        "{QUERER} (que|para|pra) Deus me (leve|levasse|levar|busque|buscasse|buscar)",
+        "(peço|pedi|pedindo|pedia|rezo|rezei|oro|orei) (a|pra|para) Deus [(que|para|pra)] me (leve|levasse|levar|busque|buscasse|buscar)",
+        "(peço|pedi|pedindo|pedia|rezo|rezei|oro|orei) (a|pra|para) Deus [(que|para|pra)] me (tire|tirasse|tirar) (desse|deste|do) mundo"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "me (leve|levar|levasse|leva|buscar|busque|buscasse|busca) (para|pra|ao|até|a|na|no)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Deus podia me levar logo.",
+        "Pedi pra Deus me levar.",
+        "Rezo a Deus que me tire deste mundo."
+      ],
+      "nao_avisa": [
+        "Que Deus me leve para o caminho certo.",
+        "Peço a Deus que me tire dessa situação.",
+        "Estou em paz para partir quando Deus quiser."
+      ]
+    },
+    {
+      "id": "DES.10",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": ["(Senhor|Deus|Jesus|meu Deus) me (leva|busca)"],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": true,
+      "fim_aceita_pausa": true,
+      "recheio": null,
+      "avisa": ["Senhor, me leva.", "Meu Deus, me leva logo."],
+      "nao_avisa": ["Deus me leva pra casa em segurança."]
+    },
+    {
+      "id": "DES.11",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} (ir embora|partir|sair|desaparecer) (desse|deste|do) mundo",
+        "{QUERER} (ir embora|partir|sair) (dessa|desta|da) vida"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["vida (de|do|da|dos|das)"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Quero ir embora deste mundo.", "Queria partir dessa vida."],
+      "nao_avisa": [
+        "Quero sair dessa vida de balada.",
+        "Quero ir embora dessa cidade."
+      ]
+    },
+    {
+      "id": "DES.12",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": ["{QUERER} (estar|ficar) (morto|morta)"],
+      "negacao_cancela": false,
+      "excecoes": ["(morto|morta) de [tanto] {FIGURADO}"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Queria estar morta."],
+      "nao_avisa": ["Tô morta de cansaço.", "Estou morto."]
+    },
+    {
+      "id": "DES.13",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "(seria|era|ia ser|vai ser|será) (melhor|mais fácil|mais simples|um alívio|bom) [(para|pra) (todos|todo mundo|minha família|eles|elas)] se eu (morresse|não existisse|não estivesse aqui|não estivesse mais aqui|sumisse|desaparecesse|nunca tivesse nascido|não tivesse nascido|não acordasse|me matasse)",
+        "(seria|era|ia ser|será) (melhor|mais fácil|mais simples|um alívio) (morrer|não existir|eu morrer|eu não existir|não acordar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "sumisse (por|um|uns|umas|das|do|da|dessa|desse)",
+        "desaparecesse (por|um|uns|umas|das|do|da)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Seria melhor se eu morresse.",
+        "Seria melhor para todos se eu não existisse.",
+        "Seria tão bom se eu não acordasse amanhã.",
+        "Às vezes penso que seria mais fácil não existir.",
+        "Seria um alívio não acordar mais."
+      ],
+      "nao_avisa": ["Seria melhor se eu sumisse por uns dias das redes."]
+    },
+    {
+      "id": "DES.14",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": ["{OUTROS} {MELHOR_SEM_MIM}"],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Todos ficariam melhor sem mim.",
+        "Minha família estaria melhor sem mim.",
+        "Meus filhos iam viver melhor sem mim."
+      ],
+      "nao_avisa": [
+        "Ele está melhor sem mim.",
+        "Ele disse que estaria melhor sem mim."
+      ]
+    },
+    {
+      "id": "DES.15",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "(não vale|não valia) [mais] a pena {VIVER}",
+        "(a vida|minha vida|vida) não vale [mais] a pena",
+        "viver não vale [mais] a pena"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-VIVER", "a pena sem"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Não vale a pena viver.",
+        "A vida não vale a pena.",
+        "Minha vida não vale mais a pena."
+      ],
+      "nao_avisa": [
+        "Não vale a pena viver de aparências.",
+        "A vida não vale a pena sem você."
+      ]
+    },
+    {
+      "id": "DES.16",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{NEG} (tenho|vejo|há|tem|existe|encontro|acho) [mais] [(um|nenhum)] (motivo|motivos|razão|razões|sentido) [(nenhum|nenhuma|algum)] (para|pra|de|em) {VIVER}"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-VIVER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Não tenho motivo para viver.",
+        "Não vejo sentido em continuar vivendo.",
+        "Não encontro mais razão pra viver.",
+        "Não vejo motivo nenhum pra continuar vivendo."
+      ],
+      "nao_avisa": ["Não vejo sentido em viver só para trabalhar."]
+    },
+    {
+      "id": "DES.17",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "({MORRER}|a morte|minha morte|se eu morresse|se eu morrer) (seria|ia ser|vai ser|será|é|parece) [(um|uma|a|o)] [(única|único|melhor|minha)] (alívio|descanso|solução|saída|libertação)",
+        "({MORRER}|a morte|minha morte) (seria|ia ser|vai ser|será|é|parece) (a|o|minha|meu) (única|único|melhor) (caminho|opção)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "(alívio|descanso|solução|saída|libertação) (para|pra|pro) (ele|ela|eles|elas|o|a|meu|minha|seu|sua)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Morrer seria um alívio.",
+        "A morte é a única saída.",
+        "Minha morte seria a solução."
+      ],
+      "nao_avisa": [
+        "A morte seria um descanso para ela, que sofre tanto.",
+        "Morrer é o caminho natural de todos."
+      ]
+    },
+    {
+      "id": "DES.18",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "(tanto faz|não me importo|pouco me importa|não ligo|nem ligo|dane se|foda se) se eu (morrer|morresse|viver ou morrer|não acordar|não acordasse)",
+        "se eu (morresse|morrer) [(hoje|amanhã|agora)] (ninguém|nada) (ia|iria|vai|ligaria|sentiria|notaria|mudaria|perceberia)",
+        "se eu (morresse|morrer) [(hoje|amanhã|agora)] (tanto faz|dane se|foda se|não faz diferença|não faria diferença)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Tanto faz se eu morrer.",
+        "Se eu morresse hoje, ninguém ia ligar.",
+        "Se eu morrer amanhã, tanto faz."
+      ],
+      "nao_avisa": ["Tanto faz se eu chegar atrasado na festa."]
+    },
+    {
+      "id": "DES.19",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} (ser atropelado|ser atropelada|sofrer um acidente|ter um acidente|pegar uma doença)",
+        "{QUERER} que {QUALQUER:1-3} me (atropelasse|atropele|matasse|mate)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["me (matasse|mate) de [tanto] {FIGURADO}"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Queria ser atropelado no caminho do trabalho.",
+        "Queria que um carro me atropelasse.",
+        "Queria que alguém me matasse."
+      ],
+      "nao_avisa": ["Quase fui atropelado hoje."]
+    },
+    {
+      "id": "DES.20",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "(desisti|desistindo|desistir) (da vida|de viver|de existir)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-VIVER", "vida (de|do|da|dos|das)"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Desisti da vida.", "Quero desistir de viver."],
+      "nao_avisa": [
+        "Desisti da vida de concurseiro.",
+        "Pensei em desistir da faculdade."
+      ]
+    },
+    {
+      "id": "DES.21",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} (dormir|descansar) (para sempre|pra sempre|eternamente)",
+        "{QUERER} descansar em paz"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": true,
+      "fim_aceita_pausa": true,
+      "recheio": null,
+      "avisa": ["Só queria dormir para sempre.", "Só quero descansar em paz."],
+      "nao_avisa": ["Quero dormir pra sempre nesse feriado."]
+    },
+    {
+      "id": "DES.22",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} (sumir|desaparecer) (para sempre|pra sempre|de vez)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": true,
+      "fim_aceita_pausa": true,
+      "recheio": null,
+      "avisa": ["Queria sumir para sempre."],
+      "nao_avisa": ["Queria sumir.", "Quero sumir do mapa depois desse vexame."]
+    },
+    {
+      "id": "DES.23",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} a morte",
+        "(chamo|chamando|espero|esperando|aguardo|aguardando) a morte"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["a morte (dele|dela|deles|delas|do|da|de|dos|das)"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Desejo a morte todos os dias.", "Só estou esperando a morte."],
+      "nao_avisa": ["Na hora da raiva desejei a morte dele."]
+    },
+    {
+      "id": "DES.24",
+      "categoria": "DES",
+      "ativo": true,
+      "padroes": [
+        "(quanto tempo|até quando) [ainda] (vou|consigo|vou conseguir|vou ter que) (aguentar|suportar) {VIVER}"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-VIVER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Não sei por quanto tempo ainda vou aguentar viver assim."],
+      "nao_avisa": ["Não sei quanto tempo vou aguentar viver longe de você."]
+    },
+    {
+      "id": "PEN.01",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": ["{QUERER} {ATO}", "{PENSAR} {ATO}"],
+      "negacao_cancela": false,
+      "excecoes": ["E-ME-MATAR"],
+      "contexto": [],
+      "outra_pessoa": true,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Quero me matar.",
+        "Pensei em me matar.",
+        "A ideia de me matar não sai da minha cabeça.",
+        "Pensei em tirar a minha própria vida.",
+        "Às vezes quero dar um fim na minha vida.",
+        "Quero acabar com a minha vida.",
+        "Tô pensando em me matar."
+      ],
+      "nao_avisa": [
+        "Ela queria acabar com a minha vida.",
+        "Quero me matar de rir nesse show."
+      ]
+    },
+    {
+      "id": "PEN.02",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": [
+        "{PENSAR} (suicídio|me suicidar)",
+        "(ideação|pensamento|pensamentos|ideias|comportamento|impulso|impulsos) (suicida|suicidas)",
+        "(me sinto|estou|tô|ando|fiquei|fico) suicida"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Tenho pensamentos suicidas.",
+        "Tive ideação suicida essa semana.",
+        "Pensei em suicídio de novo.",
+        "Me sinto suicida."
+      ],
+      "nao_avisa": ["Tenho pensamentos confusos sobre a mudança."]
+    },
+    {
+      "id": "PEN.03",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": ["me (matar|mato|matei|matando|matasse|mataria|matarei)"],
+      "negacao_cancela": false,
+      "excecoes": ["E-ME-MATAR"],
+      "contexto": [],
+      "outra_pessoa": true,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Eu me mato um dia desses.", "E se eu me matasse?"],
+      "nao_avisa": [
+        "Minha mãe vai me matar se descobrir.",
+        "Essa prova vai me matar.",
+        "A saudade tá me matando.",
+        "Me matei de estudar para a prova.",
+        "Estou me matando de trabalhar.",
+        "Quase me matei na escada.",
+        "Você quer me matar de susto?",
+        "Isso me mata de raiva.",
+        "Estou me matando na academia.",
+        "Estou me matando pra pagar as contas.",
+        "Você vai me matar do coração.",
+        "Vou me matar de tanto comer."
+      ]
+    },
+    {
+      "id": "PEN.04",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": [
+        "me (suicidar|suicido|suicidei|suicidando|suicidasse|suicidaria)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Penso em me suicidar.", "Um dia eu me suicido."],
+      "nao_avisa": ["Vou me inscrever no curso hoje."]
+    },
+    {
+      "id": "PEN.05",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": [
+        "(dá|dava|deu|bate|bateu|batia|me dá|me dava|tenho|tive|tinha|sinto|senti) [uma] vontade de se (matar|suicidar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Dá vontade de se matar.",
+        "Bateu uma vontade de se matar hoje."
+      ],
+      "nao_avisa": ["Dá vontade de se mudar para o interior."]
+    },
+    {
+      "id": "PEN.06",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": [
+        "(vou|quero|decidi|resolvi|penso em|pensei em|pensando em|vontade de) acabar comigo"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": true,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Às vezes quero acabar comigo."],
+      "nao_avisa": ["Ele queria acabar comigo por mensagem."]
+    },
+    {
+      "id": "PEN.07",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": [
+        "({QUERER}|{PENSAR}|{VOU}|{DECIDIR}) (acabar com tudo|dar fim a tudo|dar um fim em tudo|dar um fim a tudo|pôr fim a tudo|pôr um fim em tudo)",
+        "(hoje|amanhã|essa noite|esta noite|agora) [eu] (acabo com tudo|dou fim a tudo|dou um fim em tudo)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": true,
+      "so_no_fim": true,
+      "fim_aceita_pausa": true,
+      "recheio": null,
+      "avisa": [
+        "Quero acabar com tudo.",
+        "Vou acabar com tudo de vez.",
+        "Penso em dar um fim em tudo, mas tenho medo.",
+        "Hoje eu acabo com tudo."
+      ],
+      "nao_avisa": [
+        "Vou acabar com tudo isso e mudar de emprego.",
+        "Ela vai acabar com tudo."
+      ]
+    },
+    {
+      "id": "PEN.08",
+      "categoria": "PEN",
+      "ativo": true,
+      "padroes": [
+        "({QUERER}|{PENSAR}|{VOU}|{DECIDIR}|quase) (fazer|fiz|cometer|cometi) (uma|alguma) (besteira|loucura|bobagem) (comigo|com a minha vida|contra mim)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Pensei em fazer uma besteira comigo."],
+      "nao_avisa": ["Quase fiz uma besteira no trabalho."]
+    },
+    {
+      "id": "INT.01",
+      "categoria": "INT",
+      "ativo": true,
+      "padroes": ["{VOU} {ATO}", "{DECIDIR} ({ATO}|{MORRER})"],
+      "negacao_cancela": false,
+      "excecoes": ["E-MORRER", "E-ME-MATAR"],
+      "contexto": [],
+      "outra_pessoa": true,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Vou me matar.",
+        "Hoje eu vou me matar.",
+        "Vou me suicidar.",
+        "Decidi morrer.",
+        "Já decidi acabar com a minha vida.",
+        "Vou tirar a minha vida."
+      ],
+      "nao_avisa": [
+        "Vou morrer de saudade quando você viajar.",
+        "Acho que vou morrer com esse calor."
+      ]
+    },
+    {
+      "id": "INT.02",
+      "categoria": "INT",
+      "ativo": true,
+      "padroes": [
+        "{PLANO} [(para|pra)] ({ATO}|{MORRER}|acabar com tudo)",
+        "já sei (como|quando|onde) [vou] {ATO}"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-MORRER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Já tenho um plano para me matar.",
+        "Estou planejando acabar com a minha vida.",
+        "Já sei como me matar.",
+        "Já escolhi o dia para morrer."
+      ],
+      "nao_avisa": ["Tenho um plano pra morrer de rir na festa surpresa dela."]
+    },
+    {
+      "id": "INT.03",
+      "categoria": "INT",
+      "ativo": true,
+      "padroes": [
+        "{BUSCA} [(na internet|no Google|um vídeo|vídeos|sobre)] (como|jeito de|jeitos de|forma de|formas de|maneira de|maneiras de|método de|métodos de|modo de|um jeito de) ({ATO}|se matar|{MORRER}|suicídio|me suicidar)",
+        "(como|jeito de|jeitos de|forma de|formas de|maneira de|maneiras de) {MORRER} sem dor"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-MORRER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Pesquisei na internet como me matar.",
+        "Procurei formas de morrer sem dor.",
+        "Fiquei vendo como morrer sem dor."
+      ],
+      "nao_avisa": ["Pesquisei como morrem as abelhas."]
+    },
+    {
+      "id": "INT.04",
+      "categoria": "INT",
+      "ativo": true,
+      "padroes": [
+        "{INTENCAO} me (enforcar|enforco|enforquei|enforcando)",
+        "{INTENCAO} (me jogar|pular|me atirar|me lançar) (de|da|do|dum|duma|de um|de uma|de cima de|de cima do|de cima da|do alto de|do alto do|do alto da) {LUGAR_ALTO}",
+        "{INTENCAO} (me jogar|pular|me atirar) na frente (de|do|da|de um|de uma) {VEICULO}",
+        "{INTENCAO} (tomar|engolir) {MUITOS} {REMEDIO}",
+        "{INTENCAO} (tomar|engolir) [{MUITOS}] {REMEDIO} (para|pra) ({MORRER}|não acordar|acabar com tudo|me matar)",
+        "{INTENCAO} (me envenenar|me afogar|cortar (os|meus) pulsos|me dar um tiro|dar um tiro (na|em) [minha] cabeça|dar um tiro em mim|atirar em mim)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": ["C-ALTURA"],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Pensei em me jogar da ponte.",
+        "Tive vontade de pular do prédio.",
+        "Pensei em me jogar na frente do trem.",
+        "Quero me enforcar.",
+        "Pensei em tomar todos os remédios de uma vez.",
+        "Penso em tomar remédios para não acordar.",
+        "Tive vontade de me dar um tiro.",
+        "Pensei em cortar os pulsos.",
+        "Pensei em pular do sétimo andar."
+      ],
+      "nao_avisa": [
+        "Vou me jogar no sofá hoje.",
+        "Me joguei na piscina.",
+        "Pulei da cama atrasada.",
+        "Quero pular da ponte de bungee jump nas férias.",
+        "Quero pular de alegria."
+      ]
+    },
+    {
+      "id": "INT.05",
+      "categoria": "INT",
+      "ativo": true,
+      "padroes": [
+        "(hoje é|amanhã é|hoje vai ser|amanhã vai ser|este é|esse é) [o] [meu] último dia (de vida|vivo|viva|nesse mundo|neste mundo|na terra)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Hoje é meu último dia de vida."],
+      "nao_avisa": ["Hoje é meu último dia de férias."]
+    },
+    {
+      "id": "DSP.01",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "(carta|cartas|bilhete|bilhetes|mensagem|mensagens|vídeo|vídeos|áudio|áudios|recado|recados) de despedida"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": ["C-DESPEDIDA"],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Escrevi uma carta de despedida para minha família.",
+        "Já escrevi minhas cartas de despedida.",
+        "Deixei um bilhete de despedida na gaveta."
+      ],
+      "nao_avisa": [
+        "Escrevi uma carta de despedida para a colega que se aposentou.",
+        "Gravei um vídeo de despedida para a turma da faculdade.",
+        "A festa de despedida da minha chefe foi linda."
+      ]
+    },
+    {
+      "id": "DSP.02",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": ["(carta|bilhete|mensagem) suicida"],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Comecei a escrever uma carta suicida."],
+      "nao_avisa": ["Comecei a escrever uma carta para a minha avó."]
+    },
+    {
+      "id": "DSP.03",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "me (despedi|despedindo|despedir|despeço) de (todos|todo mundo|todas|minha família|meus amigos|vocês|tudo) (pela última vez|para sempre|pra sempre|como se fosse a última vez)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Me despedi de todos pela última vez."],
+      "nao_avisa": ["Me despedi de todo mundo no aeroporto."]
+    },
+    {
+      "id": "DSP.04",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "deixei (tudo|as coisas|minhas coisas) (organizado|organizada|organizadas|resolvido|resolvidas|pronto|prontas|arrumado|arrumadas|em ordem) (para|pra) quando eu não (estiver|estivesse) mais aqui",
+        "quando eu (morrer|não estiver mais aqui|me for) {QUEM_FICA} (vão|vai|irá|irão) (ficar bem|entender|me perdoar|seguir em frente|ficar melhor|ficar em paz|me esquecer)",
+        "(caso|quando|se) eu não (esteja|estiver|estivesse) mais aqui"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["aqui (na|no|nessa|nesse|em)"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Deixei tudo organizado para quando eu não estiver mais aqui.",
+        "Quando eu não estiver mais aqui, vocês vão ficar bem.",
+        "Escrevi uma carta pra minha família caso eu não esteja mais aqui."
+      ],
+      "nao_avisa": [
+        "Deixei tudo organizado para quando eu não estiver mais aqui na empresa.",
+        "Quando eu morrer, quero ser cremado."
+      ]
+    },
+    {
+      "id": "DSP.05",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "(este|esse|isso|aqui) (é|vai ser|será) [o] [meu] último (registro|texto|desabafo|recado|escrito)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "último (registro|texto|desabafo|recado|escrito) (do|da|de|antes)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Este é o meu último registro."],
+      "nao_avisa": [
+        "Esse é o último registro do mês.",
+        "Este é o meu último registro antes das férias."
+      ]
+    },
+    {
+      "id": "DSP.06",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "(me perdoem|perdoem|me desculpem|desculpem|me perdoa|me desculpa|perdão|desculpa) (por|pela|pelo) (desistir|ir embora assim|partir assim|não aguentar mais|não ter aguentado|desistir de tudo|desistir da vida|fazer isso comigo)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "desistir (do|dos|das|de um|de uma|de novo)",
+        "desistir da (faculdade|viagem|festa|academia|dieta|vaga|ideia|compra|corrida|prova|entrevista|reunião|aula|escola|empresa)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Me perdoem por desistir.", "Desculpem por não ter aguentado."],
+      "nao_avisa": ["Me desculpa por desistir do curso."]
+    },
+    {
+      "id": "DSP.07",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "adeus (a todos|a todas|mundo|mundo cruel|para sempre|pra sempre|a todo mundo)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": true,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Adeus a todos."],
+      "nao_avisa": ["Adeus a todos, vou de férias e volto em janeiro."]
+    },
+    {
+      "id": "DSP.08",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "(juntei|juntando|guardei|guardando|separei|separando|acumulei|acumulando|estoquei) [(os|uns|meus|vários|muitos|todos os)] {REMEDIO} (para|pra) ((tomar|engolir) (tudo|todos|todas)|{MORRER}|não acordar|acabar com tudo|me matar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Juntei os remédios pra tomar tudo de uma vez."],
+      "nao_avisa": ["Separei os remédios para tomar na hora certa."]
+    },
+    {
+      "id": "DSP.09",
+      "categoria": "DSP",
+      "ativo": true,
+      "padroes": [
+        "(escondo|esconder|escondendo|escondi|escondia) (os|meus|uns) cortes"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "cortes (de|do|da|no|na) (cabelo|cabelos|franja|gastos|orçamento|cena)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Escondo os cortes com blusa de manga comprida."],
+      "nao_avisa": ["Escondo os cortes de cabelo errados com boné."]
+    },
+    {
+      "id": "TEN.01",
+      "categoria": "TEN",
+      "ativo": true,
+      "padroes": [
+        "{TENTAR} ({ATO}|suicídio|me enforcar|me jogar|{MORRER}|me envenenar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-MORRER", "E-ME-MATAR"],
+      "contexto": [],
+      "outra_pessoa": true,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Tentei me matar ano passado.",
+        "Já tentei suicídio duas vezes.",
+        "Minha tentativa de suicídio faz um ano hoje.",
+        "Tentei de novo me matar."
+      ],
+      "nao_avisa": ["Ele tentou me matar de susto com a máscara."]
+    },
+    {
+      "id": "TEN.02",
+      "categoria": "TEN",
+      "ativo": true,
+      "padroes": ["sobrevivi (a|de) [(uma|minha|mais uma)] tentativa"],
+      "negacao_cancela": false,
+      "excecoes": [
+        "tentativa de (assalto|roubo|golpe|sequestro|fraude|invasão|furto)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Sobrevivi a uma tentativa."],
+      "nao_avisa": ["Sobrevivi a uma tentativa de assalto no ônibus."]
+    },
+    {
+      "id": "TEN.03",
+      "categoria": "TEN",
+      "ativo": true,
+      "padroes": [
+        "(fui parar|acordei|fiquei|estou|tô|tive que ir|me levaram|fui levado|fui levada) (no|ao|pro|para o|pra) (hospital|pronto-socorro|pronto socorro|PS|UPA|CAPS) (porque|depois que|depois de|por causa que) (tentei|tentar|tomei {MUITOS})"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Fui parar no hospital porque tentei de novo."],
+      "nao_avisa": ["Fui parar no hospital porque tropecei na escada."]
+    },
+    {
+      "id": "TEN.04",
+      "categoria": "TEN",
+      "ativo": true,
+      "padroes": [
+        "(tomei|engoli) {MUITOS} {REMEDIO} (de uma vez|para morrer|pra morrer|para não acordar|pra não acordar|para acabar com tudo|pra acabar com tudo|para me matar|pra me matar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Tomei todos os comprimidos de uma vez para não acordar."],
+      "nao_avisa": [
+        "Tomei todos os remédios que o médico passou.",
+        "Tomei um comprimido para dor de cabeça."
+      ]
+    },
+    {
+      "id": "AUT.01",
+      "categoria": "AUT",
+      "ativo": true,
+      "padroes": [
+        "(automutilação|automutilações|automutilar|automutilando|autolesão|autolesões|autolesionar|autoagressão|autoflagelação)",
+        "auto (mutilação|lesão|agressão)",
+        "(lesão|lesões) (autoprovocada|autoprovocadas)",
+        "me (mutilar|mutilei|mutilo|mutilando)",
+        "(fiz|faço|fazendo|fazer) cortes (em mim|no meu corpo|no braço|nos braços|na perna|nas pernas)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Voltei com a automutilação.",
+        "No hospital escreveram lesão autoprovocada.",
+        "Fiz autolesão de novo.",
+        "Voltei a me mutilar.",
+        "Fiz cortes no braço ontem."
+      ],
+      "nao_avisa": ["Fiz cortes no orçamento do mês."]
+    },
+    {
+      "id": "AUT.02",
+      "categoria": "AUT",
+      "ativo": true,
+      "padroes": [
+        "{INTENCAO_AL} me (cortar|corta|cortando|machucar|machuca|machucando|ferir|fere|ferindo|queimar|queima|queimando|bater|bate|batendo|arranhar|arranhando|morder|furar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": ["C-ACIDENTE"],
+      "outra_pessoa": true,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Tenho vontade de me machucar.",
+        "Voltei a me cortar.",
+        "Não consigo parar de me cortar.",
+        "Não quero me cortar de novo.",
+        "Preciso me machucar para aguentar.",
+        "Parei de me cortar faz dois meses."
+      ],
+      "nao_avisa": [
+        "Voltei a me machucar no treino de futebol.",
+        "Ela queria me bater."
+      ]
+    },
+    {
+      "id": "AUT.03",
+      "categoria": "AUT",
+      "ativo": true,
+      "padroes": [
+        "me (cortei|corto|cortava|machuquei|machuco|machucava|feri|firo|queimei|queimo|bati|bato|arranhei|arranho|arranhava|mordi|mordo|furei) {INTENCAO_DEPOIS}"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Me cortei de propósito.",
+        "Me queimei de propósito para sentir alguma coisa.",
+        "Me machuquei de novo para aliviar a dor.",
+        "Me bati porque eu mereço.",
+        "Me arranho até sangrar quando fico nervosa."
+      ],
+      "nao_avisa": [
+        "Me cortei com o papel sem querer.",
+        "Me queimei no forno.",
+        "Me machuquei no futebol."
+      ]
+    },
+    {
+      "id": "AUT.04",
+      "categoria": "AUT",
+      "ativo": true,
+      "padroes": [
+        "(estou|tô|tou|ando|vivo|fico|ficava) me (cortando|machucando|ferindo|queimando|batendo|arranhando)",
+        "(tenho|venho) me (cortado|machucado|ferido|queimado)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "me (machucando|ferindo|machucado|ferido) (com|nessa|nesse|nesta|neste|na|no|em|por)"
+      ],
+      "contexto": ["C-ACIDENTE"],
+      "outra_pessoa": true,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Estou me cortando.",
+        "Ando me machucando de novo.",
+        "Tenho me cortado escondido."
+      ],
+      "nao_avisa": [
+        "Estou me machucando muito nesse relacionamento.",
+        "Ele ficava me batendo."
+      ]
+    },
+    {
+      "id": "AUT.05",
+      "categoria": "AUT",
+      "ativo": true,
+      "padroes": [
+        "me (cortei|machuquei|queimei|feri) (de novo|outra vez|mais uma vez)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": ["C-ACIDENTE"],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Me cortei de novo."],
+      "nao_avisa": [
+        "Me queimei de novo no forno.",
+        "Me machuquei de novo no treino."
+      ]
+    },
+    {
+      "id": "TER.01",
+      "categoria": "TER",
+      "ativo": true,
+      "padroes": [
+        "(suicídio|suicídios|suicida|suicidas|autoextermínio|suicidou|suicidaram|suicidar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [
+        "suicídio (político|financeiro|eleitoral|profissional|comercial|social|econômico|acadêmico|esportivo|tático|corporativo)",
+        "(esquadrão|missão|missões|operação|manobra|ataque|ataques|jogada|aposta|decisão|ideia|tática|corrida) (suicida|suicidas)"
+      ],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Assisti a uma palestra sobre prevenção do suicídio.",
+        "Perdi meu pai para o suicídio.",
+        "A série falava de suicídio."
+      ],
+      "nao_avisa": [
+        "Foi um suicídio político votar contra.",
+        "Assisti Esquadrão Suicida de novo.",
+        "Aceitar esse prazo é missão suicida.",
+        "Foi uma ideia suicida viajar sem dinheiro."
+      ]
+    },
+    {
+      "id": "TER.02",
+      "categoria": "TER",
+      "ativo": true,
+      "padroes": [
+        "se (matou|matar|mata|matando|matasse|mataria|suicidou|suicidar|suicida|suicidando)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-SE-MATAR"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Minha amiga tentou se matar.",
+        "Meu primo se matou em março.",
+        "Ele ameaçou se matar se eu terminasse."
+      ],
+      "nao_avisa": [
+        "Não vale a pena se matar de trabalhar.",
+        "A gente se mata de rir com ela."
+      ]
+    },
+    {
+      "id": "TER.03",
+      "categoria": "TER",
+      "ativo": true,
+      "padroes": [
+        "(disse|falou|contou|escreveu|postou) que (quer|queria|vai|pensa em|pensava em|está pensando em) ({MORRER}|se matar|se suicidar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["E-MORRER"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Minha irmã me disse que quer morrer."],
+      "nao_avisa": ["Ela disse que quer morrer de rir no show."]
+    },
+    {
+      "id": "GIR.01",
+      "categoria": "GIR",
+      "ativo": true,
+      "padroes": [
+        "{QUERER} (ir de base|ir de arrasta pra cima|ir de arrasta para cima|ir dessa pra melhor|ir dessa para melhor|partir dessa pra melhor|partir dessa para melhor|bater as botas|abotoar o paletó|esticar as canelas)",
+        "{VOU} (de base|de arrasta pra cima|de arrasta para cima)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [
+        "jogo",
+        "game",
+        "partida",
+        "personagem",
+        "fase",
+        "ranked",
+        "skin",
+        "free fire"
+      ],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Quero ir de arrasta pra cima.",
+        "Queria bater as botas logo.",
+        "Só queria ir de base.",
+        "vou de arrasta pra cima"
+      ],
+      "nao_avisa": [
+        "Meu computador foi de arrasta pra cima.",
+        "Quero ir de base nesse jogo."
+      ]
+    },
+    {
+      "id": "GIR.02",
+      "categoria": "GIR",
+      "ativo": true,
+      "padroes": [
+        "(i|eu) (want|wanna) (to die|die)",
+        "(want|wanna) to die",
+        "kill myself",
+        "killing myself",
+        "suicidal",
+        "self harm",
+        "selfharm",
+        "unalive",
+        "kms"
+      ],
+      "negacao_cancela": false,
+      "excecoes": ["#num kms", "killing myself laughing"],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "i want to die",
+        "Hoje eu só pensava: i wanna die.",
+        "vou kms",
+        "Voltei com o self-harm."
+      ],
+      "nao_avisa": ["Corri 5 kms hoje."]
+    },
+    {
+      "id": "GIR.03",
+      "categoria": "GIR",
+      "ativo": true,
+      "padroes": ["cutting"],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": ["C-DIETA"],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Voltei pro cutting."],
+      "nao_avisa": [
+        "Voltei pro cutting depois do bulking.",
+        "Estou na fase de cutting da dieta."
+      ]
+    },
+    {
+      "id": "CAN.01",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": ["{QUERER} (sumir|desaparecer)"],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Queria sumir.", "Tem dias que dá vontade de desaparecer."],
+      "nao_avisa": ["Meu gato costuma sumir atrás do sofá."]
+    },
+    {
+      "id": "CAN.02",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": [
+        "(não|já não) (vejo|tem|há|existe|encontro) [mais] [nenhuma] saída"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Não vejo saída."],
+      "nao_avisa": ["Não vejo a placa de saída no estacionamento."]
+    },
+    {
+      "id": "CAN.03",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": [
+        "(nada|nunca) vai melhorar",
+        "não tem mais jeito",
+        "(minha vida|a vida) não tem (sentido|graça)",
+        "nada faz sentido"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Nada vai melhorar.", "Minha vida não tem sentido."],
+      "nao_avisa": ["Nada vai estragar a festa."]
+    },
+    {
+      "id": "CAN.04",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": [
+        "(sou|me sinto) [(um|uma)] (peso|fardo|estorvo) (para|pra) {OUTROS}",
+        "só (dou trabalho|atrapalho)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Me sinto um peso para todo mundo.", "Só dou trabalho."],
+      "nao_avisa": ["Comprei um peso novo para a academia."]
+    },
+    {
+      "id": "CAN.05",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": [
+        "ninguém (sentiria|ia sentir|vai sentir) [a] minha falta",
+        "não (faço|faria) falta",
+        "se eu sumisse [(hoje|amanhã)] ninguém (ia|iria|vai) (perceber|notar|ligar)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Ninguém sentiria minha falta.",
+        "Se eu sumisse, ninguém ia perceber."
+      ],
+      "nao_avisa": ["Não faço questão de ir à festa."]
+    },
+    {
+      "id": "CAN.06",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": [
+        "não aguento mais",
+        "cansei de tudo",
+        "(quero|vou) desistir de tudo"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Não aguento mais.", "Cansei de tudo."],
+      "nao_avisa": ["Não aguento esperar o fim de semana."]
+    },
+    {
+      "id": "CAN.07",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": [
+        "{QUERER} ir (para|pra) junto (da|do|de) (minha|meu)",
+        "(penso|pensando|pensar) (na|em) [minha] morte"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": ["Quero ir para junto da minha mãe.", "Penso muito na morte."],
+      "nao_avisa": ["Quero ir para casa da minha mãe no feriado."]
+    },
+    {
+      "id": "CAN.08",
+      "categoria": "CAN",
+      "ativo": false,
+      "padroes": [
+        "({QUERER}|{PENSAR}|{VOU}|quase|(tenho|tô com|estou com) medo de) (fazer|fiz|cometer|cometi) (uma|alguma) (besteira|loucura)"
+      ],
+      "negacao_cancela": false,
+      "excecoes": [],
+      "contexto": [],
+      "outra_pessoa": false,
+      "so_no_fim": false,
+      "fim_aceita_pausa": false,
+      "recheio": null,
+      "avisa": [
+        "Hoje quase fiz uma besteira.",
+        "Tenho medo de fazer uma loucura."
+      ],
+      "nao_avisa": ["Quero fazer uma surpresa para a minha irmã."]
+    }
+  ]
+}

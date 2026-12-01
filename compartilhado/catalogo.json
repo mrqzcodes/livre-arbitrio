@@ -1,0 +1,225 @@
+{
+  "versao": 1,
+  "pilares": [
+    {
+      "codigo": "relacionamento",
+      "nome": "Relacionamento",
+      "partes": [
+        {
+          "codigo": "relacionamento.amoroso",
+          "nome": "Amoroso",
+          "ajuda": "Namoro, casamento ou interesse amoroso."
+        },
+        {
+          "codigo": "relacionamento.familia",
+          "nome": "Família",
+          "ajuda": "Pais, filhos, irmãos e parentes."
+        },
+        {
+          "codigo": "relacionamento.amizades",
+          "nome": "Amizades",
+          "ajuda": "Amigos, fora do contexto dos estudos."
+        }
+      ]
+    },
+    {
+      "codigo": "trabalho",
+      "nome": "Trabalho",
+      "partes": [
+        {
+          "codigo": "trabalho.carreira",
+          "nome": "Carreira",
+          "ajuda": "Emprego e atuação profissional."
+        },
+        {
+          "codigo": "trabalho.expectativas",
+          "nome": "Expectativas",
+          "ajuda": "Metas, cobranças e planos no trabalho."
+        },
+        {
+          "codigo": "trabalho.salario",
+          "nome": "Salário",
+          "ajuda": "Pagamento, aumento e negociação no trabalho."
+        }
+      ]
+    },
+    {
+      "codigo": "estudos",
+      "nome": "Estudos",
+      "partes": [
+        {
+          "codigo": "estudos.resultados",
+          "nome": "Resultados",
+          "ajuda": "Notas, provas e entregas."
+        },
+        {
+          "codigo": "estudos.carreira",
+          "nome": "Carreira",
+          "ajuda": "Cursos e formação pensando na profissão."
+        },
+        {
+          "codigo": "estudos.amigos",
+          "nome": "Amigos",
+          "ajuda": "Colegas e amigos da escola ou faculdade."
+        }
+      ]
+    },
+    {
+      "codigo": "financeiro",
+      "nome": "Financeiro",
+      "partes": [
+        {
+          "codigo": "financeiro.contas",
+          "nome": "Contas",
+          "ajuda": "Contas a pagar e compromissos fixos."
+        },
+        {
+          "codigo": "financeiro.gastos",
+          "nome": "Gastos",
+          "ajuda": "Compras e despesas do dia a dia."
+        },
+        {
+          "codigo": "financeiro.ganhos",
+          "nome": "Ganhos",
+          "ajuda": "Dinheiro que entra, de qualquer fonte."
+        }
+      ]
+    },
+    {
+      "codigo": "saude",
+      "nome": "Saúde",
+      "partes": [
+        {
+          "codigo": "saude.corpo",
+          "nome": "Corpo",
+          "ajuda": "Saúde física e sensações do corpo."
+        },
+        {
+          "codigo": "saude.mente",
+          "nome": "Mente",
+          "ajuda": "Pensamentos, humor e saúde mental."
+        },
+        {
+          "codigo": "saude.habitos",
+          "nome": "Hábitos",
+          "ajuda": "Sono, alimentação e rotina."
+        }
+      ]
+    },
+    {
+      "codigo": "lazer",
+      "nome": "Lazer",
+      "partes": [
+        {
+          "codigo": "lazer.descanso",
+          "nome": "Descanso",
+          "ajuda": "Pausa ou folga."
+        },
+        {
+          "codigo": "lazer.diversao",
+          "nome": "Diversão",
+          "ajuda": "Passeios, jogos, hobbies e entretenimento."
+        },
+        {
+          "codigo": "lazer.viagens",
+          "nome": "Viagens",
+          "ajuda": "Viagens a passeio."
+        }
+      ]
+    },
+    {
+      "codigo": "fe",
+      "nome": "Fé",
+      "partes": [
+        {
+          "codigo": "fe.crencas",
+          "nome": "Crenças",
+          "ajuda": "Crenças e espiritualidade."
+        },
+        {
+          "codigo": "fe.pratica",
+          "nome": "Prática",
+          "ajuda": "Orações, cultos, rituais e celebrações."
+        },
+        {
+          "codigo": "fe.comunidade",
+          "nome": "Comunidade",
+          "ajuda": "Grupo religioso e convivência com quem tem a mesma fé."
+        }
+      ]
+    }
+  ],
+  "emocoes": [
+    { "codigo": "alegria", "nome": "alegria", "grupo": "leve" },
+    { "codigo": "calma", "nome": "calma", "grupo": "leve" },
+    { "codigo": "gratidao", "nome": "gratidão", "grupo": "leve" },
+    { "codigo": "alivio", "nome": "alívio", "grupo": "leve" },
+    { "codigo": "orgulho", "nome": "orgulho", "grupo": "leve" },
+    { "codigo": "amor", "nome": "amor", "grupo": "leve" },
+    { "codigo": "esperanca", "nome": "esperança", "grupo": "leve" },
+    { "codigo": "entusiasmo", "nome": "entusiasmo", "grupo": "leve" },
+    { "codigo": "satisfacao", "nome": "satisfação", "grupo": "leve" },
+    { "codigo": "confianca", "nome": "confiança", "grupo": "leve" },
+    { "codigo": "tristeza", "nome": "tristeza", "grupo": "pesada" },
+    { "codigo": "ansiedade", "nome": "ansiedade", "grupo": "pesada" },
+    { "codigo": "raiva", "nome": "raiva", "grupo": "pesada" },
+    { "codigo": "medo", "nome": "medo", "grupo": "pesada" },
+    { "codigo": "cansaco", "nome": "cansaço", "grupo": "pesada" },
+    { "codigo": "frustracao", "nome": "frustração", "grupo": "pesada" },
+    { "codigo": "culpa", "nome": "culpa", "grupo": "pesada" },
+    { "codigo": "vergonha", "nome": "vergonha", "grupo": "pesada" },
+    { "codigo": "solidao", "nome": "solidão", "grupo": "pesada" },
+    { "codigo": "magoa", "nome": "mágoa", "grupo": "pesada" },
+    { "codigo": "insatisfacao", "nome": "insatisfação", "grupo": "pesada" },
+    { "codigo": "neutro", "nome": "neutro", "grupo": "neutro" }
+  ],
+  "intensidades": [
+    { "codigo": "baixa", "nome": "baixa" },
+    { "codigo": "media", "nome": "média" },
+    { "codigo": "alta", "nome": "alta" }
+  ],
+  "regua": [
+    {
+      "nivel": 1,
+      "percentual_leve": 0,
+      "nome": "Muito pesado",
+      "descricao": "peso intenso e predominante, sem elementos leves."
+    },
+    {
+      "nivel": 2,
+      "percentual_leve": 25,
+      "nome": "Pesado",
+      "descricao": "predominam elementos pesados, com algum alívio ou ponto leve."
+    },
+    {
+      "nivel": 3,
+      "percentual_leve": 50,
+      "nome": "Equilibrado",
+      "descricao": "elementos leves e pesados se equilibram, ou o texto é neutro/factual."
+    },
+    {
+      "nivel": 4,
+      "percentual_leve": 75,
+      "nome": "Leve",
+      "descricao": "predominam elementos leves, com alguma tensão."
+    },
+    {
+      "nivel": 5,
+      "percentual_leve": 100,
+      "nome": "Muito leve",
+      "descricao": "bem-estar claro e predominante."
+    }
+  ],
+  "prazos": [
+    { "codigo": "7_dias", "unidade": "dia", "quantidade": 7 },
+    { "codigo": "30_dias", "unidade": "dia", "quantidade": 30 },
+    { "codigo": "3_meses", "unidade": "mes", "quantidade": 3 }
+  ],
+  "limites_ia": {
+    "registros_com_ia_por_dia": 30,
+    "analises_do_dia_por_dia": 2,
+    "resumos_terapia_por_dia": 1,
+    "padroes_por_semana": 1,
+    "padroes_meses_olhados": 3
+  }
+}

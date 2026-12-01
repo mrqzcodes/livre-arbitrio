@@ -229,7 +229,7 @@ type M = (t: string[], i: number, depois: boolean, k: K) => void;
 type Alcance = (t: string[], i: number) => number[];
 
 /** Posições alcançáveis passando por até 3 unidades de recheio. */
-function criarRecheio(entradas: string[]): Alcance {
+export function criarRecheio(entradas: string[]): Alcance {
   const frases = new Map<string, string[][]>();
   let virgula = false;
   for (const e of entradas) {
@@ -243,12 +243,12 @@ function criarRecheio(entradas: string[]): Alcance {
     lista.push(ps);
     frases.set(ps[0] as string, lista);
   }
-  let ultT: string[] | undefined;
-  let ultI = -1;
-  let ultR: number[] = [];
+  // as alternativas de uma classe pedem o mesmo ponto várias vezes; o
+  // WeakMap não segura o texto da frase depois da análise
+  const ultimo = new WeakMap<string[], { i: number; r: number[] }>();
   return (t, i) => {
-    // as alternativas de uma classe pedem o mesmo ponto várias vezes
-    if (t === ultT && i === ultI) return ultR;
+    const c = ultimo.get(t);
+    if (c && c.i === i) return c.r;
     const r = [i];
     let borda = [i];
     for (let n = 0; n < MAX_RECHEIO && borda.length > 0; n++) {
@@ -271,9 +271,7 @@ function criarRecheio(entradas: string[]): Alcance {
       }
       borda = nova;
     }
-    ultT = t;
-    ultI = i;
-    ultR = r;
+    ultimo.set(t, { i, r });
     return r;
   };
 }
@@ -512,8 +510,9 @@ function compilar(lista: ApoioTermos): DetectorApoio {
   /** Frases do texto, cada uma como lista de palavras e vírgulas. */
   const preparar = (texto: string): string[][] =>
     semAcento(texto)
-      .replace(/(?<![a-z0-9])[a-z](?: [a-z]){3,}(?![a-z0-9])/g, (m) =>
-        m.replace(/ /g, ''),
+      .replace(
+        /(^|[^a-z0-9])([a-z](?: [a-z]){3,})(?![a-z0-9])/g,
+        (_m, a: string, l: string) => a + l.replace(/ /g, ''),
       )
       .split(/[.!?;:\n\r…]+/)
       .map((f) =>
@@ -721,11 +720,26 @@ export function errosDoApoioTermos(c: unknown): string[] {
     ])
       ok(typeof m[k] === 'boolean', `${onde}.${k}: booleano`);
     ok(listaDe(m.padroes), `${onde}.padroes: lista de textos não vazia`);
-    for (const k of ['excecoes', 'contexto'])
+    for (const k of ['excecoes', 'contexto']) {
+      const v = m[k];
       ok(
-        Array.isArray(m[k]) && (m[k] as unknown[]).every(texto),
+        Array.isArray(v) && (v as unknown[]).every(texto),
         `${onde}.${k}: lista de textos`,
       );
+      const chave =
+        k === 'excecoes'
+          ? 'excecoes_compartilhadas'
+          : 'contextos_compartilhados';
+      const conjuntos = ehObjeto(c[chave]) ? c[chave] : {};
+      if (Array.isArray(v))
+        for (const x of v)
+          ok(
+            typeof x !== 'string' ||
+              !/^[CE]-[A-Z-]+$/.test(x) ||
+              x in conjuntos,
+            `${onde}.${k}: conjunto compartilhado inexistente`,
+          );
+    }
     ok(
       m.recheio === null || listaDe(m.recheio),
       `${onde}.recheio: null ou lista de textos`,

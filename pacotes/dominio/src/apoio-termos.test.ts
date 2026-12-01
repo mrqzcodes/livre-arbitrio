@@ -5,9 +5,16 @@ import {
   VERSAO_APOIO_TERMOS,
   avisaApoio,
   criarDetectorApoio,
+  criarRecheio,
   errosDoApoioTermos,
   modelosDeApoio,
 } from './apoio-termos';
+
+declare const require: (m: string) => any;
+declare class WeakRef<T extends object> {
+  constructor(o: T);
+  deref(): T | undefined;
+}
 
 // Frases fictícias das partes 6, 7 e 8 de docs/termos-aviso-de-apoio.md.
 // [frase, avisa]
@@ -435,5 +442,37 @@ describe('apoio-termos: mudar só o JSON muda o resultado', () => {
     const c = copia();
     c.modelos[0].nao_avisa = [];
     expect(() => criarDetectorApoio(c)).toThrow(/Lista de apoio inválida/);
+  });
+});
+
+describe('apoio-termos: correções da rodada 1', () => {
+  it('recusa chave de conjunto compartilhado inexistente', () => {
+    for (const k of ['excecoes', 'contexto']) {
+      const c = copia();
+      c.modelos[0][k] = ['E-NAO-EXISTE'];
+      expect(errosDoApoioTermos(c).join(' ')).toContain(
+        'conjunto compartilhado inexistente',
+      );
+    }
+  });
+
+  it('letras separadas viram palavra, inclusive no começo do texto', () => {
+    expect(avisaApoio('q u e r o acabar com tudo')).toBe(
+      avisaApoio('quero acabar com tudo'),
+    );
+  });
+
+  it('o cache do recheio não segura a frase depois da chamada', async () => {
+    const nodeRequire = require;
+    nodeRequire('v8').setFlagsFromString('--expose-gc');
+    const gc = nodeRequire('vm').runInNewContext('gc') as () => void;
+    const alcance = criarRecheio(['de', 'virgula']);
+    let frase: string[] | null = ['quero', 'de', 'de', 'tudo'];
+    const ref = new WeakRef(frase);
+    alcance(frase, 1);
+    frase = null;
+    await new Promise((r) => (globalThis as any).setTimeout(r, 0));
+    gc();
+    expect(ref.deref()).toBeUndefined();
   });
 });

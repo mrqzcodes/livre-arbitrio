@@ -6,7 +6,7 @@
 // --escrever grava a CSP recalculada em vercel.json; sem ele, só confere.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -35,6 +35,41 @@ export function textosInline(html) {
       ...html.matchAll(/<[a-z][^>]*\s(?:style|on[a-z]+)=[^>]*>/gi),
     ].map((m) => m[0].slice(0, 80)),
   };
+}
+
+// Todo HTML precisa carregar o bundle da mesma origem; sem isso o app não roda
+// no navegador (BUG-01).
+export const padraoBundle =
+  /<script\b[^>]*\ssrc="\/_expo\/static\/js\/web\/entry-[^"]+\.js"[^>]*>/i;
+
+export function erroDeBundle(html) {
+  return padraoBundle.test(html)
+    ? undefined
+    : 'sem <script src="/_expo/static/js/web/entry-...js"> do bundle';
+}
+
+// O HTML estático de cada rota precisa trazer o conteúdo da tela: o #root não
+// pode sair vazio (BUG-01).
+// Páginas que, por decisão, saem sem conteúdo estático: 404 padrão do Expo
+// Router (404 próprio fica para outra tarefa), mapa interno do Expo Router e a
+// rota do catálogo, que em produção só redireciona (F0-06).
+export const paginasSemConteudoEstatico = [
+  '+not-found.html',
+  '_sitemap.html',
+  'catalogo.html',
+];
+
+export function erroDeRaiz(html) {
+  const abertura = /<div\b[^>]*\sid="root"[^>]*>/i.exec(html);
+  if (!abertura) return 'sem <div id="root">';
+  const resto = html
+    .slice(abertura.index + abertura[0].length)
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+  const fim = resto.search(/<\/body>/i);
+  const texto = (fim < 0 ? resto : resto.slice(0, fim))
+    .replace(/<[^>]*>/g, '')
+    .trim();
+  return texto ? undefined : '#root sem conteúdo (HTML estático vazio)';
 }
 
 export function montarCsp({ scripts, estilos }) {
@@ -70,8 +105,19 @@ function arquivos(pasta, extensao) {
 export function cspDoDist(dist) {
   const todos = { scripts: [], estilos: [] };
   const erros = [];
-  for (const arquivo of arquivos(dist, '.html')) {
-    const t = textosInline(readFileSync(arquivo, 'utf8'));
+  const paginas = arquivos(dist, '.html');
+  if (paginas.length === 0) erros.push(`${dist}: nenhum .html no dist`);
+  for (const arquivo of paginas) {
+    const conteudo = readFileSync(arquivo, 'utf8');
+    const semConteudo = paginasSemConteudoEstatico.includes(
+      relative(dist, arquivo),
+    )
+      ? undefined
+      : erroDeRaiz(conteudo);
+    if (semConteudo) erros.push(`${arquivo}: ${semConteudo}`);
+    const semBundle = erroDeBundle(conteudo);
+    if (semBundle) erros.push(`${arquivo}: ${semBundle}`);
+    const t = textosInline(conteudo);
     todos.scripts.push(...t.scripts);
     todos.estilos.push(...t.estilos);
     for (const trecho of t.atributosInline) {

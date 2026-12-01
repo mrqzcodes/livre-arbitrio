@@ -1,12 +1,17 @@
-import { ScrollViewStyleReset } from 'expo-router/html';
+import {
+  ScrollViewStyleReset,
+  useServerDocumentContext,
+} from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 import { cores } from '../ui/tokens';
 import { cssDasFontes } from '../ui/fontes';
 import { cssDoTema, scriptDoTema } from '../ui/tema-inicial';
 
 export default function Raiz({ children }: PropsWithChildren) {
+  const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } =
+    useServerDocumentContext();
   return (
-    <html lang="pt-BR">
+    <html {...htmlAttributes} lang="pt-BR">
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -28,8 +33,12 @@ export default function Raiz({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: cssDoTema }} />
         <style dangerouslySetInnerHTML={{ __html: cssDasFontes }} />
+        {headNodes}
       </head>
-      <body>{children}</body>
+      <body {...bodyAttributes}>
+        {children}
+        {bodyNodes}
+      </body>
     </html>
   );
 }

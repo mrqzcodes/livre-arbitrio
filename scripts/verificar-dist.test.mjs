@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import {
   cspDeVercelJson,
   cspDoDist,
+  erroDeBundle,
+  erroDeRaiz,
   montarCsp,
   textosInline,
   urlsDesconhecidas,
@@ -16,6 +18,11 @@ import {
 
 const hash = (t) =>
   `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
+
+const bundle =
+  '<script src="/_expo/static/js/web/entry-abc123.js" defer></script>';
+
+const raizCheia = '<div id="root"><div><h1>Pilares</h1></div></div>';
 
 const html =
   '<html><head><script>var a=1;</script><script src="/x.js" defer></script>' +
@@ -122,11 +129,11 @@ function criarDist() {
   mkdirSync(join(dist, 'meu-diario'), { recursive: true });
   writeFileSync(
     join(dist, 'index.html'),
-    '<html><head><script>var a=1;</script></head></html>',
+    `<html><head><script>var a=1;</script></head><body>${raizCheia}${bundle}</body></html>`,
   );
   writeFileSync(
     join(dist, 'meu-diario', 'x.html'),
-    '<html><head><style>p{top:0}</style></head></html>',
+    `<html><head><style>p{top:0}</style></head><body>${raizCheia}${bundle}</body></html>`,
   );
   const caminhoJson = join(base, 'vercel.json');
   writeFileSync(
@@ -142,6 +149,52 @@ function criarDist() {
   );
   return { dist, caminhoJson };
 }
+
+test('HTML sem o script do bundle falha, em qualquer pasta', () => {
+  assert.equal(erroDeBundle(`<body>${bundle}</body>`), undefined);
+  assert.match(erroDeBundle('<body><div id="root"></div></body>'), /bundle/);
+  assert.match(
+    erroDeBundle('<script src="https://cdn.exemplo.com/entry-a.js"></script>'),
+    /bundle/,
+  );
+  const { dist } = criarDist();
+  writeFileSync(
+    join(dist, 'meu-diario', 'sem-bundle.html'),
+    `<html><body>${raizCheia}</body></html>`,
+  );
+  const { erros } = cspDoDist(dist);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /sem-bundle\.html: sem <script src=/);
+});
+
+test('#root vazio ou ausente falha, em qualquer pasta', () => {
+  assert.equal(erroDeRaiz(`<body>${raizCheia}${bundle}</body>`), undefined);
+  assert.match(
+    erroDeRaiz('<body><div id="root"></div></body>'),
+    /sem conteúdo/,
+  );
+  assert.match(
+    erroDeRaiz(
+      '<body><div id="root"><div class="a"> <div></div></div></div><script>var x="texto"</script></body>',
+    ),
+    /sem conteúdo/,
+  );
+  assert.match(erroDeRaiz('<body>Pilares</body>'), /sem <div id="root">/);
+  const { dist } = criarDist();
+  writeFileSync(
+    join(dist, 'meu-diario', 'vazio.html'),
+    `<html><body><div id="root"><div></div></div>${bundle}</body></html>`,
+  );
+  const { erros } = cspDoDist(dist);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /vazio\.html: #root sem conteúdo/);
+});
+
+test('dist sem nenhum .html falha', () => {
+  const base = mkdtempSync(join(tmpdir(), 'dist-vazio-'));
+  const { erros } = cspDoDist(base);
+  assert.match(erros[0], /nenhum \.html no dist/);
+});
 
 test('o HTML de subpasta entra no hash', () => {
   const { dist } = criarDist();
@@ -168,7 +221,10 @@ test('URL externa em .js, .css e //host é apontada', () => {
 
 test('style= ou on*= inline falha, com o trecho no erro', () => {
   const { dist, caminhoJson } = criarDist();
-  writeFileSync(join(dist, 'meu-diario', 'y.html'), '<a onclick="x()">t</a>');
+  writeFileSync(
+    join(dist, 'meu-diario', 'y.html'),
+    `${raizCheia}<a onclick="x()">t</a>${bundle}`,
+  );
   const erros = verificar(dist, caminhoJson, true);
   assert.equal(erros.length, 1);
   assert.match(
@@ -195,4 +251,16 @@ test('verificar: URL externa no dist falha', () => {
   assert.deepEqual(verificar(dist, caminhoJson), [
     'URL externa no dist: https://cdn.exemplo.com/a.js',
   ]);
+});
+
+test('páginas sem conteúdo estático por decisão não falham; as outras sim', () => {
+  const { dist } = criarDist();
+  const vazia = `<html><body><div id="root"></div>${bundle}</body></html>`;
+  writeFileSync(join(dist, '+not-found.html'), vazia);
+  writeFileSync(join(dist, 'catalogo.html'), vazia);
+  assert.deepEqual(cspDoDist(dist).erros, []);
+  writeFileSync(join(dist, 'pilares.html'), vazia);
+  const { erros } = cspDoDist(dist);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /pilares\.html: #root sem conteúdo/);
 });

@@ -15,7 +15,21 @@ module.exports = {
       moduleNameMapper: mapaDaLucide,
       preset: 'jest-expo',
       testMatch: ['<rootDir>/src/**/*.test.{ts,tsx}'],
-      testPathIgnorePatterns: ['/node_modules/', '\\.web\\.test\\.tsx$'],
+      testPathIgnorePatterns: [
+        '/node_modules/',
+        '\\.web\\.test\\.tsx$',
+        '<rootDir>/src/dados/',
+      ],
+    },
+    {
+      // Banco no navegador: Node puro com IndexedDB simulado. O runtime do
+      // jest-expo troca globais (structuredClone) e quebra o fake-indexeddb.
+      displayName: 'dados',
+      testEnvironment: 'node',
+      testMatch: ['<rootDir>/src/dados/**/*.test.ts'],
+      transform: {
+        '^.+\\.ts$': ['ts-jest', { tsconfig: './tsconfig.dados.json' }],
+      },
     },
     {
       displayName: 'web',

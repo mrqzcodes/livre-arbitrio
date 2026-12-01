@@ -37,6 +37,17 @@ export function textosInline(html) {
   };
 }
 
+// Todo HTML precisa carregar o bundle da mesma origem; sem isso o app não roda
+// no navegador (BUG-01).
+export const padraoBundle =
+  /<script\b[^>]*\ssrc="\/_expo\/static\/js\/web\/entry-[^"]+\.js"[^>]*>/i;
+
+export function erroDeBundle(html) {
+  return padraoBundle.test(html)
+    ? undefined
+    : 'sem <script src="/_expo/static/js/web/entry-...js"> do bundle';
+}
+
 export function montarCsp({ scripts, estilos }) {
   const unicos = (textos) => [...new Set(textos.map(sha256))];
   return [
@@ -71,7 +82,10 @@ export function cspDoDist(dist) {
   const todos = { scripts: [], estilos: [] };
   const erros = [];
   for (const arquivo of arquivos(dist, '.html')) {
-    const t = textosInline(readFileSync(arquivo, 'utf8'));
+    const conteudo = readFileSync(arquivo, 'utf8');
+    const semBundle = erroDeBundle(conteudo);
+    if (semBundle) erros.push(`${arquivo}: ${semBundle}`);
+    const t = textosInline(conteudo);
     todos.scripts.push(...t.scripts);
     todos.estilos.push(...t.estilos);
     for (const trecho of t.atributosInline) {

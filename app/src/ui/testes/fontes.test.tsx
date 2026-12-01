@@ -21,6 +21,14 @@ describe('fontes dentro do app', () => {
     expect(readFileSync(arquivoHtml, 'utf8')).not.toMatch(/googleapis|gstatic/);
   });
 
+  // BUG-01: sem headNodes e bodyNodes o HTML sai sem o bundle e sem os estilos.
+  it('o +html.tsx escreve os nós de cabeça e de corpo do Expo Router', () => {
+    const fonte = readFileSync(arquivoHtml, 'utf8');
+    expect(fonte).toMatch(/useServerDocumentContext\(\)/);
+    expect(fonte).toMatch(/\{headNodes\}\s*<\/head>/);
+    expect(fonte).toMatch(/\{children\}\s*\{bodyNodes\}\s*<\/body>/);
+  });
+
   it('todo url() do @font-face é caminho da própria origem e o arquivo existe', () => {
     const urls = [...cssDasFontes.matchAll(/url\('([^']+)'\)/g)].map(
       (m) => m[1] ?? '',

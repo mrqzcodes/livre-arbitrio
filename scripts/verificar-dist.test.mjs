@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
   cspDeVercelJson,
   cspDoDist,
+  erroDeBundle,
   montarCsp,
   textosInline,
   urlsDesconhecidas,
@@ -16,6 +17,9 @@ import {
 
 const hash = (t) =>
   `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
+
+const bundle =
+  '<script src="/_expo/static/js/web/entry-abc123.js" defer></script>';
 
 const html =
   '<html><head><script>var a=1;</script><script src="/x.js" defer></script>' +
@@ -122,11 +126,11 @@ function criarDist() {
   mkdirSync(join(dist, 'meu-diario'), { recursive: true });
   writeFileSync(
     join(dist, 'index.html'),
-    '<html><head><script>var a=1;</script></head></html>',
+    `<html><head><script>var a=1;</script></head><body>${bundle}</body></html>`,
   );
   writeFileSync(
     join(dist, 'meu-diario', 'x.html'),
-    '<html><head><style>p{top:0}</style></head></html>',
+    `<html><head><style>p{top:0}</style></head><body>${bundle}</body></html>`,
   );
   const caminhoJson = join(base, 'vercel.json');
   writeFileSync(
@@ -142,6 +146,23 @@ function criarDist() {
   );
   return { dist, caminhoJson };
 }
+
+test('HTML sem o script do bundle falha, em qualquer pasta', () => {
+  assert.equal(erroDeBundle(`<body>${bundle}</body>`), undefined);
+  assert.match(erroDeBundle('<body><div id="root"></div></body>'), /bundle/);
+  assert.match(
+    erroDeBundle('<script src="https://cdn.exemplo.com/entry-a.js"></script>'),
+    /bundle/,
+  );
+  const { dist } = criarDist();
+  writeFileSync(
+    join(dist, 'meu-diario', 'sem-bundle.html'),
+    '<html><body><div id="root"></div></body></html>',
+  );
+  const { erros } = cspDoDist(dist);
+  assert.equal(erros.length, 1);
+  assert.match(erros[0], /sem-bundle\.html: sem <script src=/);
+});
 
 test('o HTML de subpasta entra no hash', () => {
   const { dist } = criarDist();
@@ -168,7 +189,10 @@ test('URL externa em .js, .css e //host é apontada', () => {
 
 test('style= ou on*= inline falha, com o trecho no erro', () => {
   const { dist, caminhoJson } = criarDist();
-  writeFileSync(join(dist, 'meu-diario', 'y.html'), '<a onclick="x()">t</a>');
+  writeFileSync(
+    join(dist, 'meu-diario', 'y.html'),
+    `<a onclick="x()">t</a>${bundle}`,
+  );
   const erros = verificar(dist, caminhoJson, true);
   assert.equal(erros.length, 1);
   assert.match(

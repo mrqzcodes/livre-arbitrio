@@ -7,3 +7,4 @@ export * from './baterias';
 export * from './exportacao';
 export * from './calendario';
 export * from './evolucao';
+export * from './apoio-termos';

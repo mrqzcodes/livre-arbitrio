@@ -401,10 +401,49 @@ describe('analise, consentimento e preferencia', () => {
   });
 
   it('preferencia grava, sobrescreve e le valor estruturado', async () => {
-    expect(await repo.lerPreferencia('k')).toBeUndefined();
-    await repo.gravarPreferencia('k', ['a']);
-    await repo.gravarPreferencia('k', ['a', 'b']);
-    expect(await repo.lerPreferencia('k')).toEqual(['a', 'b']);
+    expect(await repo.lerPreferencia('pilares_visiveis')).toBeUndefined();
+    await repo.gravarPreferencia('pilares_visiveis', ['saude']);
+    await repo.gravarPreferencia('pilares_visiveis', ['saude', 'fe']);
+    expect(await repo.lerPreferencia('pilares_visiveis')).toEqual([
+      'saude',
+      'fe',
+    ]);
+    await repo.gravarPreferencia('armazenamento_persistente', false);
+    expect(await repo.lerPreferencia('armazenamento_persistente')).toBe(false);
+  });
+
+  describe('preferencia fora da lista', () => {
+    const segredo = 'texto ficticio de registro';
+    const casos: [string, string, unknown, string][] = [
+      ['chave desconhecida', 'k', true, 'chave fora da lista'],
+      ['chave de prototipo', 'toString', true, 'chave fora da lista'],
+      ['tipo errado', 'armazenamento_persistente', 'sim', 'valor fora do tipo'],
+      ['texto livre', 'pilares_visiveis', segredo, 'valor fora do tipo'],
+      [
+        'pilar fora do catalogo',
+        'pilares_visiveis',
+        [segredo],
+        'valor fora do tipo',
+      ],
+      [
+        'pilar repetido',
+        'pilares_visiveis',
+        ['saude', 'saude'],
+        'valor fora do tipo',
+      ],
+    ];
+    it.each(casos)(
+      '%s: recusa sem gravar e sem o valor no erro',
+      async (_n, chave, valor, motivo) => {
+        const erro = await repo.gravarPreferencia(chave as never, valor).then(
+          () => undefined,
+          (e: Error) => e,
+        );
+        expect(erro?.message).toContain(motivo);
+        expect(erro?.message).not.toContain(segredo);
+        expect(await repo.lerPreferencia(chave as never)).toBeUndefined();
+      },
+    );
   });
 });
 
@@ -525,7 +564,7 @@ describe('apagarDiario', () => {
       aceito: true,
       data: '2026-01-31T10:00:00.000Z',
     });
-    await repo.gravarPreferencia('tema', 'escuro');
+    await repo.gravarPreferencia('armazenamento_persistente', true);
   }
 
   it('esvazia diario, analises e consentimentos; preferencias ficam', async () => {
@@ -537,7 +576,7 @@ describe('apagarDiario', () => {
     expect(await repo.listarRegistros()).toEqual([]);
     expect(await repo.listarAnalises()).toEqual([]);
     expect(await repo.lerConsentimento('ia')).toBeUndefined();
-    expect(await repo.lerPreferencia('tema')).toBe('escuro');
+    expect(await repo.lerPreferencia('armazenamento_persistente')).toBe(true);
     expect(await tabelas().preferencia!.count()).toBe(1);
   });
 

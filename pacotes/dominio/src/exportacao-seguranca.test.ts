@@ -73,7 +73,6 @@ const niveis: Nivel[] = [
   ['dados.registro_pilares[0]', tabela('registro_pilares')],
   ['dados.registro_emocoes[0]', tabela('registro_emocoes')],
   ['dados.analises[0]', tabela('analises')],
-  ['dados.preferencias[0]', tabela('preferencias')],
 ];
 const casos = niveis.flatMap(([caminho, montar]) =>
   ['__proto__', 'constructor', 'toString'].map(

@@ -9,6 +9,10 @@ import type {
   RegistroEmocaoExportado,
   RegistroPilarExportado,
 } from '../../../pacotes/dominio/src/exportacao';
+import {
+  erroDePreferencia,
+  type ChaveDePreferencia,
+} from '../../../pacotes/dominio/src/preferencias';
 import { idsParaApagar } from '../../../pacotes/dominio/src/escolhas-e-retornos';
 import { dentroDoLimite } from '../../../pacotes/dominio/src/limite-de-texto';
 import { pesoFinal } from '../../../pacotes/dominio/src/peso-final';
@@ -298,11 +302,16 @@ export class RepositorioDexie implements RepositorioDoDiario {
     return this.vigente(tipo);
   }
 
-  async gravarPreferencia(chave: string, valor: unknown): Promise<void> {
+  async gravarPreferencia(
+    chave: ChaveDePreferencia,
+    valor: unknown,
+  ): Promise<void> {
+    const erro = erroDePreferencia(chave, valor);
+    if (erro !== undefined) throw new Error(erro);
     await this.banco.preferencia.put({ chave, valor });
   }
 
-  async lerPreferencia(chave: string): Promise<unknown> {
+  async lerPreferencia(chave: ChaveDePreferencia): Promise<unknown> {
     return (await this.banco.preferencia.get(chave))?.valor;
   }
 }

@@ -464,12 +464,12 @@ describe('planejarImportacao', () => {
   it('chave repetida no arquivo e já existente no aparelho: nada entra', () => {
     const d = diario();
     d.preferencias = [
-      { chave: 'k', valor: 1 },
-      { chave: 'k', valor: 2 },
+      { chave: 'armazenamento_persistente', valor: true },
+      { chave: 'armazenamento_persistente', valor: false },
     ];
     const plano = planejarImportacao(arquivo(d), {
       ...nenhum,
-      preferencias: ['k'],
+      preferencias: ['armazenamento_persistente'],
     });
     expect(plano.preferencias).toEqual([]);
   });
@@ -477,12 +477,74 @@ describe('planejarImportacao', () => {
   it('chave de preferência repetida no arquivo entra uma vez só', () => {
     const d = diario();
     d.preferencias = [
-      { chave: 'k', valor: 1 },
-      { chave: 'k', valor: 2 },
+      { chave: 'armazenamento_persistente', valor: true },
+      { chave: 'armazenamento_persistente', valor: false },
     ];
     expect(planejarImportacao(arquivo(d), nenhum).preferencias).toEqual([
-      { chave: 'k', valor: 1 },
+      { chave: 'armazenamento_persistente', valor: true },
     ]);
+  });
+
+  describe('preferência fora da lista (DA-04)', () => {
+    const casos: [string, unknown, unknown][] = [
+      ['chave desconhecida', 'k', true],
+      ['chave de protótipo', 'toString', true],
+      ['tipo errado', 'armazenamento_persistente', 'sim'],
+      ['texto livre em chave válida', 'pilares_visiveis', 'texto fictício'],
+      ['pilar fora do catálogo', 'pilares_visiveis', ['inexistente']],
+      ['pilar repetido', 'pilares_visiveis', ['saude', 'saude']],
+    ];
+    it.each(casos)(
+      '%s: arquivo válido, preferência ignorada',
+      (_n, chave, valor) => {
+        const d = diario();
+        d.preferencias = [{ chave, valor } as never];
+        const r = validarArquivo(arquivo(d));
+        expect(r.valido).toBe(true);
+        if (r.valido) expect(r.arquivo.dados.preferencias).toEqual([]);
+      },
+    );
+
+    it.each(casos)('%s: fora do plano e das contagens', (_n, chave, valor) => {
+      const d = diario();
+      d.preferencias = [{ chave, valor } as never];
+      const plano = planejarImportacao(arquivo(d), nenhum);
+      expect(plano.preferencias).toEqual([]);
+      expect(plano.contagem.entraram).toBe(4);
+    });
+
+    it('linha malformada é ignorada sem invalidar o arquivo', () => {
+      const d = diario();
+      d.preferencias = [
+        { valor: true } as never,
+        'x' as never,
+        { chave: 'armazenamento_persistente' } as never,
+        { chave: 'armazenamento_persistente', valor: true, extra: 1 } as never,
+      ];
+      const r = validarArquivo(arquivo(d));
+      expect(r.valido).toBe(true);
+      if (r.valido)
+        expect(r.arquivo.dados.preferencias).toEqual([
+          { chave: 'armazenamento_persistente', valor: true },
+        ]);
+    });
+
+    it('tabela que não é lista invalida o arquivo', () => {
+      const a = arquivo();
+      const r = validarArquivo({
+        ...a,
+        dados: { ...a.dados, preferencias: 'x' },
+      });
+      expect(r.valido).toBe(false);
+    });
+
+    it('pilares_visiveis válido entra', () => {
+      const d = diario();
+      d.preferencias = [{ chave: 'pilares_visiveis', valor: ['saude', 'fe'] }];
+      expect(planejarImportacao(arquivo(d), nenhum).preferencias).toEqual(
+        d.preferencias,
+      );
+    });
   });
 
   describe('limite de texto', () => {

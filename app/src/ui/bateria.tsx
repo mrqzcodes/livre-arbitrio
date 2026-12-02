@@ -59,7 +59,6 @@ const estilosDaOndaNoWeb = StyleSheet.create({
     ],
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
-    willChange: 'transform',
   } as object,
   leve: { animationDuration: `${ciclos.leve}ms` } as object,
   pesado: { animationDuration: `${ciclos.pesado}ms` } as object,

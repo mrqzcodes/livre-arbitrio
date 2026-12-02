@@ -73,8 +73,15 @@ async function medirEmenda(navegador, tema) {
       const onda = document.querySelectorAll('[data-testid="onda"]')[i];
       onda.parentElement.scrollIntoView({ block: 'center' });
       onda.getAnimations()[0].pause();
-      const r = onda.parentElement.getBoundingClientRect();
-      return { x: r.x, y: r.y, width: r.width, height: r.height };
+      const p = onda.parentElement;
+      const r = p.getBoundingClientRect();
+      // Só o interior, sem a borda do contorno.
+      return {
+        x: r.x + p.clientLeft,
+        y: r.y + p.clientTop,
+        width: p.clientWidth,
+        height: p.clientHeight,
+      };
     }, i);
     const tirar = async (t) => {
       await pagina.evaluate(
@@ -140,8 +147,15 @@ async function medirBordas(navegador, tema, dpr) {
       const onda = document.querySelectorAll('[data-testid="onda"]')[i];
       onda.parentElement.scrollIntoView({ block: 'center' });
       onda.getAnimations()[0].pause();
-      const r = onda.parentElement.getBoundingClientRect();
-      return { x: r.x, y: r.y, width: r.width, height: r.height };
+      const p = onda.parentElement;
+      const r = p.getBoundingClientRect();
+      // Só o interior, sem a borda do contorno.
+      return {
+        x: r.x + p.clientLeft,
+        y: r.y + p.clientTop,
+        width: p.clientWidth,
+        height: p.clientHeight,
+      };
     }, i);
     const medidas = {};
     for (const t of [0, 0.5, -0.001]) {

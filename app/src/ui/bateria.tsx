@@ -53,7 +53,6 @@ const tamanhoDoRotulo = {
 // borda da camada coincidia com a do interior no começo e no fim do ciclo e,
 // em tela de DPR fracionário (Chrome no Windows, DPR 2,0000000298), a coluna
 // de pixels da borda ficava sem líquido e aparecia branca na virada.
-// O recorte do interior é `clip-path` num invólucro, não `overflow: hidden`.
 // `as object`: animationKeyframes e animationPlayState não estão nos tipos do RN.
 const ondasNaCamada = 4;
 
@@ -61,6 +60,7 @@ const estilosDaOndaNoWeb = StyleSheet.create({
   onda: {
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
+    willChange: 'transform',
   } as object,
   leve: { animationDuration: `${ciclos.leve}ms` } as object,
   pesado: { animationDuration: `${ciclos.pesado}ms` } as object,
@@ -86,20 +86,6 @@ function estiloDosKeyframes(larguraInterna: number) {
     keyframesPorLargura.set(larguraInterna, estilo);
   }
   return estilo;
-}
-
-// No nativo o recorte é o overflow do pai; o invólucro só preenche o interior.
-const estiloDoRecorteNativo = StyleSheet.absoluteFill;
-
-function recorteNoWeb(raioInterno: number) {
-  return {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    right: 0,
-    bottom: 0,
-    clipPath: `inset(0px round ${raioInterno}px)`,
-  } as object;
 }
 
 // Quatro ondas inteiras (4 x largura): deslizar uma onda não deixa emenda nem
@@ -202,9 +188,6 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
         ],
       };
 
-  const raioExterno = compacto ? raio.media / 2 : raio.media;
-  const raioInterno = Math.max(0, raioExterno - contorno);
-
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
   const rotulo = `${nomes[tipo]} ${nivel}%`;
@@ -239,36 +222,30 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
             height: altura,
             borderWidth: contorno,
             borderColor: cores.contornoDaBateria,
-            borderRadius: raioExterno,
+            borderRadius: compacto ? raio.media / 2 : raio.media,
             backgroundColor: cores.interiorDaBateria,
-            overflow: noWeb ? 'visible' : 'hidden',
+            overflow: 'hidden',
           }}
         >
           {nivel > 0 && (
-            <View
-              testID="recorte"
-              pointerEvents="none"
-              style={noWeb ? recorteNoWeb(raioInterno) : estiloDoRecorteNativo}
-            >
-              <Animated.View testID="onda" style={estiloDaOnda}>
-                <Svg
-                  width={larguraCamada}
-                  height={alturaDaOnda + folga}
-                  viewBox={`0 ${-amplitude - folga} ${larguraCamada} ${alturaDaOnda + folga}`}
-                >
-                  <Path
-                    d={`${caminho} L${larguraCamada} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
-                    fill={cor}
-                  />
-                  <Path
-                    d={caminho}
-                    fill="none"
-                    stroke={crista}
-                    strokeWidth={espessuraDaCrista}
-                  />
-                </Svg>
-              </Animated.View>
-            </View>
+            <Animated.View testID="onda" style={estiloDaOnda}>
+              <Svg
+                width={larguraCamada}
+                height={alturaDaOnda + folga}
+                viewBox={`0 ${-amplitude - folga} ${larguraCamada} ${alturaDaOnda + folga}`}
+              >
+                <Path
+                  d={`${caminho} L${larguraCamada} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
+                  fill={cor}
+                />
+                <Path
+                  d={caminho}
+                  fill="none"
+                  stroke={crista}
+                  strokeWidth={espessuraDaCrista}
+                />
+              </Svg>
+            </Animated.View>
           )}
         </View>
       </View>

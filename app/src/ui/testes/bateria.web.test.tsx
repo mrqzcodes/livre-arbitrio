@@ -84,28 +84,22 @@ describe('regra @keyframes da onda', () => {
   });
 });
 
-// Hipótese da piscada branca no Chrome com GPU: nem will-change nem overflow
-// hidden no pai da camada animada, que podem deixar metade da onda sem raster.
-// O recorte é um invólucro com clip-path; a piscada em si só se vê em GPU real.
-describe('recorte da onda no web', () => {
-  it('recorta por invólucro, sem overflow hidden no pai nem will-change', async () => {
+// Faixa branca na borda (Chrome, DPR fracionário): a camada da onda tem 4
+// ondas e começa uma à esquerda do interior, então as duas bordas dela passam
+// do interior em todo o ciclo. O recorte continua sendo o overflow do pai e a
+// camada continua com will-change (sem ele a onda pequena anda aos saltos).
+describe('camada da onda no web', () => {
+  it('tem 4 ondas, começa uma à esquerda e mantém will-change', async () => {
     preferencia(false);
     const { raiz, desmontar } = await montar(
       <Bateria tipo="leve" percentual={62} tamanho="grande" />,
     );
-    const onda = ondas(raiz)[0]!;
-    const recorte = onda.parentElement!;
-    expect(recorte.getAttribute('data-testid')).toBe('recorte');
-    expect(getComputedStyle(recorte).position).toBe('absolute');
-    expect(getComputedStyle(recorte.parentElement!).overflow).not.toBe(
-      'hidden',
-    );
-    expect(getComputedStyle(onda).willChange).not.toBe('transform');
-    // Quatro ondas na camada, uma à esquerda do interior: as duas bordas passam do interior em todo o ciclo.
+    const onda = ondas(raiz)[0] as HTMLElement;
     const interior =
       tamanhoDaBateria.grande.largura - tamanhoDaBateria.grande.contorno * 2;
-    expect((onda as HTMLElement).style.width).toBe(`${interior * 4}px`);
-    expect((onda as HTMLElement).style.left).toBe(`${-interior}px`);
+    expect(onda.style.width).toBe(`${interior * 4}px`);
+    expect(onda.style.left).toBe(`${-interior}px`);
+    expect(getComputedStyle(onda).willChange).toBe('transform');
     await desmontar();
   });
 });

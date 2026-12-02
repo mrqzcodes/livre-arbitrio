@@ -140,6 +140,8 @@ describe('onda de trás só na compacta', () => {
     todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
     await act(async () => mudar(true));
     todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('paused'));
+    await act(async () => mudar(false));
+    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
     await desmontar();
   });
 });

@@ -292,6 +292,41 @@ describe('reduzir movimento', () => {
   });
 });
 
+describe('onda de trás: ciclo e fase', () => {
+  it.each([
+    ['leve', 7000, 4200],
+    ['pesado', 9000, 5400],
+  ] as const)(
+    '%s: compacta tem frente com ciclo cheio e trás a 0,6 x, começando em meia onda',
+    async (tipo, frente, tras) => {
+      const { fins, timing } = espiar();
+      await aparecer(
+        'claro',
+        <Bateria tipo={tipo} percentual={50} tamanho="compacto" />,
+      );
+      const duracoes = () => timing.mock.calls.map(([, c]) => c.duration ?? 0);
+      // Primeira volta: frente inteira, trás só a metade do ciclo dela.
+      expect(duracoes()).toEqual([frente, tras / 2]);
+      // Ao fechar cada volta, cada camada recomeça com o ciclo cheio dela.
+      await act(async () => fins[0]!({ finished: true }));
+      await act(async () => fins[1]!({ finished: true }));
+      expect(duracoes()).toEqual([frente, tras / 2, frente, tras]);
+    },
+  );
+
+  it.each(['grande', 'medio'] as const)(
+    '%s: só a frente, com o ciclo cheio',
+    async (tamanho) => {
+      const { timing } = espiar();
+      await aparecer(
+        'claro',
+        <Bateria tipo="leve" percentual={50} tamanho={tamanho} />,
+      );
+      expect(timing.mock.calls.map(([, c]) => c.duration)).toEqual([7000]);
+    },
+  );
+});
+
 describe('desmontagem', () => {
   it.each(tamanhos)(
     '%s: para a animação e não deixa timer nem ciclo pendente',
@@ -317,7 +352,7 @@ describe('desmontagem', () => {
       );
       expect(timing).toHaveBeenCalledTimes(camadasDe(tamanho));
       await unmount();
-      expect(parar).toHaveBeenCalled();
+      expect(parar).toHaveBeenCalledTimes(camadasDe(tamanho));
       // O fim do ciclo interrompido, mesmo "terminado", não recomeça nada.
       await act(async () => fins[0]!({ finished: true }));
       await act(async () => {

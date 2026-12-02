@@ -297,10 +297,28 @@ describe('reduzir movimento', () => {
 });
 
 describe('oscilação da compacta', () => {
-  const { periodo, escalaMinima, escalaMaxima } =
+  const { trecho, escalaMinima, escalaMaxima } =
     movimentoDaBateria.oscilacaoDaCompacta;
+  // A oscilação leva `trecho` ms por chamada; a frente leva ciclos de 7 s ou
+  // 9 s (ou o que falta deles).
+  type Chamada = [unknown, { duration?: number; toValue?: unknown }];
+  const daOscilacao = (chamadas: Chamada[]) =>
+    chamadas.filter(([, c]) => (c.duration ?? 0) <= trecho).map(([, c]) => c);
+  const daFrente = (chamadas: Chamada[]) =>
+    chamadas.filter(([, c]) => (c.duration ?? 0) > trecho).map(([, c]) => c);
 
-  it('só a compacta oscila: a frente e a oscilação, com meio período por trecho', async () => {
+  // Faz o stopAnimation devolver a fase escolhida, como se a pausa pegasse a
+  // animação nesse ponto.
+  function pausarEm(fase: number) {
+    jest
+      .spyOn(Animated.Value.prototype, 'stopAnimation')
+      .mockImplementation(function (this: Animated.Value, cb) {
+        cb?.(fase);
+        return this as never;
+      });
+  }
+
+  it('só a compacta oscila: a frente e a oscilação, um trecho por vez', async () => {
     const { timing } = espiar();
     await aparecer(
       'claro',
@@ -308,29 +326,49 @@ describe('oscilação da compacta', () => {
     );
     expect(timing.mock.calls.map(([, c]) => c.duration)).toEqual([
       movimentoDaBateria.cicloLeve,
-      periodo / 2,
+      trecho,
+    ]);
+  });
+
+  it('o Pesado mantém a frente em 9000 ms e a oscilação no mesmo trecho', async () => {
+    const { timing } = espiar();
+    await aparecer(
+      'claro',
+      <Bateria tipo="pesado" percentual={38} tamanho="compacto" />,
+    );
+    expect(timing.mock.calls.map(([, c]) => c.duration)).toEqual([
+      9000,
+      trecho,
     ]);
   });
 
   it.each(['grande', 'medio'] as const)(
-    '%s: sem oscilação, só a frente a 7000 ms',
+    '%s: sem oscilação nem preenchimento, só a frente',
     async (tamanho) => {
       const { timing } = espiar();
       await aparecer(
         'claro',
-        <Bateria tipo="leve" percentual={50} tamanho={tamanho} />,
+        <>
+          <Bateria tipo="leve" percentual={50} tamanho={tamanho} />
+          <Bateria tipo="pesado" percentual={50} tamanho={tamanho} />
+        </>,
       );
-      expect(timing.mock.calls.map(([, c]) => c.duration)).toEqual([7000]);
+      expect(timing.mock.calls.map(([, c]) => c.duration)).toEqual([
+        7000, 9000,
+      ]);
       expect(screen.queryByTestId('oscilacao', { hidden: true })).toBeNull();
+      expect(
+        screen.queryByTestId('preenchimento', { hidden: true }),
+      ).toBeNull();
     },
   );
 
-  it('o período não é múltiplo do deslize de 7 s nem de 9 s', () => {
-    expect(periodo % movimentoDaBateria.cicloLeve).not.toBe(0);
-    expect(periodo % movimentoDaBateria.cicloPesado).not.toBe(0);
+  it('o período (dois trechos) não é múltiplo do deslize de 7 s nem de 9 s', () => {
+    expect((trecho * 2) % movimentoDaBateria.cicloLeve).not.toBe(0);
+    expect((trecho * 2) % movimentoDaBateria.cicloPesado).not.toBe(0);
   });
 
-  it('a escala vai da mínima à máxima, em volta de 1', async () => {
+  it('a escala começa na mínima e a faixa vai de antes de 1 a depois de 1', async () => {
     await aparecer(
       'claro',
       <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
@@ -350,8 +388,10 @@ describe('oscilação da compacta', () => {
       <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
     );
     await act(async () => fins[1]!({ finished: true }));
-    expect(timing.mock.calls[2]![1].toValue).toBe(0);
-    expect(timing.mock.calls[2]![1].duration).toBe(periodo / 2);
+    const osc = daOscilacao(timing.mock.calls as Chamada[]);
+    expect(osc).toHaveLength(2);
+    expect(osc[1]!.toValue).toBe(0);
+    expect(osc[1]!.duration).toBe(trecho);
   });
 
   it('o nível não muda: o preenchimento fica fixo abaixo da linha média', async () => {
@@ -370,26 +410,62 @@ describe('oscilação da compacta', () => {
     expect(estilo.top! + (estilo.height as number)).toBeCloseTo(interior);
   });
 
-  it('retoma só o que falta do trecho depois de reduzir movimento', async () => {
+  it('na ida, pausar em 0,25 e retomar completa só os 0,75 que faltam', async () => {
     const { avisar } = assinar();
     const { timing, parar } = espiar();
     parar.mockRestore();
-    jest
-      .spyOn(Animated.Value.prototype, 'stopAnimation')
-      .mockImplementation(function (this: Animated.Value, cb) {
-        cb?.(0.5);
-        return this as never;
-      });
+    pausarEm(0.25);
     await aparecer(
       'claro',
       <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
     );
     await act(async () => avisar(true));
     await act(async () => avisar(false));
-    const osc = timing.mock.calls[timing.mock.calls.length - 1]![1];
-    const frente = timing.mock.calls[timing.mock.calls.length - 2]![1];
-    expect(frente.duration).toBe(movimentoDaBateria.cicloLeve * 0.5);
-    expect(osc.duration).toBe((periodo / 2) * 0.5);
+    const osc = daOscilacao(timing.mock.calls as Chamada[]);
+    expect(osc).toHaveLength(2);
+    expect(osc[1]!.toValue).toBe(1);
+    expect(osc[1]!.duration).toBeCloseTo(trecho * 0.75);
+    const frente = daFrente(timing.mock.calls as Chamada[]);
+    expect(frente[1]!.duration).toBeCloseTo(
+      movimentoDaBateria.cicloLeve * 0.75,
+    );
+  });
+
+  it('na volta, pausar em 0,25 e retomar vai a 0 e completa só os 0,25', async () => {
+    const { avisar } = assinar();
+    const { fins, timing, parar } = espiar();
+    parar.mockRestore();
+    pausarEm(0.25);
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
+    );
+    // Termina a ida: começa o trecho de volta.
+    await act(async () => fins[1]!({ finished: true }));
+    await act(async () => avisar(true));
+    await act(async () => avisar(false));
+    const osc = daOscilacao(timing.mock.calls as Chamada[]);
+    // ida, volta inteira (interrompida) e volta retomada.
+    expect(osc).toHaveLength(3);
+    expect(osc[1]!.toValue).toBe(0);
+    expect(osc[2]!.toValue).toBe(0);
+    expect(osc[2]!.duration).toBeCloseTo(trecho * 0.25);
+  });
+
+  it('reduzir movimento ligado na compacta: nenhum ciclo novo da oscilação nem da frente', async () => {
+    const { avisar } = assinar();
+    const { fins, timing } = espiar();
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
+    );
+    await act(async () => avisar(true));
+    await act(async () => fins[0]!({ finished: false }));
+    await act(async () => fins[1]!({ finished: false }));
+    await act(async () => {
+      jest.advanceTimersByTime(60000);
+    });
+    expect(timing).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -420,7 +496,8 @@ describe('desmontagem', () => {
       await unmount();
       expect(parar).toHaveBeenCalledTimes(camadasDe(tamanho));
       // O fim do ciclo interrompido, mesmo "terminado", não recomeça nada.
-      await act(async () => fins[0]!({ finished: true }));
+      // Resolve todos os fins (a frente e, na compacta, a oscilação).
+      for (const fim of fins) await act(async () => fim({ finished: true }));
       await act(async () => {
         jest.advanceTimersByTime(60000);
       });

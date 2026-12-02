@@ -77,7 +77,7 @@ const estilosDaOndaNoWeb = StyleSheet.create({
         },
       },
     ],
-    animationDuration: `${movimentoDaBateria.oscilacaoDaCompacta.periodo / 2}ms`,
+    animationDuration: `${movimentoDaBateria.oscilacaoDaCompacta.trecho}ms`,
     animationDirection: 'alternate',
     animationTimingFunction: 'ease-in-out',
     animationIterationCount: 'infinite',
@@ -125,23 +125,40 @@ export function amplitudeDaOnda(alturaInterna: number) {
   );
 }
 
-// Oscilação da compacta no nativo: valor de 0 a 1 que vai e volta, cada
-// trecho em meio período. Ao retomar, completa só o que falta do trecho.
-function useOscilacaoNativa(ativo: boolean) {
-  const valor = useRef(new Animated.Value(0)).current;
+// Oscilação da compacta no nativo: fase linear de 0 a 1 que vai e volta, cada
+// trecho em `trecho` ms. Como a fase é linear, retomar completa só o que falta
+// (trecho x distância até o alvo). O ease-in-out sai da escala, que a
+// interpola por uma curva de seno (`curvaDaOscilacao`). Só cria o valor na
+// compacta.
+const passosDaCurva = 16;
+const curvaDaOscilacao = Array.from({ length: passosDaCurva + 1 }, (_, k) => {
+  const t = k / passosDaCurva;
+  const suave = (1 - Math.cos(Math.PI * t)) / 2;
+  const { escalaMinima, escalaMaxima } = movimentoDaBateria.oscilacaoDaCompacta;
+  return {
+    entrada: t,
+    saida: escalaMinima + (escalaMaxima - escalaMinima) * suave,
+  };
+});
+
+function useOscilacaoNativa(existe: boolean, ativo: boolean) {
+  const valor = useMemo(
+    () => (existe ? new Animated.Value(0) : null),
+    [existe],
+  );
   const atual = useRef(0);
   const subindo = useRef(true);
   useEffect(() => {
-    if (!ativo) return;
+    if (!ativo || !valor) return;
     let rodando = true;
     const trecho = () => {
       const alvo = subindo.current ? 1 : 0;
       Animated.timing(valor, {
         toValue: alvo,
         duration:
-          (movimentoDaBateria.oscilacaoDaCompacta.periodo / 2) *
+          movimentoDaBateria.oscilacaoDaCompacta.trecho *
           Math.abs(alvo - atual.current),
-        easing: Easing.inOut(Easing.sin),
+        easing: Easing.linear,
         useNativeDriver: true,
       }).start(({ finished }) => {
         if (!rodando || !finished) return;
@@ -161,6 +178,11 @@ function useOscilacaoNativa(ativo: boolean) {
   return valor;
 }
 
+// Espessura da linha da crista, em px: 1,5 na compacta e 2,5 nos outros.
+export function espessuraDaCristaDe(tamanho: TamanhoDaBateria) {
+  return tamanho === 'compacto' ? 1.5 : 2.5;
+}
+
 export function Bateria({ tipo, percentual, tamanho }: Props) {
   const { cores } = useTema();
   const medidas = tamanhoDaBateria[tamanho];
@@ -174,7 +196,7 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
   const larguraCamada = larguraInterna * ondasNaCamada;
   const nivel = Math.min(100, Math.max(0, Math.round(percentual)));
   const amplitude = amplitudeDaOnda(alturaInterna);
-  const espessuraDaCrista = compacto ? 1.5 : 2.5;
+  const espessuraDaCrista = espessuraDaCristaDe(tamanho);
   // Folga no topo do desenho para a crista não ser cortada pela borda do SVG.
   const folga = espessuraDaCrista / 2;
   const topo = alturaInterna * (1 - nivel / 100);
@@ -225,7 +247,7 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
     };
   }, [emMovimento, fase, tipo, noWeb]);
 
-  const oscilacao = useOscilacaoNativa(emMovimento && !noWeb && oscila);
+  const oscilacao = useOscilacaoNativa(oscila && !noWeb, emMovimento);
 
   const estiloBase = {
     position: 'absolute',
@@ -263,10 +285,12 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
         height: espacoNoTopo * 2,
         transform: [
           {
-            scaleY: oscilacao.interpolate({
-              inputRange: [0, 1],
-              outputRange: [escalaMinima, escalaMaxima],
-            }),
+            scaleY: oscilacao
+              ? oscilacao.interpolate({
+                  inputRange: curvaDaOscilacao.map((p) => p.entrada),
+                  outputRange: curvaDaOscilacao.map((p) => p.saida),
+                })
+              : 1,
           },
         ],
       };

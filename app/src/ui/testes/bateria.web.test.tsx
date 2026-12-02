@@ -1,6 +1,6 @@
 import { act, Profiler } from 'react';
-import { createRoot } from 'react-dom/client';
-import { Bateria } from '../bateria';
+import { createRoot, type Root } from 'react-dom/client';
+import { amplitudeDaOnda, Bateria, espessuraDaCristaDe } from '../bateria';
 import { ProvedorDeTema } from '../tema';
 import { movimentoDaBateria, tamanhoDaBateria } from '../tokens';
 
@@ -29,19 +29,39 @@ function preferencia(reduzirInicial: boolean) {
         ouvintes.delete(o),
     }),
   });
-  return {
+  const controle = {
     mudar: (valor: boolean) => {
       reduzir = valor;
       ouvintes.forEach((o) => o({ matches: valor }));
     },
     ouvintes: () => ouvintes.size,
   };
+  ultimaPreferencia = controle;
+  return controle;
 }
+
+// Cada raiz montada fica registrada para o afterEach desmontar o que o teste
+// esquecer: o módulo movimento-da-bateria.web.ts guarda os ouvintes de
+// "reduzir movimento" no próprio módulo e um teste não pode deixar sobra.
+const montadas: { react: Root; raiz: HTMLElement; desmontada: boolean }[] = [];
+let ultimaPreferencia: ReturnType<typeof preferencia> | null = null;
+
+afterEach(async () => {
+  for (const m of montadas.splice(0)) {
+    if (!m.desmontada) await act(async () => m.react.unmount());
+    m.raiz.remove();
+  }
+  // Nenhum ouvinte de matchMedia pode sobrar entre os testes.
+  expect(ultimaPreferencia?.ouvintes() ?? 0).toBe(0);
+  ultimaPreferencia = null;
+});
 
 async function montar(elemento: React.ReactElement) {
   const raiz = document.createElement('div');
   document.body.appendChild(raiz);
   const react = createRoot(raiz);
+  const registro = { react, raiz, desmontada: false };
+  montadas.push(registro);
   const desenhar = (e: React.ReactElement) =>
     act(async () => {
       react.render(<ProvedorDeTema>{e}</ProvedorDeTema>);
@@ -51,6 +71,7 @@ async function montar(elemento: React.ReactElement) {
     raiz,
     redesenhar: desenhar,
     desmontar: async () => {
+      registro.desmontada = true;
       await act(async () => react.unmount());
       raiz.remove();
     },
@@ -105,7 +126,7 @@ describe('camada da onda no web', () => {
 });
 
 describe('oscilação da compacta no web', () => {
-  const { periodo, escalaMinima, escalaMaxima } =
+  const { trecho, escalaMinima, escalaMaxima } =
     movimentoDaBateria.oscilacaoDaCompacta;
   const osc = (raiz: Element) =>
     Array.from(raiz.querySelectorAll('[data-testid="oscilacao"]'));
@@ -123,6 +144,9 @@ describe('oscilação da compacta no web', () => {
       </>,
     );
     expect(osc(raiz)).toHaveLength(quantas);
+    expect(raiz.querySelectorAll('[data-testid="preenchimento"]')).toHaveLength(
+      quantas,
+    );
     await desmontar();
   });
 
@@ -133,7 +157,7 @@ describe('oscilação da compacta no web', () => {
     );
     const camada = osc(raiz)[0]!;
     const css = getComputedStyle(camada);
-    expect(css.animationDuration).toBe(`${periodo / 2}ms`);
+    expect(css.animationDuration).toBe(`${trecho}ms`);
     expect(css.animationDirection).toBe('alternate');
     expect(css.animationIterationCount).toBe('infinite');
     const regras = Array.from(document.styleSheets).flatMap((folha) =>
@@ -167,7 +191,6 @@ describe('oscilação da compacta no web', () => {
     const todas = [...osc(raiz), ...ondas(raiz)];
     todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
     await act(async () => mudar(true));
-    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('paused'));
     todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('paused'));
     await act(async () => mudar(false));
     todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
@@ -316,20 +339,18 @@ describe('onda no web', () => {
     await desmontar();
   });
 
-  it.each([
-    ['grande', 182 * 0.04],
-    ['medio', 88 * 0.04 < 3 ? 3 : 88 * 0.04],
-    ['compacto', 3],
-  ] as const)(
+  it.each(['grande', 'medio', 'compacto'] as const)(
     '%s: a crista sobe e desce a amplitude mínima no desenho',
-    async (tamanho, amplitude) => {
+    async (tamanho) => {
       preferencia(false);
+      const { altura, contorno } = tamanhoDaBateria[tamanho];
+      const amplitude = amplitudeDaOnda(altura - contorno * 2);
       const { raiz, desmontar } = await montar(
         <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
       const svg = ondas(raiz)[0]!.querySelector('svg')!;
       const [, y] = svg.getAttribute('viewBox')!.split(' ').map(Number);
-      const folga = (tamanho === 'compacto' ? 1.5 : 2.5) / 2;
+      const folga = espessuraDaCristaDe(tamanho) / 2;
       const maxima =
         tamanho === 'compacto'
           ? movimentoDaBateria.oscilacaoDaCompacta.escalaMaxima

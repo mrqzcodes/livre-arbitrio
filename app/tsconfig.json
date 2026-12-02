@@ -6,5 +6,5 @@
     "types": ["jest"],
     "allowJs": false
   },
-  "include": ["src"]
+  "include": ["src", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

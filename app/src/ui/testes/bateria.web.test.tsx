@@ -65,7 +65,7 @@ function ondas(raiz: Element) {
 // vazios (0% { } 100% { }) e a onda ficava parada no navegador. Aqui só se lê
 // o texto da regra; o movimento real é conferido em app/e2e/bateria.e2e.mjs.
 describe('regra @keyframes da onda', () => {
-  it('desloca de translateX(-25%) a translateX(-50%), sem passos vazios', async () => {
+  it('desloca de translateX(0px) a translateX(-largura do interior), sem passos vazios', async () => {
     preferencia(false);
     const { raiz, desmontar } = await montar(
       <Bateria tipo="leve" percentual={62} tamanho="grande" />,
@@ -78,19 +78,18 @@ describe('regra @keyframes da onda', () => {
       (texto) => /keyframes/.test(texto) && texto.includes(nome),
     );
     expect(regra).toBeDefined();
-    expect(regra).toMatch(/translateX\(-25%\)/);
-    expect(regra).toMatch(/translateX\(-50%\)/);
+    expect(regra).toMatch(/translateX\(0px\)/);
+    expect(regra).toMatch(/translateX\(-\d+px\)/);
     await desmontar();
   });
 });
 
 // Faixa branca na borda (Chrome, DPR fracionário): a camada da onda tem 4
-// ondas e anda de -25% a -50% da própria largura (cobre -1 a 3 interiores no
-// começo e -2 a 2 no fim), então as duas bordas dela passam do interior (0 a
-// 1) em todo o ciclo. O recorte continua sendo o overflow do pai e a
+// ondas e começa uma à esquerda do interior, então as duas bordas dela passam
+// do interior em todo o ciclo. O recorte continua sendo o overflow do pai e a
 // camada continua com will-change (sem ele a onda pequena anda aos saltos).
 describe('camada da onda no web', () => {
-  it('tem 4 ondas, anda de -25% a -50% e mantém will-change', async () => {
+  it('tem 4 ondas, começa uma à esquerda e mantém will-change', async () => {
     preferencia(false);
     const { raiz, desmontar } = await montar(
       <Bateria tipo="leve" percentual={62} tamanho="grande" />,
@@ -99,49 +98,8 @@ describe('camada da onda no web', () => {
     const interior =
       tamanhoDaBateria.grande.largura - tamanhoDaBateria.grande.contorno * 2;
     expect(onda.style.width).toBe(`${interior * 4}px`);
-    expect(onda.style.left).toBe('0px');
+    expect(onda.style.left).toBe(`${-interior}px`);
     expect(getComputedStyle(onda).willChange).toBe('transform');
-    await desmontar();
-  });
-});
-
-describe('onda de trás só na compacta', () => {
-  it.each([
-    ['grande', 0],
-    ['medio', 0],
-    ['compacto', 1],
-  ] as const)('%s: %i camada(s) atrás', async (tamanho, atras) => {
-    preferencia(false);
-    const { raiz, desmontar } = await montar(
-      <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
-    );
-    expect(raiz.querySelectorAll('[data-testid="onda"]')).toHaveLength(1);
-    expect(raiz.querySelectorAll('[data-testid="onda-tras"]')).toHaveLength(
-      atras,
-    );
-    await desmontar();
-  });
-
-  it('ciclo 0,6 x, fase de meia onda e pausa das duas com reduzir movimento', async () => {
-    const { mudar } = preferencia(false);
-    const { raiz, desmontar } = await montar(
-      <>
-        <Bateria tipo="leve" percentual={62} tamanho="compacto" />
-        <Bateria tipo="pesado" percentual={38} tamanho="compacto" />
-      </>,
-    );
-    const tras = Array.from(raiz.querySelectorAll('[data-testid="onda-tras"]'));
-    const css = tras.map((onda) => getComputedStyle(onda));
-    expect(css[0]!.animationDuration).toBe('4200ms');
-    expect(css[0]!.animationDelay).toBe('-2100ms');
-    expect(css[1]!.animationDuration).toBe('5400ms');
-    expect(css[1]!.animationDelay).toBe('-2700ms');
-    const todas = [...tras, ...ondas(raiz)];
-    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
-    await act(async () => mudar(true));
-    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('paused'));
-    await act(async () => mudar(false));
-    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
     await desmontar();
   });
 });

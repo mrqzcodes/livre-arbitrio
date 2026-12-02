@@ -39,11 +39,6 @@ const ciclos: Record<TipoDeBateria, number> = {
   pesado: movimentoDaBateria.cicloPesado,
 };
 
-const ciclosDeTras: Record<TipoDeBateria, number> = {
-  leve: ciclos.leve * movimentoDaBateria.razaoDoCicloDaOndaDeTras,
-  pesado: ciclos.pesado * movimentoDaBateria.razaoDoCicloDaOndaDeTras,
-};
-
 const tamanhoDoRotulo = {
   grande: tamanhoDeTexto.tituloDeSecao.celular,
   medio: tamanhoDeTexto.texto.celular,
@@ -52,48 +47,46 @@ const tamanhoDoRotulo = {
 
 // No web a onda anda por animação CSS, na camada de composição do navegador:
 // sem JavaScript por quadro e sem render do React. A camada tem QUATRO ondas
-// (4 x a largura do interior) e desliza uma onda inteira, de -25% a -50% da
-// própria largura. No começo ela cobre de -1 a 3 interiores e no fim de -2 a 2,
-// então as duas bordas dela ficam além das bordas do interior (0 a 1) em
-// qualquer fase do ciclo. Com 2 ondas, a borda da camada coincidia com a do
-// interior no começo e no fim do ciclo e, em tela de DPR fracionário (Chrome no
-// Windows, DPR 2,0000000298), a coluna de pixels da borda ficava sem líquido e
-// aparecia branca na virada. Mesma forma do a2fae33 (left 0, porcentagem): o
-// único estado em que o Eli viu as baterias pequenas fluidas.
-// Na bateria compacta (Eli, 02/12) há uma segunda camada atrás, com a mesma
-// forma de 4 ondas, a cor do líquido a 50% de opacidade, sem crista, no mesmo
-// sentido, com ciclo de 0,6 x o da frente e fase deslocada de meia onda. Duas
-// ondas em velocidades diferentes mudam a forma da superfície o tempo todo.
+// (4 x a largura do interior), começa uma onda à esquerda do interior e desliza
+// uma onda inteira, de 0 a -largura em px. Assim as duas bordas da camada
+// ficam além das bordas do interior em qualquer fase do ciclo. Com 2 ondas, a
+// borda da camada coincidia com a do interior no começo e no fim do ciclo e,
+// em tela de DPR fracionário (Chrome no Windows, DPR 2,0000000298), a coluna
+// de pixels da borda ficava sem líquido e aparecia branca na virada.
 // `as object`: animationKeyframes e animationPlayState não estão nos tipos do RN.
 const ondasNaCamada = 4;
 
 const estilosDaOndaNoWeb = StyleSheet.create({
   onda: {
-    animationKeyframes: [
-      {
-        from: { transform: 'translateX(-25%)' },
-        to: { transform: 'translateX(-50%)' },
-      },
-    ],
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
     willChange: 'transform',
   } as object,
   leve: { animationDuration: `${ciclos.leve}ms` } as object,
   pesado: { animationDuration: `${ciclos.pesado}ms` } as object,
-  // Onda de trás: ciclo próprio e fase deslocada de meia onda (atraso negativo
-  // de meio ciclo, que começa a animação no meio).
-  trasLeve: {
-    animationDuration: `${ciclosDeTras.leve}ms`,
-    animationDelay: `${-ciclosDeTras.leve / 2}ms`,
-  } as object,
-  trasPesado: {
-    animationDuration: `${ciclosDeTras.pesado}ms`,
-    animationDelay: `${-ciclosDeTras.pesado / 2}ms`,
-  } as object,
   rodando: { animationPlayState: 'running' } as object,
   pausada: { animationPlayState: 'paused' } as object,
 });
+
+// Os keyframes dependem da largura do interior (px), um conjunto por tamanho.
+const keyframesPorLargura = new Map<number, object>();
+function estiloDosKeyframes(larguraInterna: number) {
+  let estilo = keyframesPorLargura.get(larguraInterna);
+  if (!estilo) {
+    estilo = StyleSheet.create({
+      k: {
+        animationKeyframes: [
+          {
+            from: { transform: 'translateX(0px)' },
+            to: { transform: `translateX(${-larguraInterna}px)` },
+          },
+        ],
+      } as object,
+    }).k;
+    keyframesPorLargura.set(larguraInterna, estilo);
+  }
+  return estilo;
+}
 
 // Quatro ondas inteiras (4 x largura): deslizar uma onda não deixa emenda nem
 // borda descoberta.
@@ -111,38 +104,6 @@ export function amplitudeDaOnda(alturaInterna: number) {
     alturaInterna * movimentoDaBateria.amplitude,
     movimentoDaBateria.amplitudeMinima,
   );
-}
-
-// Fase 0..1 da onda no nativo, com velocidade constante: ao retomar, completa
-// só o que falta do ciclo. No web não faz nada (a animação é CSS).
-function useFaseNativa(ativo: boolean, ciclo: number, inicial: number) {
-  const fase = useRef(new Animated.Value(inicial)).current;
-  const faseAtual = useRef(inicial);
-  useEffect(() => {
-    if (!ativo) return;
-    let rodando = true;
-    const rodar = () => {
-      Animated.timing(fase, {
-        toValue: 1,
-        duration: ciclo * (1 - faseAtual.current),
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (!rodando || !finished) return;
-        faseAtual.current = 0;
-        fase.setValue(0);
-        rodar();
-      });
-    };
-    rodar();
-    return () => {
-      rodando = false;
-      fase.stopAnimation((valor) => {
-        faseAtual.current = valor;
-      });
-    };
-  }, [ativo, fase, ciclo]);
-  return fase;
 }
 
 export function Bateria({ tipo, percentual, tamanho }: Props) {
@@ -169,48 +130,63 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
     [larguraInterna, amplitude],
   );
 
+  const fase = useRef(new Animated.Value(0)).current;
+  const faseAtual = useRef(0);
   // No web a onda anda por animação CSS (sem JS por quadro); no nativo, pelo
   // Animated com o driver nativo. Em ambos o React não renderiza por quadro.
   const noWeb = Platform.OS === 'web';
-  const comOndaDeTras = compacto;
-  const fase = useFaseNativa(emMovimento && !noWeb, ciclos[tipo], 0);
-  const faseDeTras = useFaseNativa(
-    emMovimento && !noWeb && comOndaDeTras,
-    ciclosDeTras[tipo],
-    0.5,
-  );
+  useEffect(() => {
+    if (!emMovimento || noWeb) return;
+    let ativo = true;
+    // Velocidade constante: ao retomar, completa só o que falta do ciclo.
+    const ciclo = () => {
+      Animated.timing(fase, {
+        toValue: 1,
+        duration: ciclos[tipo] * (1 - faseAtual.current),
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (!ativo || !finished) return;
+        fase.setValue(0);
+        ciclo();
+      });
+    };
+    ciclo();
+    return () => {
+      ativo = false;
+      fase.stopAnimation((valor) => {
+        faseAtual.current = valor;
+      });
+    };
+  }, [emMovimento, fase, tipo, noWeb]);
 
   const estiloBase = {
     position: 'absolute',
-    left: 0,
+    left: -larguraInterna,
     top: topo - amplitude - folga,
     width: larguraCamada,
     height: alturaDaOnda + folga,
   } as const;
   // Parar é pausar: a onda fica onde está, sem pulo, e retoma dali.
-  const estiloDaCamada = (valor: Animated.Value, estilosWeb: object[]) =>
-    noWeb
-      ? [
-          estiloBase,
-          estilosDaOndaNoWeb.onda,
-          ...estilosWeb,
-          emMovimento ? estilosDaOndaNoWeb.rodando : estilosDaOndaNoWeb.pausada,
-        ]
-      : {
-          ...estiloBase,
-          transform: [
-            {
-              translateX: valor.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-larguraInterna, -larguraInterna * 2],
-              }),
-            },
-          ],
-        };
-  const estiloDaOnda = estiloDaCamada(fase, [estilosDaOndaNoWeb[tipo]]);
-  const estiloDaOndaDeTras = estiloDaCamada(faseDeTras, [
-    estilosDaOndaNoWeb[tipo === 'leve' ? 'trasLeve' : 'trasPesado'],
-  ]);
+  const estiloDaOnda = noWeb
+    ? [
+        estiloBase,
+        estilosDaOndaNoWeb.onda,
+        estiloDosKeyframes(larguraInterna),
+        estilosDaOndaNoWeb[tipo],
+        emMovimento ? estilosDaOndaNoWeb.rodando : estilosDaOndaNoWeb.pausada,
+      ]
+    : {
+        ...estiloBase,
+        transform: [
+          {
+            translateX: fase.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, -larguraInterna],
+            }),
+          },
+        ],
+      };
 
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
@@ -252,41 +228,24 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
           }}
         >
           {nivel > 0 && (
-            <>
-              {comOndaDeTras && (
-                <Animated.View testID="onda-tras" style={estiloDaOndaDeTras}>
-                  <Svg
-                    width={larguraCamada}
-                    height={alturaDaOnda + folga}
-                    viewBox={`0 ${-amplitude - folga} ${larguraCamada} ${alturaDaOnda + folga}`}
-                  >
-                    <Path
-                      d={`${caminho} L${larguraCamada} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
-                      fill={cor}
-                      fillOpacity={movimentoDaBateria.opacidadeDaOndaDeTras}
-                    />
-                  </Svg>
-                </Animated.View>
-              )}
-              <Animated.View testID="onda" style={estiloDaOnda}>
-                <Svg
-                  width={larguraCamada}
-                  height={alturaDaOnda + folga}
-                  viewBox={`0 ${-amplitude - folga} ${larguraCamada} ${alturaDaOnda + folga}`}
-                >
-                  <Path
-                    d={`${caminho} L${larguraCamada} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
-                    fill={cor}
-                  />
-                  <Path
-                    d={caminho}
-                    fill="none"
-                    stroke={crista}
-                    strokeWidth={espessuraDaCrista}
-                  />
-                </Svg>
-              </Animated.View>
-            </>
+            <Animated.View testID="onda" style={estiloDaOnda}>
+              <Svg
+                width={larguraCamada}
+                height={alturaDaOnda + folga}
+                viewBox={`0 ${-amplitude - folga} ${larguraCamada} ${alturaDaOnda + folga}`}
+              >
+                <Path
+                  d={`${caminho} L${larguraCamada} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
+                  fill={cor}
+                />
+                <Path
+                  d={caminho}
+                  fill="none"
+                  stroke={crista}
+                  strokeWidth={espessuraDaCrista}
+                />
+              </Svg>
+            </Animated.View>
           )}
         </View>
       </View>

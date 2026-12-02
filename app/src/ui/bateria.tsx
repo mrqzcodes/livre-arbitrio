@@ -47,17 +47,25 @@ const tamanhoDoRotulo = {
 
 // No web a onda anda por animação CSS, na camada de composição do navegador:
 // sem JavaScript por quadro e sem render do React. A camada tem QUATRO ondas
-// (4 x a largura do interior), começa uma onda à esquerda do interior e desliza
-// uma onda inteira, de 0 a -largura em px. Assim as duas bordas da camada
-// ficam além das bordas do interior em qualquer fase do ciclo. Com 2 ondas, a
-// borda da camada coincidia com a do interior no começo e no fim do ciclo e,
-// em tela de DPR fracionário (Chrome no Windows, DPR 2,0000000298), a coluna
-// de pixels da borda ficava sem líquido e aparecia branca na virada.
+// (4 x a largura do interior) e desliza uma onda inteira, de -25% a -50% da
+// própria largura. No começo ela cobre de -1 a 3 interiores e no fim de -2 a 2,
+// então as duas bordas dela ficam além das bordas do interior (0 a 1) em
+// qualquer fase do ciclo. Com 2 ondas, a borda da camada coincidia com a do
+// interior no começo e no fim do ciclo e, em tela de DPR fracionário (Chrome no
+// Windows, DPR 2,0000000298), a coluna de pixels da borda ficava sem líquido e
+// aparecia branca na virada. Mesma forma do a2fae33 (left 0, porcentagem): o
+// único estado em que o Eli viu as baterias pequenas fluidas.
 // `as object`: animationKeyframes e animationPlayState não estão nos tipos do RN.
 const ondasNaCamada = 4;
 
 const estilosDaOndaNoWeb = StyleSheet.create({
   onda: {
+    animationKeyframes: [
+      {
+        from: { transform: 'translateX(-25%)' },
+        to: { transform: 'translateX(-50%)' },
+      },
+    ],
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
     willChange: 'transform',
@@ -67,26 +75,6 @@ const estilosDaOndaNoWeb = StyleSheet.create({
   rodando: { animationPlayState: 'running' } as object,
   pausada: { animationPlayState: 'paused' } as object,
 });
-
-// Os keyframes dependem da largura do interior (px), um conjunto por tamanho.
-const keyframesPorLargura = new Map<number, object>();
-function estiloDosKeyframes(larguraInterna: number) {
-  let estilo = keyframesPorLargura.get(larguraInterna);
-  if (!estilo) {
-    estilo = StyleSheet.create({
-      k: {
-        animationKeyframes: [
-          {
-            from: { transform: 'translateX(0px)' },
-            to: { transform: `translateX(${-larguraInterna}px)` },
-          },
-        ],
-      } as object,
-    }).k;
-    keyframesPorLargura.set(larguraInterna, estilo);
-  }
-  return estilo;
-}
 
 // Quatro ondas inteiras (4 x largura): deslizar uma onda não deixa emenda nem
 // borda descoberta.
@@ -162,7 +150,7 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
 
   const estiloBase = {
     position: 'absolute',
-    left: -larguraInterna,
+    left: 0,
     top: topo - amplitude - folga,
     width: larguraCamada,
     height: alturaDaOnda + folga,
@@ -172,7 +160,6 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
     ? [
         estiloBase,
         estilosDaOndaNoWeb.onda,
-        estiloDosKeyframes(larguraInterna),
         estilosDaOndaNoWeb[tipo],
         emMovimento ? estilosDaOndaNoWeb.rodando : estilosDaOndaNoWeb.pausada,
       ]
@@ -182,7 +169,7 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
           {
             translateX: fase.interpolate({
               inputRange: [0, 1],
-              outputRange: [0, -larguraInterna],
+              outputRange: [-larguraInterna, -larguraInterna * 2],
             }),
           },
         ],

@@ -60,6 +60,29 @@ function ondas(raiz: Element) {
   return Array.from(raiz.querySelectorAll('[data-testid="onda"]'));
 }
 
+// Regressão: com transform em array o react-native-web gerava @keyframes
+// vazios (0% { } 100% { }) e a onda ficava parada no navegador. Aqui só se lê
+// o texto da regra; o movimento real é conferido em app/e2e/bateria.e2e.mjs.
+describe('regra @keyframes da onda', () => {
+  it('desloca de translateX(0%) a translateX(-50%), sem passos vazios', async () => {
+    preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
+    );
+    const nome = getComputedStyle(ondas(raiz)[0]!).animationName;
+    const regras = Array.from(document.styleSheets).flatMap((folha) =>
+      Array.from(folha.cssRules).map((regra) => regra.cssText),
+    );
+    const regra = regras.find(
+      (texto) => /keyframes/.test(texto) && texto.includes(nome),
+    );
+    expect(regra).toBeDefined();
+    expect(regra).toMatch(/translateX\(0%\)/);
+    expect(regra).toMatch(/translateX\(-50%\)/);
+    await desmontar();
+  });
+});
+
 function estadoDaAnimacao(onda: Element) {
   const css = getComputedStyle(onda);
   return {

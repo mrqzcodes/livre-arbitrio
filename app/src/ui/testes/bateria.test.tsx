@@ -35,6 +35,9 @@ function assinar() {
   };
 }
 
+// A compacta tem uma segunda onda atrás (Eli, 02/12): duas animações.
+const camadasDe = (tamanho: string) => (tamanho === 'compacto' ? 2 : 1);
+
 // Troca o Animated.timing por um que guarda o fim de cada ciclo, para o teste
 // decidir quando ele termina.
 function espiar() {
@@ -78,13 +81,14 @@ describe('animação da onda: contínua', () => {
         'claro',
         <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
-      expect(timing).toHaveBeenCalledTimes(1);
+      const camadas = camadasDe(tamanho);
+      expect(timing).toHaveBeenCalledTimes(camadas);
       for (let ciclo = 1; ciclo <= 5; ciclo++) {
         await act(async () => {
           jest.advanceTimersByTime(movimentoDaBateria.cicloLeve);
         });
         await act(async () => fins[ciclo - 1]!({ finished: true }));
-        expect(timing).toHaveBeenCalledTimes(ciclo + 1);
+        expect(timing).toHaveBeenCalledTimes(camadas + ciclo);
       }
       // Dez minutos depois, nada para a onda.
       await act(async () => {
@@ -227,14 +231,15 @@ describe('reduzir movimento', () => {
         'claro',
         <Bateria tipo="pesado" percentual={38} tamanho={tamanho} />,
       );
-      expect(timing).toHaveBeenCalledTimes(1);
+      const camadas = camadasDe(tamanho);
+      expect(timing).toHaveBeenCalledTimes(camadas);
       await act(async () => avisar(true));
-      expect(parar).toHaveBeenCalledTimes(1);
+      expect(parar).toHaveBeenCalledTimes(camadas);
       await act(async () => avisar(false));
-      expect(timing).toHaveBeenCalledTimes(2);
+      expect(timing).toHaveBeenCalledTimes(camadas * 2);
       await act(async () => avisar(true));
       await act(async () => avisar(false));
-      expect(timing).toHaveBeenCalledTimes(3);
+      expect(timing).toHaveBeenCalledTimes(camadas * 3);
     },
   );
 
@@ -251,7 +256,8 @@ describe('reduzir movimento', () => {
     );
     expect(timing).not.toHaveBeenCalled();
     await act(async () => avisar(false));
-    expect(timing).toHaveBeenCalledTimes(2);
+    // Grande (1) e compacto (2, com a onda de trás).
+    expect(timing).toHaveBeenCalledTimes(3);
   });
 
   it('retoma só o que falta do ciclo depois de uma pausa', async () => {
@@ -309,7 +315,7 @@ describe('desmontagem', () => {
         'claro',
         <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
-      expect(timing).toHaveBeenCalledTimes(1);
+      expect(timing).toHaveBeenCalledTimes(camadasDe(tamanho));
       await unmount();
       expect(parar).toHaveBeenCalled();
       // O fim do ciclo interrompido, mesmo "terminado", não recomeça nada.
@@ -317,7 +323,7 @@ describe('desmontagem', () => {
       await act(async () => {
         jest.advanceTimersByTime(60000);
       });
-      expect(timing).toHaveBeenCalledTimes(1);
+      expect(timing).toHaveBeenCalledTimes(camadasDe(tamanho));
       expect(jest.getTimerCount()).toBe(timersDoHarness);
     },
   );

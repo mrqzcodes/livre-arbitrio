@@ -156,6 +156,11 @@ export const movimentoDaBateria = {
   cicloPesado: 9000,
   amplitude: 0.04,
   amplitudeMinima: 3,
+  // Só na bateria compacta (Eli, 02/12): uma segunda onda translúcida atrás,
+  // da mesma cor do líquido, em outro ciclo (0,6 x o da frente) e com a fase
+  // deslocada de meia onda. Sem crista.
+  razaoDoCicloDaOndaDeTras: 0.6,
+  opacidadeDaOndaDeTras: 0.5,
 } as const;
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,

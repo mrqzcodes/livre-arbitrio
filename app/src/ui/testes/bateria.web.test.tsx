@@ -105,6 +105,45 @@ describe('camada da onda no web', () => {
   });
 });
 
+describe('onda de trás só na compacta', () => {
+  it.each([
+    ['grande', 0],
+    ['medio', 0],
+    ['compacto', 1],
+  ] as const)('%s: %i camada(s) atrás', async (tamanho, atras) => {
+    preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
+    );
+    expect(raiz.querySelectorAll('[data-testid="onda"]')).toHaveLength(1);
+    expect(raiz.querySelectorAll('[data-testid="onda-tras"]')).toHaveLength(
+      atras,
+    );
+    await desmontar();
+  });
+
+  it('ciclo 0,6 x, fase de meia onda e pausa das duas com reduzir movimento', async () => {
+    const { mudar } = preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <>
+        <Bateria tipo="leve" percentual={62} tamanho="compacto" />
+        <Bateria tipo="pesado" percentual={38} tamanho="compacto" />
+      </>,
+    );
+    const tras = Array.from(raiz.querySelectorAll('[data-testid="onda-tras"]'));
+    const css = tras.map((onda) => getComputedStyle(onda));
+    expect(css[0]!.animationDuration).toBe('4200ms');
+    expect(css[0]!.animationDelay).toBe('-2100ms');
+    expect(css[1]!.animationDuration).toBe('5400ms');
+    expect(css[1]!.animationDelay).toBe('-2700ms');
+    const todas = [...tras, ...ondas(raiz)];
+    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
+    await act(async () => mudar(true));
+    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('paused'));
+    await desmontar();
+  });
+});
+
 function estadoDaAnimacao(onda: Element) {
   const css = getComputedStyle(onda);
   return {

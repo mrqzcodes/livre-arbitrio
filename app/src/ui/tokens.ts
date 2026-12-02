@@ -156,6 +156,16 @@ export const movimentoDaBateria = {
   cicloPesado: 9000,
   amplitude: 0.04,
   amplitudeMinima: 3,
+  // Só na bateria compacta (Eli, 02/12): a onda, além de deslizar, sobe e desce
+  // devagar. A amplitude oscila entre 0,5 x e 1,5 x a de hoje, em volta da
+  // superfície (a linha média do líquido não sai do lugar). Período de 5,3 s
+  // para a ida e a volta: não é múltiplo de 7 s nem de 9 s, então a forma
+  // nunca se repete igual ao deslize.
+  oscilacaoDaCompacta: {
+    escalaMinima: 0.5,
+    escalaMaxima: 1.5,
+    periodo: 5300,
+  },
 } as const;
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,

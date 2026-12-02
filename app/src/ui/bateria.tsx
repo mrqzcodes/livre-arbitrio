@@ -64,6 +64,25 @@ const estilosDaOndaNoWeb = StyleSheet.create({
   } as object,
   leve: { animationDuration: `${ciclos.leve}ms` } as object,
   pesado: { animationDuration: `${ciclos.pesado}ms` } as object,
+  // Só na compacta: camada que envolve a onda e escala na vertical em volta da
+  // linha média do líquido (o centro dela). Ida e volta por `alternate`.
+  oscilacao: {
+    animationKeyframes: [
+      {
+        from: {
+          transform: `scaleY(${movimentoDaBateria.oscilacaoDaCompacta.escalaMinima})`,
+        },
+        to: {
+          transform: `scaleY(${movimentoDaBateria.oscilacaoDaCompacta.escalaMaxima})`,
+        },
+      },
+    ],
+    animationDuration: `${movimentoDaBateria.oscilacaoDaCompacta.periodo / 2}ms`,
+    animationDirection: 'alternate',
+    animationTimingFunction: 'ease-in-out',
+    animationIterationCount: 'infinite',
+    willChange: 'transform',
+  } as object,
   rodando: { animationPlayState: 'running' } as object,
   pausada: { animationPlayState: 'paused' } as object,
 });
@@ -106,6 +125,42 @@ export function amplitudeDaOnda(alturaInterna: number) {
   );
 }
 
+// Oscilação da compacta no nativo: valor de 0 a 1 que vai e volta, cada
+// trecho em meio período. Ao retomar, completa só o que falta do trecho.
+function useOscilacaoNativa(ativo: boolean) {
+  const valor = useRef(new Animated.Value(0)).current;
+  const atual = useRef(0);
+  const subindo = useRef(true);
+  useEffect(() => {
+    if (!ativo) return;
+    let rodando = true;
+    const trecho = () => {
+      const alvo = subindo.current ? 1 : 0;
+      Animated.timing(valor, {
+        toValue: alvo,
+        duration:
+          (movimentoDaBateria.oscilacaoDaCompacta.periodo / 2) *
+          Math.abs(alvo - atual.current),
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (!rodando || !finished) return;
+        atual.current = alvo;
+        subindo.current = !subindo.current;
+        trecho();
+      });
+    };
+    trecho();
+    return () => {
+      rodando = false;
+      valor.stopAnimation((v) => {
+        atual.current = v;
+      });
+    };
+  }, [ativo, valor]);
+  return valor;
+}
+
 export function Bateria({ tipo, percentual, tamanho }: Props) {
   const { cores } = useTema();
   const medidas = tamanhoDaBateria[tamanho];
@@ -129,6 +184,16 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
     () => caminhoDaOnda(larguraInterna, amplitude),
     [larguraInterna, amplitude],
   );
+
+  // Compacta: a onda oscila na vertical (escalaMinima a escalaMaxima) em volta
+  // da linha média, que fica em `topo`. O desenho ganha espaço no topo para a
+  // crista maior, e o preenchimento desce fundo o bastante para cobrir, na
+  // escala mínima, até o retângulo fixo que preenche o resto do líquido.
+  const oscila = compacto;
+  const { escalaMinima, escalaMaxima } = movimentoDaBateria.oscilacaoDaCompacta;
+  const espacoNoTopo = amplitude * escalaMaxima + folga;
+  const fundoDoDesenho = (amplitude * escalaMaxima + 1) / escalaMinima;
+  const topoDoRetangulo = topo + amplitude * escalaMaxima;
 
   const fase = useRef(new Animated.Value(0)).current;
   const faseAtual = useRef(0);
@@ -160,13 +225,51 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
     };
   }, [emMovimento, fase, tipo, noWeb]);
 
+  const oscilacao = useOscilacaoNativa(emMovimento && !noWeb && oscila);
+
   const estiloBase = {
     position: 'absolute',
     left: -larguraInterna,
-    top: topo - amplitude - folga,
+    top: oscila ? 0 : topo - amplitude - folga,
     width: larguraCamada,
-    height: alturaDaOnda + folga,
+    height: oscila ? espacoNoTopo + fundoDoDesenho : alturaDaOnda + folga,
   } as const;
+  const alturaDoDesenho = oscila
+    ? espacoNoTopo + fundoDoDesenho
+    : alturaDaOnda + folga;
+  const comecoDoDesenho = oscila ? -espacoNoTopo : -amplitude - folga;
+  const fundoDoPreenchimento = oscila
+    ? fundoDoDesenho
+    : alturaDaOnda - amplitude;
+  // O centro da camada fica na linha média do líquido: escalar em volta do
+  // centro não move o nível, só a altura da crista.
+  const estiloDaOscilacao = noWeb
+    ? [
+        {
+          position: 'absolute',
+          left: 0,
+          top: topo - espacoNoTopo,
+          width: larguraInterna,
+          height: espacoNoTopo * 2,
+        } as const,
+        estilosDaOndaNoWeb.oscilacao,
+        emMovimento ? estilosDaOndaNoWeb.rodando : estilosDaOndaNoWeb.pausada,
+      ]
+    : {
+        position: 'absolute' as const,
+        left: 0,
+        top: topo - espacoNoTopo,
+        width: larguraInterna,
+        height: espacoNoTopo * 2,
+        transform: [
+          {
+            scaleY: oscilacao.interpolate({
+              inputRange: [0, 1],
+              outputRange: [escalaMinima, escalaMaxima],
+            }),
+          },
+        ],
+      };
   // Parar é pausar: a onda fica onde está, sem pulo, e retoma dali.
   const estiloDaOnda = noWeb
     ? [
@@ -191,6 +294,26 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
   const rotulo = `${nomes[tipo]} ${nivel}%`;
+  const onda = (
+    <Animated.View testID="onda" style={estiloDaOnda}>
+      <Svg
+        width={larguraCamada}
+        height={alturaDoDesenho}
+        viewBox={`0 ${comecoDoDesenho} ${larguraCamada} ${alturaDoDesenho}`}
+      >
+        <Path
+          d={`${caminho} L${larguraCamada} ${fundoDoPreenchimento} L0 ${fundoDoPreenchimento} Z`}
+          fill={cor}
+        />
+        <Path
+          d={caminho}
+          fill="none"
+          stroke={crista}
+          strokeWidth={espessuraDaCrista}
+        />
+      </Svg>
+    </Animated.View>
+  );
 
   return (
     <View
@@ -227,26 +350,25 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
             overflow: 'hidden',
           }}
         >
-          {nivel > 0 && (
-            <Animated.View testID="onda" style={estiloDaOnda}>
-              <Svg
-                width={larguraCamada}
-                height={alturaDaOnda + folga}
-                viewBox={`0 ${-amplitude - folga} ${larguraCamada} ${alturaDaOnda + folga}`}
-              >
-                <Path
-                  d={`${caminho} L${larguraCamada} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
-                  fill={cor}
-                />
-                <Path
-                  d={caminho}
-                  fill="none"
-                  stroke={crista}
-                  strokeWidth={espessuraDaCrista}
-                />
-              </Svg>
-            </Animated.View>
+          {nivel > 0 && oscila && (
+            <>
+              <View
+                testID="preenchimento"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: topoDoRetangulo,
+                  width: larguraInterna,
+                  height: Math.max(0, alturaInterna - topoDoRetangulo),
+                  backgroundColor: cor,
+                }}
+              />
+              <Animated.View testID="oscilacao" style={estiloDaOscilacao}>
+                {onda}
+              </Animated.View>
+            </>
           )}
+          {nivel > 0 && !oscila && onda}
         </View>
       </View>
       <Text

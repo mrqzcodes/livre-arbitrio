@@ -95,6 +95,7 @@ Textos aprovados no guia: "Seu diário em duas baterias" e "Um retrato das escol
 - A superfície do líquido é uma onda com o dobro da largura da bateria, que desliza uma onda inteira para a esquerda e recomeça, sem emenda.
 - Velocidade constante: Leve leva 7 s por ciclo e Pesado 9 s (revisto pelo Eli em 01/12), para as duas nunca ondularem juntas.
 - Amplitude da onda: 4% da altura do interior, nunca menos de 3 px, para a média e a compacta ondularem de forma visível (Eli, 01/12).
+- Só na bateria compacta (Eli, 02/12): além de deslizar, a onda sobe e desce devagar, e a altura da crista varia como um líquido balançando. A amplitude oscila entre 0,5 x e 1,5 x a de hoje, em volta da superfície: o nível não muda, só a crista. Período de 5,3 s para a ida e a volta, que não é múltiplo de 7 s nem de 9 s, para a forma não se repetir igual. Valores propostos pelo front-end, o Eli confere na tela e pode pedir outros. A grande e a média não têm essa oscilação.
 - Uma linha um pouco mais escura que o líquido marca a crista da onda (no guia escolhido: #4A6C57 no Leve e #A25B4C no Pesado).
 - Quando a onda se move (decisão de 24/11 revista por Eli em 01/12/2026): desde 01/12, a onda é contínua em todas as baterias (Meu diário, Calendário, Pilares, modo vitrine e faixa compacta do cabeçalho). A janela de 5 s deixou de existir.
   - Com "reduzir movimento" ligado no sistema: parada em todo lugar, também quando a preferência muda com o app aberto.

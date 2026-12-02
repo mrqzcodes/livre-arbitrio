@@ -2,7 +2,7 @@ import { act, Profiler } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bateria } from '../bateria';
 import { ProvedorDeTema } from '../tema';
-import { tamanhoDaBateria } from '../tokens';
+import { movimentoDaBateria, tamanhoDaBateria } from '../tokens';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -101,6 +101,95 @@ describe('camada da onda no web', () => {
     expect(onda.style.left).toBe(`${-interior}px`);
     expect(getComputedStyle(onda).willChange).toBe('transform');
     await desmontar();
+  });
+});
+
+describe('oscilação da compacta no web', () => {
+  const { periodo, escalaMinima, escalaMaxima } =
+    movimentoDaBateria.oscilacaoDaCompacta;
+  const osc = (raiz: Element) =>
+    Array.from(raiz.querySelectorAll('[data-testid="oscilacao"]'));
+
+  it.each([
+    ['grande', 0],
+    ['medio', 0],
+    ['compacto', 2],
+  ] as const)('%s: %i camada(s) de oscilação', async (tamanho, quantas) => {
+    preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <>
+        <Bateria tipo="leve" percentual={62} tamanho={tamanho} />
+        <Bateria tipo="pesado" percentual={38} tamanho={tamanho} />
+      </>,
+    );
+    expect(osc(raiz)).toHaveLength(quantas);
+    await desmontar();
+  });
+
+  it('usa o período do token, em ida e volta, e a escala dos tokens', async () => {
+    preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="compacto" />,
+    );
+    const camada = osc(raiz)[0]!;
+    const css = getComputedStyle(camada);
+    expect(css.animationDuration).toBe(`${periodo / 2}ms`);
+    expect(css.animationDirection).toBe('alternate');
+    expect(css.animationIterationCount).toBe('infinite');
+    const regras = Array.from(document.styleSheets).flatMap((folha) =>
+      Array.from(folha.cssRules).map((regra) => regra.cssText),
+    );
+    const regra = regras.find(
+      (t) => /keyframes/.test(t) && t.includes(css.animationName),
+    )!;
+    expect(regra.indexOf(`scaleY(${escalaMinima})`)).toBeGreaterThanOrEqual(0);
+    expect(regra.indexOf(`scaleY(${escalaMinima})`)).toBeLessThan(
+      regra.indexOf(`scaleY(${escalaMaxima})`),
+    );
+    await desmontar();
+  });
+
+  it('a onda desliza como antes dentro da oscilação (7000 ms)', async () => {
+    preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="compacto" />,
+    );
+    expect(getComputedStyle(ondas(raiz)[0]!).animationDuration).toBe('7000ms');
+    expect(ondas(raiz)[0]!.parentElement).toBe(osc(raiz)[0]);
+    await desmontar();
+  });
+
+  it('reduzir movimento pausa a oscilação e a onda, e desligar retoma', async () => {
+    const { mudar } = preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="compacto" />,
+    );
+    const todas = [...osc(raiz), ...ondas(raiz)];
+    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
+    await act(async () => mudar(true));
+    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('paused'));
+    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('paused'));
+    await act(async () => mudar(false));
+    todas.forEach((o) => expect(estadoDaAnimacao(o).estado).toBe('running'));
+    await desmontar();
+  });
+
+  it('começando reduzido, a oscilação já nasce pausada', async () => {
+    preferencia(true);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="compacto" />,
+    );
+    expect(estadoDaAnimacao(osc(raiz)[0]!).estado).toBe('paused');
+    await desmontar();
+  });
+
+  it('desmontar não deixa a camada na página', async () => {
+    preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="compacto" />,
+    );
+    await desmontar();
+    expect(osc(raiz)).toHaveLength(0);
   });
 });
 
@@ -241,7 +330,11 @@ describe('onda no web', () => {
       const svg = ondas(raiz)[0]!.querySelector('svg')!;
       const [, y] = svg.getAttribute('viewBox')!.split(' ').map(Number);
       const folga = (tamanho === 'compacto' ? 1.5 : 2.5) / 2;
-      expect(y).toBeCloseTo(-amplitude - folga);
+      const maxima =
+        tamanho === 'compacto'
+          ? movimentoDaBateria.oscilacaoDaCompacta.escalaMaxima
+          : 1;
+      expect(y).toBeCloseTo(-amplitude * maxima - folga);
       expect(amplitude).toBeGreaterThanOrEqual(3);
       await desmontar();
     },

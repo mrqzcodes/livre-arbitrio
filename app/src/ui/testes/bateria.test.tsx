@@ -35,6 +35,9 @@ function assinar() {
   };
 }
 
+// A compacta tem uma segunda animação, a oscilação (Eli, 02/12).
+const camadasDe = (tamanho: string) => (tamanho === 'compacto' ? 2 : 1);
+
 // Troca o Animated.timing por um que guarda o fim de cada ciclo, para o teste
 // decidir quando ele termina.
 function espiar() {
@@ -78,13 +81,18 @@ describe('animação da onda: contínua', () => {
         'claro',
         <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
-      expect(timing).toHaveBeenCalledTimes(1);
+      const camadas = camadasDe(tamanho);
+      expect(timing).toHaveBeenCalledTimes(camadas);
       for (let ciclo = 1; ciclo <= 5; ciclo++) {
         await act(async () => {
           jest.advanceTimersByTime(movimentoDaBateria.cicloLeve);
         });
-        await act(async () => fins[ciclo - 1]!({ finished: true }));
-        expect(timing).toHaveBeenCalledTimes(ciclo + 1);
+        // Acha o fim da última volta da frente (a única com 7000 ms).
+        const frente = timing.mock.calls
+          .map(([, c]) => c.duration)
+          .lastIndexOf(movimentoDaBateria.cicloLeve);
+        await act(async () => fins[frente]!({ finished: true }));
+        expect(timing).toHaveBeenCalledTimes(camadas + ciclo);
       }
       // Dez minutos depois, nada para a onda.
       await act(async () => {
@@ -227,14 +235,15 @@ describe('reduzir movimento', () => {
         'claro',
         <Bateria tipo="pesado" percentual={38} tamanho={tamanho} />,
       );
-      expect(timing).toHaveBeenCalledTimes(1);
+      const camadas = camadasDe(tamanho);
+      expect(timing).toHaveBeenCalledTimes(camadas);
       await act(async () => avisar(true));
-      expect(parar).toHaveBeenCalledTimes(1);
+      expect(parar).toHaveBeenCalledTimes(camadas);
       await act(async () => avisar(false));
-      expect(timing).toHaveBeenCalledTimes(2);
+      expect(timing).toHaveBeenCalledTimes(camadas * 2);
       await act(async () => avisar(true));
       await act(async () => avisar(false));
-      expect(timing).toHaveBeenCalledTimes(3);
+      expect(timing).toHaveBeenCalledTimes(camadas * 3);
     },
   );
 
@@ -251,7 +260,8 @@ describe('reduzir movimento', () => {
     );
     expect(timing).not.toHaveBeenCalled();
     await act(async () => avisar(false));
-    expect(timing).toHaveBeenCalledTimes(2);
+    // Grande (1) e compacta (2, com a oscilação).
+    expect(timing).toHaveBeenCalledTimes(3);
   });
 
   it('retoma só o que falta do ciclo depois de uma pausa', async () => {
@@ -286,6 +296,103 @@ describe('reduzir movimento', () => {
   });
 });
 
+describe('oscilação da compacta', () => {
+  const { periodo, escalaMinima, escalaMaxima } =
+    movimentoDaBateria.oscilacaoDaCompacta;
+
+  it('só a compacta oscila: a frente e a oscilação, com meio período por trecho', async () => {
+    const { timing } = espiar();
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
+    );
+    expect(timing.mock.calls.map(([, c]) => c.duration)).toEqual([
+      movimentoDaBateria.cicloLeve,
+      periodo / 2,
+    ]);
+  });
+
+  it.each(['grande', 'medio'] as const)(
+    '%s: sem oscilação, só a frente a 7000 ms',
+    async (tamanho) => {
+      const { timing } = espiar();
+      await aparecer(
+        'claro',
+        <Bateria tipo="leve" percentual={50} tamanho={tamanho} />,
+      );
+      expect(timing.mock.calls.map(([, c]) => c.duration)).toEqual([7000]);
+      expect(screen.queryByTestId('oscilacao', { hidden: true })).toBeNull();
+    },
+  );
+
+  it('o período não é múltiplo do deslize de 7 s nem de 9 s', () => {
+    expect(periodo % movimentoDaBateria.cicloLeve).not.toBe(0);
+    expect(periodo % movimentoDaBateria.cicloPesado).not.toBe(0);
+  });
+
+  it('a escala vai da mínima à máxima, em volta de 1', async () => {
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
+    );
+    const estilo = ReactNative.StyleSheet.flatten(
+      screen.getByTestId('oscilacao', { hidden: true }).props.style,
+    );
+    expect(estilo.transform![0]!.scaleY).toBeCloseTo(escalaMinima);
+    expect(escalaMinima).toBeLessThan(1);
+    expect(escalaMaxima).toBeGreaterThan(1);
+  });
+
+  it('o trecho de volta recomeça inteiro, em sentido contrário', async () => {
+    const { fins, timing } = espiar();
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
+    );
+    await act(async () => fins[1]!({ finished: true }));
+    expect(timing.mock.calls[2]![1].toValue).toBe(0);
+    expect(timing.mock.calls[2]![1].duration).toBe(periodo / 2);
+  });
+
+  it('o nível não muda: o preenchimento fica fixo abaixo da linha média', async () => {
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
+    );
+    const estilo = ReactNative.StyleSheet.flatten(
+      screen.getByTestId('preenchimento', { hidden: true }).props.style,
+    );
+    const interior =
+      tamanhoDaBateria.compacto.altura - tamanhoDaBateria.compacto.contorno * 2;
+    const topo = interior * 0.5;
+    const amplitude = amplitudeDaOnda(interior);
+    expect(estilo.top).toBeCloseTo(topo + amplitude * escalaMaxima);
+    expect(estilo.top! + (estilo.height as number)).toBeCloseTo(interior);
+  });
+
+  it('retoma só o que falta do trecho depois de reduzir movimento', async () => {
+    const { avisar } = assinar();
+    const { timing, parar } = espiar();
+    parar.mockRestore();
+    jest
+      .spyOn(Animated.Value.prototype, 'stopAnimation')
+      .mockImplementation(function (this: Animated.Value, cb) {
+        cb?.(0.5);
+        return this as never;
+      });
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={50} tamanho="compacto" />,
+    );
+    await act(async () => avisar(true));
+    await act(async () => avisar(false));
+    const osc = timing.mock.calls[timing.mock.calls.length - 1]![1];
+    const frente = timing.mock.calls[timing.mock.calls.length - 2]![1];
+    expect(frente.duration).toBe(movimentoDaBateria.cicloLeve * 0.5);
+    expect(osc.duration).toBe((periodo / 2) * 0.5);
+  });
+});
+
 describe('desmontagem', () => {
   it.each(tamanhos)(
     '%s: para a animação e não deixa timer nem ciclo pendente',
@@ -309,15 +416,15 @@ describe('desmontagem', () => {
         'claro',
         <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
-      expect(timing).toHaveBeenCalledTimes(1);
+      expect(timing).toHaveBeenCalledTimes(camadasDe(tamanho));
       await unmount();
-      expect(parar).toHaveBeenCalled();
+      expect(parar).toHaveBeenCalledTimes(camadasDe(tamanho));
       // O fim do ciclo interrompido, mesmo "terminado", não recomeça nada.
       await act(async () => fins[0]!({ finished: true }));
       await act(async () => {
         jest.advanceTimersByTime(60000);
       });
-      expect(timing).toHaveBeenCalledTimes(1);
+      expect(timing).toHaveBeenCalledTimes(camadasDe(tamanho));
       expect(jest.getTimerCount()).toBe(timersDoHarness);
     },
   );

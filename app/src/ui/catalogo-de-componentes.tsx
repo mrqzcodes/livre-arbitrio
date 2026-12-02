@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Aviso } from './aviso';
+import { Bateria } from './bateria';
 import { Botao, BotaoDeIcone } from './botao';
 import { CampoDeTexto } from './campo-de-texto';
 import { DialogoDeConfirmacao } from './dialogo-de-confirmacao';
@@ -344,6 +345,43 @@ function Componentes() {
           aoConfirmar={() => definirDialogo(false)}
           aoCancelar={() => definirDialogo(false)}
         />
+      </Secao>
+
+      <Secao titulo="Bateria">
+        <Linha legenda="grande, onda contínua">
+          <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
+            <Bateria tipo="leve" percentual={62} tamanho="grande" />
+            <Bateria tipo="pesado" percentual={38} tamanho="grande" />
+          </View>
+        </Linha>
+        <Linha legenda="médio, onda contínua">
+          <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
+            <Bateria tipo="leve" percentual={85} tamanho="medio" />
+            <Bateria tipo="pesado" percentual={15} tamanho="medio" />
+          </View>
+        </Linha>
+        <Linha legenda="compacto, onda contínua">
+          <View style={{ flexDirection: 'row', gap: espaco.p16 }}>
+            <Bateria tipo="leve" percentual={62} tamanho="compacto" />
+            <Bateria tipo="pesado" percentual={38} tamanho="compacto" />
+          </View>
+        </Linha>
+        <Linha legenda="compacto, parada (emMovimento={false}, como na faixa do cabeçalho)">
+          <View style={{ flexDirection: 'row', gap: espaco.p16 }}>
+            <Bateria
+              tipo="leve"
+              percentual={62}
+              tamanho="compacto"
+              emMovimento={false}
+            />
+            <Bateria
+              tipo="pesado"
+              percentual={38}
+              tamanho="compacto"
+              emMovimento={false}
+            />
+          </View>
+        </Linha>
       </Secao>
 
       <Secao titulo="Ícones">

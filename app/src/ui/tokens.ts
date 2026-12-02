@@ -14,6 +14,8 @@ export type Cores = {
   etiquetaBorda: string;
   liquidoLeve: string;
   liquidoPesado: string;
+  cristaLeve: string;
+  cristaPesado: string;
   interiorDaBateria: string;
   contornoDaBateria: string;
   acaoPrincipal: string;
@@ -35,6 +37,9 @@ const terracotaEscura = '#A34F40';
 const verdeDeSelecao = '#4A6C57';
 const verdeLeve = '#5A846A';
 const terracotaPesado = '#C56F5D';
+// Crista da onda (identidade visual, Movimento das baterias): igual nos dois temas.
+const cristaLeve = '#4A6C57';
+const cristaPesado = '#A25B4C';
 
 export const cores: Record<NomeDoTema, Cores> = {
   claro: {
@@ -48,6 +53,8 @@ export const cores: Record<NomeDoTema, Cores> = {
     etiquetaBorda: '#D3C8B6',
     liquidoLeve: verdeLeve,
     liquidoPesado: terracotaPesado,
+    cristaLeve,
+    cristaPesado,
     interiorDaBateria: marfim,
     contornoDaBateria: carvao,
     acaoPrincipal: azulArdosia,
@@ -71,6 +78,8 @@ export const cores: Record<NomeDoTema, Cores> = {
     etiquetaBorda: '#6A756E',
     liquidoLeve: verdeLeve,
     liquidoPesado: terracotaPesado,
+    cristaLeve,
+    cristaPesado,
     interiorDaBateria: '#121715',
     contornoDaBateria: '#D9DED6',
     acaoPrincipal: azulArdosia,
@@ -135,4 +144,24 @@ export const estadoDeInteracao = {
   opacidadePressionado: 0.8,
   escalaPressionado: 0.98,
   opacidadeDesabilitado: 0.5,
+} as const;
+
+// Movimento das baterias (identidade visual, "Movimento das baterias"; decisão
+// do Eli de 02/12/2026, que refez a onda pela referência das pranchas): ciclo
+// de uma volta da onda em ms e altura do desenho da onda em px, por tamanho.
+// Leve e Pesado têm ciclos diferentes para nunca ondularem juntas.
+export const movimentoDaBateria = {
+  cicloLeve: 4400,
+  cicloPesado: 5800,
+  alturaDaOnda: { grande: 13, medio: 5, compacto: 4 },
+} as const;
+
+// Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,
+// 12 e 14): grande (cartão principal e modo vitrine), médio (peso do dia) e
+// compacto (faixa do cabeçalho). Aprovado pelo Eli em 01/12. Largura e altura são
+// do corpo; o terminal fica acima dele.
+export const tamanhoDaBateria = {
+  grande: { largura: 116, altura: 188, terminal: 36, contorno: 3 },
+  medio: { largura: 68, altura: 92, terminal: 22, contorno: 2 },
+  compacto: { largura: 28, altura: 38, terminal: 12, contorno: 2 },
 } as const;

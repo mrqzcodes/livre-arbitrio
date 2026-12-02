@@ -36,6 +36,8 @@ module.exports = {
       displayName: 'web',
       moduleNameMapper: {
         ...mapaDaLucide,
+        // O CSS da onda da bateria só é lido pelo navegador: no teste, vazio.
+        '\\.css$': '<rootDir>/jest.css.cjs',
         // react-native-svg na web pede o registro de assets do React Native.
         '^@react-native/assets-registry/registry$':
           '<rootDir>/../node_modules/react-native-web/dist/cjs/modules/AssetRegistry',

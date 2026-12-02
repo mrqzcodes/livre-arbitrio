@@ -1,0 +1,24 @@
+/* Onda da bateria (web). Só este arquivo anima: um @keyframes no próprio <svg>
+   (transform, na camada de composição do navegador), sem JavaScript por quadro.
+   A duração e o play-state vêm do componente (tokens); aqui ficam o nome, a
+   curva e a repetição, e o desligamento por "reduzir movimento". */
+@keyframes onda-da-bateria {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.onda-da-bateria {
+  animation-name: onda-da-bateria;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda-da-bateria {
+    animation: none;
+  }
+}

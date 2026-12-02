@@ -28,7 +28,7 @@
 | 2 | Opção selecionada | **Verde de seleção #4A6C57**, com texto branco (5,88:1) e sinal de marcado, nos modos claro e escuro. O guia usava texto branco sobre o Verde Leve (4,25:1, abaixo do AA) |
 | 3 | Paleta | **Os 8 códigos do guia passam a ser os oficiais** (tokens), mais o Verde de seleção |
 | 4 | Ícone de Lazer | **Sol de contorno em todo lugar**: tela Pilares, campo do registro e etiquetas. A bicicleta da prancha de Pilares (p. 14) sai |
-| 5 | Movimento das baterias | **A onda se move por até 5 s nas telas do diário e é contínua só no modo vitrine.** Revisto por Eli em 01/12/2026: desde então a onda é contínua em todas as baterias, exceto com "reduzir movimento" ligado (detalhes na seção "Movimento das baterias") |
+| 5 | Movimento das baterias | **A onda se move por até 5 s nas telas do diário e é contínua só no modo vitrine.** Revisto por Eli em 01/12/2026 e refeito em 02/12/2026: a regra dos 5 s deixou de existir; a onda se move sempre, em todas as baterias, exceto na faixa do cabeçalho (parada) e com "reduzir movimento" ligado (parada em todo lugar). Detalhes na seção "Movimento das baterias" |
 | 6 | Tema | **Segue o tema do aparelho, e a pessoa pode escolher Automático, Claro ou Escuro** em Privacidade e dados, num grupo novo "Aparência", como desenhado no canvas. A escolha fica guardada no aparelho |
 
 Notas para a Fundação (propostas do Claude, 24/11):
@@ -90,15 +90,19 @@ Baterias no guia: Leve à esquerda e Pesado à direita; contorno, terminal super
 
 Textos aprovados no guia: "Seu diário em duas baterias" e "Um retrato das escolhas e vivências que você guardou aqui."; Novo registro · Revisar registro · Guardar para sempre; Registro guardado · Salvo neste aparelho · Voltar ao diário; É uma escolha · Como foram suas escolhas?; Permitir leitura · Usar só as emoções.
 
-## Movimento das baterias (estilo da rodada 3; duração decidida em 24/11)
+## Movimento das baterias (estilo da rodada 3; refeito pelo Eli em 02/12/2026)
 
-- A superfície do líquido é uma onda com o dobro da largura da bateria, que desliza uma onda inteira para a esquerda e recomeça, sem emenda.
-- Velocidade constante: Leve leva 7 s por ciclo e Pesado 9 s (revisto pelo Eli em 01/12), para as duas nunca ondularem juntas.
-- Amplitude da onda: 4% da altura do interior, nunca menos de 3 px, para a média e a compacta ondularem de forma visível (Eli, 01/12).
-- Só na bateria compacta (Eli, 02/12): além de deslizar, a onda sobe e desce devagar, e a altura da crista varia como um líquido balançando. A amplitude oscila entre 0,5 x e 1,5 x a de hoje, em volta da superfície: o nível não muda, só a crista. Período de 5,3 s para a ida e a volta, que não é múltiplo de 7 s nem de 9 s, para a forma não se repetir igual. Valores propostos pelo front-end, o Eli confere na tela e pode pedir outros. A grande e a média não têm essa oscilação.
-- Uma linha um pouco mais escura que o líquido marca a crista da onda (no guia escolhido: #4A6C57 no Leve e #A25B4C no Pesado).
-- Quando a onda se move (decisão de 24/11 revista por Eli em 01/12/2026): desde 01/12, a onda é contínua em todas as baterias (Meu diário, Calendário, Pilares, modo vitrine e faixa compacta do cabeçalho). A janela de 5 s deixou de existir.
-  - Com "reduzir movimento" ligado no sistema: parada em todo lugar, também quando a preferência muda com o app aberto.
+A onda foi refeita do zero pela referência que rodou sem travar nas pranchas da rodada 3. Vale acima das decisões anteriores (ciclos de 7 s e 9 s, amplitude de 4% ou 3 px, oscilação da compacta e segunda onda).
+
+- A superfície do líquido é uma onda que desliza para a esquerda, linear e sem fim, sem emenda. Ciclo de 4,4 s no Leve e de 5,8 s no Pesado, para as duas nunca ondularem juntas.
+- Uma linha mais escura que o líquido marca a crista: #4A6C57 no Leve e #A25B4C no Pesado, traço de 1,5 que não engrossa nem afina.
+- Altura do desenho da onda: 13 px na grande, 5 px na média e 4 px na compacta.
+- A onda se move sempre, em todas as baterias, menos na faixa do cabeçalho (parada) e com "reduzir movimento" ligado no sistema (parada em todo lugar). A regra dos 5 s foi descontinuada.
+- Técnica (só web nesta tarefa): `<svg>` do DOM animado só por CSS, no arquivo `onda-da-bateria.web.css`. É proibido mover a onda com Animated, setState, setInterval ou requestAnimationFrame, e animar o atributo `d` do path, porque na web o Animated calcula cada quadro em JavaScript.
+  - Casco com `overflow: hidden` e raio, sem `clipPath` > líquido com altura igual ao percentual > SVG da onda logo acima do topo do líquido.
+  - SVG com `viewBox="0 0 48 8"`, `preserveAspectRatio="none"`, largura de 200% do líquido e overflow visível. A animação é um `@keyframes` no próprio `<svg>`, de `translateX(0)` a `translateX(-50%)`, e nunca há dois transforms no mesmo elemento.
+  - O componente recebe `emMovimento` (padrão true) e só troca o `animation-play-state`: nunca remove a animação, troca o SVG, muda a key ou remonta. A faixa do cabeçalho (F0-08) passa `emMovimento={false}`. O `prefers-reduced-motion: reduce` desliga a animação no CSS.
+- Nativo: a mesma onda, parada e sem animação, só para o app compilar. A versão nativa animada fica para quando entrarem Android e iOS.
 
 ## Modo escuro (paleta aprovada por Eli em 23/11/2026)
 

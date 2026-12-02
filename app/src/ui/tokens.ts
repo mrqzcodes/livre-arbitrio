@@ -146,26 +146,14 @@ export const estadoDeInteracao = {
   opacidadeDesabilitado: 0.5,
 } as const;
 
-// Movimento das baterias (identidade visual, "Movimento das baterias"):
-// ciclo da onda em ms, amplitude da onda como fração da altura do interior e
-// amplitude mínima em px (Eli, 01/12: nas baterias menores 4% é cerca de 1 px).
-// A onda é contínua em todas as baterias (Eli, 01/12); só "reduzir movimento"
-// a para.
+// Movimento das baterias (identidade visual, "Movimento das baterias"; decisão
+// do Eli de 02/12/2026, que refez a onda pela referência das pranchas): ciclo
+// de uma volta da onda em ms e altura do desenho da onda em px, por tamanho.
+// Leve e Pesado têm ciclos diferentes para nunca ondularem juntas.
 export const movimentoDaBateria = {
-  cicloLeve: 7000,
-  cicloPesado: 9000,
-  amplitude: 0.04,
-  amplitudeMinima: 3,
-  // Só na bateria compacta (Eli, 02/12): a onda, além de deslizar, sobe e desce
-  // devagar. A amplitude oscila entre 0,5 x e 1,5 x a de hoje, em volta da
-  // superfície (a linha média do líquido não sai do lugar). Cada trecho (ida
-  // ou volta) leva 2,65 s, então o período de 5,3 s não é múltiplo de 7 s nem
-  // de 9 s e a forma nunca se repete igual ao deslize.
-  oscilacaoDaCompacta: {
-    escalaMinima: 0.5,
-    escalaMaxima: 1.5,
-    trecho: 2650,
-  },
+  cicloLeve: 4400,
+  cicloPesado: 5800,
+  alturaDaOnda: { grande: 13, medio: 5, compacto: 4 },
 } as const;
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,

@@ -1,7 +1,18 @@
 /* eslint-disable no-console -- script de linha de comando */
 // Verificação em navegador real da onda da bateria (F0-07). Os testes em jsdom
-// só leem estilos; este confere que o transform da onda de fato muda com o
-// tempo e que fica parado com "reduzir movimento".
+// só leem estilos; este confere, nos três tamanhos e nos dois temas:
+//   1. o transform da onda muda com o tempo e para com "reduzir movimento";
+//   2. a emenda do loop: a onda em t=0 e em t=fim do ciclo é a mesma imagem;
+//   3. as colunas de pixels das duas bordas do interior ficam com a cor do
+//      líquido em t=0, no meio e no fim do ciclo, com devicePixelRatio 1 e
+//      2,0000000298023224 (o do Chrome do Windows em que a piscada apareceu:
+//      a coluna da borda ficava branca na virada do ciclo). A comparação é
+//      exata: no raster por software o defeito aparece só como 1 a 2 níveis
+//      de cor a mais na coluna da borda, não como branco.
+//
+// LIMITE: a 3 reproduziu o defeito no raster por software do Chromium e
+// falha sem a camada de 4 ondas; a 2 só prova a geometria da emenda. Nenhuma
+// substitui olhar a tela no Chrome com GPU (Paint flashing e Layer borders).
 //
 // Fora do CI por enquanto: o projeto não tem Playwright como dependência nem
 // job de e2e. Como rodar:
@@ -13,6 +24,7 @@ import { chromium } from 'playwright';
 
 const url = process.env.URL ?? 'http://localhost:8081/catalogo';
 const executablePath = process.env.CHROMIUM_PATH || undefined;
+const temas = ['light', 'dark'];
 
 // Transform de cada onda, na ordem do documento.
 const ler = (pagina) =>
@@ -20,18 +32,25 @@ const ler = (pagina) =>
     [...document.querySelectorAll('[data-testid="onda"]')].map((onda) => ({
       transform: getComputedStyle(onda).transform,
       largura: Math.round(onda.getBoundingClientRect().width),
-      animacoes: onda.getAnimations().length,
     })),
   );
 
-async function medir(navegador, reduzir) {
+async function abrir(navegador, { reduzir, tema, dpr = 1 }) {
   const contexto = await navegador.newContext({
     reducedMotion: reduzir ? 'reduce' : 'no-preference',
+    colorScheme: tema,
+    deviceScaleFactor: dpr,
+    viewport: { width: 700, height: 800 },
   });
   const pagina = await contexto.newPage();
   await pagina.goto(url);
   await pagina.waitForSelector('[data-testid="onda"]');
   await pagina.waitForTimeout(300);
+  return { contexto, pagina };
+}
+
+async function medirMovimento(navegador, opcoes) {
+  const { contexto, pagina } = await abrir(navegador, opcoes);
   const antes = await ler(pagina);
   await pagina.waitForTimeout(500);
   const depois = await ler(pagina);
@@ -39,27 +58,189 @@ async function medir(navegador, reduzir) {
   return { antes, depois };
 }
 
+// Diferença entre a imagem do interior em t=0 e a 0,001 ms do fim do ciclo.
+async function medirEmenda(navegador, tema) {
+  const { contexto, pagina } = await abrir(navegador, {
+    reduzir: false,
+    tema,
+  });
+  const total = await pagina.evaluate(
+    () => document.querySelectorAll('[data-testid="onda"]').length,
+  );
+  const resultados = [];
+  for (let i = 0; i < total; i++) {
+    const caixa = await pagina.evaluate((i) => {
+      const onda = document.querySelectorAll('[data-testid="onda"]')[i];
+      onda.parentElement.scrollIntoView({ block: 'center' });
+      onda.getAnimations()[0].pause();
+      const r = onda.parentElement.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    }, i);
+    const tirar = async (t) => {
+      await pagina.evaluate(
+        ([i, t]) => {
+          const a = document
+            .querySelectorAll('[data-testid="onda"]')
+            [i].getAnimations()[0];
+          a.currentTime = t < 0 ? a.effect.getTiming().duration + t : t;
+        },
+        [i, t],
+      );
+      return (await pagina.screenshot({ clip: caixa })).toString('base64');
+    };
+    const inicio = await tirar(0);
+    const fim = await tirar(-0.001);
+    const diferenca = await pagina.evaluate(
+      async ([a, b]) => {
+        const ler = async (s) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + s;
+          await img.decode();
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          const x = c.getContext('2d');
+          x.drawImage(img, 0, 0);
+          return x.getImageData(0, 0, img.width, img.height).data;
+        };
+        const d1 = await ler(a);
+        const d2 = await ler(b);
+        let pixels = 0;
+        for (let k = 0; k < d1.length; k += 4) {
+          const m = Math.max(
+            Math.abs(d1[k] - d2[k]),
+            Math.abs(d1[k + 1] - d2[k + 1]),
+            Math.abs(d1[k + 2] - d2[k + 2]),
+          );
+          if (m > 64) pixels++;
+        }
+        return pixels;
+      },
+      [inicio, fim],
+    );
+    resultados.push({ i, largura: Math.round(caixa.width), diferenca });
+  }
+  await contexto.close();
+  return resultados;
+}
+
+// Colunas das bordas esquerda e direita do interior, nas linhas de líquido.
+async function medirBordas(navegador, tema, dpr) {
+  const { contexto, pagina } = await abrir(navegador, {
+    reduzir: false,
+    tema,
+    dpr,
+  });
+  const total = await pagina.evaluate(
+    () => document.querySelectorAll('[data-testid="onda"]').length,
+  );
+  const falhas = [];
+  for (let i = 0; i < total; i++) {
+    const caixa = await pagina.evaluate((i) => {
+      const onda = document.querySelectorAll('[data-testid="onda"]')[i];
+      onda.parentElement.scrollIntoView({ block: 'center' });
+      onda.getAnimations()[0].pause();
+      const r = onda.parentElement.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    }, i);
+    const medidas = {};
+    for (const t of [0, 0.5, -0.001]) {
+      await pagina.evaluate(
+        ([i, t]) => {
+          const a = document
+            .querySelectorAll('[data-testid="onda"]')
+            [i].getAnimations()[0];
+          const d = a.effect.getTiming().duration;
+          a.currentTime = t === 0.5 ? d / 2 : t < 0 ? d + t : t;
+        },
+        [i, t],
+      );
+      const png = (await pagina.screenshot({ clip: caixa })).toString('base64');
+      const ruins = await pagina.evaluate(async (s) => {
+        const img = new Image();
+        img.src = 'data:image/png;base64,' + s;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const x = c.getContext('2d');
+        x.drawImage(img, 0, 0);
+        const W = img.width;
+        const H = img.height;
+        const d = x.getImageData(0, 0, W, H).data;
+        const cor = (a, y) => [0, 1, 2].map((k) => d[(y * W + a) * 4 + k]);
+        // Linhas de líquido: onde o centro tem a cor da base. Fora dos cantos
+        // arredondados de baixo (15% da altura) e abaixo da crista.
+        const base = cor(W >> 1, H - 3);
+        const igual = (p, q, tol = 40) =>
+          p.every((v, k) => Math.abs(v - q[k]) <= tol);
+        let linhas = 0;
+        let ruinsEsq = 0;
+        let ruinsDir = 0;
+        for (let y = Math.floor(H * 0.5); y < H - Math.ceil(H * 0.15); y++) {
+          if (!igual(cor(W >> 1, y), base)) continue;
+          linhas++;
+          if (!igual(cor(0, y), base, 0)) ruinsEsq++;
+          if (!igual(cor(W - 1, y), base, 0)) ruinsDir++;
+        }
+        return { linhas, ruinsEsq, ruinsDir };
+      }, png);
+      medidas[t] = ruins;
+    }
+    // A linha de base é o meio do ciclo: o recorte já deixa a coluna da borda
+    // um pouco mais clara. Na virada (t=0 e t=fim) não pode ser pior.
+    const meio = medidas[0.5];
+    for (const t of [0, -0.001]) {
+      const m = medidas[t];
+      if (m.linhas < 3) continue; // líquido baixo: quase só crista
+      const pior = (lado) => m[lado] - meio[lado] > 3;
+      if (pior('ruinsEsq') || pior('ruinsDir'))
+        falhas.push(
+          `${tema} dpr ${dpr}: onda ${i} (${Math.round(caixa.width)}px) t=${t}: borda sem líquido na virada, esq ${m.ruinsEsq} (meio ${meio.ruinsEsq}), dir ${m.ruinsDir} (meio ${meio.ruinsDir}) de ${m.linhas} linhas`,
+        );
+    }
+  }
+  await contexto.close();
+  return falhas;
+}
+
 const navegador = await chromium.launch({ executablePath });
 const falhas = [];
 try {
-  const solto = await medir(navegador, false);
-  const parado = await medir(navegador, true);
+  for (const tema of temas) {
+    const solto = await medirMovimento(navegador, { reduzir: false, tema });
+    const parado = await medirMovimento(navegador, { reduzir: true, tema });
 
-  // Grande, médio e compacto: três larguras diferentes entre as ondas.
-  const larguras = new Set(solto.antes.map((onda) => onda.largura));
-  if (larguras.size < 3) falhas.push(`só ${larguras.size} tamanhos de onda`);
+    // Grande, médio e compacto: três larguras diferentes entre as ondas.
+    const larguras = new Set(solto.antes.map((onda) => onda.largura));
+    if (larguras.size < 3)
+      falhas.push(`${tema}: só ${larguras.size} tamanhos de onda`);
 
-  solto.antes.forEach((onda, i) => {
-    const agora = solto.depois[i];
-    if (onda.transform === agora.transform)
-      falhas.push(`onda ${i} (${onda.largura}px) parada: ${onda.transform}`);
-  });
-  parado.antes.forEach((onda, i) => {
-    const agora = parado.depois[i];
-    if (onda.transform !== agora.transform)
-      falhas.push(`onda ${i} se moveu com reduzir movimento`);
-  });
-  console.log(`${solto.antes.length} ondas, ${larguras.size} tamanhos`);
+    solto.antes.forEach((onda, i) => {
+      if (onda.transform === solto.depois[i].transform)
+        falhas.push(
+          `${tema}: onda ${i} (${onda.largura}px) parada: ${onda.transform}`,
+        );
+    });
+    parado.antes.forEach((onda, i) => {
+      if (onda.transform !== parado.depois[i].transform)
+        falhas.push(`${tema}: onda ${i} se moveu com reduzir movimento`);
+    });
+
+    // Tolerância: alguns pixels de antialias da crista por causa dos
+    // 0,001 ms que faltam; uma emenda errada muda centenas de pixels.
+    for (const e of await medirEmenda(navegador, tema)) {
+      if (e.diferenca > 30)
+        falhas.push(
+          `${tema}: emenda da onda ${e.i} (${e.largura}px): ${e.diferenca} pixels diferentes`,
+        );
+    }
+    for (const dpr of [1, 2.0000000298023224])
+      falhas.push(...(await medirBordas(navegador, tema, dpr)));
+    console.log(
+      `${tema}: ${solto.antes.length} ondas, ${larguras.size} tamanhos`,
+    );
+  }
 } finally {
   await navegador.close();
 }
@@ -69,5 +250,5 @@ if (falhas.length > 0) {
   process.exit(1);
 }
 console.log(
-  'ok: a onda se move nos três tamanhos e para com reduzir movimento',
+  'ok: move, para com reduzir movimento e emenda sem salto, nos três tamanhos e nos dois temas',
 );

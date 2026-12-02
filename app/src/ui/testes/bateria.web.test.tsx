@@ -2,6 +2,7 @@ import { act, Profiler } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bateria } from '../bateria';
 import { ProvedorDeTema } from '../tema';
+import { tamanhoDaBateria } from '../tokens';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -64,7 +65,7 @@ function ondas(raiz: Element) {
 // vazios (0% { } 100% { }) e a onda ficava parada no navegador. Aqui só se lê
 // o texto da regra; o movimento real é conferido em app/e2e/bateria.e2e.mjs.
 describe('regra @keyframes da onda', () => {
-  it('desloca de translateX(0%) a translateX(-50%), sem passos vazios', async () => {
+  it('desloca de translateX(0px) a translateX(-largura do interior), sem passos vazios', async () => {
     preferencia(false);
     const { raiz, desmontar } = await montar(
       <Bateria tipo="leve" percentual={62} tamanho="grande" />,
@@ -77,8 +78,34 @@ describe('regra @keyframes da onda', () => {
       (texto) => /keyframes/.test(texto) && texto.includes(nome),
     );
     expect(regra).toBeDefined();
-    expect(regra).toMatch(/translateX\(0%\)/);
-    expect(regra).toMatch(/translateX\(-50%\)/);
+    expect(regra).toMatch(/translateX\(0px\)/);
+    expect(regra).toMatch(/translateX\(-\d+px\)/);
+    await desmontar();
+  });
+});
+
+// Hipótese da piscada branca no Chrome com GPU: nem will-change nem overflow
+// hidden no pai da camada animada, que podem deixar metade da onda sem raster.
+// O recorte é um invólucro com clip-path; a piscada em si só se vê em GPU real.
+describe('recorte da onda no web', () => {
+  it('recorta por invólucro, sem overflow hidden no pai nem will-change', async () => {
+    preferencia(false);
+    const { raiz, desmontar } = await montar(
+      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
+    );
+    const onda = ondas(raiz)[0]!;
+    const recorte = onda.parentElement!;
+    expect(recorte.getAttribute('data-testid')).toBe('recorte');
+    expect(getComputedStyle(recorte).position).toBe('absolute');
+    expect(getComputedStyle(recorte.parentElement!).overflow).not.toBe(
+      'hidden',
+    );
+    expect(getComputedStyle(onda).willChange).not.toBe('transform');
+    // Quatro ondas na camada, uma à esquerda do interior: as duas bordas passam do interior em todo o ciclo.
+    const interior =
+      tamanhoDaBateria.grande.largura - tamanhoDaBateria.grande.contorno * 2;
+    expect((onda as HTMLElement).style.width).toBe(`${interior * 4}px`);
+    expect((onda as HTMLElement).style.left).toBe(`${-interior}px`);
     await desmontar();
   });
 });

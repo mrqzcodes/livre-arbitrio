@@ -46,17 +46,19 @@ const tamanhoDoRotulo = {
 } as const;
 
 // No web a onda anda por animação CSS, na camada de composição do navegador:
-// sem JavaScript por quadro e sem render do React. A camada tem o dobro da
-// largura do interior, então -50% é uma onda inteira, em qualquer tamanho.
+// sem JavaScript por quadro e sem render do React. A camada tem QUATRO ondas
+// (4 x a largura do interior), começa uma onda à esquerda do interior e desliza
+// uma onda inteira, de 0 a -largura em px. Assim as duas bordas da camada
+// ficam além das bordas do interior em qualquer fase do ciclo. Com 2 ondas, a
+// borda da camada coincidia com a do interior no começo e no fim do ciclo e,
+// em tela de DPR fracionário (Chrome no Windows, DPR 2,0000000298), a coluna
+// de pixels da borda ficava sem líquido e aparecia branca na virada.
+// O recorte do interior é `clip-path` num invólucro, não `overflow: hidden`.
 // `as object`: animationKeyframes e animationPlayState não estão nos tipos do RN.
+const ondasNaCamada = 4;
+
 const estilosDaOndaNoWeb = StyleSheet.create({
   onda: {
-    animationKeyframes: [
-      {
-        from: { transform: 'translateX(0%)' },
-        to: { transform: 'translateX(-50%)' },
-      },
-    ],
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
   } as object,
@@ -66,13 +68,48 @@ const estilosDaOndaNoWeb = StyleSheet.create({
   pausada: { animationPlayState: 'paused' } as object,
 });
 
-// Duas ondas inteiras (2 x largura), para deslizar uma onda sem emenda.
+// Os keyframes dependem da largura do interior (px), um conjunto por tamanho.
+const keyframesPorLargura = new Map<number, object>();
+function estiloDosKeyframes(larguraInterna: number) {
+  let estilo = keyframesPorLargura.get(larguraInterna);
+  if (!estilo) {
+    estilo = StyleSheet.create({
+      k: {
+        animationKeyframes: [
+          {
+            from: { transform: 'translateX(0px)' },
+            to: { transform: `translateX(${-larguraInterna}px)` },
+          },
+        ],
+      } as object,
+    }).k;
+    keyframesPorLargura.set(larguraInterna, estilo);
+  }
+  return estilo;
+}
+
+// No nativo o recorte é o overflow do pai; o invólucro só preenche o interior.
+const estiloDoRecorteNativo = StyleSheet.absoluteFill;
+
+function recorteNoWeb(raioInterno: number) {
+  return {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    clipPath: `inset(0px round ${raioInterno}px)`,
+  } as object;
+}
+
+// Quatro ondas inteiras (4 x largura): deslizar uma onda não deixa emenda nem
+// borda descoberta.
 function caminhoDaOnda(largura: number, amplitude: number) {
   const meia = largura / 2;
   const controle = amplitude * 2;
-  return `M0 0 Q${meia / 2} ${-controle} ${meia} 0 T${largura} 0 T${
-    largura * 1.5
-  } 0 T${largura * 2} 0`;
+  let d = `M0 0 Q${meia / 2} ${-controle} ${meia} 0`;
+  for (let k = 2; k <= ondasNaCamada * 2; k++) d += ` T${meia * k} 0`;
+  return d;
 }
 
 // Amplitude da onda: 4% da altura do interior, nunca menos de 3 px.
@@ -93,6 +130,7 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
   const { largura, altura, contorno } = medidas;
   const larguraInterna = largura - contorno * 2;
   const alturaInterna = altura - contorno * 2;
+  const larguraCamada = larguraInterna * ondasNaCamada;
   const nivel = Math.min(100, Math.max(0, Math.round(percentual)));
   const amplitude = amplitudeDaOnda(alturaInterna);
   const espessuraDaCrista = compacto ? 1.5 : 2.5;
@@ -138,9 +176,9 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
 
   const estiloBase = {
     position: 'absolute',
-    left: 0,
+    left: -larguraInterna,
     top: topo - amplitude - folga,
-    width: larguraInterna * 2,
+    width: larguraCamada,
     height: alturaDaOnda + folga,
   } as const;
   // Parar é pausar: a onda fica onde está, sem pulo, e retoma dali.
@@ -148,6 +186,7 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
     ? [
         estiloBase,
         estilosDaOndaNoWeb.onda,
+        estiloDosKeyframes(larguraInterna),
         estilosDaOndaNoWeb[tipo],
         emMovimento ? estilosDaOndaNoWeb.rodando : estilosDaOndaNoWeb.pausada,
       ]
@@ -162,6 +201,9 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
           },
         ],
       };
+
+  const raioExterno = compacto ? raio.media / 2 : raio.media;
+  const raioInterno = Math.max(0, raioExterno - contorno);
 
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
@@ -197,30 +239,36 @@ export function Bateria({ tipo, percentual, tamanho }: Props) {
             height: altura,
             borderWidth: contorno,
             borderColor: cores.contornoDaBateria,
-            borderRadius: compacto ? raio.media / 2 : raio.media,
+            borderRadius: raioExterno,
             backgroundColor: cores.interiorDaBateria,
-            overflow: 'hidden',
+            overflow: noWeb ? 'visible' : 'hidden',
           }}
         >
           {nivel > 0 && (
-            <Animated.View testID="onda" style={estiloDaOnda}>
-              <Svg
-                width={larguraInterna * 2}
-                height={alturaDaOnda + folga}
-                viewBox={`0 ${-amplitude - folga} ${larguraInterna * 2} ${alturaDaOnda + folga}`}
-              >
-                <Path
-                  d={`${caminho} L${larguraInterna * 2} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
-                  fill={cor}
-                />
-                <Path
-                  d={caminho}
-                  fill="none"
-                  stroke={crista}
-                  strokeWidth={espessuraDaCrista}
-                />
-              </Svg>
-            </Animated.View>
+            <View
+              testID="recorte"
+              pointerEvents="none"
+              style={noWeb ? recorteNoWeb(raioInterno) : estiloDoRecorteNativo}
+            >
+              <Animated.View testID="onda" style={estiloDaOnda}>
+                <Svg
+                  width={larguraCamada}
+                  height={alturaDaOnda + folga}
+                  viewBox={`0 ${-amplitude - folga} ${larguraCamada} ${alturaDaOnda + folga}`}
+                >
+                  <Path
+                    d={`${caminho} L${larguraCamada} ${alturaDaOnda - amplitude} L0 ${alturaDaOnda - amplitude} Z`}
+                    fill={cor}
+                  />
+                  <Path
+                    d={caminho}
+                    fill="none"
+                    stroke={crista}
+                    strokeWidth={espessuraDaCrista}
+                  />
+                </Svg>
+              </Animated.View>
+            </View>
           )}
         </View>
       </View>

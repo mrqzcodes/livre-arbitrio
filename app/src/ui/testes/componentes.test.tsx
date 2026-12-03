@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { focoDeveMostrarAnel } from '../interacao';
 import { useState } from 'react';
 import { Aviso } from '../aviso';
 import { Botao, BotaoDeIcone } from '../botao';
@@ -424,5 +425,31 @@ describe.each(temas)('diálogo de confirmação no tema %s', (tema) => {
     expect(aoCancelar).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Apagar' }));
     expect(aoConfirmar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('focoDeveMostrarAnel', () => {
+  const alvo = (r: boolean | 'erro') => ({
+    target: {
+      matches: () => {
+        if (r === 'erro') throw new Error('sem suporte');
+        return r;
+      },
+    },
+  });
+
+  it('na web segue :focus-visible', () => {
+    expect(focoDeveMostrarAnel(alvo(true), 'web')).toBe(true);
+    expect(focoDeveMostrarAnel(alvo(false), 'web')).toBe(false);
+  });
+
+  it('na web, sem matches ou sem suporte, mostra o anel', () => {
+    expect(focoDeveMostrarAnel(undefined, 'web')).toBe(true);
+    expect(focoDeveMostrarAnel({ target: {} }, 'web')).toBe(true);
+    expect(focoDeveMostrarAnel(alvo('erro'), 'web')).toBe(true);
+  });
+
+  it('fora da web mantém o comportamento atual', () => {
+    expect(focoDeveMostrarAnel(alvo(false), 'ios')).toBe(true);
   });
 });

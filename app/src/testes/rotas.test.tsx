@@ -38,6 +38,13 @@ describe('catálogo de componentes', () => {
   });
 });
 
+describe('rota raiz', () => {
+  it('leva a Meu diário', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/' });
+    expect(screen).toHavePathname('/meu-diario');
+  });
+});
+
 describe('rotas das áreas', () => {
   it.each(rotas)('%s mostra o título da área', async (caminho, titulo) => {
     await renderRouter(pastaDasRotas, { initialUrl: caminho });

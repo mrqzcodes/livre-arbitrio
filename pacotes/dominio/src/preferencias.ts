@@ -15,6 +15,8 @@ export const PREFERENCIAS = Object.freeze({
   /** Resultado do pedido de armazenamento persistente (F0-09). */
   armazenamento_persistente: (v: unknown): v is boolean =>
     typeof v === 'boolean',
+  /** As boas-vindas já foram vistas (D-07). `apagarDiario` apaga esta chave. */
+  boas_vindas_vista: (v: unknown): v is boolean => typeof v === 'boolean',
   /** Pilares visíveis nas mini baterias: códigos do catálogo, sem repetição. */
   pilares_visiveis: (v: unknown): v is string[] =>
     Array.isArray(v) &&

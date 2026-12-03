@@ -1,10 +1,16 @@
 import { CATALOGO, VERSAO_CATALOGO } from './catalogo';
-import { lerDia, type TipoRegistro } from './escolhas-e-retornos';
+import {
+  lerDia,
+  type MarcaDaEscolha,
+  type TipoRegistro,
+} from './escolhas-e-retornos';
 import { dentroDoLimite } from './limite-de-texto';
 import { copiaDoValor, erroDePreferencia } from './preferencias';
 
 export const FORMATO_ARQUIVO = 'livre-arbitrio-diario';
-export const VERSAO_FORMATO = 1;
+export const VERSAO_FORMATO = 2;
+/** Versões aceitas na importação: a 1 não traz as marcas do pedido de retorno. */
+const VERSOES_ACEITAS: readonly number[] = [1, 2];
 
 export type StatusIa =
   'pendente' | 'ok' | 'sem_texto' | 'sem_consentimento' | 'falhou';
@@ -68,6 +74,8 @@ export type DadosDoDiario = {
   analises: AnaliseExportada[];
   consentimentos: ConsentimentoExportado[];
   preferencias: PreferenciaExportada[];
+  /** Marcas do pedido de retorno (versão 2); arquivos da versão 1 não trazem. */
+  pedidos_retorno: MarcaDaEscolha[];
 };
 
 export type ArquivoExportado = {
@@ -212,6 +220,7 @@ const TABELAS = [
   'analises',
   'consentimentos',
   'preferencias',
+  'pedidos_retorno',
 ];
 
 /**
@@ -228,7 +237,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
   const exportadoEm = ler(valor, 'exportado_em');
   if (ler(valor, 'formato') !== FORMATO_ARQUIVO)
     erros.push('formato: inválido');
-  if (ler(valor, 'versao_formato') !== VERSAO_FORMATO)
+  if (!VERSOES_ACEITAS.includes(ler(valor, 'versao_formato') as number))
     erros.push('versao_formato: versão desconhecida');
   if (!Number.isInteger(versaoCatalogo) || Number(versaoCatalogo) < 1)
     erros.push('versao_catalogo: inválido');
@@ -302,12 +311,40 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
         });
     }
 
+  // Marca inválida é ignorada em silêncio (DA-06); só a tabela que não é lista
+  // invalida. Sem a tabela (versão 1), não há marcas. Uma por escolha: a primeira.
+  const marcasBrutas = ler(dados, 'pedidos_retorno');
+  const pedidos_retorno: MarcaDaEscolha[] = [];
+  if (marcasBrutas != null && !Array.isArray(marcasBrutas))
+    erros.push('dados.pedidos_retorno: esperado lista');
+  else
+    for (const l of marcasBrutas ?? []) {
+      if (!ehObjeto(l)) continue;
+      const [id, agoraNao, apagado] = [
+        ler(l, 'escolha_id'),
+        ler(l, 'agora_nao'),
+        ler(l, 'pedido_apagado'),
+      ];
+      if (
+        typeof id === 'string' &&
+        idValido(id) &&
+        typeof agoraNao === 'boolean' &&
+        typeof apagado === 'boolean' &&
+        !pedidos_retorno.some((m) => m.escolha_id === id)
+      )
+        pedidos_retorno.push({
+          escolha_id: id,
+          agora_nao: agoraNao,
+          pedido_apagado: apagado,
+        });
+    }
+
   if (erros.length > 0)
     return { valido: false, erros: erros.slice(0, MAX_ERROS) };
   // Cópias só com as chaves permitidas: nada do objeto recebido passa adiante.
   const arquivo = {
     formato: FORMATO_ARQUIVO,
-    versao_formato: VERSAO_FORMATO,
+    versao_formato: ler(valor, 'versao_formato'),
     versao_catalogo: versaoCatalogo,
     exportado_em: exportadoEm,
     dados: {
@@ -318,6 +355,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
       // Sempre vazio: nenhum consentimento do arquivo chega a quem grava.
       consentimentos: [],
       preferencias,
+      pedidos_retorno,
     },
   };
   return { valido: true, arquivo: arquivo as unknown as ArquivoExportado };
@@ -330,6 +368,8 @@ export type PlanoDeImportacao = {
   analises: AnaliseExportada[];
   /** Só chaves que ainda não existem no aparelho. */
   preferencias: PreferenciaExportada[];
+  /** Só marcas de escolha que existe ou entra neste plano, ainda sem marca. */
+  pedidos_retorno: MarcaDaEscolha[];
   contagem: { entraram: number; ja_existiam: number; recusados: number };
 };
 
@@ -340,6 +380,8 @@ export type IdsGuardados = {
   escolhas: Iterable<string>;
   /** Chaves de preferência já gravadas no aparelho. */
   preferencias: Iterable<string>;
+  /** `escolha_id` das escolhas que já têm marca no aparelho. */
+  marcas?: Iterable<string>;
 };
 
 const entre = (v: number | null | undefined, min: number, max: number) =>
@@ -389,7 +431,7 @@ function conteudoValido(
 /**
  * Decide o que entra. Só acrescenta ids novos; registro com id guardado nunca
  * muda e conta como "já existia". Pilares e emoções entram com o registro ou
- * não entram. Contam registros e análises.
+ * não entram. Contam só registros e análises.
  */
 export function planejarImportacao(
   arquivo: ArquivoExportado,
@@ -405,6 +447,7 @@ export function planejarImportacao(
     registro_emocoes: [],
     analises: [],
     preferencias: [],
+    pedidos_retorno: [],
     contagem: { entraram: 0, ja_existiam: 0, recusados: 0 },
   };
   const { contagem } = plano;
@@ -468,6 +511,19 @@ export function planejarImportacao(
     if (chavesPreferencias.has(p.chave)) continue;
     chavesPreferencias.add(p.chave);
     plano.preferencias.push(p);
+  }
+
+  // Marcas não entram nas contagens. Entram só se a escolha existe ou entra
+  // agora e se ainda não há marca para ela; as inválidas somem em silêncio.
+  const escolhasPossiveis = new Set(idsEscolhas);
+  for (const r of plano.registros)
+    if (r.tipo === 'escolha') escolhasPossiveis.add(r.id);
+  const comMarca = new Set(guardados.marcas ?? []);
+  for (const m of dados.pedidos_retorno ?? []) {
+    if (!escolhasPossiveis.has(m.escolha_id) || comMarca.has(m.escolha_id))
+      continue;
+    comMarca.add(m.escolha_id);
+    plano.pedidos_retorno.push(m);
   }
   return plano;
 }

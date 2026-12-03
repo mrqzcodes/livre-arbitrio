@@ -270,6 +270,44 @@ describe('listarRegistros', () => {
   });
 });
 
+describe('ordem do catalogo', () => {
+  const ultimo = CATALOGO.pilares.at(-1)!;
+  const segundo = CATALOGO.pilares[1]!;
+  const partesFora = [
+    { pilar: ultimo.codigo, parte: ultimo.partes[0]!.codigo },
+    { pilar: segundo.codigo, parte: segundo.partes[2]!.codigo },
+    { pilar: segundo.codigo, parte: segundo.partes[0]!.codigo },
+    { pilar: pilar.codigo, parte },
+  ];
+  const emocoesFora = ['neutro', 'raiva', 'calma', 'alegria'].map((emocao) => ({
+    emocao,
+  }));
+
+  it('guardar, buscar e listar devolvem na ordem do catalogo', async () => {
+    const r = await repo.guardarRegistro({
+      ...base,
+      pilares: partesFora,
+      emocoes: emocoesFora,
+    });
+    const buscado = await repo.buscarRegistro(r.registro.id);
+    const [listado] = await repo.listarRegistros();
+    for (const c of [r, buscado!, listado!]) {
+      expect(c.pilares.map((p) => p.parte)).toEqual([
+        parte,
+        segundo.partes[0]!.codigo,
+        segundo.partes[2]!.codigo,
+        ultimo.partes[0]!.codigo,
+      ]);
+      expect(c.emocoes.map((e) => e.emocao)).toEqual([
+        'alegria',
+        'calma',
+        'raiva',
+        'neutro',
+      ]);
+    }
+  });
+});
+
 describe('preencherCalculados', () => {
   it('preenche so os campos calculados e preserva o resto', async () => {
     const r = await repo.guardarRegistro(base);

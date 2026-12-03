@@ -16,6 +16,10 @@ import {
 } from '../../../pacotes/dominio/src/preferencias';
 import { idsParaApagar } from '../../../pacotes/dominio/src/escolhas-e-retornos';
 import { dentroDoLimite } from '../../../pacotes/dominio/src/limite-de-texto';
+import {
+  ordenarEmocoes,
+  ordenarPilares,
+} from '../../../pacotes/dominio/src/ordem-do-catalogo';
 import { pesoFinal } from '../../../pacotes/dominio/src/peso-final';
 import { diaLocalDe } from './dia-local';
 import type {
@@ -146,12 +150,12 @@ export class RepositorioDexie implements RepositorioDoDiario {
       versao_catalogo: VERSAO_CATALOGO,
       versao_prompt: null,
     };
-    const pilares = e.pilares.map((p) => ({
+    const pilares = ordenarPilares(e.pilares).map((p) => ({
       registro_id: registro.id,
       pilar: p.pilar,
       parte: p.parte,
     }));
-    const emocoes = e.emocoes.map((x) => ({
+    const emocoes = ordenarEmocoes(e.emocoes).map((x) => ({
       registro_id: registro.id,
       emocao: x.emocao,
       ...(x.intensidade ? { intensidade: x.intensidade } : {}),
@@ -243,7 +247,11 @@ export class RepositorioDexie implements RepositorioDoDiario {
         .equals(registro.id)
         .toArray(),
     ]);
-    return { registro, pilares, emocoes };
+    return {
+      registro,
+      pilares: ordenarPilares(pilares),
+      emocoes: ordenarEmocoes(emocoes),
+    };
   }
 
   async guardarAnalise(e: NovaAnalise): Promise<Analise> {

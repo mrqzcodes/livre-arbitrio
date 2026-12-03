@@ -18,6 +18,7 @@ export type Cores = {
   cristaPesado: string;
   interiorDaBateria: string;
   contornoDaBateria: string;
+  reflexoDaBateria: string;
   acaoPrincipal: string;
   textoSobreAcaoPrincipal: string;
   acaoSecundaria: string;
@@ -57,6 +58,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     cristaPesado,
     interiorDaBateria: marfim,
     contornoDaBateria: carvao,
+    reflexoDaBateria: branco,
     acaoPrincipal: azulArdosia,
     textoSobreAcaoPrincipal: branco,
     acaoSecundaria: azulArdosia,
@@ -82,6 +84,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     cristaPesado,
     interiorDaBateria: '#121715',
     contornoDaBateria: '#D9DED6',
+    reflexoDaBateria: '#D9DED6',
     acaoPrincipal: azulArdosia,
     textoSobreAcaoPrincipal: marfim,
     acaoSecundaria: '#A7C0CE',
@@ -164,6 +167,14 @@ export const tamanhoDaBateria = {
   grande: { largura: 116, altura: 188, terminal: 36, contorno: 3 },
   medio: { largura: 68, altura: 92, terminal: 22, contorno: 2 },
   compacto: { largura: 28, altura: 38, terminal: 12, contorno: 2 },
+} as const;
+
+// Reflexo da bateria sem valor (D-08): traço vertical curto no canto superior
+// esquerdo do interior, medido no desenho. O compacto não tem: o desenho não o
+// mostra. Posição em relação ao interior, em px.
+export const reflexoDaBateria = {
+  grande: { esquerda: 9, topo: 14, largura: 3, altura: 30 },
+  medio: { esquerda: 6, topo: 8, largura: 2, altura: 18 },
 } as const;
 
 // Navegação e cabeçalho (D-01 e D-05, aprovados por Eli em 02/12/2026), em px.

@@ -67,6 +67,35 @@ describe.each(['claro', 'escuro'] as const)(
       },
     );
 
+    it.each(['grande', 'medio'] as const)(
+      'tamanho %s: reflexo decorativo com a cor do tema',
+      async (tamanho) => {
+        await aparecer(
+          tema,
+          <Bateria tipo="leve" percentual={null} tamanho={tamanho} />,
+        );
+        const reflexo = screen.getByTestId('reflexo', { hidden: true });
+        expect(reflexo.props['aria-hidden']).toBe(true);
+        expect(reflexo).toHaveStyle({ backgroundColor: c.reflexoDaBateria });
+      },
+    );
+
+    it('compacto: sem reflexo (o desenho não o mostra)', async () => {
+      await aparecer(
+        tema,
+        <Bateria tipo="leve" percentual={null} tamanho="compacto" />,
+      );
+      expect(screen.queryByTestId('reflexo', { hidden: true })).toBeNull();
+    });
+
+    it('com valor não há reflexo', async () => {
+      await aparecer(
+        tema,
+        <Bateria tipo="leve" percentual={40} tamanho="grande" />,
+      );
+      expect(screen.queryByTestId('reflexo', { hidden: true })).toBeNull();
+    });
+
     it('0% continua sendo valor, não sem valor', async () => {
       await aparecer(
         tema,

@@ -6,6 +6,7 @@ import {
   familiaDeFonte,
   movimentoDaBateria,
   raio,
+  reflexoDaBateria,
   tamanhoDaBateria,
   tamanhoDeTexto,
 } from './tokens';
@@ -98,6 +99,22 @@ export function Bateria({
             overflow: 'hidden',
           }}
         >
+          {semValor && !compacto && (
+            <View
+              testID="reflexo"
+              aria-hidden
+              style={{
+                position: 'absolute',
+                left: reflexoDaBateria[tamanho as 'grande' | 'medio'].esquerda,
+                top: reflexoDaBateria[tamanho as 'grande' | 'medio'].topo,
+                width: reflexoDaBateria[tamanho as 'grande' | 'medio'].largura,
+                height: reflexoDaBateria[tamanho as 'grande' | 'medio'].altura,
+                borderRadius:
+                  reflexoDaBateria[tamanho as 'grande' | 'medio'].largura,
+                backgroundColor: cores.reflexoDaBateria,
+              }}
+            />
+          )}
           {nivel > 0 && (
             <OndaDaBateria
               nivel={nivel}

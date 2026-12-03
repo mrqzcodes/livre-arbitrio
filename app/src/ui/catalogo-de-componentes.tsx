@@ -366,6 +366,14 @@ function Componentes() {
             <Bateria tipo="pesado" percentual={38} tamanho="compacto" />
           </View>
         </Linha>
+        <Linha legenda="sem valor (percentual null), grande e compacto">
+          <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
+            <Bateria tipo="leve" percentual={null} tamanho="grande" />
+            <Bateria tipo="pesado" percentual={null} tamanho="grande" />
+            <Bateria tipo="leve" percentual={null} tamanho="compacto" />
+            <Bateria tipo="pesado" percentual={null} tamanho="compacto" />
+          </View>
+        </Linha>
         <Linha legenda="compacto, parada (emMovimento={false}, como na faixa do cabeçalho)">
           <View style={{ flexDirection: 'row', gap: espaco.p16 }}>
             <Bateria

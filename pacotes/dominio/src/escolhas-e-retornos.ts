@@ -119,6 +119,7 @@ export function listaDaArea(
     const retornoLigado = registros.some(
       (x) => x.tipo === 'retorno' && x.escolha_id === r.id,
     );
+    // Escolha sem prazo e sem retorno não entra, nem com pedido_apagado; hoje esse caso não é gravado.
     if (!r.prazo_retorno && !retornoLigado) continue;
     lista[situacaoDaEscolha(r, registros, marcas, hoje)].push(r);
   }

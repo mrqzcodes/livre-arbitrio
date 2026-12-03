@@ -33,7 +33,6 @@ describe('dataDoRetorno', () => {
   });
 
   it('rejeita entrada inválida', () => {
-    const dataRuim = /^dia_local inválido: esperado AAAA-MM-DD$/;
     expect(() => dataDoRetorno('2026-02-30', '7_dias')).toThrow(dataRuim);
     expect(() => dataDoRetorno('26-01-01', '7_dias')).toThrow(dataRuim);
     expect(() => dataDoRetorno('2026-01-01', '1_dia')).toThrow(
@@ -107,9 +106,13 @@ describe('situacaoDaEscolha', () => {
     );
   });
   it('retorno apagado antes do prazo volta a antes_do_prazo', () => {
+    const antes = { ...retorno, dia_local: '2026-11-05' };
+    expect(sit(escolha, [escolha, antes], '2026-11-05')).toBe('com_retorno');
     expect(sit(escolha, [escolha], '2026-11-05')).toBe('antes_do_prazo');
   });
   it('retorno apagado depois do prazo volta a aguardando', () => {
+    const depois = { ...retorno, dia_local: '2026-11-20' };
+    expect(sit(escolha, [escolha, depois], '2026-11-20')).toBe('com_retorno');
     expect(sit(escolha, [escolha], '2026-11-20')).toBe('aguardando');
   });
   it('retorno de outra escolha não conta', () => {
@@ -124,16 +127,14 @@ describe('situacaoDaEscolha', () => {
     const m = [marca('e1', { agora_nao: true })];
     expect(sit(escolha, [escolha], '2026-11-08', m)).toBe('aguardando');
   });
-  it('respeita os três prazos', () => {
-    for (const [prazo, data, antes] of [
-      ['7_dias', '2026-11-08', '2026-11-07'],
-      ['30_dias', '2026-12-01', '2026-11-30'],
-      ['3_meses', '2027-02-01', '2027-01-31'],
-    ] as const) {
-      const e = { ...escolha, prazo_retorno: prazo };
-      expect(sit(e, [e], antes)).toBe('antes_do_prazo');
-      expect(sit(e, [e], data)).toBe('aguardando');
-    }
+  it.each([
+    ['7_dias', '2026-11-08', '2026-11-07'],
+    ['30_dias', '2026-12-01', '2026-11-30'],
+    ['3_meses', '2027-02-01', '2027-01-31'],
+  ])('prazo %s: aguardando em %s, antes em %s', (prazo, data, antes) => {
+    const e = { ...escolha, prazo_retorno: prazo };
+    expect(sit(e, [e], antes)).toBe('antes_do_prazo');
+    expect(sit(e, [e], data)).toBe('aguardando');
   });
   it('fim de mês e ano bissexto', () => {
     const e = { ...escolha, dia_local: '2027-11-30', prazo_retorno: '3_meses' };
@@ -216,6 +217,16 @@ describe('listaDaArea', () => {
     expect(ids(l.antes_do_prazo)).toEqual(['e', 'f', 'd']);
     expect(ids(l.com_retorno)).toEqual(['i', 'h', 'g']);
     expect(ids(l.sem_retorno)).toEqual(['k', 'j']);
+  });
+  it('escolha sem prazo e sem retorno é ignorada', () => {
+    const semPrazo = { ...escolha, prazo_retorno: null };
+    const l = listaDaArea([semPrazo], sem, '2026-12-05');
+    expect(Object.values(l).flat()).toEqual([]);
+  });
+  it('escolha com retorno e sem prazo entra em com_retorno', () => {
+    const semPrazo = { ...escolha, prazo_retorno: null };
+    const l = listaDaArea([semPrazo, retorno], sem, '2026-12-05');
+    expect(ids(l.com_retorno)).toEqual(['e1']);
   });
   it('área vazia', () => {
     expect(listaDaArea([vivencia], sem, '2026-12-05')).toEqual({

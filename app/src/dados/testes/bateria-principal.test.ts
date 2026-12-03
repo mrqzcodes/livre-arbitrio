@@ -43,22 +43,26 @@ beforeEach(() => {
   relogio = new Date(2026, 0, 31, 12);
   repo = new RepositorioDexie(`bateria-${n++}`, () => relogio);
 });
-afterEach(() => repo.fechar());
+const cancelamentos: Array<() => void> = [];
+afterEach(() => {
+  cancelamentos.splice(0).forEach((c) => c());
+  repo.fechar();
+});
 
 const agora = () => relogio;
 
 function observar() {
   const valores: BateriaPrincipal[] = [];
   const parar = observarBateriaPrincipal(repo, (v) => valores.push(v), agora);
+  cancelamentos.push(parar);
   return { valores, parar };
 }
 
 describe('observarBateriaPrincipal', () => {
   it('sem registros devolve sem-valor, distinto de 0%', async () => {
-    const { valores, parar } = observar();
+    const { valores } = observar();
     await waitFor(() => expect(valores.length).toBeGreaterThan(0));
-    parar();
-    expect(valores.at(-1)).toBe(SEM_VALOR);
+    expect(valores.every((v) => v === SEM_VALOR)).toBe(true);
     expect(valores.at(-1)).not.toEqual({ leve: 0, pesado: 100 });
   });
 
@@ -77,17 +81,16 @@ describe('observarBateriaPrincipal', () => {
         '2026-01-31',
       ),
     );
-    const { valores, parar } = observar();
+    const { valores } = observar();
     await waitFor(() => expect(valores.length).toBeGreaterThan(0));
-    parar();
     expect(esperado).not.toBeNull();
-    expect(valores[0]).toEqual(esperado);
-    const v = valores[0] as { leve: number; pesado: number };
+    expect(valores.at(-1)).toEqual(esperado);
+    const v = valores.at(-1) as { leve: number; pesado: number };
     expect(v.leve + v.pesado).toBe(100);
   });
 
   it('atualiza ao guardar e ao apagar', async () => {
-    const { valores, parar } = observar();
+    const { valores } = observar();
     await waitFor(() => expect(valores.length).toBeGreaterThan(0));
     expect(valores.at(-1)).toBe(SEM_VALOR);
 
@@ -97,7 +100,6 @@ describe('observarBateriaPrincipal', () => {
 
     await repo.apagarRegistro(g.registro.id);
     await waitFor(() => expect(valores.at(-1)).toBe(SEM_VALOR));
-    parar();
   });
 
   it('para de chamar depois de cancelar', async () => {

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import type { Table } from 'dexie';
+import Dexie, { type Table } from 'dexie';
 import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
 import { dataDoRetorno } from '../../../../pacotes/dominio/src/escolhas-e-retornos';
 import { diaLocalDe } from '../dia-local';
@@ -361,17 +361,23 @@ describe('interface sem edicao', () => {
     expect(nomes).toEqual(
       [
         'apagarDiario',
+        'apagarPedidoDeRetorno',
         'apagarRegistro',
         'buscarRegistro',
         'completar',
+        'conferirEscolha',
         'fechar',
+        'gravarMarca',
         'gravarPreferencia',
         'guardarAnalise',
         'guardarRegistro',
         'lerConsentimento',
         'lerPreferencia',
         'listarAnalises',
+        'listarMarcas',
         'listarRegistros',
+        'marcarAgoraNao',
+        'mudarMarca',
         'preencherCalculados',
         'registrarConsentimento',
         'vigente',
@@ -674,6 +680,189 @@ describe('apagarDiario', () => {
     await expect(repo.apagarDiario()).rejects.toThrow('falha simulada');
     for (const t of Object.keys(antes))
       expect(await tabelas()[t]!.count()).toBe(antes[t]);
+  });
+});
+
+describe('marcas do pedido de retorno (DA-06)', () => {
+  const escolha: NovoRegistro = {
+    ...base,
+    tipo: 'escolha',
+    prazo_retorno: CATALOGO.prazos[0]!.codigo,
+  };
+  const tabelas = (): Record<string, Table> =>
+    (repo as unknown as { banco: Record<string, Table> }).banco;
+  const retornoDe = (id: string): NovoRegistro => ({
+    ...base,
+    tipo: 'retorno',
+    escolha_id: id,
+  });
+
+  it('marca "Agora não" e lê a marca', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.marcarAgoraNao(e.registro.id);
+    expect(await repo.listarMarcas()).toEqual([
+      { escolha_id: e.registro.id, agora_nao: true, pedido_apagado: false },
+    ]);
+    expect(await repo.buscarRegistro(e.registro.id)).toEqual(e);
+  });
+
+  it('apaga o pedido e guarda as duas marcas juntas', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.marcarAgoraNao(e.registro.id);
+    await repo.apagarPedidoDeRetorno(e.registro.id);
+    expect(await repo.listarMarcas()).toEqual([
+      { escolha_id: e.registro.id, agora_nao: true, pedido_apagado: true },
+    ]);
+    expect(await repo.buscarRegistro(e.registro.id)).toEqual(e);
+  });
+
+  it.each(['marcarAgoraNao', 'apagarPedidoDeRetorno'] as const)(
+    '%s recusa id de vivência, de retorno e inexistente, só com o motivo',
+    async (op) => {
+      const v = await repo.guardarRegistro(base);
+      const e = await repo.guardarRegistro(escolha);
+      const r = await repo.guardarRegistro(retornoDe(e.registro.id));
+      for (const id of [v.registro.id, r.registro.id, 'nao-existe'])
+        await expect(repo[op](id)).rejects.toThrow(
+          'escolha_id: não é de escolha',
+        );
+      expect(await repo.listarMarcas()).toEqual([]);
+    },
+  );
+
+  it('retorno antes do prazo vale', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    expect(e.registro.data_retorno! > e.registro.dia_local).toBe(true);
+    const r = await repo.guardarRegistro(retornoDe(e.registro.id));
+    expect(r.registro.escolha_id).toBe(e.registro.id);
+  });
+
+  it('retorno depois do prazo vale, mesmo com "Agora não"', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.marcarAgoraNao(e.registro.id);
+    relogio = new Date(2027, 5, 1);
+    await expect(
+      repo.guardarRegistro(retornoDe(e.registro.id)),
+    ).resolves.toBeDefined();
+  });
+
+  it('segundo retorno é recusado', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.guardarRegistro(retornoDe(e.registro.id));
+    await expect(
+      repo.guardarRegistro(retornoDe(e.registro.id)),
+    ).rejects.toThrow('escolha não aceita retorno');
+    expect(await tabelas().registro!.count()).toBe(2);
+  });
+
+  it('retorno depois do pedido apagado é recusado', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.apagarPedidoDeRetorno(e.registro.id);
+    await expect(
+      repo.guardarRegistro(retornoDe(e.registro.id)),
+    ).rejects.toThrow('escolha não aceita retorno');
+  });
+
+  it('retorno de vivência ou de id inexistente é recusado', async () => {
+    const v = await repo.guardarRegistro(base);
+    for (const id of [v.registro.id, 'nao-existe'])
+      await expect(repo.guardarRegistro(retornoDe(id))).rejects.toThrow(
+        'escolha_id: não é de escolha',
+      );
+  });
+
+  it('apagar a escolha apaga a linha dela em pedido_retorno e só a dela', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    const e2 = await repo.guardarRegistro(escolha);
+    await repo.marcarAgoraNao(e.registro.id);
+    await repo.apagarPedidoDeRetorno(e2.registro.id);
+    await repo.apagarRegistro(e.registro.id);
+    expect(await repo.listarMarcas()).toEqual([
+      { escolha_id: e2.registro.id, agora_nao: false, pedido_apagado: true },
+    ]);
+  });
+
+  it('apagar o retorno tira o "Agora não" da escolha e ela volta a pedir', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.marcarAgoraNao(e.registro.id);
+    const r = await repo.guardarRegistro(retornoDe(e.registro.id));
+    await repo.apagarRegistro(r.registro.id);
+    expect(await repo.listarMarcas()).toEqual([]);
+    await expect(
+      repo.guardarRegistro(retornoDe(e.registro.id)),
+    ).resolves.toBeDefined();
+  });
+
+  it('apagar outro registro não mexe nas marcas', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.marcarAgoraNao(e.registro.id);
+    await repo.apagarPedidoDeRetorno(e.registro.id);
+    const r = await repo.guardarRegistro({
+      ...base,
+      tipo: 'vivencia',
+    });
+    await repo.apagarRegistro(r.registro.id);
+    expect(await repo.listarMarcas()).toEqual([
+      { escolha_id: e.registro.id, agora_nao: true, pedido_apagado: true },
+    ]);
+  });
+
+  it('apagar um registro não apaga a continuação dele', async () => {
+    const a = await repo.guardarRegistro(base);
+    const c = await repo.guardarRegistro({
+      ...base,
+      continuacao_de: a.registro.id,
+    });
+    await repo.apagarRegistro(a.registro.id);
+    expect(await repo.buscarRegistro(c.registro.id)).toEqual(c);
+    expect(c.registro.continuacao_de).toBe(a.registro.id);
+  });
+
+  it('apagarDiario apaga as marcas e boas_vindas_vista; outras preferências ficam', async () => {
+    const e = await repo.guardarRegistro(escolha);
+    await repo.marcarAgoraNao(e.registro.id);
+    await repo.gravarPreferencia('boas_vindas_vista', true);
+    await repo.gravarPreferencia('armazenamento_persistente', true);
+    await repo.apagarDiario();
+    expect(await repo.listarMarcas()).toEqual([]);
+    expect(await repo.lerPreferencia('boas_vindas_vista')).toBeUndefined();
+    expect(await repo.lerPreferencia('armazenamento_persistente')).toBe(true);
+  });
+
+  it('boas_vindas_vista só aceita booleano', async () => {
+    await expect(
+      repo.gravarPreferencia('boas_vindas_vista', 'sim'),
+    ).rejects.toThrow('preferência: valor fora do tipo');
+  });
+
+  it('migração da versão 1 para a 2 preserva os dados', async () => {
+    const antigo = new Dexie(nome);
+    antigo.version(1).stores({
+      registro: 'id, criado_em, dia_local, tipo, escolha_id',
+      registro_pilar: '[registro_id+pilar+parte], registro_id, pilar',
+      registro_emocao: '[registro_id+emocao], registro_id',
+      analise: 'id, tipo, criado_em',
+      consentimento: 'id, tipo',
+      preferencia: 'chave',
+    });
+    await antigo.open();
+    await antigo
+      .table('registro')
+      .add({ id: 'r-antigo', texto: 'texto ficticio' });
+    await antigo
+      .table('preferencia')
+      .add({ chave: 'pilares_visiveis', valor: [] });
+    antigo.close();
+    const novo = new RepositorioDexie(nome, () => relogio);
+    try {
+      expect(await novo.lerPreferencia('pilares_visiveis')).toEqual([]);
+      expect((await novo.buscarRegistro('r-antigo'))?.registro.texto).toBe(
+        'texto ficticio',
+      );
+      expect(await novo.listarMarcas()).toEqual([]);
+    } finally {
+      novo.fechar();
+    }
   });
 });
 

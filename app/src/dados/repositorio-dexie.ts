@@ -3,7 +3,6 @@ import {
   CATALOGO,
   VERSAO_CATALOGO,
 } from '../../../pacotes/dominio/src/catalogo';
-import { dataDoRetorno } from '../../../pacotes/dominio/src/escolhas-e-retornos';
 import type {
   PreferenciaExportada,
   RegistroEmocaoExportado,
@@ -14,7 +13,13 @@ import {
   erroDePreferencia,
   type ChaveDePreferencia,
 } from '../../../pacotes/dominio/src/preferencias';
-import { idsParaApagar } from '../../../pacotes/dominio/src/escolhas-e-retornos';
+import {
+  dataDoRetorno,
+  idsParaApagar,
+  podeReceberRetorno,
+  situacaoDaEscolha,
+  type MarcaDaEscolha,
+} from '../../../pacotes/dominio/src/escolhas-e-retornos';
 import { dentroDoLimite } from '../../../pacotes/dominio/src/limite-de-texto';
 import {
   ordenarEmocoes,
@@ -44,6 +49,7 @@ class Banco extends Dexie {
   analise!: Table<Analise, string>;
   consentimento!: Table<ConsentimentoGravado, string>;
   preferencia!: Table<PreferenciaExportada, string>;
+  pedido_retorno!: Table<MarcaDaEscolha, string>;
 
   constructor(nome: string) {
     super(nome);
@@ -57,6 +63,8 @@ class Banco extends Dexie {
       consentimento: 'id, tipo',
       preferencia: 'chave',
     });
+    // DA-06: marcas do pedido de retorno, uma linha por escolha.
+    this.version(2).stores({ pedido_retorno: 'escolha_id' });
   }
 }
 
@@ -163,8 +171,10 @@ export class RepositorioDexie implements RepositorioDoDiario {
     const b = this.banco;
     await b.transaction(
       'rw',
-      [b.registro, b.registro_pilar, b.registro_emocao],
+      [b.registro, b.registro_pilar, b.registro_emocao, b.pedido_retorno],
       async () => {
+        if (e.tipo === 'retorno')
+          await this.conferirEscolha(e.escolha_id!, registro);
         await b.registro.add(registro);
         await b.registro_pilar.bulkAdd(pilares);
         await b.registro_emocao.bulkAdd(emocoes);
@@ -198,7 +208,7 @@ export class RepositorioDexie implements RepositorioDoDiario {
     const b = this.banco;
     return b.transaction(
       'rw',
-      [b.registro, b.registro_pilar, b.registro_emocao],
+      [b.registro, b.registro_pilar, b.registro_emocao, b.pedido_retorno],
       async () => {
         const registro = await b.registro.get(id);
         if (!registro) return [];
@@ -210,6 +220,12 @@ export class RepositorioDexie implements RepositorioDoDiario {
         await b.registro_pilar.where('registro_id').anyOf(ids).delete();
         await b.registro_emocao.where('registro_id').anyOf(ids).delete();
         await b.registro.bulkDelete(ids);
+        if (registro.tipo === 'escolha') await b.pedido_retorno.delete(id);
+        else if (registro.tipo === 'retorno' && registro.escolha_id) {
+          const marca = await b.pedido_retorno.get(registro.escolha_id);
+          if (marca?.agora_nao)
+            await this.gravarMarca({ ...marca, agora_nao: false });
+        }
         return ids;
       },
     );
@@ -225,6 +241,8 @@ export class RepositorioDexie implements RepositorioDoDiario {
         b.registro_emocao,
         b.analise,
         b.consentimento,
+        b.pedido_retorno,
+        b.preferencia,
       ],
       async () => {
         await b.registro_pilar.clear();
@@ -232,8 +250,70 @@ export class RepositorioDexie implements RepositorioDoDiario {
         await b.registro.clear();
         await b.analise.clear();
         await b.consentimento.clear();
+        await b.pedido_retorno.clear();
+        await b.preferencia.delete('boas_vindas_vista');
       },
     );
+  }
+
+  /** Dentro de transação: a escolha existe e aceita retorno (R-07b). */
+  private async conferirEscolha(
+    escolhaId: string,
+    retorno: Registro,
+  ): Promise<void> {
+    const b = this.banco;
+    const escolha = await b.registro.get(escolhaId);
+    if (escolha?.tipo !== 'escolha')
+      throw new Error('escolha_id: não é de escolha');
+    const retornos = await b.registro
+      .where('escolha_id')
+      .equals(escolhaId)
+      .toArray();
+    const marcas = await b.pedido_retorno.toArray();
+    const situacao = situacaoDaEscolha(
+      escolha,
+      [escolha, ...retornos],
+      marcas,
+      retorno.dia_local,
+    );
+    if (!podeReceberRetorno(situacao))
+      throw new Error('escolha não aceita retorno');
+  }
+
+  /** Linha só com `false` nos dois campos não guarda nada: some. */
+  private async gravarMarca(marca: MarcaDaEscolha): Promise<void> {
+    const t = this.banco.pedido_retorno;
+    if (marca.agora_nao || marca.pedido_apagado) await t.put(marca);
+    else await t.delete(marca.escolha_id);
+  }
+
+  private async mudarMarca(
+    escolhaId: string,
+    campo: 'agora_nao' | 'pedido_apagado',
+  ): Promise<void> {
+    const b = this.banco;
+    await b.transaction('rw', [b.registro, b.pedido_retorno], async () => {
+      if ((await b.registro.get(escolhaId))?.tipo !== 'escolha')
+        throw new Error('escolha_id: não é de escolha');
+      const marca = (await b.pedido_retorno.get(escolhaId)) ?? {
+        escolha_id: escolhaId,
+        agora_nao: false,
+        pedido_apagado: false,
+      };
+      await this.gravarMarca({ ...marca, [campo]: true });
+    });
+  }
+
+  marcarAgoraNao(escolhaId: string): Promise<void> {
+    return this.mudarMarca(escolhaId, 'agora_nao');
+  }
+
+  apagarPedidoDeRetorno(escolhaId: string): Promise<void> {
+    return this.mudarMarca(escolhaId, 'pedido_apagado');
+  }
+
+  listarMarcas(): Promise<MarcaDaEscolha[]> {
+    return this.banco.pedido_retorno.toArray();
   }
 
   private async completar(registro: Registro): Promise<RegistroCompleto> {

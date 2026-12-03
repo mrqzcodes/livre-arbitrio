@@ -70,6 +70,7 @@ const diario = (): DadosDoDiario => ({
     },
   ],
   preferencias: [{ chave: 'pilares_visiveis', valor: ['relacionamento'] }],
+  pedidos_retorno: [],
 });
 
 const reg = (d: DadosDoDiario, i: number): RegistroExportado => {
@@ -97,7 +98,7 @@ describe('montarArquivo', () => {
     const a = arquivo();
     expect(a).toMatchObject({
       formato: 'livre-arbitrio-diario',
-      versao_formato: 1,
+      versao_formato: 2,
       versao_catalogo: VERSAO_CATALOGO,
       exportado_em: '2026-11-28T12:00:00Z',
     });
@@ -151,6 +152,7 @@ describe('validarArquivo', () => {
       analises: [],
       consentimentos: [],
       preferencias: [],
+      pedidos_retorno: [],
     };
     expect(validarArquivo(arquivo(vazio)).valido).toBe(true);
   });
@@ -178,7 +180,7 @@ describe('validarArquivo', () => {
     expect(erros(mexer((a) => (a.formato = 'outro')))).toEqual([
       'formato: inválido',
     ]);
-    expect(erros(mexer((a) => (a.versao_formato = 2)))).toEqual([
+    expect(erros(mexer((a) => (a.versao_formato = 3)))).toEqual([
       'versao_formato: versão desconhecida',
     ]);
     expect(erros(mexer((a) => (a.versao_formato = '1')))).toEqual([
@@ -430,6 +432,7 @@ describe('planejarImportacao', () => {
     expect(Object.keys(plano).sort()).toEqual([
       'analises',
       'contagem',
+      'pedidos_retorno',
       'preferencias',
       'registro_emocoes',
       'registro_pilares',

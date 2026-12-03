@@ -1,5 +1,6 @@
 import type {
   EmocaoEscolhida,
+  MarcaDaEscolha,
   PilarEscolhido,
   TipoRegistro,
 } from '../../../pacotes/dominio/src/escolhas-e-retornos';
@@ -19,7 +20,7 @@ export type Analise = AnaliseExportada;
 export type Consentimento = ConsentimentoExportado;
 /** Linha da tabela: cada resposta é uma linha nova, com id UUID v7. */
 export type ConsentimentoGravado = Consentimento & { id: string };
-export type { StatusIa, TipoRegistro };
+export type { MarcaDaEscolha, StatusIa, TipoRegistro };
 
 /** Registro com os pilares e as emoções marcados, por código do catálogo. */
 export type RegistroCompleto = {
@@ -64,6 +65,12 @@ export type NovaAnalise = Omit<Analise, 'id' | 'criado_em'>;
  * Não existe operação para editar texto, pilares ou emoções.
  */
 export interface RepositorioDoDiario {
+  /**
+   * Grava o registro. Um retorno exige escolha existente que aceite retorno
+   * (`situacaoDaEscolha` e `podeReceberRetorno`): sem retorno já ligado e sem
+   * pedido apagado; vale antes do prazo. Senão rejeita com erro que traz só o
+   * motivo, nunca o conteúdo.
+   */
   guardarRegistro(entrada: NovoRegistro): Promise<RegistroCompleto>;
   /** Só preenche campos calculados; devolve false se o registro não existe. */
   preencherCalculados(id: string, campos: CamposCalculados): Promise<boolean>;
@@ -73,17 +80,30 @@ export interface RepositorioDoDiario {
   /**
    * Apaga o registro com pilares e emoções. Numa escolha, apaga também o
    * retorno ligado a ela. Devolve os ids apagados; id inexistente: lista vazia.
-   * Não mexe nas análises.
+   * Não mexe nas análises. Na mesma transação: apagar uma escolha apaga a
+   * linha dela em `pedido_retorno`; apagar um retorno tira o `agora_nao` da
+   * escolha. A continuação de um registro apagado fica guardada.
    */
   apagarRegistro(id: string): Promise<string[]>;
   /**
    * Apaga do aparelho, numa única transação, todos os registros (com pilares
-   * e emoções), todas as análises e todos os consentimentos. As preferências
-   * (como o tema) ficam. Tudo ou nada: se falhar, nada é apagado. Com o
+   * e emoções), todas as análises todos os consentimentos e todas as marcas do
+   * pedido de retorno, e a preferência `boas_vindas_vista`. As outras
+   * preferências ficam. Tudo ou nada: se falhar, nada é apagado. Com o
    * diário vazio, não faz nada e não dá erro. Depois, nenhuma leitura devolve
    * registro, análise ou consentimento (`lerConsentimento` devolve undefined).
    */
   apagarDiario(): Promise<void>;
+
+  /**
+   * Marca "Agora não" na escolha. Recusa id que não seja de escolha (erro só
+   * com o motivo). A marca fica à parte: o registro não muda.
+   */
+  marcarAgoraNao(escolhaId: string): Promise<void>;
+  /** Marca o pedido de retorno da escolha como apagado. Mesmas recusas. */
+  apagarPedidoDeRetorno(escolhaId: string): Promise<void>;
+  /** Marcas guardadas, para as funções da R-07b. */
+  listarMarcas(): Promise<MarcaDaEscolha[]>;
 
   guardarAnalise(entrada: NovaAnalise): Promise<Analise>;
   listarAnalises(): Promise<Analise[]>;

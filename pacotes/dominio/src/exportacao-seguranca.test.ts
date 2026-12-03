@@ -43,6 +43,7 @@ const completo = (): DadosDoDiario => ({
     },
   ],
   preferencias: [{ chave: 'pilares_visiveis', valor: ['saude'] }],
+  pedidos_retorno: [],
 });
 
 const arquivo = (d = completo()): ArquivoExportado =>

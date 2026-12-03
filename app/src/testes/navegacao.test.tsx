@@ -1,0 +1,144 @@
+import { fireEvent, within } from '@testing-library/react-native';
+import { renderRouter, screen } from 'expo-router/testing-library';
+import { guardarAba } from '../ui/areas';
+
+const pastaDasRotas = './src/app';
+
+const nomesDasAreas = [
+  'Meu diário',
+  'Escolhas e retornos',
+  'Leituras',
+  'Pilares',
+  'Modo vitrine',
+  'Privacidade e dados',
+];
+
+const mockLargura = jest.fn<number, []>();
+jest.mock('../ui/largura-da-janela', () => ({
+  useLarguraDaJanela: () => mockLargura(),
+}));
+
+function janela(largura: number) {
+  mockLargura.mockReturnValue(largura);
+}
+
+beforeEach(() => {
+  guardarAba('/meu-diario');
+});
+
+describe('celular', () => {
+  beforeEach(() => janela(320));
+
+  it('tem a logo com o nome acessível e o menu recolhido', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    expect(screen.getByRole('img', { name: 'Livre Arbítrio' })).toBeTruthy();
+    const botao = screen.getByRole('button', { name: 'Abrir menu' });
+    expect(botao.props.accessibilityState.expanded).toBe(false);
+    expect(screen.queryByRole('link', { name: 'Leituras' })).toBeNull();
+  });
+
+  it('o mesmo botão abre e fecha o menu', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
+    const fechar = screen.getByRole('button', { name: 'Fechar menu' });
+    expect(fechar.props.accessibilityState.expanded).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
+    await fireEvent.press(fechar);
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Leituras' })).toBeNull();
+  });
+
+  it('mostra as seis áreas na ordem e marca a atual', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
+    const ordem = screen
+      .getAllByRole('link')
+      .map((l) => within(l).getByText(/./).props.children);
+    expect(ordem).toEqual(nomesDasAreas);
+    expect(
+      screen.getByRole('link', { name: 'Pilares' }).props['aria-current'],
+    ).toBe('page');
+    expect(
+      screen.getByRole('link', { name: 'Leituras' }).props['aria-current'],
+    ).toBeUndefined();
+  });
+
+  it('esconde o resto da tela do leitor de tela com o menu aberto', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    expect(screen.getByRole('heading', { name: 'Pilares' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
+    expect(screen.queryByRole('heading', { name: 'Pilares' })).toBeNull();
+  });
+
+  it('tocar numa área abre a área e fecha o menu', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
+    await fireEvent.press(screen.getByRole('link', { name: 'Leituras' }));
+    expect(screen).toHavePathname('/leituras');
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Leituras' })).toBeNull();
+  });
+});
+
+describe('computador', () => {
+  beforeEach(() => janela(1280));
+
+  it('mostra o menu lateral com a logo e sem o botão do menu', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/leituras' });
+    expect(screen.getByRole('img', { name: 'Livre Arbítrio' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
+    for (const nome of nomesDasAreas) {
+      expect(screen.getByRole('link', { name: nome })).toBeTruthy();
+    }
+    expect(
+      screen.getByRole('link', { name: 'Leituras' }).props['aria-current'],
+    ).toBe('page');
+  });
+
+  it('a partir de 960 px usa duas colunas', async () => {
+    janela(960);
+    await renderRouter(pastaDasRotas, { initialUrl: '/leituras' });
+    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
+  });
+
+  it('abaixo de 960 px usa uma coluna', async () => {
+    janela(959);
+    await renderRouter(pastaDasRotas, { initialUrl: '/leituras' });
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeTruthy();
+  });
+});
+
+describe('abas de Meu diário', () => {
+  beforeEach(() => janela(1280));
+
+  it('marcam a aba da rota', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario/calendario' });
+    expect(
+      screen.getByRole('link', { name: 'Calendário' }).props['aria-current'],
+    ).toBe('page');
+    expect(
+      screen.getByRole('link', { name: 'Linha do tempo' }).props[
+        'aria-current'
+      ],
+    ).toBeUndefined();
+  });
+
+  it('a linha do tempo é a aba da página inicial', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    expect(
+      screen.getByRole('link', { name: 'Linha do tempo' }).props[
+        'aria-current'
+      ],
+    ).toBe('page');
+  });
+
+  it('guardam a posição ao sair de Meu diário e voltar pelo menu', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    await fireEvent.press(screen.getByRole('link', { name: 'Evolução' }));
+    expect(screen).toHavePathname('/meu-diario/evolucao');
+    await fireEvent.press(screen.getByRole('link', { name: 'Leituras' }));
+    expect(screen).toHavePathname('/leituras');
+    await fireEvent.press(screen.getByRole('link', { name: 'Meu diário' }));
+    expect(screen).toHavePathname('/meu-diario/evolucao');
+  });
+});

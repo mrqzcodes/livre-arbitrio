@@ -165,3 +165,25 @@ export const tamanhoDaBateria = {
   medio: { largura: 68, altura: 92, terminal: 22, contorno: 2 },
   compacto: { largura: 28, altura: 38, terminal: 12, contorno: 2 },
 } as const;
+
+// Navegação e cabeçalho (D-01 e D-05, aprovados por Eli em 02/12/2026), em px.
+// Celular: cabeçalho de 64 com logo de 48 e botão de 44. Computador: logo de 96
+// no topo do menu lateral, que ocupa cerca de um quinto da largura.
+export const navegacao = {
+  alturaDoCabecalho: 64,
+  alturaDaLogoNoCabecalho: 48,
+  alturaDaLogoNoMenu: 96,
+  // Largura da logo = proporção × altura (D-01).
+  proporcaoDaLogo: 0.7888,
+  alturaDaFaixaDasBaterias: 44,
+  alturaDoItem: 52,
+  margemDoMenu: 12,
+  entreItens: 4,
+  tamanhoDoIcone: 24,
+  tamanhoDoTextoDoItem: 18,
+  larguraDoMenuLateral: '20%',
+  // Largura da janela em que o menu lateral entra e o conteúdo passa a ter
+  // duas colunas. Proposta: com 20% de 960 o menu tem 192 px, onde "Privacidade
+  // e dados" ainda cabe em duas linhas, como nas pranchas.
+  pontoDeDuasColunas: 960,
+} as const;

@@ -1,0 +1,12 @@
+/* Logo (web): mostra a versão do tema marcado em <html data-tema>. */
+.logo-escuro {
+  display: none;
+}
+
+html[data-tema='escuro'] .logo-claro {
+  display: none;
+}
+
+html[data-tema='escuro'] .logo-escuro {
+  display: block;
+}

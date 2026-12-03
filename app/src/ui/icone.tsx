@@ -2,9 +2,15 @@ import {
   BookOpen,
   Calendar,
   Check,
+  Eye,
   Info,
+  Landmark,
+  Layers,
   Lock,
   LockOpen,
+  Menu,
+  Scale,
+  Shield,
   Sun,
   Trash2,
   X,
@@ -22,6 +28,12 @@ const icones = {
   fechar: X,
   apagar: Trash2,
   informacao: Info,
+  balanca: Scale,
+  camadas: Layers,
+  pilares: Landmark,
+  olho: Eye,
+  escudo: Shield,
+  menu: Menu,
 } as const;
 
 export type NomeDoIcone = keyof typeof icones;

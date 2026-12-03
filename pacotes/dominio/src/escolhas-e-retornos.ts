@@ -1,4 +1,5 @@
 import { CATALOGO } from './catalogo';
+import { ordenarEmocoes, ordenarPilares } from './ordem-do-catalogo';
 
 export type TipoRegistro = 'vivencia' | 'escolha' | 'retorno';
 
@@ -7,6 +8,7 @@ export type RegistroMinimo = {
   id: string;
   tipo: TipoRegistro;
   dia_local: string;
+  criado_em?: string;
   escolha_id?: string | null;
   prazo_retorno?: string | null;
   /** A DA-01 grava esta coluna com o valor de `dataDoRetorno` (decisão na #21). */
@@ -58,28 +60,110 @@ export function dataDoRetorno(diaLocal: string, codigoPrazo: string): string {
   );
 }
 
-/** Escolha com a data do retorno chegada (hoje >= data) e sem retorno ligado. */
-export function pedidoPendente(
+/** Marcas guardadas à parte da escolha; a DA-06 grava e limpa. */
+export type MarcaDaEscolha = {
+  escolha_id: string;
+  agora_nao: boolean;
+  pedido_apagado: boolean;
+};
+
+export type SituacaoDaEscolha =
+  'antes_do_prazo' | 'aguardando' | 'com_retorno' | 'sem_retorno';
+
+/** Situação da escolha. Retorno ligado vence; depois o pedido apagado; depois a data (hoje >= data é aguardando). */
+export function situacaoDaEscolha(
   escolha: RegistroMinimo,
   registros: readonly RegistroMinimo[],
+  marcas: readonly MarcaDaEscolha[],
   hoje: string,
-): boolean {
-  if (escolha.tipo !== 'escolha' || !escolha.prazo_retorno) return false;
+): SituacaoDaEscolha {
+  if (escolha.tipo !== 'escolha') throw new Error('registro não é escolha');
   lerDia(hoje);
-  const data = dataDoRetorno(escolha.dia_local, escolha.prazo_retorno);
-  if (hoje < data) return false;
-  return !registros.some(
-    (r) => r.tipo === 'retorno' && r.escolha_id === escolha.id,
-  );
+  if (
+    registros.some((r) => r.tipo === 'retorno' && r.escolha_id === escolha.id)
+  ) {
+    return 'com_retorno';
+  }
+  if (marcas.some((m) => m.escolha_id === escolha.id && m.pedido_apagado)) {
+    return 'sem_retorno';
+  }
+  if (!escolha.prazo_retorno) throw new Error('escolha sem prazo_retorno');
+  return hoje < dataDoRetorno(escolha.dia_local, escolha.prazo_retorno)
+    ? 'antes_do_prazo'
+    : 'aguardando';
 }
 
-/** Seleção inicial do retorno: cópia profunda da seleção da escolha. */
+/** Só `antes_do_prazo` e `aguardando` aceitam retorno. */
+export function podeReceberRetorno(situacao: SituacaoDaEscolha): boolean {
+  return situacao === 'antes_do_prazo' || situacao === 'aguardando';
+}
+
+export type ListaDaArea = Record<SituacaoDaEscolha, RegistroMinimo[]>;
+
+const criadoEm = (r: RegistroMinimo): string => r.criado_em ?? '';
+
+/** Escolhas da área por situação. Prazo mais próximo primeiro em aguardando e antes_do_prazo; mais recente primeiro nas outras. Empate por `criado_em`. */
+export function listaDaArea(
+  registros: readonly RegistroMinimo[],
+  marcas: readonly MarcaDaEscolha[],
+  hoje: string,
+): ListaDaArea {
+  const lista: ListaDaArea = {
+    aguardando: [],
+    antes_do_prazo: [],
+    com_retorno: [],
+    sem_retorno: [],
+  };
+  for (const r of registros) {
+    if (r.tipo !== 'escolha') continue;
+    const retornoLigado = registros.some(
+      (x) => x.tipo === 'retorno' && x.escolha_id === r.id,
+    );
+    // Escolha sem prazo e sem retorno não entra, nem com pedido_apagado; hoje esse caso não é gravado.
+    if (!r.prazo_retorno && !retornoLigado) continue;
+    lista[situacaoDaEscolha(r, registros, marcas, hoje)].push(r);
+  }
+  // Só aguardando e antes_do_prazo chegam aqui, e as duas têm prazo_retorno.
+  const prazo = (r: RegistroMinimo): string =>
+    dataDoRetorno(r.dia_local, r.prazo_retorno!);
+  const porPrazo = (a: RegistroMinimo, b: RegistroMinimo): number =>
+    prazo(a).localeCompare(prazo(b)) || criadoEm(a).localeCompare(criadoEm(b));
+  const maisRecente = (a: RegistroMinimo, b: RegistroMinimo): number =>
+    b.dia_local.localeCompare(a.dia_local) ||
+    criadoEm(b).localeCompare(criadoEm(a));
+  lista.aguardando.sort(porPrazo);
+  lista.antes_do_prazo.sort(porPrazo);
+  lista.com_retorno.sort(maisRecente);
+  lista.sem_retorno.sort(maisRecente);
+  return lista;
+}
+
+export type PedidoDeMeuDiario = {
+  escolha: RegistroMinimo;
+  /** Outras escolhas aguardando, com "Agora não" incluídas (decisão do Eli, 03/12/2026). */
+  outras: number;
+};
+
+/** Cartão de Meu diário: a escolha aguardando sem "Agora não" com a data mais antiga. Sem ela, null. */
+export function pedidoDeMeuDiario(
+  registros: readonly RegistroMinimo[],
+  marcas: readonly MarcaDaEscolha[],
+  hoje: string,
+): PedidoDeMeuDiario | null {
+  const aguardando = listaDaArea(registros, marcas, hoje).aguardando;
+  const escolha = aguardando.find(
+    (e) => !marcas.some((m) => m.escolha_id === e.id && m.agora_nao),
+  );
+  return escolha ? { escolha, outras: aguardando.length - 1 } : null;
+}
+
+/** Seleção inicial do retorno: cópia profunda da seleção da escolha, na ordem do catálogo. */
 export function selecaoInicialDoRetorno(
   escolha: SelecaoDoRegistro,
 ): SelecaoDoRegistro {
   return {
-    pilares: escolha.pilares.map((p) => ({ ...p })),
-    emocoes: escolha.emocoes.map((e) => ({ ...e })),
+    pilares: ordenarPilares(escolha.pilares).map((p) => ({ ...p })),
+    emocoes: ordenarEmocoes(escolha.emocoes).map((e) => ({ ...e })),
   };
 }
 

@@ -378,6 +378,7 @@ describe('interface sem edicao', () => {
         'listarRegistros',
         'marcarAgoraNao',
         'mudarMarca',
+        'observarRegistros',
         'preencherCalculados',
         'registrarConsentimento',
         'vigente',

@@ -1,4 +1,4 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { liveQuery, type Table } from 'dexie';
 import {
   CATALOGO,
   VERSAO_CATALOGO,
@@ -121,6 +121,22 @@ export class RepositorioDexie implements RepositorioDoDiario {
   constructor(nome = NOME_DO_BANCO, agora: () => Date = () => new Date()) {
     this.banco = new Banco(nome);
     this.agora = agora;
+  }
+
+  /**
+   * Chama `ouvinte` com a lista de registros agora e a cada registro guardado
+   * ou apagado. Devolve a função que cancela. Erros vão para `aoFalhar` (sem
+   * conteúdo de registro).
+   */
+  observarRegistros(
+    ouvinte: (registros: RegistroCompleto[]) => void,
+    aoFalhar?: (erro: unknown) => void,
+  ): () => void {
+    const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
+      next: ouvinte,
+      error: aoFalhar,
+    });
+    return () => inscricao.unsubscribe();
   }
 
   fechar(): void {

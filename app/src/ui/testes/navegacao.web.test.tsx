@@ -184,6 +184,11 @@ describe('menu lateral na web', () => {
       await montar(1280);
       expect(document.querySelector('[aria-expanded]')).toBeNull();
       expect(itens()).toHaveLength(6);
+      expect(
+        document
+          .querySelector('[role="navigation"]')
+          ?.getAttribute('aria-label'),
+      ).toBe('Menu');
       const logos = Array.from(document.querySelectorAll('img'));
       expect(logos.map((i) => i.getAttribute('alt'))).toEqual([
         'Livre Arbítrio',

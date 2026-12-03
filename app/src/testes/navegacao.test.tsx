@@ -93,6 +93,7 @@ describe('computador', () => {
     expect(
       screen.getByRole('link', { name: 'Leituras' }).props['aria-current'],
     ).toBe('page');
+    expect(screen.getByLabelText('Menu')).toBeTruthy();
   });
 
   it('a partir de 960 px usa duas colunas', async () => {
@@ -121,6 +122,11 @@ describe('abas de Meu diário', () => {
         'aria-current'
       ],
     ).toBeUndefined();
+  });
+
+  it('a navegação das abas se chama Meu diário', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    expect(screen.getByLabelText('Meu diário')).toBeTruthy();
   });
 
   it('a linha do tempo é a aba da página inicial', async () => {

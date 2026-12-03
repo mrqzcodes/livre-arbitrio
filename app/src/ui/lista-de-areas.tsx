@@ -105,7 +105,7 @@ export function ListaDeAreas({
   return (
     <View
       role="navigation"
-      aria-label="Livre Arbítrio"
+      aria-label="Menu"
       style={[estilos.nav, ocupaAColuna && estilos.navCompleto]}
     >
       {gruposDeAreas.map((grupo, indice) => (

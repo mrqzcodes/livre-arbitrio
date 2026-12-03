@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { guardarAba } from '../ui/areas';
@@ -146,5 +147,48 @@ describe('abas de Meu diário', () => {
     expect(screen).toHavePathname('/leituras');
     await fireEvent.press(screen.getByRole('link', { name: 'Meu diário' }));
     expect(screen).toHavePathname('/meu-diario/evolucao');
+  });
+});
+
+describe('320 px', () => {
+  beforeEach(() => janela(320));
+
+  it('as abas de Meu diário quebram de linha', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    const abas = screen.getByLabelText('Meu diário');
+    expect(StyleSheet.flatten(abas.props.style).flexWrap).toBe('wrap');
+  });
+
+  it('o nome dos itens do menu encolhe', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
+    const nome = within(
+      screen.getByRole('link', { name: 'Privacidade e dados' }),
+    ).getByText('Privacidade e dados');
+    expect(StyleSheet.flatten(nome.props.style).flexShrink).toBe(1);
+  });
+
+  it('o menu aberto rola quando falta altura', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
+    let no = screen.getByLabelText('Menu').parent;
+    let achou = false;
+    while (no) {
+      if (no.type === 'RCTScrollView') achou = true;
+      no = no.parent;
+    }
+    expect(achou).toBe(true);
+  });
+
+  it('o menu lateral rola quando falta altura', async () => {
+    janela(1280);
+    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+    let no = screen.getByLabelText('Menu').parent;
+    let achou = false;
+    while (no) {
+      if (no.type === 'RCTScrollView') achou = true;
+      no = no.parent;
+    }
+    expect(achou).toBe(true);
   });
 });

@@ -30,11 +30,14 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     lateral: {
       width: navegacao.larguraDoMenuLateral,
       minWidth: 0,
-      paddingHorizontal: navegacao.margemDoMenu,
-      paddingBottom: espaco.p16,
       borderRightWidth: 1,
       borderRightColor: paleta.linha,
       backgroundColor: paleta.fundo,
+    },
+    conteudoDaLateral: {
+      flexGrow: 1,
+      paddingHorizontal: navegacao.margemDoMenu,
+      paddingBottom: espaco.p16,
     },
     logoDoMenu: {
       height: navegacao.alturaDaLogoNoMenu + espaco.p24,
@@ -72,9 +75,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       left: 0,
       right: 0,
       bottom: 0,
-      padding: navegacao.margemDoMenu,
       backgroundColor: paleta.fundo,
     },
+    conteudoDoMenu: { padding: navegacao.margemDoMenu },
   }),
 );
 
@@ -98,11 +101,13 @@ function MenuLateral({ children }: { children: ReactNode }) {
   return (
     <View style={estilos.colunas}>
       <View style={estilos.lateral}>
-        <View style={estilos.logoDoMenu}>
-          <Logo altura={navegacao.alturaDaLogoNoMenu} />
-        </View>
-        <View aria-hidden style={estilos.divisoriaDoMenu} />
-        <ListaDeAreas ocupaAColuna />
+        <ScrollView contentContainerStyle={estilos.conteudoDaLateral}>
+          <View style={estilos.logoDoMenu}>
+            <Logo altura={navegacao.alturaDaLogoNoMenu} />
+          </View>
+          <View aria-hidden style={estilos.divisoriaDoMenu} />
+          <ListaDeAreas ocupaAColuna />
+        </ScrollView>
       </View>
       <View role="main" style={estilos.principal}>
         <ScrollView>{children}</ScrollView>
@@ -219,7 +224,9 @@ function Celular({ faixa, children }: PropsDoCelular) {
       </View>
       {aberto && (
         <View ref={menu} style={estilos.menu}>
-          <ListaDeAreas aoEscolher={() => definirAberto(false)} />
+          <ScrollView contentContainerStyle={estilos.conteudoDoMenu}>
+            <ListaDeAreas aoEscolher={() => definirAberto(false)} />
+          </ScrollView>
         </View>
       )}
     </View>

@@ -1,9 +1,27 @@
 import { useState } from 'react';
-import type { ViewStyle } from 'react-native';
+import { Platform, type ViewStyle } from 'react-native';
 import { anelDeFoco, type Cores } from './tokens';
 
 // Estado forçado só para o catálogo de desenvolvimento mostrar foco e pressão.
 export type Demonstracao = 'foco' | 'pressionado';
+
+// Na web, o anel só aparece com foco visível para o navegador (:focus-visible):
+// teclado, sim; clique e toque, não (WCAG 2.4.7). Fora da web, sempre. Se o
+// ambiente não sabe responder, mostra o anel, que é o lado seguro.
+export function focoDeveMostrarAnel(
+  evento?: { target?: unknown } | null,
+  plataforma: string = Platform.OS,
+): boolean {
+  if (plataforma !== 'web') return true;
+  const alvo = evento?.target as
+    { matches?: (seletor: string) => boolean } | null | undefined;
+  if (typeof alvo?.matches !== 'function') return true;
+  try {
+    return alvo.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+}
 
 export function useInteracao(demonstracao?: Demonstracao) {
   const [focado, definirFocado] = useState(false);
@@ -12,7 +30,8 @@ export function useInteracao(demonstracao?: Demonstracao) {
     focado: focado || demonstracao === 'foco',
     pressionado: pressionado || demonstracao === 'pressionado',
     eventos: {
-      onFocus: () => definirFocado(true),
+      onFocus: (evento?: { target?: unknown }) =>
+        definirFocado(focoDeveMostrarAnel(evento)),
       onBlur: () => definirFocado(false),
       onPressIn: () => definirPressionado(true),
       onPressOut: () => definirPressionado(false),

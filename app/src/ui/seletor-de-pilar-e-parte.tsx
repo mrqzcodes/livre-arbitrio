@@ -11,26 +11,26 @@ import {
 } from './interacao';
 import { useTema } from './tema';
 import {
-  alvoMinimo,
   espaco,
   estadoDeInteracao,
   familiaDeFonte,
   raio,
+  seletorDePilar,
   tamanhoDeTexto,
 } from './tokens';
 
 export type ParteMarcada = { pilar: string; parte: string };
 
-// Ícone de cada pilar, do D-02 e da p. 14 do guia (Lazer usa o sol; Fé usa a
-// igreja que o guia mostra em Religião, pilar que virou Fé em 28/11).
-const iconeDoPilar: Record<string, NomeDoIcone> = {
+// Ícone de cada pilar, do D-02 e da p. 14 do guia (Lazer usa o sol). Fé usa a
+// chama (Lucide Flame): decisão do Eli de 04/12, não vem do D-02.
+export const iconeDoPilar: Record<string, NomeDoIcone> = {
   relacionamento: 'pessoas',
   trabalho: 'maleta',
   estudos: 'capelo',
   financeiro: 'moedas',
   saude: 'coracao',
   lazer: 'sol',
-  fe: 'igreja',
+  fe: 'chama',
 };
 
 // Seleção válida: ao menos uma parte marcada (D-02). A tela usa isto para
@@ -67,7 +67,7 @@ function LinhaDeParte({
       {...eventos}
       style={[
         {
-          minHeight: 56,
+          minHeight: seletorDePilar.alturaDaParte,
           flexDirection: 'row',
           alignItems: 'flex-start',
           gap: espaco.p12,
@@ -80,14 +80,14 @@ function LinhaDeParte({
     >
       <View
         style={{
-          width: 22,
-          height: 22,
+          width: seletorDePilar.caixa,
+          height: seletorDePilar.caixa,
           marginTop: espaco.p4,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: 4,
           borderWidth: 1.5,
-          borderColor: marcada ? cores.selecionada : cores.texto,
+          borderColor: marcada ? cores.selecionada : cores.caixaVazia,
           backgroundColor: marcada ? cores.selecionada : 'transparent',
         }}
       >
@@ -95,7 +95,7 @@ function LinhaDeParte({
           <Icone
             nome="marcado"
             cor={cores.textoSobreSelecionada}
-            tamanho={16}
+            tamanho={seletorDePilar.iconeDoMarcado}
           />
         ) : null}
       </View>
@@ -104,7 +104,7 @@ function LinhaDeParte({
           style={{
             color: cores.texto,
             fontFamily: familiaDeFonte.serifada,
-            fontSize: 17,
+            fontSize: seletorDePilar.nomeDaParte,
             fontWeight: '700',
           }}
         >
@@ -149,7 +149,7 @@ function CabecalhoDePilar({
       {...eventos}
       style={[
         {
-          minHeight: alvoMinimo + 12,
+          minHeight: seletorDePilar.alturaDoPilar,
           flexDirection: 'row',
           alignItems: 'center',
           gap: espaco.p12,
@@ -159,13 +159,17 @@ function CabecalhoDePilar({
         estiloDeFoco(cores, focado),
       ]}
     >
-      <Icone nome={icone} cor={cores.texto} tamanho={24} />
+      <Icone
+        nome={icone}
+        cor={cores.texto}
+        tamanho={seletorDePilar.iconeDoPilar}
+      />
       <Text
         style={{
           flex: 1,
           color: cores.texto,
           fontFamily: familiaDeFonte.serifada,
-          fontSize: 18,
+          fontSize: seletorDePilar.nomeDoPilar,
           fontWeight: '600',
         }}
       >
@@ -185,7 +189,7 @@ function CabecalhoDePilar({
       <Icone
         nome={aberto ? 'setaParaCima' : 'setaParaBaixo'}
         cor={cores.texto}
-        tamanho={20}
+        tamanho={seletorDePilar.iconeDaSeta}
       />
     </Pressable>
   );

@@ -4,11 +4,12 @@ import * as ReactNative from 'react-native';
 import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
 import {
   SeletorDePilarEParte,
+  iconeDoPilar,
   selecaoDePilarValida,
   type ParteMarcada,
 } from '../seletor-de-pilar-e-parte';
 import { ProvedorDeTema } from '../tema';
-import { cores, type NomeDoTema } from '../tokens';
+import { cores, seletorDePilar, type NomeDoTema } from '../tokens';
 
 let ultimo: ParteMarcada[] = [];
 
@@ -30,6 +31,31 @@ function noTema(nome: NomeDoTema, inicial?: ParteMarcada[]) {
 }
 
 afterEach(() => jest.restoreAllMocks());
+
+it('cada pilar do catálogo tem ícone próprio', () => {
+  expect(Object.keys(iconeDoPilar).sort()).toEqual(
+    CATALOGO.pilares.map((p) => p.codigo).sort(),
+  );
+  expect(new Set(Object.values(iconeDoPilar)).size).toBe(7);
+});
+
+it('com valor fixo, avisa a mudança sem alterar o valor', async () => {
+  const aoMudar = jest.fn();
+  await render(
+    <ProvedorDeTema>
+      <SeletorDePilarEParte
+        valor={[{ pilar: 'fe', parte: 'fe.crencas' }]}
+        aoMudar={aoMudar}
+      />
+    </ProvedorDeTema>,
+  );
+  await fireEvent.press(screen.getByRole('checkbox', { name: /^Prática/ }));
+  expect(aoMudar).toHaveBeenCalledWith([
+    { pilar: 'fe', parte: 'fe.crencas' },
+    { pilar: 'fe', parte: 'fe.pratica' },
+  ]);
+  expect(screen.getByRole('checkbox', { name: /^Prática/ })).not.toBeChecked();
+});
 
 it('seleção vazia é inválida; com uma parte é válida', () => {
   expect(selecaoDePilarValida([])).toBe(false);
@@ -77,7 +103,6 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     expect(ultimo).toEqual([{ pilar: 'trabalho', parte: 'trabalho.salario' }]);
     expect(screen.getByText('1 parte marcada')).toBeTruthy();
     expect(screen.getByText('1 marcada')).toBeTruthy();
-    expect(salario()).toHaveStyle({ minHeight: 56 });
     await fireEvent.press(salario());
     expect(salario()).not.toBeChecked();
     expect(ultimo).toEqual([]);
@@ -111,20 +136,59 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     ).not.toBeChecked();
   });
 
-  it('parte marcada usa o Verde de seleção; a borda da caixa usa o texto', async () => {
+  it('caixa marcada usa o Verde de seleção; a vazia, só a borda caixaVazia', async () => {
     await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
     const c = cores[tema];
     const caixa = (nome: RegExp) =>
       screen.getByRole('checkbox', { name: nome }).children[0];
-    expect(screen.getByRole('checkbox', { name: /^Crenças/ })).toBeChecked();
-    // o primeiro filho da linha é a caixa; verifica pelo JSON renderizado
-    const json = JSON.stringify(screen.toJSON());
-    expect(json).toContain(c.selecionada);
-    expect(json).toContain(c.texto);
-    expect(caixa(/^Prática/)).toBeTruthy();
+    expect(caixa(/^Crenças/)).toHaveStyle({
+      backgroundColor: c.selecionada,
+      borderColor: c.selecionada,
+      width: seletorDePilar.caixa,
+      height: seletorDePilar.caixa,
+    });
+    expect(caixa(/^Prática/)).toHaveStyle({
+      backgroundColor: 'transparent',
+      borderColor: c.caixaVazia,
+    });
   });
 
-  it('o foco segue a ordem: pilares na ordem do catálogo, partes logo depois do pilar aberto', async () => {
+  it('usa os tamanhos do D-02 dos tokens', async () => {
+    await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
+    expect(screen.getByRole('checkbox', { name: /^Crenças/ })).toHaveStyle({
+      minHeight: seletorDePilar.alturaDaParte,
+    });
+    expect(screen.getByRole('button', { name: /^Fé/ })).toHaveStyle({
+      minHeight: seletorDePilar.alturaDoPilar,
+    });
+    expect(screen.getByText('Fé')).toHaveStyle({
+      fontSize: seletorDePilar.nomeDoPilar,
+    });
+    expect(screen.getByText('Crenças')).toHaveStyle({
+      fontSize: seletorDePilar.nomeDaParte,
+    });
+  });
+
+  it('Espaço marca e desmarca; repeat e outra tecla não alternam', async () => {
+    await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
+    const parte = () => screen.getByRole('checkbox', { name: /^Prática/ });
+    const preventDefault = jest.fn();
+    await fireEvent(parte(), 'keyDown', { key: ' ', preventDefault });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(parte()).toBeChecked();
+    await fireEvent(parte(), 'keyDown', {
+      key: ' ',
+      repeat: true,
+      preventDefault,
+    });
+    expect(parte()).toBeChecked();
+    await fireEvent(parte(), 'keyDown', { key: 'a', preventDefault });
+    expect(parte()).toBeChecked();
+    await fireEvent(parte(), 'keyDown', { key: ' ', preventDefault });
+    expect(parte()).not.toBeChecked();
+  });
+
+  it('ordem na árvore: pilares na ordem do catálogo, partes logo depois do pilar aberto', async () => {
     await noTema(tema, [{ pilar: 'trabalho', parte: 'trabalho.carreira' }]);
     const papeis = screen
       .getAllByRole(/button|checkbox/)

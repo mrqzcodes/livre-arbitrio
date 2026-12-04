@@ -89,6 +89,17 @@ test('URL externa desconhecida é apontada', () => {
   assert.deepEqual(urlsDesconhecidas(urls), ['https://cdn.exemplo.com/x.js']);
 });
 
+test('aceita só a URL exata do erro MissingAPI do Dexie, não o tinyurl.com inteiro', () => {
+  assert.deepEqual(
+    urlsDesconhecidas([
+      'https://tinyurl.com/y2uuvskb',
+      'https://tinyurl.com/outra',
+      'https://tinyurl.com/y2uuvskb/x',
+    ]),
+    ['https://tinyurl.com/outra', 'https://tinyurl.com/y2uuvskb/x'],
+  );
+});
+
 const vazio = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
 
 test('style-src sempre tem o hash do texto vazio (react-native-stylesheet)', () => {

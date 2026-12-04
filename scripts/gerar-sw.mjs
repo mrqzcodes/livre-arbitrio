@@ -1,0 +1,136 @@
+// Gera app/dist/sw.js depois do `expo export` (F0-09).
+// O service worker guarda só os arquivos estáticos do build, para o app abrir
+// sem internet depois da primeira visita. Só responde por caminhos da lista
+// gerada aqui: nada dinâmico entra no cache.
+// Atualização: o worker novo espera (sem skipWaiting) e assume na próxima
+// abertura do app; ao ativar, apaga os caches de versões antigas.
+// Uso: node scripts/gerar-sw.mjs
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = resolve(fileURLToPath(import.meta.url), '..', '..');
+
+export const PREFIXO_DO_CACHE = 'la-';
+
+function arquivos(pasta) {
+  return readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
+    const caminho = join(pasta, e.name);
+    return e.isDirectory() ? arquivos(caminho) : [caminho];
+  });
+}
+
+// Caminho que o navegador pede. Com cleanUrls, a Vercel serve foo.html em /foo
+// e responde 308 em /foo.html; resposta redirecionada não serve a navegação,
+// então a lista usa o caminho limpo.
+export function caminhoPublico(arquivoRelativo) {
+  const url = arquivoRelativo.split(sep).join('/');
+  const limpo = url
+    .replace(/\.html$/, '')
+    .replace(/(^|\/)index$/, '')
+    .replace(/\/$/, '');
+  // O URL normaliza como o navegador (espaço vira %20; + e parênteses ficam).
+  return new URL(`/${limpo}`, 'https://x.invalid').pathname;
+}
+
+// Arquivos do build que o service worker guarda, e a versão do conjunto
+// (hash do nome e do conteúdo de cada um).
+export function listaDoDist(dist) {
+  const hash = createHash('sha256');
+  const caminhos = [];
+  const ordenados = arquivos(dist)
+    .map((a) => relative(dist, a))
+    .filter(
+      (r) =>
+        r !== 'sw.js' &&
+        !r.endsWith('.map') &&
+        !r.startsWith(
+          '(',
+        ) /* grupo de rotas do Expo Router: cópia sem URL própria */,
+    )
+    .sort();
+  for (const r of ordenados) {
+    const publico = caminhoPublico(r);
+    caminhos.push(publico);
+    hash.update(`${publico}\n`).update(readFileSync(join(dist, r)));
+  }
+  return { caminhos, versao: hash.digest('hex').slice(0, 16) };
+}
+
+export function montarSw({ caminhos, versao }) {
+  return `// Gerado por scripts/gerar-sw.mjs. Não editar.
+const CACHE = ${JSON.stringify(`${PREFIXO_DO_CACHE}${versao}`)};
+const PREFIXO = ${JSON.stringify(PREFIXO_DO_CACHE)};
+const ARQUIVOS = ${JSON.stringify(caminhos)};
+const GUARDADOS = new Set(ARQUIVOS);
+
+self.addEventListener('install', (evento) => {
+  evento.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(
+        ARQUIVOS.map((caminho) =>
+          fetch(new Request(caminho, { cache: 'reload' })).then((resposta) => {
+            if (!resposta.ok || resposta.redirected) throw new Error('falha');
+            return cache.put(caminho, resposta);
+          }),
+        ),
+      ),
+    ),
+  );
+});
+
+self.addEventListener('activate', (evento) => {
+  evento.waitUntil(
+    caches
+      .keys()
+      .then((nomes) =>
+        Promise.all(
+          nomes
+            .filter((n) => n.startsWith(PREFIXO) && n !== CACHE)
+            .map((n) => caches.delete(n)),
+        ),
+      ),
+  );
+});
+
+function caminhoDe(url) {
+  const caminho = url.pathname;
+  return caminho.length > 1 && caminho.endsWith('/')
+    ? caminho.slice(0, -1)
+    : caminho;
+}
+
+self.addEventListener('fetch', (evento) => {
+  const pedido = evento.request;
+  if (pedido.method !== 'GET') return;
+  const url = new URL(pedido.url);
+  if (url.origin !== self.location.origin) return;
+  const caminho = caminhoDe(url);
+  const doCache = (chave) => caches.open(CACHE).then((c) => c.match(chave));
+  if (GUARDADOS.has(caminho)) {
+    evento.respondWith(
+      doCache(caminho).then((achado) => achado || fetch(pedido)),
+    );
+  } else if (pedido.mode === 'navigate') {
+    // Rota fora da lista: rede primeiro; sem rede, a página inicial do app.
+    evento.respondWith(
+      fetch(pedido).catch(() =>
+        doCache('/').then((achado) => achado || Response.error()),
+      ),
+    );
+  }
+});
+`;
+}
+
+export function gerar(dist) {
+  const sw = montarSw(listaDoDist(dist));
+  writeFileSync(join(dist, 'sw.js'), sw);
+  return sw;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  gerar(join(raiz, 'app', 'dist'));
+  process.stdout.write('sw.js gerado em app/dist.\n');
+}

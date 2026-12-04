@@ -1,7 +1,8 @@
 // Confere app/dist depois do build (F0-10):
 // 1. a CSP de vercel.json libera exatamente os textos inline do HTML gerado,
 //    por hash sha256 calculado aqui, nunca à mão;
-// 2. o bundle não referencia URL externa fora da lista conhecida.
+// 2. o bundle não referencia URL externa fora da lista conhecida;
+// 3. o sw.js existe e não cita /api/ nem URL externa (F0-09).
 // Uso: node scripts/verificar-dist.mjs [--escrever]
 // --escrever grava a CSP recalculada em vercel.json; sem ele, só confere.
 import { createHash } from 'node:crypto';
@@ -164,6 +165,23 @@ export function urlsDesconhecidas(urls) {
   return urls.filter((u) => !urlsConhecidas.some((r) => r.test(u)));
 }
 
+// O service worker (F0-09) precisa existir e não pode citar /api/ nem URL
+// externa: dado dinâmico nunca entra no cache.
+export function errosDoSw(dist) {
+  let sw;
+  try {
+    sw = readFileSync(join(dist, 'sw.js'), 'utf8');
+  } catch {
+    return ['sw.js ausente no dist. Rode: node scripts/gerar-sw.mjs'];
+  }
+  const erros = [];
+  if (sw.includes('/api/')) erros.push('sw.js referencia /api/');
+  if (/(?:https?|wss?):\/\/|(?<![:\w/])\/\/[a-z0-9-]+\./i.test(sw)) {
+    erros.push('sw.js referencia URL externa');
+  }
+  return erros;
+}
+
 // Devolve a lista de erros; com escrever, regrava a CSP em caminhoJson.
 export function verificar(dist, caminhoJson, escrever = false) {
   const json = JSON.parse(readFileSync(caminhoJson, 'utf8'));
@@ -182,6 +200,7 @@ export function verificar(dist, caminhoJson, escrever = false) {
   for (const u of urlsDesconhecidas(urlsDoDist(dist))) {
     erros.push(`URL externa no dist: ${u}`);
   }
+  erros.push(...errosDoSw(dist));
   return erros;
 }
 

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,6 +15,7 @@ import {
   cspDoDist,
   erroDeBundle,
   erroDeRaiz,
+  errosDoSw,
   montarCsp,
   textosInline,
   urlsDesconhecidas,
@@ -135,6 +142,7 @@ function criarDist() {
     join(dist, 'meu-diario', 'x.html'),
     `<html><head><style>p{top:0}</style></head><body>${raizCheia}${bundle}</body></html>`,
   );
+  writeFileSync(join(dist, 'sw.js'), 'self.addEventListener("fetch",()=>{});');
   const caminhoJson = join(base, 'vercel.json');
   writeFileSync(
     caminhoJson,
@@ -263,4 +271,31 @@ test('páginas sem conteúdo estático por decisão não falham; as outras sim',
   const { erros } = cspDoDist(dist);
   assert.equal(erros.length, 1);
   assert.match(erros[0], /pilares\.html: #root sem conteúdo/);
+});
+
+test('sw.js ausente falha', () => {
+  const { dist } = criarDist();
+  rmSync(join(dist, 'sw.js'));
+  assert.match(errosDoSw(dist)[0], /sw\.js ausente/);
+});
+
+test('sw.js com /api/ ou URL externa falha; limpo passa', () => {
+  const { dist } = criarDist();
+  assert.deepEqual(errosDoSw(dist), []);
+  writeFileSync(join(dist, 'sw.js'), 'x.startsWith("/api/")');
+  assert.deepEqual(errosDoSw(dist), ['sw.js referencia /api/']);
+  writeFileSync(
+    join(dist, 'sw.js'),
+    'importScripts("https://cdn.exemplo.com/a.js")',
+  );
+  assert.deepEqual(errosDoSw(dist), ['sw.js referencia URL externa']);
+  writeFileSync(join(dist, 'sw.js'), 'fetch("//cdn.exemplo.com/a.js")');
+  assert.deepEqual(errosDoSw(dist), ['sw.js referencia URL externa']);
+});
+
+test('verificar: sw.js ausente falha', () => {
+  const { dist, caminhoJson } = criarDist();
+  verificar(dist, caminhoJson, true);
+  rmSync(join(dist, 'sw.js'));
+  assert.match(verificar(dist, caminhoJson)[0], /sw\.js ausente/);
 });

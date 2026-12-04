@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CatalogoDeComponentes } from '../catalogo-de-componentes';
 import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
+import { SeletorDePilarEParte } from '../seletor-de-pilar-e-parte';
 import { ProvedorDeTema } from '../tema';
 
 (
@@ -65,6 +66,19 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     expect(raiz.querySelectorAll('[role="checkbox"]').length).toBeGreaterThan(
       0,
     );
+    expect(await violacoes(raiz)).toEqual([]);
+    await desmontar();
+  });
+
+  it('seletor de pilar e parte, com pilar aberto e parte marcada, sem violações', async () => {
+    const { raiz, desmontar } = await montar(
+      <SeletorDePilarEParte
+        valor={[{ pilar: 'fe', parte: 'fe.pratica' }]}
+        aoMudar={() => {}}
+      />,
+    );
+    expect(raiz.querySelectorAll('[role="checkbox"]').length).toBe(3);
+    expect(raiz.querySelectorAll('[aria-expanded="true"]').length).toBe(1);
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });

@@ -38,10 +38,10 @@ const icones = {
 } as const;
 
 export type NomeDoIcone = keyof typeof icones | 'lotus';
-export const nomesDosIcones = [
-  ...Object.keys(icones),
+export const nomesDosIcones: NomeDoIcone[] = [
+  ...(Object.keys(icones) as (keyof typeof icones)[]),
   'lotus',
-] as NomeDoIcone[];
+];
 
 // Flor de lótus das emoções (D-03). A Lucide não tem; SVG próprio do
 // docs/desenhos/D-03/LEIAME.md, sem mudança de desenho. Traço 1.6, como manda o LEIAME.

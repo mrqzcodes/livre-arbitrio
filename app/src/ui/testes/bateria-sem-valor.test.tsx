@@ -80,12 +80,14 @@ describe.each(['claro', 'escuro'] as const)(
       },
     );
 
-    it('compacto: sem reflexo (o desenho não o mostra)', async () => {
+    it('compacto: tem reflexo (vale o texto do LEIAME do D-08)', async () => {
       await aparecer(
         tema,
         <Bateria tipo="leve" percentual={null} tamanho="compacto" />,
       );
-      expect(screen.queryByTestId('reflexo', { hidden: true })).toBeNull();
+      expect(screen.getByTestId('reflexo', { hidden: true })).toHaveStyle({
+        backgroundColor: c.reflexoDaBateria,
+      });
     });
 
     it('com valor não há reflexo', async () => {

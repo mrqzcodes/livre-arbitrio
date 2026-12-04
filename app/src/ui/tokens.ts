@@ -170,11 +170,13 @@ export const tamanhoDaBateria = {
 } as const;
 
 // Reflexo da bateria sem valor (D-08): traço vertical curto no canto superior
-// esquerdo do interior, medido no desenho. O compacto não tem: o desenho não o
-// mostra. Posição em relação ao interior, em px.
+// esquerdo do interior. Grande e médio medidos no desenho; o compacto é estimado,
+// proporcional (decisão de Eli: vale o texto do LEIAME do D-08, não o PNG).
+// Posição em relação ao interior, em px.
 export const reflexoDaBateria = {
   grande: { esquerda: 9, topo: 14, largura: 3, altura: 30 },
   medio: { esquerda: 6, topo: 8, largura: 2, altura: 18 },
+  compacto: { esquerda: 4, topo: 4, largura: 1, altura: 10 },
 } as const;
 
 // Navegação e cabeçalho (D-01 e D-05, aprovados por Eli em 02/12/2026), em px.

@@ -53,6 +53,7 @@ export function Bateria({
   const compacto = tamanho === 'compacto';
   const { largura, altura, contorno } = medidas;
   const semValor = percentual === null;
+  const reflexo = semValor ? reflexoDaBateria[tamanho] : null;
   const nivel = semValor
     ? 0
     : Math.min(100, Math.max(0, Math.round(percentual)));
@@ -99,18 +100,17 @@ export function Bateria({
             overflow: 'hidden',
           }}
         >
-          {semValor && !compacto && (
+          {reflexo && (
             <View
               testID="reflexo"
               aria-hidden
               style={{
                 position: 'absolute',
-                left: reflexoDaBateria[tamanho as 'grande' | 'medio'].esquerda,
-                top: reflexoDaBateria[tamanho as 'grande' | 'medio'].topo,
-                width: reflexoDaBateria[tamanho as 'grande' | 'medio'].largura,
-                height: reflexoDaBateria[tamanho as 'grande' | 'medio'].altura,
-                borderRadius:
-                  reflexoDaBateria[tamanho as 'grande' | 'medio'].largura,
+                left: reflexo.esquerda,
+                top: reflexo.topo,
+                width: reflexo.largura,
+                height: reflexo.altura,
+                borderRadius: reflexo.largura,
                 backgroundColor: cores.reflexoDaBateria,
               }}
             />

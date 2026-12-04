@@ -7,6 +7,7 @@ import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
 import { Interruptor } from '../interruptor';
 import { Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
+import { simularFocoVisivel } from './modalidade-de-entrada';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -150,6 +151,45 @@ describe('anel de foco na web: só com foco visível', () => {
     const botao = porNome('button', 'Um');
     await comFocoVisivel(true, () => botao.focus());
     expect(getComputedStyle(botao).outlineWidth).toBe('2px');
+  });
+});
+
+describe('anel de foco na web: clique sem anel, Tab com anel', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    restaurar = simularFocoVisivel();
+  });
+  afterEach(() => restaurar());
+
+  const temAnel = (e: HTMLElement) =>
+    getComputedStyle(e).outlineWidth === '2px';
+  const porRotulo = (nome: string) =>
+    document.querySelector(`[aria-label="${nome}"]`) as HTMLElement;
+
+  it('botão, campo, interruptor e pílula: clique sem anel; Tab depois, com anel', async () => {
+    const usuario = userEvent.setup();
+    await montar(
+      <>
+        <Botao rotulo="Um" aoPressionar={() => {}} />
+        <CampoDeTexto rotulo="Campo" valor="" aoMudar={() => {}} />
+        <Interruptor rotulo="Dois" ligado={false} aoAlternar={() => {}} />
+        <Pilula rotulo="Três" selecionada={false} aoAlternar={() => {}} />
+      </>,
+    );
+    const botao = porRotulo('Um');
+    const campo = document.querySelector('input, textarea') as HTMLElement;
+    for (const alvo of [botao, campo, porRotulo('Dois'), porRotulo('Três')]) {
+      await act(async () => usuario.click(alvo));
+      expect(document.activeElement).toBe(alvo);
+      expect(temAnel(alvo)).toBe(false);
+    }
+    await act(async () => usuario.click(botao));
+    expect(temAnel(botao)).toBe(false);
+    await act(async () => usuario.tab());
+    expect(temAnel(document.activeElement as HTMLElement)).toBe(true);
+    await act(async () => usuario.tab({ shift: true }));
+    expect(document.activeElement).toBe(botao);
+    expect(temAnel(botao)).toBe(true);
   });
 });
 

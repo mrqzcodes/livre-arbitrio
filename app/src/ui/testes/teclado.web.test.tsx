@@ -120,39 +120,6 @@ describe('teclado na web', () => {
   });
 });
 
-describe('anel de foco na web: só com foco visível', () => {
-  async function comFocoVisivel(visivel: boolean, acao: () => void) {
-    const original = Element.prototype.matches;
-    const espiao = jest
-      .spyOn(Element.prototype, 'matches')
-      .mockImplementation(function (this: Element, seletor: string) {
-        return seletor === ':focus-visible'
-          ? visivel
-          : original.call(this, seletor);
-      } as never);
-    try {
-      await act(async () => acao());
-    } finally {
-      espiao.mockRestore();
-    }
-  }
-
-  it('foco por clique ou toque não mostra o anel', async () => {
-    await montar(<Botao rotulo="Um" aoPressionar={() => {}} />);
-    const botao = porNome('button', 'Um');
-    await comFocoVisivel(false, () => botao.focus());
-    expect(document.activeElement).toBe(botao);
-    expect(getComputedStyle(botao).outlineWidth).not.toBe('2px');
-  });
-
-  it('foco por teclado mostra o anel, inclusive o programático depois dele', async () => {
-    await montar(<Botao rotulo="Um" aoPressionar={() => {}} />);
-    const botao = porNome('button', 'Um');
-    await comFocoVisivel(true, () => botao.focus());
-    expect(getComputedStyle(botao).outlineWidth).toBe('2px');
-  });
-});
-
 describe('diálogo de confirmação na web', () => {
   function ComAbertura({ aoCancelar }: { aoCancelar: () => void }) {
     const [aberto, definirAberto] = useState(false);

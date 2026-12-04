@@ -144,6 +144,7 @@ export const urlsConhecidas = [
   /^https:\/\/docs\.expo\.dev\//,
   /^https:\/\/github\.com\/(expo\/expo\/issues|gre\/bezier-easing|react-native-community\/cli\/)/,
   /^https:\/\/react\.dev\/errors\//,
+  /^https:\/\/tinyurl\.com\/y2uuvskb$/, // mensagem de erro do Dexie (MissingAPI)
   /^http:\/\/(www\.adobe\.com|scripts\.sil\.org)\//, // licenças das fontes (.md)
 ];
 

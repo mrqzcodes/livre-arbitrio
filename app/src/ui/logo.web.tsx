@@ -3,7 +3,7 @@ import { navegacao } from './tokens';
 
 type Props = { altura: number };
 
-// Logo do D-01 (SVGs aprovados, em public/logo, sem alteração). As duas
+// Logo do D-01 (SVGs aprovados, em public/logo, só sem os metadados C2PA). As duas
 // versões vão no HTML e o CSS mostra a do tema marcado no <html>: o tema certo
 // aparece já no primeiro desenho. Tamanho por atributo, nunca por style (CSP).
 export function Logo({ altura }: Props) {

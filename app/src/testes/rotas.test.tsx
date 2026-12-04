@@ -1,5 +1,11 @@
 import { renderRouter, screen } from 'expo-router/testing-library';
 
+// A faixa das baterias lê o repositório; aqui ele fica sem registros e sem
+// Dexie (a leitura em si é testada em faixa-ligada.test.tsx).
+jest.mock('../dados/repositorio-do-app', () => ({
+  repositorioDoApp: { observarRegistros: () => () => {} },
+}));
+
 const pastaDasRotas = './src/app';
 
 const rotas: [string, string][] = [

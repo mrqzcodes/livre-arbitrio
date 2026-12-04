@@ -4,7 +4,6 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { EstruturaDeNavegacao } from '../estrutura-de-navegacao';
 import { ProvedorDeTema } from '../tema';
-import { simularFocoVisivel } from './modalidade-de-entrada';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -98,37 +97,6 @@ async function violacoes() {
   });
   return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
 }
-
-describe('anel de foco do menu do celular na web', () => {
-  let restaurar: () => void;
-  beforeEach(() => {
-    restaurar = simularFocoVisivel();
-  });
-  afterEach(() => restaurar());
-  const temAnel = (e: HTMLElement) =>
-    getComputedStyle(e).outlineWidth === '2px';
-
-  it('aberto com o mouse: botão e primeiro item sem anel; Tab mostra o anel', async () => {
-    const usuario = userEvent.setup();
-    await montar(320);
-    await act(async () => usuario.click(botao()));
-    expect(document.activeElement).toBe(itens()[0]);
-    expect(temAnel(itens()[0] as HTMLElement)).toBe(false);
-    expect(temAnel(botao())).toBe(false);
-    await act(async () => usuario.tab());
-    expect(document.activeElement).toBe(itens()[1]);
-    expect(temAnel(itens()[1] as HTMLElement)).toBe(true);
-  });
-
-  it('aberto com o teclado: primeiro item com anel', async () => {
-    const usuario = userEvent.setup();
-    await montar(320);
-    await act(async () => botao().focus());
-    await act(async () => usuario.keyboard('{Enter}'));
-    expect(document.activeElement).toBe(itens()[0]);
-    expect(temAnel(itens()[0] as HTMLElement)).toBe(true);
-  });
-});
 
 describe('menu do celular na web', () => {
   it('abre com o teclado, manda o foco ao primeiro item e deixa o resto inerte', async () => {

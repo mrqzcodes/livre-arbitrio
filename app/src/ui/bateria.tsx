@@ -6,6 +6,7 @@ import {
   familiaDeFonte,
   movimentoDaBateria,
   raio,
+  reflexoDaBateria,
   tamanhoDaBateria,
   tamanhoDeTexto,
 } from './tokens';
@@ -16,7 +17,9 @@ export type TamanhoDaBateria = keyof typeof tamanhoDaBateria;
 type Props = {
   tipo: TipoDeBateria;
   // De 0 a 100. A conta (Leve inteiro, Pesado = 100 - Leve) vem do domínio.
-  percentual: number;
+  // null = sem valor (sem registros, R-04): bateria vazia, sem líquido nem
+  // onda, com um traço no lugar do percentual (D-08).
+  percentual: number | null;
   tamanho: TamanhoDaBateria;
   // A onda se move por padrão. false só pausa a animação (a faixa do
   // cabeçalho, F0-08, passa false); "reduzir movimento" é tratado no CSS.
@@ -49,16 +52,24 @@ export function Bateria({
   const medidas = tamanhoDaBateria[tamanho];
   const compacto = tamanho === 'compacto';
   const { largura, altura, contorno } = medidas;
-  const nivel = Math.min(100, Math.max(0, Math.round(percentual)));
+  const semValor = percentual === null;
+  const reflexo = semValor ? reflexoDaBateria[tamanho] : null;
+  const nivel = semValor
+    ? 0
+    : Math.min(100, Math.max(0, Math.round(percentual)));
   const cor = tipo === 'leve' ? cores.liquidoLeve : cores.liquidoPesado;
   const crista = tipo === 'leve' ? cores.cristaLeve : cores.cristaPesado;
-  const rotulo = `${nomes[tipo]} ${nivel}%`;
+  const rotulo = semValor
+    ? `${nomes[tipo]} \u2014`
+    : `${nomes[tipo]} ${nivel}%`;
+  // O traço é só visual: o leitor de tela lê "Leve: sem registros".
+  const nomeAcessivel = semValor ? `${nomes[tipo]}: sem registros` : rotulo;
 
   return (
     <View
       accessible
       role="img"
-      aria-label={rotulo}
+      aria-label={nomeAcessivel}
       style={{
         flexDirection: compacto ? 'row' : 'column',
         alignItems: 'center',
@@ -89,6 +100,21 @@ export function Bateria({
             overflow: 'hidden',
           }}
         >
+          {reflexo && (
+            <View
+              testID="reflexo"
+              aria-hidden
+              style={{
+                position: 'absolute',
+                left: reflexo.esquerda,
+                top: reflexo.topo,
+                width: reflexo.largura,
+                height: reflexo.altura,
+                borderRadius: reflexo.largura,
+                backgroundColor: cores.reflexoDaBateria,
+              }}
+            />
+          )}
           {nivel > 0 && (
             <OndaDaBateria
               nivel={nivel}

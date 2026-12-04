@@ -26,8 +26,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 type Props = {
   // Percentuais já calculados pelo domínio (Leve inteiro, Pesado = 100 - Leve).
-  leve: number;
-  pesado: number;
+  // null = sem valor (sem registros): baterias vazias com traço (D-08).
+  leve: number | null;
+  pesado: number | null;
 };
 
 // Faixa compacta do cabeçalho no celular (guia p. 12 a 18; D-01): as duas

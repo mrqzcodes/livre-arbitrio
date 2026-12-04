@@ -4,12 +4,38 @@ import {
   type BateriaPrincipal,
   type FonteDeRegistros,
 } from './bateria-principal';
+import { repositorioDoApp } from './repositorio-do-app';
 
-/** `undefined` até a primeira leitura; depois `{ leve, pesado }` ou 'sem-valor'. */
+/**
+ * Estado do hook:
+ * - `carregando`: ainda sem a primeira leitura.
+ * - `valor`: `{ leve, pesado }` ou 'sem-valor'.
+ * - `falha`: a leitura no aparelho falhou. Sem detalhe do erro, de propósito.
+ */
+export type EstadoBateriaPrincipal =
+  | { estado: 'carregando' }
+  | { estado: 'valor'; valor: BateriaPrincipal }
+  | { estado: 'falha' };
+
+const CARREGANDO: EstadoBateriaPrincipal = { estado: 'carregando' };
+
+/**
+ * `fonte` precisa ter referência estável (o padrão já tem): o efeito
+ * reinscreve quando ela muda. O erro não vai para console nem log.
+ */
 export function useBateriaPrincipal(
-  fonte: FonteDeRegistros,
-): BateriaPrincipal | undefined {
-  const [valor, setValor] = useState<BateriaPrincipal>();
-  useEffect(() => observarBateriaPrincipal(fonte, setValor), [fonte]);
-  return valor;
+  fonte: FonteDeRegistros = repositorioDoApp,
+): EstadoBateriaPrincipal {
+  const [estado, setEstado] = useState<EstadoBateriaPrincipal>(CARREGANDO);
+  useEffect(
+    () =>
+      observarBateriaPrincipal(
+        fonte,
+        (valor) => setEstado({ estado: 'valor', valor }),
+        undefined,
+        () => setEstado({ estado: 'falha' }),
+      ),
+    [fonte],
+  );
+  return estado;
 }

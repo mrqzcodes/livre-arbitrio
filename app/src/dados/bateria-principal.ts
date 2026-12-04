@@ -41,9 +41,16 @@ export function observarBateriaPrincipal(
   agora: () => Date = () => new Date(),
   aoFalhar?: (erro: unknown) => void,
 ): () => void {
-  return fonte.observarRegistros(
-    (registros) =>
-      ouvinte(calcularBateriaPrincipal(registros, diaLocalDe(agora()))),
-    aoFalhar,
-  );
+  return fonte.observarRegistros((registros) => {
+    let valor: BateriaPrincipal;
+    try {
+      valor = calcularBateriaPrincipal(registros, diaLocalDe(agora()));
+    } catch (erro) {
+      // Dado inválido no cálculo vira falha; sem isso o Dexie a deixa
+      // como rejeição não tratada no console.
+      aoFalhar?.(erro);
+      return;
+    }
+    ouvinte(valor);
+  }, aoFalhar);
 }

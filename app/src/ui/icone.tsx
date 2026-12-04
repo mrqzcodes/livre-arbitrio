@@ -15,6 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
+import Svg, { Path } from 'react-native-svg';
 
 // Ícones da Lucide (licença ISC), traço de contorno. Lazer usa o sol
 // (decisão de Eli em 24/11). Só os do guia (p. 6) e os que os componentes usam.
@@ -36,8 +37,33 @@ const icones = {
   menu: Menu,
 } as const;
 
-export type NomeDoIcone = keyof typeof icones;
-export const nomesDosIcones = Object.keys(icones) as NomeDoIcone[];
+export type NomeDoIcone = keyof typeof icones | 'lotus';
+export const nomesDosIcones = [
+  ...Object.keys(icones),
+  'lotus',
+] as NomeDoIcone[];
+
+// Flor de lótus das emoções (D-03). A Lucide não tem; SVG próprio do
+// docs/desenhos/D-03/LEIAME.md, sem mudança de desenho. Traço 1.6, como manda o LEIAME.
+function Lotus({ cor, tamanho }: { cor: string; tamanho: number }) {
+  return (
+    <Svg
+      width={tamanho}
+      height={tamanho}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={cor}
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <Path d="M12 20c-2.1-2.4-3.4-5.1-3.4-8.3 0-3 1.2-5.6 3.4-8 2.2 2.4 3.4 5 3.4 8 0 3.2-1.3 5.9-3.4 8.3Z" />
+      <Path d="M12 20c-4.9 0-8.7-3.1-9.6-8.6 2.6-.1 4.9.6 6.6 2" />
+      <Path d="M12 20c4.9 0 8.7-3.1 9.6-8.6-2.6-.1-4.9.6-6.6 2" />
+    </Svg>
+  );
+}
 
 type Props = {
   nome: NomeDoIcone;
@@ -47,6 +73,7 @@ type Props = {
 
 // Decorativo: o nome acessível fica sempre no controle que o contém.
 export function Icone({ nome, cor, tamanho = 20 }: Props) {
+  if (nome === 'lotus') return <Lotus cor={cor} tamanho={tamanho} />;
   const Desenho = icones[nome];
   return <Desenho color={cor} size={tamanho} strokeWidth={2} aria-hidden />;
 }

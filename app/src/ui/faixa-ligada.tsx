@@ -1,4 +1,3 @@
-import { usePathname } from 'expo-router';
 import type { FonteDeRegistros } from '../dados/bateria-principal';
 import { useBateriaPrincipal } from '../dados/use-bateria-principal';
 import { FaixaDasBaterias } from './faixa-das-baterias';
@@ -19,15 +18,8 @@ function FaixaComDados({ fonte }: Props) {
   );
 }
 
-// Único ponto da regra de rota: Meu diário fica sem a faixa (cartão grande, MD-01).
-export function faixaApareceNaRota(caminho: string): boolean {
-  return caminho !== '/meu-diario' && !caminho.startsWith('/meu-diario/');
-}
-
-// Faixa das telas do guia (p. 12 a 18, 20 e 21), menos Meu diário, que terá o
-// cartão grande (MD-01). Em Meu diário nem lê os dados.
+// Faixa compacta das telas do guia (p. 12 a 18, 20 e 21), só no celular.
+// Aparece em todas as áreas de (areas), inclusive Meu diário e suas abas (decisão do Eli em 04/12/2026; p. 16).
 export function FaixaLigada({ fonte }: Props) {
-  const caminho = usePathname();
-  if (!faixaApareceNaRota(caminho)) return null;
   return <FaixaComDados fonte={fonte} />;
 }

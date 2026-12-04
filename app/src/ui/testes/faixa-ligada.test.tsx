@@ -5,11 +5,9 @@ import {
 } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
 import type { RegistroCompleto } from '../../dados/repositorio';
-import { FaixaLigada, faixaApareceNaRota } from '../faixa-ligada';
+import { FaixaLigada } from '../faixa-ligada';
 import { ProvedorDeTema, TemaFixo } from '../tema';
 
-let mockCaminho = '/pilares';
-jest.mock('expo-router', () => ({ usePathname: () => mockCaminho }));
 jest.mock('../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
@@ -58,10 +56,6 @@ function esperado(registros: RegistroCompleto[]) {
 }
 
 const nomeLeve = (n: number) => ({ name: `Leve ${n}%` });
-
-beforeEach(() => {
-  mockCaminho = '/pilares';
-});
 
 describe('faixa ligada aos dados', () => {
   it('mostra os percentuais das regras da R-04 para os mesmos registros', async () => {
@@ -121,32 +115,5 @@ describe('faixa ligada aos dados', () => {
     expect(screen.queryAllByRole('img')).toHaveLength(0);
     for (const e of espioes) expect(e).not.toHaveBeenCalled();
     espioes.forEach((e) => e.mockRestore());
-  });
-
-  it.each([
-    ['/meu-diario', false],
-    ['/meu-diario/calendario', false],
-    ['/meu-diario/evolucao', false],
-    ['/meu-diario/linha-do-tempo', false],
-    ['/pilares', true],
-    ['/escolhas-e-retornos', true],
-    ['/leituras', true],
-    ['/modo-vitrine', true],
-    ['/privacidade-e-dados', true],
-  ])('faixaApareceNaRota(%s) = %s', (caminho, aparece) => {
-    expect(faixaApareceNaRota(caminho)).toBe(aparece);
-  });
-
-  it.each([
-    ['/meu-diario', false],
-    ['/meu-diario/calendario', false],
-    ['/pilares', true],
-    ['/leituras', true],
-  ])('em %s a faixa aparece: %s', async (caminho, aparece) => {
-    mockCaminho = caminho;
-    const { fonte, emitir } = fonteFalsa();
-    await montar(fonte);
-    await emitir([registro(100)]);
-    expect(screen.queryAllByRole('img').length > 0).toBe(aparece);
   });
 });

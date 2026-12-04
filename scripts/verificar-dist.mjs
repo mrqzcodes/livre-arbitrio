@@ -141,7 +141,6 @@ export function cspDeVercelJson(json) {
 export const urlsConhecidas = [
   /^http:\/\/www\.w3\.org\/(1998\/Math\/MathML|1999\/xlink|2000\/svg|XML\/1998\/namespace)$/,
   /^http:\/\/hostname\//,
-  /^http:\/\/c2pa\.org\/manifest$/, // namespace XML dentro das logos do D-01
   /^https:\/\/docs\.expo\.dev\//,
   /^https:\/\/github\.com\/(expo\/expo\/issues|gre\/bezier-easing|react-native-community\/cli\/)/,
   /^https:\/\/react\.dev\/errors\//,

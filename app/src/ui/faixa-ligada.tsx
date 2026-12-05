@@ -18,8 +18,8 @@ function FaixaComDados({ fonte }: Props) {
   );
 }
 
-// Faixa compacta das telas do guia (p. 12 a 18, 20 e 21), só no celular.
-// Aparece em todas as áreas de (areas), inclusive Meu diário e suas abas (decisão do Eli em 04/12/2026; p. 16).
+// Faixa compacta das telas do celular do guia (p. 16 e 17), em todas as áreas,
+// inclusive Meu diário e suas abas. Quem a posiciona é o layout.
 export function FaixaLigada({ fonte }: Props) {
   return <FaixaComDados fonte={fonte} />;
 }

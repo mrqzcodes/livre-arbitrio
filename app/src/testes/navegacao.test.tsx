@@ -2,11 +2,17 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { guardarAba } from '../ui/areas';
+import { navegacao } from '../ui/tokens';
 
-// A faixa das baterias lê o repositório; aqui ele fica sem registros e sem
-// Dexie (a leitura em si é testada em faixa-ligada.test.tsx).
+// A faixa das baterias lê o repositório; aqui ele emite "sem registros" e não
+// usa Dexie (a leitura em si é testada em faixa-ligada.test.tsx).
 jest.mock('../dados/repositorio-do-app', () => ({
-  repositorioDoApp: { observarRegistros: () => () => {} },
+  repositorioDoApp: {
+    observarRegistros: (ouvinte: (registros: never[]) => void) => {
+      ouvinte([]);
+      return () => {};
+    },
+  },
 }));
 
 const pastaDasRotas = './src/app';
@@ -197,4 +203,72 @@ describe('320 px', () => {
     }
     expect(achou).toBe(true);
   });
+});
+
+// Ordem em que dois rótulos aparecem na árvore (a ordem de leitura).
+function posicao(rotulo: string) {
+  let n = 0;
+  let achado = -1;
+  const visitar = (no: unknown) => {
+    if (!no || typeof no === 'string') return;
+    if (Array.isArray(no)) return no.forEach(visitar);
+    const { props, children } = no as {
+      props: Record<string, unknown>;
+      children: unknown;
+    };
+    if (
+      achado < 0 &&
+      (props?.['aria-label'] === rotulo || props?.accessibilityLabel === rotulo)
+    )
+      achado = n;
+    n += 1;
+    visitar(children);
+  };
+  visitar(screen.toJSON());
+  return achado;
+}
+
+const areasDaFaixa = [
+  '/meu-diario',
+  '/meu-diario/linha-do-tempo',
+  '/meu-diario/calendario',
+  '/meu-diario/evolucao',
+  '/escolhas-e-retornos',
+  '/leituras',
+  '/pilares',
+  '/modo-vitrine',
+  '/privacidade-e-dados',
+];
+
+describe('faixa das baterias nas áreas', () => {
+  it.each(areasDaFaixa)('no celular aparece uma vez em %s', async (rota) => {
+    janela(390);
+    await renderRouter(pastaDasRotas, { initialUrl: rota });
+    expect(
+      await screen.findAllByRole('img', { name: 'Leve: sem registros' }),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole('img', { name: 'Pesado: sem registros' }),
+    ).toHaveLength(1);
+  });
+
+  it.each(areasDaFaixa)('no computador não aparece em %s', async (rota) => {
+    janela(navegacao.pontoDeDuasColunas);
+    await renderRouter(pastaDasRotas, { initialUrl: rota });
+    expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
+    expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
+  });
+
+  it.each(areasDaFaixa.filter((r) => r.startsWith('/meu-diario')))(
+    'em %s vem antes das abas',
+    async (rota) => {
+      janela(390);
+      await renderRouter(pastaDasRotas, { initialUrl: rota });
+      await screen.findByRole('img', { name: 'Leve: sem registros' });
+      const faixa = posicao('Leve: sem registros');
+      const abas = posicao('Meu diário');
+      expect(faixa).toBeGreaterThanOrEqual(0);
+      expect(abas).toBeGreaterThan(faixa);
+    },
+  );
 });

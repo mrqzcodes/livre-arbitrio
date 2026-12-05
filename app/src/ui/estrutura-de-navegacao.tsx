@@ -233,6 +233,14 @@ function Celular({ faixa, children }: PropsDoCelular) {
   );
 }
 
+// Layout do celular? Mesma regra de EstruturaDeNavegacao, para quem precisa
+// desenhar algo só no celular fora dela.
+export function useLayoutDeCelular() {
+  const largura = useLarguraDaJanela();
+  const noCliente = useNoCliente();
+  return !(noCliente && largura >= navegacao.pontoDeDuasColunas);
+}
+
 type Props = {
   // Faixa compacta das baterias (só no celular), abaixo do cabeçalho.
   faixa?: ReactNode;
@@ -242,9 +250,7 @@ type Props = {
 // Computador: menu lateral de cerca de um quinto da largura. Celular: cabeçalho
 // com a logo e o botão do menu, que abre por cima da tela.
 export function EstruturaDeNavegacao({ faixa, children }: Props) {
-  const largura = useLarguraDaJanela();
-  const noCliente = useNoCliente();
-  if (noCliente && largura >= navegacao.pontoDeDuasColunas) {
+  if (!useLayoutDeCelular()) {
     return <MenuLateral>{children}</MenuLateral>;
   }
   return <Celular faixa={faixa}>{children}</Celular>;

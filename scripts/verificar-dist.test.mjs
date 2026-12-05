@@ -90,13 +90,38 @@ test('URL externa desconhecida é apontada', () => {
 });
 
 test('aceita só a URL exata do erro MissingAPI do Dexie, não o tinyurl.com inteiro', () => {
+  const recusadas = [
+    'https://tinyurl.com/outra',
+    'https://tinyurl.com/y2uuvskb/x',
+    'http://tinyurl.com/y2uuvskb',
+    'https://tinyurl.com/y2uuvskb?x=1',
+    'https://tinyurl.com/y2uuvskbX',
+    'https://TINYURL.com/y2uuvskb',
+    'https://tinyurl.com.evil.com/y2uuvskb',
+    'https://tinyurl-com/y2uuvskb',
+    'https://evil.com/?u=https://tinyurl.com/y2uuvskb',
+  ];
   assert.deepEqual(
-    urlsDesconhecidas([
-      'https://tinyurl.com/y2uuvskb',
-      'https://tinyurl.com/outra',
-      'https://tinyurl.com/y2uuvskb/x',
-    ]),
-    ['https://tinyurl.com/outra', 'https://tinyurl.com/y2uuvskb/x'],
+    urlsDesconhecidas(['https://tinyurl.com/y2uuvskb', ...recusadas]),
+    recusadas,
+  );
+});
+
+test('aceita só a URL exata do erro PrematureCommit do Dexie, não o bit.ly inteiro', () => {
+  const recusadas = [
+    'http://bit.ly/outra',
+    'http://bit.ly/2kdckMnX',
+    'http://bit.ly/2kdckMn/x',
+    'http://bit.ly/2kdckMn?x=1',
+    'http://bit.ly.evil.com/2kdckMn',
+    'https://bit.ly/2kdckMn',
+    'HTTP://BIT.LY/2kdckMn',
+    'http://bitXly/2kdckMn',
+    'https://evil.com/?u=http://bit.ly/2kdckMn',
+  ];
+  assert.deepEqual(
+    urlsDesconhecidas(['http://bit.ly/2kdckMn', ...recusadas]),
+    recusadas,
   );
 });
 

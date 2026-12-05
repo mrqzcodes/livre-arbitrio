@@ -129,6 +129,8 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Ícones | — | A linha do tempo usa ícones que parecem vir do texto (caminhada, livro); a tela Pilares dá um ícone a cada pilar (Lazer = bicicleta); a p. 3 e o registro usam o sol para Lazer e Descanso | Decidido por Eli em 24/11: cada registro usa o ícone do primeiro pilar marcado, e Lazer usa o sol |
 | Pilar Fé | O pilar passa a se chamar Fé, com as partes Crenças, Prática e Comunidade (Ideação, atualizada no PR #89) | A prancha "Catálogo e tipos de registro" mostra "Religião: Fé · Prática · Comunidade" (p. 8) | Decidido por Eli em 28/11 (issue #62): o pilar é Fé, com as partes Crenças, Prática e Comunidade. Por isso, valem a Ideação e o catálogo, não a p. 8 do guia (tech lead, issue #90) |
 
+| Faixa compacta das baterias | Prancha D-01 (aprovada): faixa de 44 px, bateria de cerca de 16 por 23, divisória de 24 | p. 16 e 17: faixa de cerca de 52 e 59 px, bateria de cerca de 34 por 38 e 38 por 41. A p. 16 também mostra a faixa em Meu diário | Decidido por Eli em 05/12: vale a D-01; em Meu diário a faixa não aparece no celular (as baterias ficam só no cartão grande, MD-01) |
+
 ## Ajustes no guia
 
 - **Texto da revisão (p. 15):** "O registro foi salvo e pode ser consultado ou excluído" aparece antes de guardar. Proposta: "Depois de guardar, o registro pode ser consultado ou apagado, mas não pode ser editado." A documentação usa "apagar", não "excluir".

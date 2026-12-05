@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, within } from '@testing-library/react-native';
+import { act, fireEvent, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { guardarAba } from '../ui/areas';
 import { navegacao } from '../ui/tokens';
@@ -8,12 +8,20 @@ import { navegacao } from '../ui/tokens';
 // usa Dexie (a leitura em si é testada em faixa-ligada.test.tsx).
 jest.mock('../dados/repositorio-do-app', () => ({
   repositorioDoApp: {
+    // Emite depois do primeiro desenho, como a leitura de verdade.
     observarRegistros: (ouvinte: (registros: never[]) => void) => {
-      ouvinte([]);
-      return () => {};
+      let ativo = true;
+      void Promise.resolve().then(() => ativo && ouvinte([]));
+      return () => {
+        ativo = false;
+      };
     },
   },
 }));
+
+// O primeiro teste do arquivo compila todas as rotas e pode passar de 90 s em
+// máquina lenta.
+jest.setTimeout(300000);
 
 const pastaDasRotas = './src/app';
 
@@ -205,7 +213,18 @@ describe('320 px', () => {
   });
 });
 
-const areasDaFaixa = [
+// Deixa a leitura das baterias terminar: só então vale afirmar que a faixa não
+// está na tela.
+async function esperarALeitura() {
+  await act(async () => {
+    for (let i = 0; i < 20; i += 1) {
+      jest.runOnlyPendingTimers();
+      await Promise.resolve();
+    }
+  });
+}
+
+const todasAsAreas = [
   '/meu-diario',
   '/meu-diario/linha-do-tempo',
   '/meu-diario/calendario',
@@ -217,8 +236,8 @@ const areasDaFaixa = [
   '/privacidade-e-dados',
 ];
 
-const areasDoDiario = areasDaFaixa.filter((r) => r.startsWith('/meu-diario'));
-const outrasAreas = areasDaFaixa.filter((r) => !r.startsWith('/meu-diario'));
+const areasDoDiario = todasAsAreas.filter((r) => r.startsWith('/meu-diario'));
+const outrasAreas = todasAsAreas.filter((r) => !r.startsWith('/meu-diario'));
 
 describe('faixa das baterias nas áreas', () => {
   it.each(outrasAreas)('no celular aparece uma vez em %s', async (rota) => {
@@ -236,13 +255,15 @@ describe('faixa das baterias nas áreas', () => {
     janela(390);
     await renderRouter(pastaDasRotas, { initialUrl: rota });
     await screen.findByLabelText('Meu diário');
+    await esperarALeitura();
     expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
     expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
   });
 
-  it.each(areasDaFaixa)('no computador não aparece em %s', async (rota) => {
+  it.each(todasAsAreas)('no computador não aparece em %s', async (rota) => {
     janela(navegacao.pontoDeDuasColunas);
     await renderRouter(pastaDasRotas, { initialUrl: rota });
+    await esperarALeitura();
     expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
     expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
   });

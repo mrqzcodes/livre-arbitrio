@@ -17,8 +17,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     divisoria: {
       width: 1,
-      alignSelf: 'stretch',
-      marginVertical: espaco.p8,
+      // 24 de altura, como na prancha D-01 (encaixe-celular).
+      height: espaco.p24,
+      alignSelf: 'center',
       backgroundColor: paleta.linha,
     },
   }),
@@ -31,8 +32,8 @@ type Props = {
   pesado: number | null;
 };
 
-// Faixa compacta do cabeçalho no celular (guia p. 16 e 17; D-01), em todas as áreas menos Meu diário: as duas
-// baterias com a onda parada.
+// Faixa compacta do cabeçalho no celular (D-01), em todas as áreas menos
+// Meu diário: as duas baterias com a onda parada.
 export function FaixaDasBaterias({ leve, pesado }: Props) {
   const estilos = useEstilos();
   return (
@@ -43,7 +44,7 @@ export function FaixaDasBaterias({ leve, pesado }: Props) {
         tamanho="compacto"
         emMovimento={false}
       />
-      <View aria-hidden style={estilos.divisoria} />
+      <View aria-hidden testID="divisoria" style={estilos.divisoria} />
       <Bateria
         tipo="pesado"
         percentual={pesado}

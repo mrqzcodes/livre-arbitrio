@@ -233,9 +233,7 @@ function Celular({ faixa, children }: PropsDoCelular) {
   );
 }
 
-// Layout do celular? Mesma regra de EstruturaDeNavegacao, para quem precisa
-// desenhar algo só no celular fora dela.
-export function useLayoutDeCelular() {
+function useLayoutDeCelular() {
   const largura = useLarguraDaJanela();
   const noCliente = useNoCliente();
   return !(noCliente && largura >= navegacao.pontoDeDuasColunas);

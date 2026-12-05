@@ -31,7 +31,7 @@ type Props = {
   pesado: number | null;
 };
 
-// Faixa compacta do cabeçalho no celular (guia p. 12 a 18; D-01): as duas
+// Faixa compacta do cabeçalho no celular (guia p. 16 e 17; D-01), em todas as áreas menos Meu diário: as duas
 // baterias com a onda parada.
 export function FaixaDasBaterias({ leve, pesado }: Props) {
   const estilos = useEstilos();

@@ -36,7 +36,7 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Funcionalidade | Guia | Situação | Observação |
 | --- | --- | --- | --- |
 | Cartão com as duas baterias (recência, meia-vida de 30 dias) | p. 7, 11 e 19 | Coberta | |
-| Faixa compacta das baterias no cabeçalho | p. 12 a 18, 20 e 21 | Coberta | |
+| Faixa compacta das baterias no cabeçalho | p. 12 a 18, 20 e 21 | Coberta | A p. 16 mostra a faixa em Meu diário, mas por decisão do Eli de 05/12 ela não aparece nessa área no celular: lá as baterias ficam só no cartão grande (MD-01) |
 | Linha do tempo por dia: descrição, horário, tipo e etiquetas | p. 11 e 19 | Coberta | Decidido em 24/11: cada registro usa o ícone do primeiro pilar marcado |
 | Abrir um registro só para ver | — | Falta | A seta de cada entrada não leva a uma tela desenhada (D-03) |
 | Apagar um registro comum, com aviso quando foi usado em análises | p. 9 e 17 | Parcial | Só a confirmação de apagar uma escolha está desenhada (D-03) |

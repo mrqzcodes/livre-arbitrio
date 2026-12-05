@@ -205,29 +205,6 @@ describe('320 px', () => {
   });
 });
 
-// Ordem em que dois rótulos aparecem na árvore (a ordem de leitura).
-function posicao(rotulo: string) {
-  let n = 0;
-  let achado = -1;
-  const visitar = (no: unknown) => {
-    if (!no || typeof no === 'string') return;
-    if (Array.isArray(no)) return no.forEach(visitar);
-    const { props, children } = no as {
-      props: Record<string, unknown>;
-      children: unknown;
-    };
-    if (
-      achado < 0 &&
-      (props?.['aria-label'] === rotulo || props?.accessibilityLabel === rotulo)
-    )
-      achado = n;
-    n += 1;
-    visitar(children);
-  };
-  visitar(screen.toJSON());
-  return achado;
-}
-
 const areasDaFaixa = [
   '/meu-diario',
   '/meu-diario/linha-do-tempo',
@@ -240,8 +217,11 @@ const areasDaFaixa = [
   '/privacidade-e-dados',
 ];
 
+const areasDoDiario = areasDaFaixa.filter((r) => r.startsWith('/meu-diario'));
+const outrasAreas = areasDaFaixa.filter((r) => !r.startsWith('/meu-diario'));
+
 describe('faixa das baterias nas áreas', () => {
-  it.each(areasDaFaixa)('no celular aparece uma vez em %s', async (rota) => {
+  it.each(outrasAreas)('no celular aparece uma vez em %s', async (rota) => {
     janela(390);
     await renderRouter(pastaDasRotas, { initialUrl: rota });
     expect(
@@ -252,23 +232,18 @@ describe('faixa das baterias nas áreas', () => {
     ).toHaveLength(1);
   });
 
+  it.each(areasDoDiario)('no celular não aparece em %s', async (rota) => {
+    janela(390);
+    await renderRouter(pastaDasRotas, { initialUrl: rota });
+    await screen.findByLabelText('Meu diário');
+    expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
+    expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
+  });
+
   it.each(areasDaFaixa)('no computador não aparece em %s', async (rota) => {
     janela(navegacao.pontoDeDuasColunas);
     await renderRouter(pastaDasRotas, { initialUrl: rota });
     expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
     expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
   });
-
-  it.each(areasDaFaixa.filter((r) => r.startsWith('/meu-diario')))(
-    'em %s vem antes das abas',
-    async (rota) => {
-      janela(390);
-      await renderRouter(pastaDasRotas, { initialUrl: rota });
-      await screen.findByRole('img', { name: 'Leve: sem registros' });
-      const faixa = posicao('Leve: sem registros');
-      const abas = posicao('Meu diário');
-      expect(faixa).toBeGreaterThanOrEqual(0);
-      expect(abas).toBeGreaterThan(faixa);
-    },
-  );
 });

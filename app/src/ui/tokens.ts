@@ -28,6 +28,7 @@ export type Cores = {
   textoSobreSelecionada: string;
   anelDeFoco: string;
   veuDoDialogo: string;
+  caixaVazia: string;
 };
 
 const marfim = '#FCFAF5';
@@ -68,6 +69,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     textoSobreSelecionada: branco,
     anelDeFoco: carvao,
     veuDoDialogo: '#232A2799',
+    caixaVazia: '#6A756E',
   },
   escuro: {
     fundo: '#1A201D',
@@ -94,6 +96,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     textoSobreSelecionada: marfim,
     anelDeFoco: marfim,
     veuDoDialogo: '#0A0D0CB3',
+    caixaVazia: '#B5BFB8',
   },
 };
 
@@ -129,6 +132,18 @@ export const raio = {
   media: 8,
   grande: 12,
   pilula: 999,
+} as const;
+
+// Seletor de pilar e parte (D-02, LEIAME): tamanhos em px.
+export const seletorDePilar = {
+  nomeDoPilar: 18,
+  nomeDaParte: 17,
+  alturaDaParte: 56,
+  alturaDoPilar: 56,
+  caixa: 22,
+  iconeDoPilar: 24,
+  iconeDaSeta: 20,
+  iconeDoMarcado: 16,
 } as const;
 
 // Anel de foco (decisão de Eli em 30/11): 2 px de espessura, afastado 2 px.

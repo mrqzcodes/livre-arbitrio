@@ -10,6 +10,11 @@ import { Icone, nomesDosIcones } from './icone';
 import { Interruptor } from './interruptor';
 import { Painel } from './painel';
 import { Pilula, SelecaoSegmentada } from './selecao';
+import {
+  SeletorDePilarEParte,
+  selecaoDePilarValida,
+  type ParteMarcada,
+} from './seletor-de-pilar-e-parte';
 import { TemaFixo, useTema } from './tema';
 import {
   espaco,
@@ -75,6 +80,7 @@ function Componentes() {
   const [ligado, definirLigado] = useState(true);
   const [desligado, definirDesligado] = useState(false);
   const [dialogo, definirDialogo] = useState(false);
+  const [partes, definirPartes] = useState<ParteMarcada[]>([]);
   const { cores } = useTema();
   const opcoes = [
     { valor: 'a', rotulo: 'Opção A' },
@@ -263,6 +269,21 @@ function Componentes() {
             desabilitada
           />
         </View>
+      </Secao>
+
+      <Secao titulo="Seletor de pilar e parte">
+        <Painel>
+          <SeletorDePilarEParte valor={partes} aoMudar={definirPartes} />
+          <Text
+            style={{
+              color: cores.texto,
+              fontFamily: familiaDeFonte.semSerifa,
+              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+            }}
+          >
+            {selecaoDePilarValida(partes) ? 'Válida' : 'Inválida'}
+          </Text>
+        </Painel>
       </Secao>
 
       <Secao titulo="Interruptor">

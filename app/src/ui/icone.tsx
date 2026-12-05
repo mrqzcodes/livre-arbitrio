@@ -1,8 +1,15 @@
 import {
   BookOpen,
   Calendar,
+  Briefcase,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Coins,
+  GraduationCap,
+  Heart,
   Eye,
+  Flame,
   Info,
   Landmark,
   Layers,
@@ -11,6 +18,7 @@ import {
   Menu,
   Scale,
   Shield,
+  Users,
   Sun,
   Trash2,
   X,
@@ -35,6 +43,14 @@ const icones = {
   olho: Eye,
   escudo: Shield,
   menu: Menu,
+  pessoas: Users,
+  maleta: Briefcase,
+  capelo: GraduationCap,
+  moedas: Coins,
+  coracao: Heart,
+  chama: Flame,
+  setaParaBaixo: ChevronDown,
+  setaParaCima: ChevronUp,
 } as const;
 
 export type NomeDoIcone = keyof typeof icones | 'lotus';

@@ -30,7 +30,7 @@ Situação: aprovado por Eli em 03/12/2026, com o texto das boas-vindas (C-03). 
   - O consentimento da leitura pela IA (B-06, na 1b) é outra tela, mostrada antes da primeira leitura.
   - Os termos de uso e a política de privacidade (C-05) entram antes de abrir o app ao público.
 
-- Nota: o texto auxiliar (ajuda, aviso, etiqueta) vale sem serifa (Source Sans 3) por decisão do Eli de 05/12/2026 (#157, decisão 3). Vale para as frases dos pontos e do aviso.
+- Nota: o texto auxiliar (ajuda, aviso, etiqueta) vale sem serifa (Source Sans 3) por decisão do Eli de 05/12/2026 (#157, decisão 3).
 
 ## Textos aprovados (C-03)
 

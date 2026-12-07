@@ -31,7 +31,8 @@ O texto do aviso passa pela revisão do profissional de saúde mental que vai re
   - a última frase.
 - **Ligações:** "188" é um link `tel:188`, com o nome "Ligar para o CVV, 188". "cvv.org.br" abre `https://cvv.org.br` em outra aba (`rel="noopener"`), com o nome "Site do CVV, cvv.org.br, abre em outra aba". As duas têm 44 px de altura de toque e usam o azul ardósia sublinhado (`#45677A` no claro, `#A7C0CE` no escuro). Os pontos entre os itens ficam ocultos do leitor de tela.
 - **Tamanhos:** título em 18 px negrito, frases em 15 px, linha do CVV em 16 px, Source Serif 4. Painel em sálvia clara `#E8EEE2` no claro e `#232A27` no escuro, com 8 px de raio.
-- Nota: o texto auxiliar (ajuda, aviso, etiqueta) vale sem serifa (Source Sans 3) por decisão do Eli de 05/12/2026 (#157, decisão 3). Vale para as frases do aviso.
+- Nota: vale 12 px em painel e aviso e 8 px nos blocos internos, por decisão do Eli de 05/12/2026 (#157, decisão 7).
+- Nota: o texto auxiliar (ajuda, aviso, etiqueta) vale sem serifa (Source Sans 3) por decisão do Eli de 05/12/2026 (#157, decisão 3).
 
 ## Textos aprovados
 

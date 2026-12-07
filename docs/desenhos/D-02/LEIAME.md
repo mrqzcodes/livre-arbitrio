@@ -15,6 +15,7 @@ Aprovar o D-02 aprovou também o C-01: os textos de ajuda das 21 partes são os 
 ### No Novo registro
 
 - **Campos:** "Pilar e parte" e "Emoções" são botões que abrem a lista de cada um (`aria-haspopup="dialog"`). Fundo de painel (sálvia clara `#E8EEE2` no claro, `#232A27` no escuro), 8 px de raio, 12 px de espaço interno e seta à direita.
+- Nota: vale 12 px em painel e aviso e 8 px nos blocos internos, por decisão do Eli de 05/12/2026 (#157, decisão 7).
 - **Campo vazio:** "Escolher pilar e parte" e "Escolher emoções", na cor de apoio.
 - **Campo preenchido:** cada parte marcada aparece com o ícone do pilar, "Pilar · Parte" em negrito e o texto de ajuda embaixo. As emoções aparecem como etiquetas. Partes e emoções seguem a ordem do catálogo.
 - **Intensidade (opcional):** uma linha para cada emoção marcada, com Baixa, Média e Alta (botões com `aria-pressed`, 44 px de altura). A opção marcada fica no Verde de seleção (`#4A6C57`, texto branco) com o sinal de marcado. Tocar de novo na opção marcada deixa a intensidade em branco. Cada linha é um grupo com o nome "Intensidade de <emoção>". Desmarcar uma emoção na lista tira a linha dela, com a intensidade que estava marcada.
@@ -41,7 +42,7 @@ Aprovar o D-02 aprovou também o C-01: os textos de ajuda das 21 partes são os 
 
 - Toques de 44 px ou mais.
 - Source Serif 4: título da lista 22 px, pilar 18 px, parte 17 px, emoções 16 px, texto de ajuda 14 px.
-- Nota: o texto auxiliar (ajuda, aviso, etiqueta) vale sem serifa (Source Sans 3) por decisão do Eli de 05/12/2026 (#157, decisão 3). Vale para o texto de ajuda e as etiquetas.
+- Nota: o texto auxiliar (ajuda, aviso, etiqueta) vale sem serifa (Source Sans 3) por decisão do Eli de 05/12/2026 (#157, decisão 3).
 - Caixa de seleção vazia: borda de 1,5 px em `#6A756E` no claro (4,6:1) e `#B5BFB8` no escuro (8,8:1). Marcada: Verde de seleção com o sinal de marcado em branco.
 
 ## Textos novos da interface

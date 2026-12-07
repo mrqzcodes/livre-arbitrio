@@ -57,6 +57,8 @@ const pares: Par[] = [
   { nome: 'erro sobre o fundo', tema: 'claro', primeiro: 'erro', segundo: 'fundo', documentado: 5.4, minimo: 4.5 },
   { nome: 'erro sobre o fundo', tema: 'escuro', primeiro: 'erro', segundo: 'fundo', documentado: 4.6, minimo: 4.5 },
   { nome: 'borda do campo sobre o fundo', tema: 'claro', primeiro: 'bordaDoCampo', segundo: 'fundo', documentado: 4.6, minimo: 3 },
+  { nome: 'borda do campo sobre o fundo do campo', tema: 'claro', primeiro: 'bordaDoCampo', segundo: 'fundoDoCampo', documentado: 4.8, minimo: 3 },
+  { nome: 'borda do campo sobre o fundo', tema: 'escuro', primeiro: 'bordaDoCampo', segundo: 'fundo', documentado: 3.5, minimo: 3 },
   { nome: 'borda do campo sobre o fundo do campo', tema: 'escuro', primeiro: 'bordaDoCampo', segundo: 'fundoDoCampo', documentado: 3.8, minimo: 3 },
 ];
 

@@ -163,7 +163,6 @@ export const campoDeTexto = {
   distanciaDoContador: 2,
   // Espaço que o contador toma embaixo do texto (D-04: caixa de 83 px com 2 linhas).
   reservaDoContador: 24,
-  linhasMinimas: 2,
   iconeDoErro: 16,
   // Espaço entre o campo e a mensagem de erro, e entre o ícone e o texto.
   entreCampoEErro: 8,

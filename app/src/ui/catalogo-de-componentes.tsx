@@ -199,6 +199,15 @@ function Componentes() {
           linhas={3}
         />
         <CampoDeTexto
+          rotulo="Campo com texto serifado"
+          valor={texto}
+          aoMudar={definirTexto}
+          familiaDoTexto="serifada"
+          ajuda="Texto de ajuda de demonstração"
+          comLimite
+          linhas={3}
+        />
+        <CampoDeTexto
           rotulo="Campo com erro"
           valor=""
           aoMudar={semAcao}

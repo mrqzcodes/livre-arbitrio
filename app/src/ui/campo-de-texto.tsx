@@ -23,7 +23,9 @@ type Props = {
   aoMudar: (valor: string) => void;
   // Texto auxiliar abaixo do campo (por exemplo, a identificação de opcional).
   ajuda?: string;
-  // Mensagem de erro, com ícone, abaixo do campo. O texto vem da tela.
+  // Mensagem de erro, com ícone, abaixo do campo. O texto vem da tela. Levar o
+  // foco ao primeiro campo com erro é da tela. No escuro, o campo com erro não
+  // fica sobre o painel: a terracota cai a 4,05:1 ali (D-02 e D-06).
   erro?: string;
   // Com limite (o do registro, vindo do domínio), o contador "atual / limite"
   // fica sempre visível. A contagem é por caracteres como a pessoa vê.
@@ -34,6 +36,9 @@ type Props = {
   autoComplete?: TextInputProps['autoComplete'];
   linhas?: number;
   desabilitado?: boolean;
+  // Família do texto digitado. Padrão sem serifa; a Anotação (D-04) usa a
+  // serifada. Rótulo, ajuda, contador e erro não mudam com ela.
+  familiaDoTexto?: 'semSerifa' | 'serifada';
   demonstracao?: Demonstracao;
 };
 
@@ -58,6 +63,7 @@ export function CampoDeTexto({
   autoComplete = 'off',
   linhas = 1,
   desabilitado = false,
+  familiaDoTexto = 'semSerifa',
   demonstracao,
 }: Props) {
   const { cores } = useTema();
@@ -81,18 +87,22 @@ export function CampoDeTexto({
   const paddingVertical = multilinha
     ? campoDeTexto.paddingVertical
     : campoDeTexto.paddingVerticalDeUmaLinha;
-  const comContadorEmbaixo = comLimite && multilinha;
-  const paddingInferior = comContadorEmbaixo
-    ? campoDeTexto.reservaDoContador
-    : paddingVertical;
-  // Uma linha: 48 px. Várias: nunca menos que duas linhas, mais o contador.
+  const contadorEmbaixo = comLimite && multilinha;
+  const alturaDasLinhas = linhas * campoDeTexto.alturaDeLinha;
+  // Uma linha: 48 px. Várias: o texto e, se houver limite, a faixa do contador
+  // embaixo dele, dentro da borda e fora da área que rola.
   const minHeight = multilinha
     ? 2 * campoDeTexto.borda +
       campoDeTexto.paddingVertical +
-      Math.max(linhas, campoDeTexto.linhasMinimas) *
-        campoDeTexto.alturaDeLinha +
-      paddingInferior
+      alturaDasLinhas +
+      (contadorEmbaixo
+        ? campoDeTexto.reservaDoContador
+        : campoDeTexto.paddingVertical)
     : campoDeTexto.alturaMinima;
+  const textoDoContadorAtual = textoDoContador(
+    contarCaracteres(valor),
+    LIMITE_DE_CARACTERES,
+  );
   return (
     <View style={{ gap: espaco.p4 }}>
       <Text
@@ -106,7 +116,24 @@ export function CampoDeTexto({
       >
         {rotulo}
       </Text>
-      <View>
+      {/* A caixa leva borda, fundo e anel de foco; o campo dentro dela não tem
+          borda. O contador fica no fluxo, ao lado (uma linha) ou embaixo (várias
+          linhas) do texto, e por isso nunca o cobre. */}
+      <View
+        style={[
+          {
+            minHeight,
+            flexDirection: multilinha ? 'column' : 'row',
+            alignItems: multilinha ? 'stretch' : 'center',
+            borderRadius: raio.media,
+            borderWidth: espessura,
+            borderColor: erro ? cores.erro : cores.bordaDoCampo,
+            backgroundColor: cores.fundoDoCampo,
+            opacity: desabilitado ? 0.5 : 1,
+          },
+          estiloDeFoco(cores, focado),
+        ]}
+      >
         <TextInput
           accessibilityLabel={rotulo}
           value={valor}
@@ -128,41 +155,55 @@ export function CampoDeTexto({
           numberOfLines={multilinha ? linhas : 1}
           onFocus={eventos.onFocus}
           onBlur={eventos.onBlur}
-          style={[
-            {
-              minHeight,
-              paddingHorizontal: campoDeTexto.paddingHorizontal - cedido,
-              paddingTop: paddingVertical - cedido,
-              paddingBottom: paddingInferior - cedido,
-              borderRadius: raio.media,
-              borderWidth: espessura,
-              borderColor: erro ? cores.erro : cores.bordaDoCampo,
-              backgroundColor: cores.fundoDoCampo,
-              color: cores.texto,
-              fontFamily: familiaDeFonte.semSerifa,
-              fontSize: tamanhoDeTexto.texto.celular,
-              lineHeight: campoDeTexto.alturaDeLinha,
-              opacity: desabilitado ? 0.5 : 1,
-              textAlignVertical: multilinha ? 'top' : 'center',
-            },
-            estiloDeFoco(cores, focado),
-          ]}
+          style={{
+            flex: multilinha ? undefined : 1,
+            height: multilinha
+              ? paddingVertical -
+                cedido +
+                alturaDasLinhas +
+                (contadorEmbaixo ? 0 : paddingVertical - cedido)
+              : undefined,
+            paddingHorizontal: campoDeTexto.paddingHorizontal - cedido,
+            paddingTop: paddingVertical - cedido,
+            paddingBottom: contadorEmbaixo ? 0 : paddingVertical - cedido,
+            borderWidth: 0,
+            outlineWidth: 0,
+            backgroundColor: 'transparent',
+            color: cores.texto,
+            fontFamily: familiaDeFonte[familiaDoTexto],
+            fontSize: tamanhoDeTexto.texto.celular,
+            lineHeight: campoDeTexto.alturaDeLinha,
+            textAlignVertical: multilinha ? 'top' : 'center',
+          }}
         />
         {comLimite ? (
-          <Text
-            id={idDoContador}
-            style={{
-              position: 'absolute',
-              right: campoDeTexto.paddingHorizontal,
-              bottom: campoDeTexto.distanciaDoContador + espessura,
-              color: cores.textoDeApoio,
-              fontFamily: familiaDeFonte.semSerifa,
-              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
-              lineHeight: campoDeTexto.alturaDoContador,
-            }}
+          <View
+            style={
+              multilinha
+                ? {
+                    height: campoDeTexto.reservaDoContador - cedido,
+                    paddingRight: campoDeTexto.paddingHorizontal - cedido,
+                    paddingBottom: campoDeTexto.distanciaDoContador,
+                    alignItems: 'flex-end',
+                    justifyContent: 'flex-end',
+                  }
+                : {
+                    paddingRight: campoDeTexto.paddingHorizontal - cedido,
+                  }
+            }
           >
-            {textoDoContador(contarCaracteres(valor), LIMITE_DE_CARACTERES)}
-          </Text>
+            <Text
+              id={idDoContador}
+              style={{
+                color: cores.textoDeApoio,
+                fontFamily: familiaDeFonte.semSerifa,
+                fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+                lineHeight: campoDeTexto.alturaDoContador,
+              }}
+            >
+              {textoDoContadorAtual}
+            </Text>
+          </View>
         ) : null}
       </View>
       {ajuda ? (
@@ -199,7 +240,7 @@ export function CampoDeTexto({
               flex: 1,
               color: cores.erro,
               fontFamily: familiaDeFonte.semSerifa,
-              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+              fontSize: tamanhoDeTexto.texto.celular,
             }}
           >
             {erro}

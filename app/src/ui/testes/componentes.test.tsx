@@ -3,7 +3,7 @@ import { focoDeveMostrarAnel } from '../interacao';
 import { useState } from 'react';
 import { Aviso } from '../aviso';
 import { Botao, BotaoDeIcone } from '../botao';
-import { CampoDeTexto } from '../campo-de-texto';
+import { CampoDeTexto, textoDoContador } from '../campo-de-texto';
 import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
 import { Etiqueta } from '../etiqueta';
 import { Interruptor } from '../interruptor';
@@ -145,6 +145,19 @@ describe.each(temas)('botões no tema %s', (tema) => {
   });
 });
 
+describe('textoDoContador', () => {
+  it.each([
+    [0, '0 / 5.000'],
+    [999, '999 / 5.000'],
+    [1000, '1.000 / 5.000'],
+    [5000, '5.000 / 5.000'],
+    [5001, '5.001 / 5.000'],
+    [1234567, '1.234.567 / 5.000'],
+  ])('%i', (n, esperado) => {
+    expect(textoDoContador(n, 5000)).toBe(esperado);
+  });
+});
+
 describe.each(temas)('campo de texto no tema %s', (tema) => {
   function Campo({
     comLimite,
@@ -163,6 +176,15 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
       />
     );
   }
+
+  // A caixa com borda, fundo e anel de foco é a mãe do campo.
+  const caixaDoCampo = () => {
+    const caixa = screen.getByLabelText('Descrição').parent;
+    if (!caixa) throw new Error('campo sem caixa');
+    return caixa;
+  };
+  const estilo = (no: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(no.props.style as never) as Record<string, number>;
 
   it('mantém o rótulo visível com o campo preenchido e mostra o contador', async () => {
     await noTema(tema, <Campo comLimite />);
@@ -230,13 +252,14 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
 
   it('tem 48 px de altura, borda de 1 px e fundo do token', async () => {
     await noTema(tema, <Campo />);
-    expect(screen.getByLabelText('Descrição')).toHaveStyle({
+    expect(caixaDoCampo()).toHaveStyle({
       minHeight: 48,
       borderWidth: 1,
-      borderColor: cores.claro.bordaDoCampo,
+      borderColor: cores[tema].bordaDoCampo,
       backgroundColor: cores[tema].fundoDoCampo,
       borderRadius: 8,
     });
+    expect(screen.getByLabelText('Descrição')).toHaveStyle({ borderWidth: 0 });
   });
 
   it('o rótulo tem peso regular', async () => {
@@ -244,7 +267,7 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
     expect(screen.getByText('Descrição')).toHaveStyle({ fontWeight: '400' });
   });
 
-  it('o campo de várias linhas tem pelo menos a altura de duas linhas', async () => {
+  it('o campo de várias linhas tem a altura exata: borda, 2 linhas e contador', async () => {
     await noTema(
       tema,
       <CampoDeTexto
@@ -255,10 +278,166 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
         comLimite
       />,
     );
-    const { minHeight } = StyleSheet.flatten(
-      screen.getByLabelText('Descrição').props.style,
+    const { alturaDeLinha, borda, paddingVertical, reservaDoContador } =
+      campoDeTexto;
+    const esperada =
+      2 * borda + paddingVertical + 2 * alturaDeLinha + reservaDoContador;
+    expect(estilo(caixaDoCampo()).minHeight).toBe(esperada);
+    // D-04: caixa de cerca de 83 px com duas linhas e contador.
+    expect(Math.abs(esperada - 83)).toBeLessThanOrEqual(2);
+    expect(esperada).toBeGreaterThanOrEqual(2 * alturaDeLinha);
+  });
+
+  it('o contador não cobre o texto: fica no fluxo, fora da área do campo', async () => {
+    const aoMudar = () => {};
+    // Várias linhas: o campo e a faixa do contador somam a altura da caixa.
+    const { unmount } = await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor={'a '.repeat(500)}
+        aoMudar={aoMudar}
+        linhas={2}
+        comLimite
+      />,
     );
-    expect(minHeight).toBeGreaterThanOrEqual(2 * campoDeTexto.alturaDeLinha);
+    const caixa = caixaDoCampo();
+    const campo = estilo(screen.getByLabelText('Descrição'));
+    const contador = screen.getByText(/ \/ 5\.000$/);
+    const faixa = contador.parent as { props: { style?: unknown } };
+    expect(estilo(contador).position).toBeUndefined();
+    expect(estilo(faixa).position).toBeUndefined();
+    expect(2 * campoDeTexto.borda + campo.height! + estilo(faixa).height!).toBe(
+      estilo(caixa).minHeight,
+    );
+    // A área do campo termina onde a faixa do contador começa.
+    expect(campo.paddingBottom).toBe(0);
+    await unmount();
+    // Uma linha: o contador é irmão do campo, que ocupa só o espaço que sobra.
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor={'a'.repeat(500)}
+        aoMudar={aoMudar}
+        comLimite
+      />,
+    );
+    const contador1 = screen.getByText(/ \/ 5\.000$/);
+    expect(estilo(contador1).position).toBeUndefined();
+    expect(estilo(caixaDoCampo()).flexDirection).toBe('row');
+    expect(estilo(screen.getByLabelText('Descrição')).flex).toBe(1);
+    expect(contador1.parent?.parent).toBe(caixaDoCampo());
+  });
+
+  it('borda mais preenchimento somam o mesmo com e sem erro', async () => {
+    const soma = (erro?: string) => {
+      const c = estilo(caixaDoCampo());
+      const i = estilo(screen.getByLabelText('Descrição'));
+      return {
+        horizontal: c.borderWidth! + i.paddingHorizontal!,
+        topo: c.borderWidth! + i.paddingTop!,
+        altura: c.minHeight,
+        erro,
+      };
+    };
+    const { unmount } = await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        comLimite
+        linhas={2}
+      />,
+    );
+    const sem = soma();
+    await unmount();
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        comLimite
+        linhas={2}
+        erro="Erro."
+      />,
+    );
+    const com = soma('Erro.');
+    expect(com.horizontal).toBe(sem.horizontal);
+    expect(com.topo).toBe(sem.topo);
+    expect(com.altura).toBe(sem.altura);
+  });
+
+  it('a família do texto digitado é sem serifa por padrão e serifada pela prop; o resto não muda', async () => {
+    const { unmount } = await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor="x"
+        aoMudar={() => {}}
+        ajuda="Ajuda"
+        comLimite
+        erro="Erro."
+      />,
+    );
+    expect(screen.getByLabelText('Descrição')).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+    });
+    await unmount();
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor="x"
+        aoMudar={() => {}}
+        familiaDoTexto="serifada"
+        ajuda="Ajuda"
+        comLimite
+        erro="Erro."
+      />,
+    );
+    expect(screen.getByLabelText('Descrição')).toHaveStyle({
+      fontFamily: familiaDeFonte.serifada,
+    });
+    expect(screen.getByText('Ajuda')).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+    });
+    expect(screen.getByText('1 / 5.000')).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+    });
+    expect(screen.getByText('Erro.')).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+    });
+  });
+
+  it('a mensagem de erro tem 16 px', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        erro="Erro."
+      />,
+    );
+    expect(screen.getByText('Erro.')).toHaveStyle({ fontSize: 16 });
+  });
+
+  it('ícone do erro: na cor do erro e escondido do leitor de tela', async () => {
+    const { toJSON } = await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        erro="Erro."
+      />,
+    );
+    const json = JSON.stringify(toJSON());
+    expect(json).toContain(cores[tema].erro);
+    expect(json).toContain('RNSVGSvgView');
   });
 
   it('ajuda sem serifa', async () => {
@@ -288,7 +467,7 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
       />,
     );
     const campo = screen.getByLabelText('Descrição');
-    expect(campo).toHaveStyle({
+    expect(caixaDoCampo()).toHaveStyle({
       borderWidth: 2,
       borderColor: cores[tema].erro,
       minHeight: 48,
@@ -308,6 +487,34 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
     expect(screen.getByLabelText('Descrição').props['aria-invalid']).toBe(
       false,
     );
+  });
+
+  it('aria-describedby lista ajuda, contador e erro, nessa ordem, com ids existentes', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor="a"
+        aoMudar={() => {}}
+        ajuda="Ajuda"
+        comLimite
+        erro="Erro."
+      />,
+    );
+    const ids = (
+      screen.getByLabelText('Descrição').props['aria-describedby'] as string
+    ).split(' ');
+    expect(ids).toHaveLength(3);
+    expect(screen.getByText('Ajuda').props.id).toBe(ids[0]);
+    expect(screen.getByText('1 / 5.000').props.id).toBe(ids[1]);
+    expect(screen.getByText('Erro.').parent?.props.id).toBe(ids[2]);
+  });
+
+  it('sem ajuda, contador nem erro, não tem aria-describedby', async () => {
+    await noTema(tema, <Campo />);
+    expect(
+      screen.getByLabelText('Descrição').props['aria-describedby'],
+    ).toBeUndefined();
   });
 
   it('sem limite não mostra contador', async () => {
@@ -331,7 +538,7 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
   it('foco mostra o anel', async () => {
     await noTema(tema, <Campo />);
     await fireEvent(screen.getByLabelText('Descrição'), 'focus');
-    expect(screen.getByLabelText('Descrição')).toHaveStyle({
+    expect(caixaDoCampo()).toHaveStyle({
       outlineColor: cores[tema].anelDeFoco,
     });
   });

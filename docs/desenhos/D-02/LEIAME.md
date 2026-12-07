@@ -41,6 +41,7 @@ Aprovar o D-02 aprovou também o C-01: os textos de ajuda das 21 partes são os 
 
 - Toques de 44 px ou mais.
 - Source Serif 4: título da lista 22 px, pilar 18 px, parte 17 px, emoções 16 px, texto de ajuda 14 px.
+- Nota: o texto auxiliar (ajuda, aviso, etiqueta) vale sem serifa (Source Sans 3) por decisão do Eli de 05/12/2026 (#157, decisão 3). Vale para o texto de ajuda e as etiquetas.
 - Caixa de seleção vazia: borda de 1,5 px em `#6A756E` no claro (4,6:1) e `#B5BFB8` no escuro (8,8:1). Marcada: Verde de seleção com o sinal de marcado em branco.
 
 ## Textos novos da interface

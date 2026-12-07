@@ -36,7 +36,7 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Funcionalidade | Guia | Situação | Observação |
 | --- | --- | --- | --- |
 | Cartão com as duas baterias (recência, meia-vida de 30 dias) | p. 7, 11 e 19 | Coberta | |
-| Faixa compacta das baterias no cabeçalho | p. 12 a 18, 20 e 21 | Coberta | |
+| Faixa compacta das baterias no cabeçalho | p. 12 a 18, 20 e 21 | Coberta | As p. 16 e 17 divergem da prancha D-01 na faixa (52 e 59 px contra 44) e na bateria compacta (cerca de 34 por 38 e 38 por 41 contra 16 por 23); vale a D-01, por decisão do Eli de 05/12. A p. 16 mostra a faixa em Meu diário, mas por decisão do Eli de 05/12 ela não aparece nessa área no celular: lá as baterias ficam só no cartão grande (MD-01) |
 | Linha do tempo por dia: descrição, horário, tipo e etiquetas | p. 11 e 19 | Coberta | Decidido em 24/11: cada registro usa o ícone do primeiro pilar marcado |
 | Abrir um registro só para ver | — | Falta | A seta de cada entrada não leva a uma tela desenhada (D-03) |
 | Apagar um registro comum, com aviso quando foi usado em análises | p. 9 e 17 | Parcial | Só a confirmação de apagar uma escolha está desenhada (D-03) |
@@ -128,6 +128,8 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Leitura de padrões | Kit de teste da IA: 3 a 5 itens, sem pilar | Itens agrupados por pilar (p. 16) | Em aberto (1b). Proposta: seguir o guia; o prompt e o formato da resposta mudam e voltam ao teste antes da 1b |
 | Ícones | — | A linha do tempo usa ícones que parecem vir do texto (caminhada, livro); a tela Pilares dá um ícone a cada pilar (Lazer = bicicleta); a p. 3 e o registro usam o sol para Lazer e Descanso | Decidido por Eli em 24/11: cada registro usa o ícone do primeiro pilar marcado, e Lazer usa o sol |
 | Pilar Fé | O pilar passa a se chamar Fé, com as partes Crenças, Prática e Comunidade (Ideação, atualizada no PR #89) | A prancha "Catálogo e tipos de registro" mostra "Religião: Fé · Prática · Comunidade" (p. 8) | Decidido por Eli em 28/11 (issue #62): o pilar é Fé, com as partes Crenças, Prática e Comunidade. Por isso, valem a Ideação e o catálogo, não a p. 8 do guia (tech lead, issue #90) |
+
+| Faixa compacta das baterias | Prancha D-01 (aprovada): faixa de 44 px, bateria de cerca de 16 por 23, divisória de 24 | p. 16 e 17: faixa de cerca de 52 e 59 px, bateria de cerca de 34 por 38 e 38 por 41. A p. 16 também mostra a faixa em Meu diário | Decidido por Eli em 05/12: vale a D-01; em Meu diário a faixa não aparece no celular (as baterias ficam só no cartão grande, MD-01) |
 
 ## Ajustes no guia
 

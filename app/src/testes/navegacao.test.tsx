@@ -1,7 +1,27 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, within } from '@testing-library/react-native';
+import { act, fireEvent, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { guardarAba } from '../ui/areas';
+import { navegacao } from '../ui/tokens';
+
+// A faixa das baterias lê o repositório; aqui ele emite "sem registros" e não
+// usa Dexie (a leitura em si é testada em faixa-ligada.test.tsx).
+jest.mock('../dados/repositorio-do-app', () => ({
+  repositorioDoApp: {
+    // Emite depois do primeiro desenho, como a leitura de verdade.
+    observarRegistros: (ouvinte: (registros: never[]) => void) => {
+      let ativo = true;
+      void Promise.resolve().then(() => ativo && ouvinte([]));
+      return () => {
+        ativo = false;
+      };
+    },
+  },
+}));
+
+// O primeiro teste do arquivo compila todas as rotas e pode passar de 90 s em
+// máquina lenta.
+jest.setTimeout(300000);
 
 const pastaDasRotas = './src/app';
 
@@ -190,5 +210,61 @@ describe('320 px', () => {
       no = no.parent;
     }
     expect(achou).toBe(true);
+  });
+});
+
+// Deixa a leitura das baterias terminar: só então vale afirmar que a faixa não
+// está na tela.
+async function esperarALeitura() {
+  await act(async () => {
+    for (let i = 0; i < 20; i += 1) {
+      jest.runOnlyPendingTimers();
+      await Promise.resolve();
+    }
+  });
+}
+
+const todasAsAreas = [
+  '/meu-diario',
+  '/meu-diario/linha-do-tempo',
+  '/meu-diario/calendario',
+  '/meu-diario/evolucao',
+  '/escolhas-e-retornos',
+  '/leituras',
+  '/pilares',
+  '/modo-vitrine',
+  '/privacidade-e-dados',
+];
+
+const areasDoDiario = todasAsAreas.filter((r) => r.startsWith('/meu-diario'));
+const outrasAreas = todasAsAreas.filter((r) => !r.startsWith('/meu-diario'));
+
+describe('faixa das baterias nas áreas', () => {
+  it.each(outrasAreas)('no celular aparece uma vez em %s', async (rota) => {
+    janela(390);
+    await renderRouter(pastaDasRotas, { initialUrl: rota });
+    expect(
+      await screen.findAllByRole('img', { name: 'Leve: sem registros' }),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole('img', { name: 'Pesado: sem registros' }),
+    ).toHaveLength(1);
+  });
+
+  it.each(areasDoDiario)('no celular não aparece em %s', async (rota) => {
+    janela(390);
+    await renderRouter(pastaDasRotas, { initialUrl: rota });
+    await screen.findByLabelText('Meu diário');
+    await esperarALeitura();
+    expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
+    expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
+  });
+
+  it.each(todasAsAreas)('no computador não aparece em %s', async (rota) => {
+    janela(navegacao.pontoDeDuasColunas);
+    await renderRouter(pastaDasRotas, { initialUrl: rota });
+    await esperarALeitura();
+    expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
+    expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
   });
 });

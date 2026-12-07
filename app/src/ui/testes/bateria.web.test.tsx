@@ -88,7 +88,7 @@ describe('estrutura da onda', () => {
     expect(movimentoDaBateria.alturaDaOnda).toEqual({
       grande: 13,
       medio: 5,
-      compacto: 4,
+      compacto: 2,
     });
   });
 

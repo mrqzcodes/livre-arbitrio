@@ -34,7 +34,8 @@ const nomes: Record<TipoDeBateria, string> = {
 const tamanhoDoRotulo = {
   grande: tamanhoDeTexto.tituloDeSecao.celular,
   medio: tamanhoDeTexto.texto.celular,
-  compacto: tamanhoDeTexto.textoAuxiliar.celular,
+  // 16 px, a medida da prancha D-01 (maiúscula de 10,5 px).
+  compacto: tamanhoDeTexto.texto.celular,
 } as const;
 
 const ciclos: Record<TipoDeBateria, number> = {
@@ -74,6 +75,9 @@ export function Bateria({
         flexDirection: compacto ? 'row' : 'column',
         alignItems: 'center',
         gap: compacto ? espaco.p8 : espaco.p12,
+        // Faixa compacta em tela estreita ou com zoom: o rótulo quebra de
+        // linha em vez de cortar.
+        flexShrink: compacto ? 1 : 0,
       }}
     >
       <View style={{ alignItems: 'center' }} aria-hidden>
@@ -134,6 +138,7 @@ export function Bateria({
           fontFamily: familiaDeFonte.serifada,
           fontSize: tamanhoDoRotulo[tamanho],
           fontWeight: '600',
+          flexShrink: compacto ? 1 : 0,
         }}
       >
         {rotulo}

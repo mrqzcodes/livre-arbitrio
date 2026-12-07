@@ -171,7 +171,9 @@ export const estadoDeInteracao = {
 export const movimentoDaBateria = {
   cicloLeve: 4400,
   cicloPesado: 5800,
-  alturaDaOnda: { grande: 13, medio: 5, compacto: 4 },
+  // Compacto: 2 (era 4), na proporção do corpo de 19 px (antes 38). Prancha
+  // D-01, encaixe-celular, e decisão do Eli de 05/12.
+  alturaDaOnda: { grande: 13, medio: 5, compacto: 2 },
 } as const;
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,
@@ -181,7 +183,11 @@ export const movimentoDaBateria = {
 export const tamanhoDaBateria = {
   grande: { largura: 116, altura: 188, terminal: 36, contorno: 3 },
   medio: { largura: 68, altura: 92, terminal: 22, contorno: 2 },
-  compacto: { largura: 28, altura: 38, terminal: 12, contorno: 2 },
+  // Compacto: medido na prancha D-01 (encaixe-celular, claro e escuro, escala 2x,
+  // ±1 px), por decisão do Eli de 05/12: corpo de 16 por 19 com contorno de 1,
+  // terminal de 7 e 23 de altura total. Antes 28 por 38, terminal 12, contorno 2.
+  // As p. 16 e 17 do guia divergem; vale a D-01.
+  compacto: { largura: 16, altura: 19, terminal: 7, contorno: 1 },
 } as const;
 
 // Reflexo da bateria sem valor (D-08): traço vertical curto no canto superior
@@ -191,7 +197,9 @@ export const tamanhoDaBateria = {
 export const reflexoDaBateria = {
   grande: { esquerda: 9, topo: 14, largura: 3, altura: 30 },
   medio: { esquerda: 6, topo: 8, largura: 2, altura: 18 },
-  compacto: { esquerda: 4, topo: 4, largura: 1, altura: 10 },
+  // Compacto: na proporção do corpo de 19 (era 38): esquerda 4 para 2, topo 4
+  // para 2, altura 10 para 5 (D-01, decisão do Eli de 05/12).
+  compacto: { esquerda: 2, topo: 2, largura: 1, altura: 5 },
 } as const;
 
 // Navegação e cabeçalho (D-01 e D-05, aprovados por Eli em 02/12/2026), em px.

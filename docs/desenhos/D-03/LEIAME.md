@@ -62,6 +62,7 @@ O registro aberto e a confirmação abrem na área de conteúdo, ao lado do menu
 
 - Toques de 44 px ou mais; botões de 48 px.
 - Linhas de informação e ligações no painel (sálvia clara `#E8EEE2` no claro, `#232A27` no escuro), 8 px de raio. O traço entre o ícone e o texto é decorativo (`#B9C4B1` no claro, `#56625B` no escuro).
+- Nota: vale 12 px em painel e aviso e 8 px nos blocos internos, por decisão do Eli de 05/12/2026 (#157, decisão 7).
 - Caixa da anotação: fundo `#FFFFFF` no claro e `#121715` no escuro, borda `#D3C8B6` no claro e `#6A756E` no escuro.
 - Source Serif 4: título 30 px, dia e hora 16 px, anotação 17 px, linhas 17 px, títulos de seção 19 px, frase do peso 15 px.
 - **Ícone das emoções:** a flor de lótus do guia (p. 12 e 15). A Lucide não tem esse ícone, então ele vai como SVG próprio, no mesmo traço (24 × 24, contorno, pontas arredondadas):

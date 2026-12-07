@@ -12,6 +12,7 @@ import { Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
 import {
   alvoMinimo,
+  campoDeTexto,
   cores,
   estadoDeInteracao,
   familiaDeFonte,
@@ -19,6 +20,7 @@ import {
 } from '../tokens';
 import { LIMITE_DE_CARACTERES } from '../../../../pacotes/dominio/src/limite-de-texto';
 import * as ReactNative from 'react-native';
+import { StyleSheet } from 'react-native';
 
 function noTema(nome: NomeDoTema, elemento: React.ReactElement) {
   jest
@@ -166,16 +168,16 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
     await noTema(tema, <Campo comLimite />);
     expect(screen.getByText('Descrição')).toBeTruthy();
     expect(screen.getByLabelText('Descrição')).toBeTruthy();
-    expect(screen.getByText(`3/${LIMITE_DE_CARACTERES}`)).toBeTruthy();
+    expect(screen.getByText('3 / 5.000')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Descrição'), 'abcde');
-    expect(screen.getByText(`5/${LIMITE_DE_CARACTERES}`)).toBeTruthy();
+    expect(screen.getByText('5 / 5.000')).toBeTruthy();
     expect(screen.getByText('Descrição')).toBeTruthy();
   });
 
   it('conta como a pessoa vê: um emoji vale 1', async () => {
     await noTema(tema, <Campo comLimite inicial="" />);
     await fireEvent.changeText(screen.getByLabelText('Descrição'), '👨‍👩‍👧‍👦a');
-    expect(screen.getByText(`2/${LIMITE_DE_CARACTERES}`)).toBeTruthy();
+    expect(screen.getByText('2 / 5.000')).toBeTruthy();
   });
 
   it('corta no limite sem partir um emoji ao meio', async () => {
@@ -185,9 +187,7 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
       screen.getByLabelText('Descrição'),
       emoji.repeat(LIMITE_DE_CARACTERES + 3),
     );
-    expect(
-      screen.getByText(`${LIMITE_DE_CARACTERES}/${LIMITE_DE_CARACTERES}`),
-    ).toBeTruthy();
+    expect(screen.getByText('5.000 / 5.000')).toBeTruthy();
     expect(screen.getByLabelText('Descrição').props.value).toBe(
       emoji.repeat(LIMITE_DE_CARACTERES),
     );
@@ -221,9 +221,98 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
     expect(campo.props.autoComplete).toBe('name');
   });
 
+  it('mostra o contador como 29 / 5.000, ligado ao campo por aria-describedby', async () => {
+    await noTema(tema, <Campo comLimite inicial={'a'.repeat(29)} />);
+    const contador = screen.getByText('29 / 5.000');
+    const campo = screen.getByLabelText('Descrição');
+    expect(campo.props['aria-describedby']).toContain(contador.props.id);
+  });
+
+  it('tem 48 px de altura, borda de 1 px e fundo do token', async () => {
+    await noTema(tema, <Campo />);
+    expect(screen.getByLabelText('Descrição')).toHaveStyle({
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: cores.claro.bordaDoCampo,
+      backgroundColor: cores[tema].fundoDoCampo,
+      borderRadius: 8,
+    });
+  });
+
+  it('o rótulo tem peso regular', async () => {
+    await noTema(tema, <Campo />);
+    expect(screen.getByText('Descrição')).toHaveStyle({ fontWeight: '400' });
+  });
+
+  it('o campo de várias linhas tem pelo menos a altura de duas linhas', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        linhas={2}
+        comLimite
+      />,
+    );
+    const { minHeight } = StyleSheet.flatten(
+      screen.getByLabelText('Descrição').props.style,
+    );
+    expect(minHeight).toBeGreaterThanOrEqual(2 * campoDeTexto.alturaDeLinha);
+  });
+
+  it('ajuda sem serifa', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        ajuda="Ajuda"
+      />,
+    );
+    expect(screen.getByText('Ajuda')).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+    });
+  });
+
+  it('com erro: borda de 2 px na cor do erro, ícone, mensagem e aria', async () => {
+    await noTema(
+      tema,
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor=""
+        aoMudar={() => {}}
+        ajuda="Ajuda"
+        erro="Mensagem de erro."
+      />,
+    );
+    const campo = screen.getByLabelText('Descrição');
+    expect(campo).toHaveStyle({
+      borderWidth: 2,
+      borderColor: cores[tema].erro,
+      minHeight: 48,
+    });
+    expect(campo.props['aria-invalid']).toBe(true);
+    const mensagem = screen.getByText('Mensagem de erro.');
+    expect(mensagem).toHaveStyle({ color: cores[tema].erro });
+    // Ícone ao lado da mensagem: o erro não aparece só pela cor.
+    expect(mensagem.parent?.children.length).toBe(2);
+    const id = mensagem.parent?.props.id;
+    expect(id).toBeTruthy();
+    expect(campo.props['aria-describedby']).toContain(id);
+  });
+
+  it('sem erro, não marca aria-invalid', async () => {
+    await noTema(tema, <Campo />);
+    expect(screen.getByLabelText('Descrição').props['aria-invalid']).toBe(
+      false,
+    );
+  });
+
   it('sem limite não mostra contador', async () => {
     await noTema(tema, <Campo />);
-    expect(screen.queryByText(`3/${LIMITE_DE_CARACTERES}`)).toBeNull();
+    expect(screen.queryByText('3 / 5.000')).toBeNull();
   });
 
   it('desabilitado não é editável', async () => {

@@ -29,6 +29,9 @@ export type Cores = {
   anelDeFoco: string;
   veuDoDialogo: string;
   caixaVazia: string;
+  erro: string;
+  fundoDoCampo: string;
+  bordaDoCampo: string;
 };
 
 const marfim = '#FCFAF5';
@@ -38,6 +41,8 @@ const azulArdosia = '#45677A';
 const terracotaEscura = '#A34F40';
 const verdeDeSelecao = '#4A6C57';
 const verdeLeve = '#5A846A';
+// Borda do campo de texto: igual nos dois temas (decisão 1 de Eli, 05/12/2026, #157).
+const bordaDoCampo = '#6A756E';
 const terracotaPesado = '#C56F5D';
 // Crista da onda (identidade visual, Movimento das baterias): igual nos dois temas.
 const cristaLeve = '#4A6C57';
@@ -70,6 +75,9 @@ export const cores: Record<NomeDoTema, Cores> = {
     anelDeFoco: carvao,
     veuDoDialogo: '#232A2799',
     caixaVazia: '#6A756E',
+    erro: terracotaEscura,
+    fundoDoCampo: branco,
+    bordaDoCampo,
   },
   escuro: {
     fundo: '#1A201D',
@@ -97,6 +105,9 @@ export const cores: Record<NomeDoTema, Cores> = {
     anelDeFoco: marfim,
     veuDoDialogo: '#0A0D0CB3',
     caixaVazia: '#B5BFB8',
+    erro: terracotaPesado,
+    fundoDoCampo: '#121715',
+    bordaDoCampo,
   },
 };
 
@@ -132,6 +143,31 @@ export const raio = {
   media: 8,
   grande: 12,
   pilula: 999,
+} as const;
+
+// Campo de texto (D-06, "Apagar o diário inteiro", e D-04, "Anotação"; medidas
+// das pranchas em escala 2x, ±1 px), em px. A borda de erro de 2 px mantém a
+// altura do campo, que é de 48 com a borda de 1 px.
+export const campoDeTexto = {
+  alturaMinima: 48,
+  borda: 1,
+  bordaDeErro: 2,
+  paddingHorizontal: 12,
+  paddingVertical: 12,
+  // Uma linha: (48 - 2 de borda de erro - 22 de linha) / 2.
+  paddingVerticalDeUmaLinha: 11,
+  // D-04: linhas da anotação a 22,4 px uma da outra.
+  alturaDeLinha: 22,
+  // Contador no canto inferior direito, dentro da borda (D-04, PDF p. 15).
+  alturaDoContador: 16,
+  distanciaDoContador: 2,
+  // Espaço que o contador toma embaixo do texto (D-04: caixa de 83 px com 2 linhas).
+  reservaDoContador: 24,
+  linhasMinimas: 2,
+  iconeDoErro: 16,
+  // Espaço entre o campo e a mensagem de erro, e entre o ícone e o texto.
+  entreCampoEErro: 8,
+  entreIconeETexto: 8,
 } as const;
 
 // Seletor de pilar e parte (D-02, LEIAME): tamanhos em px.

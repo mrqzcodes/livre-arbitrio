@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   BookOpen,
   Calendar,
   Briefcase,
@@ -37,6 +38,7 @@ const icones = {
   fechar: X,
   apagar: Trash2,
   informacao: Info,
+  alerta: AlertCircle,
   balanca: Scale,
   camadas: Layers,
   pilares: Landmark,

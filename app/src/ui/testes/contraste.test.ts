@@ -69,6 +69,19 @@ describe('botão do interruptor sobre a trilha (guia, p. 6)', () => {
   });
 });
 
+describe('botão de apagar de contorno (texto, ícone e borda em erro)', () => {
+  // Contraste de pelo menos 4,5:1 sobre o fundo da tela, nos dois temas
+  // (D-06: 4,6:1 no escuro); sobre o painel só no claro, onde passa.
+  it.each([
+    ['claro', 'fundo'],
+    ['claro', 'painel'],
+    ['escuro', 'fundo'],
+  ] as const)('%s sobre %s', (tema, superficie) => {
+    const c = cores[tema];
+    expect(razaoDeContraste(c.erro, c[superficie])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('anel de foco', () => {
   // Decisão de Eli em 30/11: 3:1 contra as superfícies onde os controles
   // aparecem (WCAG 2.1, 1.4.11).

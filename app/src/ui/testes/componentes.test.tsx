@@ -12,6 +12,7 @@ import { Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
 import {
   alvoMinimo,
+  anelDeFoco,
   campoDeTexto,
   cores,
   estadoDeInteracao,
@@ -46,7 +47,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
     const botao = screen.getByRole('button', { name: 'Salvar' });
     expect(botao).toHaveStyle({
       backgroundColor: c.acaoPrincipal,
-      minHeight: alvoMinimo,
+      minHeight: 48,
     });
     await fireEvent.press(botao);
     expect(aoPressionar).toHaveBeenCalledTimes(1);
@@ -70,6 +71,90 @@ describe.each(temas)('botões no tema %s', (tema) => {
     expect(screen.getByRole('button', { name: 'Voltar' })).toHaveStyle({
       backgroundColor: 'transparent',
       borderColor: c.acaoSecundaria,
+      borderWidth: 1,
+    });
+  });
+
+  it('padrão mede 48 px; compacto, 44 px; rótulo em peso 400', async () => {
+    await noTema(
+      tema,
+      <>
+        <Botao rotulo="Padrão" aoPressionar={() => {}} />
+        <Botao rotulo="Compacto" tamanho="compacto" aoPressionar={() => {}} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Padrão' })).toHaveStyle({
+      minHeight: 48,
+    });
+    expect(screen.getByRole('button', { name: 'Compacto' })).toHaveStyle({
+      minHeight: 44,
+    });
+    expect(screen.getByText('Padrão')).toHaveStyle({ fontWeight: '400' });
+  });
+
+  it('apagar de contorno: transparente, borda de 1 px e texto em erro', async () => {
+    await noTema(
+      tema,
+      <Botao
+        rotulo="Apagar o diário inteiro"
+        icone="apagar"
+        variante="apagarContorno"
+        aoPressionar={() => {}}
+      />,
+    );
+    const botao = screen.getByRole('button', {
+      name: 'Apagar o diário inteiro',
+    });
+    expect(botao).toHaveStyle({
+      backgroundColor: 'transparent',
+      borderColor: c.erro,
+      borderWidth: 1,
+    });
+    expect(screen.getByText('Apagar o diário inteiro')).toHaveStyle({
+      color: c.erro,
+    });
+  });
+
+  it('apagar de contorno: foco sem faixa interna, anel afastado da borda', async () => {
+    await noTema(
+      tema,
+      <Botao
+        rotulo="Apagar"
+        variante="apagarContorno"
+        aoPressionar={() => {}}
+        demonstracao="foco"
+      />,
+    );
+    const estilo = ReactNative.StyleSheet.flatten(
+      screen.getByRole('button', { name: 'Apagar' }).props.style,
+    );
+    expect(estilo.outlineOffset).toBe(anelDeFoco.afastamento);
+    expect(estilo.boxShadow).toBeUndefined();
+  });
+
+  it('apagar de contorno desabilitado e pressionado seguem o padrão', async () => {
+    await noTema(
+      tema,
+      <>
+        <Botao
+          rotulo="Desab"
+          variante="apagarContorno"
+          aoPressionar={() => {}}
+          desabilitado
+        />
+        <Botao
+          rotulo="Press"
+          variante="apagarContorno"
+          aoPressionar={() => {}}
+          demonstracao="pressionado"
+        />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Desab' })).toHaveStyle({
+      opacity: estadoDeInteracao.opacidadeDesabilitado,
+    });
+    expect(screen.getByRole('button', { name: 'Press' })).toHaveStyle({
+      opacity: estadoDeInteracao.opacidadePressionado,
     });
   });
 
@@ -92,7 +177,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
     await fireEvent(botao, 'focus');
     expect(botao).toHaveStyle({
       outlineWidth: 2,
-      outlineOffset: 2,
+      outlineOffset: anelDeFoco.afastamento,
       outlineColor: c.anelDeFoco,
       boxShadow: `0 0 0 2px ${c.fundo}`,
     });
@@ -114,7 +199,22 @@ describe.each(temas)('botões no tema %s', (tema) => {
       screen.getByRole('button', { name: 'Voltar' }).props.style,
     );
     expect(estilo.outlineColor).toBe(c.anelDeFoco);
+    expect(estilo.outlineOffset).toBe(anelDeFoco.afastamento);
     expect(estilo.boxShadow).toBeUndefined();
+  });
+
+  it('padding horizontal de 12 px nos dois tamanhos (D-04, "+ Novo registro")', async () => {
+    await noTema(
+      tema,
+      <>
+        <Botao rotulo="Padrão" aoPressionar={() => {}} />
+        <Botao rotulo="Compacto" tamanho="compacto" aoPressionar={() => {}} />
+      </>,
+    );
+    for (const nome of ['Padrão', 'Compacto'])
+      expect(screen.getByRole('button', { name: nome })).toHaveStyle({
+        paddingHorizontal: 12,
+      });
   });
 
   it('pressionado muda a aparência', async () => {
@@ -139,7 +239,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
       />,
     );
     const botao = screen.getByRole('button', { name: 'Fechar aviso' });
-    expect(botao).toHaveStyle({ width: 44, height: 44 });
+    expect(botao).toHaveStyle({ width: 44, height: 44, borderWidth: 0 });
     await fireEvent.press(botao);
     expect(aoPressionar).toHaveBeenCalled();
   });

@@ -29,17 +29,21 @@ type OpcaoVisualProps = {
   selecionada: boolean;
   desabilitada: boolean;
   papel: 'radio' | 'checkbox';
+  larguraIgual?: boolean;
   aoPressionar: () => void;
   demonstracao?: Demonstracao;
 };
 
 // Opção selecionada: Verde de seleção, texto claro e sinal de marcado. A não
-// selecionada tem fundo sólido da página e borda de 3:1. O estado também é anunciado (aria-checked), não depende só da cor.
+// selecionada tem fundo sólido da página e borda de 3:1. O estado também é
+// anunciado (aria-checked), não depende só da cor. No segmento, as opções
+// dividem a largura por igual (D-02); a pílula tem a largura do conteúdo.
 function OpcaoVisual({
   rotulo,
   selecionada,
   desabilitada,
   papel,
+  larguraIgual = false,
   aoPressionar,
   demonstracao,
 }: OpcaoVisualProps) {
@@ -60,6 +64,7 @@ function OpcaoVisual({
         {
           minHeight: alvoMinimo,
           minWidth: alvoMinimo,
+          ...(larguraIgual ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}),
           paddingHorizontal: espaco.p16,
           flexDirection: 'row',
           alignItems: 'center',
@@ -127,6 +132,7 @@ export function SelecaoSegmentada<T extends string>({
           selecionada={opcao.valor === valor}
           desabilitada={opcao.desabilitada ?? false}
           papel="radio"
+          larguraIgual
           aoPressionar={() => aoMudar(opcao.valor)}
           demonstracao={opcao.demonstracao}
         />

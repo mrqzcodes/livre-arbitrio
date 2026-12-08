@@ -735,6 +735,95 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     });
   });
 
+  it('segmento: opções de mesma largura (flex 1, base 0) e selecionado com raio, borda e peso', async () => {
+    await noTema(
+      tema,
+      <SelecaoSegmentada
+        nome="Intensidade"
+        opcoes={[
+          { valor: 'b', rotulo: 'Baixa' },
+          { valor: 'm', rotulo: 'Média' },
+          { valor: 'a', rotulo: 'Alta' },
+        ]}
+        valor="m"
+        aoMudar={() => {}}
+      />,
+    );
+    const c = cores[tema];
+    for (const nome of ['Baixa', 'Média', 'Alta']) {
+      expect(screen.getByRole('radio', { name: nome })).toHaveStyle({
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: 0,
+      });
+    }
+    expect(screen.getByRole('radio', { name: 'Média' })).toHaveStyle({
+      borderRadius: raio.pilula,
+      borderWidth: 1.5,
+      borderColor: c.selecionada,
+      backgroundColor: c.selecionada,
+    });
+    expect(screen.getByText('Média')).toHaveStyle({ fontWeight: '400' });
+  });
+
+  it('pílula não ocupa largura repartida', async () => {
+    await noTema(
+      tema,
+      <Pilula rotulo="Livre" selecionada={false} aoAlternar={() => {}} />,
+    );
+    expect(
+      StyleSheet.flatten(
+        screen.getByRole('checkbox', { name: 'Livre' }).props.style,
+      ),
+    ).not.toHaveProperty('flexGrow');
+  });
+
+  it('sinal de marcado de 16 px só na selecionada (pílula e segmento)', async () => {
+    await noTema(
+      tema,
+      <>
+        <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />
+        <Pilula rotulo="Livre" selecionada={false} aoAlternar={() => {}} />
+        <SelecaoSegmentada
+          nome="Período"
+          opcoes={opcoes}
+          valor="a"
+          aoMudar={() => {}}
+        />
+      </>,
+    );
+    type No = {
+      type: string;
+      props: Record<string, unknown>;
+      children?: No[] | null;
+    };
+    // Svgs dentro da opção de nome dado, lidos da árvore renderizada.
+    const svgsDe = (nome: string) => {
+      const achados: No[] = [];
+      let dentro = false;
+      const andar = (no: No) => {
+        const proprio = no.props?.accessibilityLabel === nome;
+        if (proprio) dentro = true;
+        if (dentro && /svg/i.test(no.type) && no.props.width !== undefined)
+          achados.push(no);
+        (no.children ?? []).forEach((f) => typeof f === 'object' && andar(f));
+        if (proprio) dentro = false;
+      };
+      andar(screen.toJSON() as No);
+      return achados;
+    };
+    expect(svgsDe('Marcada')[0]?.props).toMatchObject({
+      width: 16,
+      height: 16,
+    });
+    expect(svgsDe('Semana')[0]?.props).toMatchObject({
+      width: 16,
+      height: 16,
+    });
+    expect(svgsDe('Livre')).toHaveLength(0);
+    expect(svgsDe('Mês')).toHaveLength(0);
+  });
+
   it('selecionada: Verde de seleção, texto no peso 400 e sinal de marcado de 16 px', async () => {
     await noTema(
       tema,

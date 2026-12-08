@@ -12,6 +12,7 @@ import {
   espaco,
   estadoDeInteracao,
   familiaDeFonte,
+  opcaoDeSelecao,
   raio,
   tamanhoDeTexto,
 } from './tokens';
@@ -28,19 +29,21 @@ type OpcaoVisualProps = {
   selecionada: boolean;
   desabilitada: boolean;
   papel: 'radio' | 'checkbox';
-  raioDoCanto: number;
+  larguraIgual?: boolean;
   aoPressionar: () => void;
   demonstracao?: Demonstracao;
 };
 
-// Opção selecionada: Verde de seleção, texto claro e sinal de marcado. O
-// estado também é anunciado (aria-checked), não depende só da cor.
+// Opção selecionada: Verde de seleção, texto claro e sinal de marcado. A não
+// selecionada tem fundo sólido da página e borda de 3:1. O estado também é
+// anunciado (aria-checked), não depende só da cor. No segmento, as opções
+// dividem a largura por igual (D-02); a pílula tem a largura do conteúdo.
 function OpcaoVisual({
   rotulo,
   selecionada,
   desabilitada,
   papel,
-  raioDoCanto,
+  larguraIgual = false,
   aoPressionar,
   demonstracao,
 }: OpcaoVisualProps) {
@@ -61,15 +64,16 @@ function OpcaoVisual({
         {
           minHeight: alvoMinimo,
           minWidth: alvoMinimo,
+          ...(larguraIgual ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}),
           paddingHorizontal: espaco.p16,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: espaco.p8,
-          borderRadius: raioDoCanto,
-          borderWidth: 2,
-          borderColor: selecionada ? cores.selecionada : cores.texto,
-          backgroundColor: selecionada ? cores.selecionada : 'transparent',
+          borderRadius: raio.pilula,
+          borderWidth: opcaoDeSelecao.borda,
+          borderColor: selecionada ? cores.selecionada : cores.bordaDaOpcao,
+          backgroundColor: selecionada ? cores.selecionada : cores.fundo,
           opacity: desabilitada
             ? estadoDeInteracao.opacidadeDesabilitado
             : pressionado
@@ -79,13 +83,19 @@ function OpcaoVisual({
         estiloDeFoco(cores, focado, selecionada),
       ]}
     >
-      {selecionada ? <Icone nome="marcado" cor={cor} tamanho={16} /> : null}
+      {selecionada ? (
+        <Icone
+          nome="marcado"
+          cor={cor}
+          tamanho={opcaoDeSelecao.iconeDoMarcado}
+        />
+      ) : null}
       <Text
         style={{
           color: cor,
           fontFamily: familiaDeFonte.serifada,
           fontSize: tamanhoDeTexto.texto.celular,
-          fontWeight: '600',
+          fontWeight: opcaoDeSelecao.pesoDoRotulo,
         }}
       >
         {rotulo}
@@ -122,7 +132,7 @@ export function SelecaoSegmentada<T extends string>({
           selecionada={opcao.valor === valor}
           desabilitada={opcao.desabilitada ?? false}
           papel="radio"
-          raioDoCanto={raio.media}
+          larguraIgual
           aoPressionar={() => aoMudar(opcao.valor)}
           demonstracao={opcao.demonstracao}
         />
@@ -154,7 +164,6 @@ export function Pilula({
       selecionada={selecionada}
       desabilitada={desabilitada}
       papel="checkbox"
-      raioDoCanto={raio.pilula}
       aoPressionar={() => aoAlternar(!selecionada)}
       demonstracao={demonstracao}
     />

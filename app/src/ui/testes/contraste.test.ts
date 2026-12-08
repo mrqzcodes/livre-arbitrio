@@ -60,7 +60,20 @@ const pares: Par[] = [
   { nome: 'borda do campo sobre o fundo do campo', tema: 'claro', primeiro: 'bordaDoCampo', segundo: 'fundoDoCampo', documentado: 4.8, minimo: 3 },
   { nome: 'borda do campo sobre o fundo', tema: 'escuro', primeiro: 'bordaDoCampo', segundo: 'fundo', documentado: 3.5, minimo: 3 },
   { nome: 'borda do campo sobre o fundo do campo', tema: 'escuro', primeiro: 'bordaDoCampo', segundo: 'fundoDoCampo', documentado: 3.8, minimo: 3 },
+  { nome: 'borda da opção sobre o fundo', tema: 'claro', primeiro: 'bordaDaOpcao', segundo: 'fundo', documentado: 4.6, minimo: 3 },
+  { nome: 'borda da opção sobre o painel', tema: 'claro', primeiro: 'bordaDaOpcao', segundo: 'painel', documentado: 4.05, minimo: 3 },
+  { nome: 'borda da opção sobre o fundo', tema: 'escuro', primeiro: 'bordaDaOpcao', segundo: 'fundo', documentado: 3.46, minimo: 3 },
+  { nome: 'borda da opção sobre o painel', tema: 'escuro', primeiro: 'bordaDaOpcao', segundo: 'painel', documentado: 3.06, minimo: 3 },
 ];
+
+// etiquetaBorda é o #D3C8B6 das pranchas D-02 e D-06.
+describe('borda da pílula: o #D3C8B6 do desenho não chega a 3:1 no claro', () => {
+  it.each(['fundo', 'painel'] as const)('sobre %s', (superficie) => {
+    expect(
+      razaoDeContraste(cores.claro.etiquetaBorda, cores.claro[superficie]),
+    ).toBeLessThan(3);
+  });
+});
 
 describe('botão do interruptor sobre a trilha (guia, p. 6)', () => {
   it.each(['claro', 'escuro'] as const)('%s', (tema) => {

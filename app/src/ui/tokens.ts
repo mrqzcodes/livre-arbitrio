@@ -32,6 +32,7 @@ export type Cores = {
   erro: string;
   fundoDoCampo: string;
   bordaDoCampo: string;
+  bordaDaOpcao: string;
 };
 
 const marfim = '#FCFAF5';
@@ -43,6 +44,10 @@ const verdeDeSelecao = '#4A6C57';
 const verdeLeve = '#5A846A';
 // Borda do campo de texto: igual nos dois temas (decisão 1 de Eli, 05/12/2026, #157).
 const bordaDoCampo = '#6A756E';
+// Borda da pílula e do segmento não selecionados: D-02 e D-06 usam #D3C8B6 no
+// claro (1,58:1 sobre o fundo e 1,40:1 sobre o painel, abaixo de 3:1, WCAG
+// 1.4.11); vale #6A756E nos dois temas, como na borda do campo (VF-03, #160).
+const bordaDaOpcao = '#6A756E';
 const terracotaPesado = '#C56F5D';
 // Crista da onda (identidade visual, Movimento das baterias): igual nos dois temas.
 const cristaLeve = '#4A6C57';
@@ -78,6 +83,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     erro: terracotaEscura,
     fundoDoCampo: branco,
     bordaDoCampo,
+    bordaDaOpcao,
   },
   escuro: {
     fundo: '#1A201D',
@@ -108,6 +114,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     erro: terracotaPesado,
     fundoDoCampo: '#121715',
     bordaDoCampo,
+    bordaDaOpcao,
   },
 };
 
@@ -199,6 +206,15 @@ export const botao = {
   alturaCompacta: 44,
   borda: 1,
   pesoDoRotulo: '400',
+} as const;
+
+// Pílulas e segmentos (D-02 e D-06, medidos nas pranchas em escala 2x): borda
+// de 1,5 px, peso 400 do rótulo (decisão 6 de Eli, 05/12/2026, #157) e sinal
+// de marcado de 16 px. Não selecionada: fundo da página, mesmo sobre o painel.
+export const opcaoDeSelecao = {
+  borda: 1.5,
+  pesoDoRotulo: '400',
+  iconeDoMarcado: 16,
 } as const;
 
 // Estados de interação assumidos (o guia não os define; levados a Eli, que os

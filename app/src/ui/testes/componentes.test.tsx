@@ -18,6 +18,7 @@ import {
   estadoDeInteracao,
   familiaDeFonte,
   type NomeDoTema,
+  raio,
 } from '../tokens';
 import { LIMITE_DE_CARACTERES } from '../../../../pacotes/dominio/src/limite-de-texto';
 import * as ReactNative from 'react-native';
@@ -700,6 +701,145 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     expect(screen.getByRole('checkbox', { name: 'Marcada' })).toBeChecked();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Bloqueada' }));
     expect(aoAlternar).not.toHaveBeenCalled();
+  });
+
+  it('não selecionada: 44 px, borda de 1,5 px de 3:1, fundo da página e peso 400', async () => {
+    await noTema(
+      tema,
+      <>
+        <Pilula rotulo="Livre" selecionada={false} aoAlternar={() => {}} />
+        <SelecaoSegmentada
+          nome="Período"
+          opcoes={opcoes}
+          valor="a"
+          aoMudar={() => {}}
+        />
+      </>,
+    );
+    const c = cores[tema];
+    for (const opcao of [
+      screen.getByRole('checkbox', { name: 'Livre' }),
+      screen.getByRole('radio', { name: 'Mês' }),
+    ]) {
+      expect(opcao).toHaveStyle({
+        minHeight: 44,
+        borderRadius: raio.pilula,
+        borderWidth: 1.5,
+        borderColor: c.bordaDaOpcao,
+        backgroundColor: c.fundo,
+      });
+    }
+    expect(screen.getByText('Livre')).toHaveStyle({
+      color: c.texto,
+      fontWeight: '400',
+    });
+  });
+
+  it('segmento: opções de mesma largura (flex 1, base 0) e selecionado com raio, borda e peso', async () => {
+    await noTema(
+      tema,
+      <SelecaoSegmentada
+        nome="Intensidade"
+        opcoes={[
+          { valor: 'b', rotulo: 'Baixa' },
+          { valor: 'm', rotulo: 'Média' },
+          { valor: 'a', rotulo: 'Alta' },
+        ]}
+        valor="m"
+        aoMudar={() => {}}
+      />,
+    );
+    const c = cores[tema];
+    for (const nome of ['Baixa', 'Média', 'Alta']) {
+      expect(screen.getByRole('radio', { name: nome })).toHaveStyle({
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: 0,
+      });
+    }
+    expect(screen.getByRole('radio', { name: 'Média' })).toHaveStyle({
+      borderRadius: raio.pilula,
+      borderWidth: 1.5,
+      borderColor: c.selecionada,
+      backgroundColor: c.selecionada,
+    });
+    expect(screen.getByText('Média')).toHaveStyle({ fontWeight: '400' });
+  });
+
+  it('pílula não ocupa largura repartida', async () => {
+    await noTema(
+      tema,
+      <Pilula rotulo="Livre" selecionada={false} aoAlternar={() => {}} />,
+    );
+    expect(
+      StyleSheet.flatten(
+        screen.getByRole('checkbox', { name: 'Livre' }).props.style,
+      ),
+    ).not.toHaveProperty('flexGrow');
+  });
+
+  it('sinal de marcado de 16 px só na selecionada (pílula e segmento)', async () => {
+    await noTema(
+      tema,
+      <>
+        <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />
+        <Pilula rotulo="Livre" selecionada={false} aoAlternar={() => {}} />
+        <SelecaoSegmentada
+          nome="Período"
+          opcoes={opcoes}
+          valor="a"
+          aoMudar={() => {}}
+        />
+      </>,
+    );
+    type No = {
+      type: string;
+      props: Record<string, unknown>;
+      children?: No[] | null;
+    };
+    // Svgs dentro da opção de nome dado, lidos da árvore renderizada.
+    const svgsDe = (nome: string) => {
+      const achados: No[] = [];
+      let dentro = false;
+      const andar = (no: No) => {
+        const proprio = no.props?.accessibilityLabel === nome;
+        if (proprio) dentro = true;
+        if (dentro && /svg/i.test(no.type) && no.props.width !== undefined)
+          achados.push(no);
+        (no.children ?? []).forEach((f) => typeof f === 'object' && andar(f));
+        if (proprio) dentro = false;
+      };
+      andar(screen.toJSON() as No);
+      return achados;
+    };
+    expect(svgsDe('Marcada')[0]?.props).toMatchObject({
+      width: 16,
+      height: 16,
+    });
+    expect(svgsDe('Semana')[0]?.props).toMatchObject({
+      width: 16,
+      height: 16,
+    });
+    expect(svgsDe('Livre')).toHaveLength(0);
+    expect(svgsDe('Mês')).toHaveLength(0);
+  });
+
+  it('selecionada: Verde de seleção, texto no peso 400 e sinal de marcado de 16 px', async () => {
+    await noTema(
+      tema,
+      <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />,
+    );
+    const c = cores[tema];
+    expect(screen.getByRole('checkbox', { name: 'Marcada' })).toHaveStyle({
+      minHeight: 44,
+      borderWidth: 1.5,
+      borderColor: c.selecionada,
+      backgroundColor: c.selecionada,
+    });
+    expect(screen.getByText('Marcada')).toHaveStyle({
+      color: c.textoSobreSelecionada,
+      fontWeight: '400',
+    });
   });
 
   it('foco numa opção selecionada ganha anel duplo', async () => {

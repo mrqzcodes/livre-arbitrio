@@ -3,15 +3,16 @@ import { Text, View } from 'react-native';
 import { useTema } from './tema';
 import { espaco, familiaDeFonte, painel, raio, tamanhoDeTexto } from './tokens';
 
-type Props = { titulo?: string; children: ReactNode };
+type Props = { titulo?: string; children: ReactNode; testID?: string };
 
 // Painel: agrupa conteúdo sobre a Sálvia clara (modo claro).
-export function Painel({ titulo, children }: Props) {
+export function Painel({ titulo, children, testID }: Props) {
   const { cores } = useTema();
   return (
     <View
+      testID={testID}
       style={{
-        gap: espaco.p12,
+        gap: espaco.p8,
         padding: painel.padding,
         borderRadius: raio.grande,
         backgroundColor: cores.painel,

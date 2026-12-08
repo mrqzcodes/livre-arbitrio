@@ -12,12 +12,20 @@ type Props = {
   acao?: ReactNode;
   // Ícone próprio da situação (guia, p. 18); padrão: informação.
   icone?: NomeDoIcone;
+  testID?: string;
 };
 
-export function Aviso({ titulo, texto, acao, icone = 'informacao' }: Props) {
+export function Aviso({
+  titulo,
+  texto,
+  acao,
+  icone = 'informacao',
+  testID,
+}: Props) {
   const { cores } = useTema();
   return (
     <View
+      testID={testID}
       style={{
         flexDirection: 'row',
         gap: espaco.p12,

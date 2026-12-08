@@ -11,6 +11,8 @@ export type Cores = {
   textoDeApoio: string;
   linha: string;
   etiqueta: string;
+  // Claro: borda decorativa (cerca de 1,4:1 sobre o painel); a etiqueta não é
+  // controle, então o mínimo de 3:1 para componentes não vale.
   etiquetaBorda: string;
   liquidoLeve: string;
   liquidoPesado: string;

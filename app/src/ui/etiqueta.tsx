@@ -9,13 +9,14 @@ import {
   tamanhoDeTexto,
 } from './tokens';
 
-type Props = { rotulo: string; icone?: NomeDoIcone };
+type Props = { rotulo: string; icone?: NomeDoIcone; testID?: string };
 
 // Etiqueta: identifica contexto (guia, p. 6). Não é controle.
-export function Etiqueta({ rotulo, icone }: Props) {
+export function Etiqueta({ rotulo, icone, testID }: Props) {
   const { cores } = useTema();
   return (
     <View
+      testID={testID}
       style={{
         alignSelf: 'flex-start',
         flexDirection: 'row',

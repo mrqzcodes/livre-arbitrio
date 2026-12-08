@@ -889,21 +889,36 @@ describe.each(temas)('interruptor no tema %s', (tema) => {
   });
 });
 
+type NoJson = {
+  type: string;
+  props: Record<string, unknown>;
+  children?: NoJson[] | null;
+};
+
+function acharNo(no: unknown, tipo: string): NoJson | undefined {
+  const lista = Array.isArray(no) ? no : [no];
+  for (const item of lista as NoJson[]) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.type === tipo) return item;
+    const filho = acharNo(item.children ?? [], tipo);
+    if (filho) return filho;
+  }
+  return undefined;
+}
+
 describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
   const TEXTO_DO_AVISO =
     'O Livre Arbítrio não é terapia e não substitui um psicólogo.';
 
   it('etiqueta: sem serifa, 16 px, 30 px de altura, borda de 1 px (D-02)', async () => {
-    await noTema(tema, <Etiqueta rotulo="Leve" />);
+    await noTema(tema, <Etiqueta rotulo="Leve" testID="caixa" />);
     expect(screen.getByText('Leve')).toHaveStyle({
       fontFamily: familiaDeFonte.semSerifa,
       fontSize: 16,
       lineHeight: 20,
       color: cores[tema].texto,
     });
-    const caixa = StyleSheet.flatten(
-      screen.getByText('Leve').parent?.props.style,
-    );
+    const caixa = StyleSheet.flatten(screen.getByTestId('caixa').props.style);
     expect(caixa).toMatchObject({
       borderWidth: 1,
       borderRadius: raio.pilula,
@@ -912,14 +927,18 @@ describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
       borderColor: cores[tema].etiquetaBorda,
       backgroundColor: cores[tema].etiqueta,
     });
-    // 2 de borda + 8 de espaço + 20 de linha.
-    expect(2 * 1 + 2 * 4 + 20).toBe(30);
+    // Altura de uma linha, somada dos estilos renderizados (D-02: 28 a 30 px).
+    const texto = StyleSheet.flatten(screen.getByText('Leve').props.style);
+    const altura =
+      2 * caixa.borderWidth + 2 * caixa.paddingVertical + texto.lineHeight;
+    expect(altura).toBeGreaterThanOrEqual(28);
+    expect(altura).toBeLessThanOrEqual(32);
   });
 
   it('painel: título em seminegrito e raio de 12 px (D-06)', async () => {
     await noTema(
       tema,
-      <Painel titulo="Resumo">
+      <Painel titulo="Resumo" testID="caixa">
         <ReactNative.Text>conteúdo</ReactNative.Text>
       </Painel>,
     );
@@ -928,18 +947,16 @@ describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
       fontWeight: '600',
       color: cores[tema].texto,
     });
-    const caixa = StyleSheet.flatten(
-      screen.getByText('conteúdo').parent?.props.style,
-    );
-    expect(caixa).toMatchObject({
+    expect(screen.getByTestId('caixa')).toHaveStyle({
       borderRadius: 12,
       padding: 16,
+      gap: 8,
       backgroundColor: cores[tema].painel,
     });
   });
 
   it('aviso de frase única: sem título, texto sem serifa e medidas do D-06', async () => {
-    await noTema(tema, <Aviso texto={TEXTO_DO_AVISO} />);
+    await noTema(tema, <Aviso texto={TEXTO_DO_AVISO} testID="caixa" />);
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByText(TEXTO_DO_AVISO)).toHaveStyle({
       fontFamily: familiaDeFonte.semSerifa,
@@ -947,9 +964,7 @@ describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
       lineHeight: 23,
       color: cores[tema].texto,
     });
-    const caixa = StyleSheet.flatten(
-      screen.getByText(TEXTO_DO_AVISO).parent?.parent?.props.style,
-    );
+    const caixa = StyleSheet.flatten(screen.getByTestId('caixa').props.style);
     expect(caixa).toMatchObject({
       borderRadius: 12,
       paddingVertical: 12,
@@ -957,9 +972,22 @@ describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
       gap: 12,
       backgroundColor: cores[tema].painel,
     });
-    // Duas linhas: 12 + 2 x 23 + 12 = 70 (D-06: 69 px).
-    expect(12 + 2 * 23 + 12).toBeGreaterThanOrEqual(67);
-    expect(12 + 2 * 23 + 12).toBeLessThanOrEqual(71);
+    // Duas linhas, somadas dos estilos renderizados (D-06: 69 px).
+    const texto = StyleSheet.flatten(
+      screen.getByText(TEXTO_DO_AVISO).props.style,
+    );
+    const altura = 2 * caixa.paddingVertical + 2 * texto.lineHeight;
+    expect(altura).toBeGreaterThanOrEqual(67);
+    expect(altura).toBeLessThanOrEqual(71);
+    // Ícone de 24 px, oculto do leitor de tela.
+    const svg = acharNo(screen.toJSON(), 'RNSVGSvgView');
+    expect(svg).toBeDefined();
+    expect(svg?.props).toMatchObject({
+      width: 24,
+      height: 24,
+      'aria-hidden': true,
+      stroke: cores[tema].texto,
+    });
   });
 
   it('aviso com título mantém o cabeçalho, o texto e a ação', async () => {

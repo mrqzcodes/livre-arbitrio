@@ -702,6 +702,55 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     expect(aoAlternar).not.toHaveBeenCalled();
   });
 
+  it('não selecionada: 44 px, borda de 1,5 px de 3:1, fundo da página e peso 400', async () => {
+    await noTema(
+      tema,
+      <>
+        <Pilula rotulo="Livre" selecionada={false} aoAlternar={() => {}} />
+        <SelecaoSegmentada
+          nome="Período"
+          opcoes={opcoes}
+          valor="a"
+          aoMudar={() => {}}
+        />
+      </>,
+    );
+    const c = cores[tema];
+    for (const opcao of [
+      screen.getByRole('checkbox', { name: 'Livre' }),
+      screen.getByRole('radio', { name: 'Mês' }),
+    ]) {
+      expect(opcao).toHaveStyle({
+        minHeight: 44,
+        borderWidth: 1.5,
+        borderColor: c.bordaDaOpcao,
+        backgroundColor: c.fundo,
+      });
+    }
+    expect(screen.getByText('Livre')).toHaveStyle({
+      color: c.texto,
+      fontWeight: '400',
+    });
+  });
+
+  it('selecionada: Verde de seleção, texto no peso 400 e sinal de marcado de 16 px', async () => {
+    await noTema(
+      tema,
+      <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />,
+    );
+    const c = cores[tema];
+    expect(screen.getByRole('checkbox', { name: 'Marcada' })).toHaveStyle({
+      minHeight: 44,
+      borderWidth: 1.5,
+      borderColor: c.selecionada,
+      backgroundColor: c.selecionada,
+    });
+    expect(screen.getByText('Marcada')).toHaveStyle({
+      color: c.textoSobreSelecionada,
+      fontWeight: '400',
+    });
+  });
+
   it('foco numa opção selecionada ganha anel duplo', async () => {
     await noTema(
       tema,

@@ -12,6 +12,7 @@ import {
   espaco,
   estadoDeInteracao,
   familiaDeFonte,
+  opcaoDeSelecao,
   raio,
   tamanhoDeTexto,
 } from './tokens';
@@ -33,8 +34,8 @@ type OpcaoVisualProps = {
   demonstracao?: Demonstracao;
 };
 
-// Opção selecionada: Verde de seleção, texto claro e sinal de marcado. O
-// estado também é anunciado (aria-checked), não depende só da cor.
+// Opção selecionada: Verde de seleção, texto claro e sinal de marcado. A não
+// selecionada tem fundo sólido da página e borda de 3:1. O estado também é anunciado (aria-checked), não depende só da cor.
 function OpcaoVisual({
   rotulo,
   selecionada,
@@ -67,9 +68,9 @@ function OpcaoVisual({
           justifyContent: 'center',
           gap: espaco.p8,
           borderRadius: raioDoCanto,
-          borderWidth: 2,
-          borderColor: selecionada ? cores.selecionada : cores.texto,
-          backgroundColor: selecionada ? cores.selecionada : 'transparent',
+          borderWidth: opcaoDeSelecao.borda,
+          borderColor: selecionada ? cores.selecionada : cores.bordaDaOpcao,
+          backgroundColor: selecionada ? cores.selecionada : cores.fundo,
           opacity: desabilitada
             ? estadoDeInteracao.opacidadeDesabilitado
             : pressionado
@@ -79,13 +80,19 @@ function OpcaoVisual({
         estiloDeFoco(cores, focado, selecionada),
       ]}
     >
-      {selecionada ? <Icone nome="marcado" cor={cor} tamanho={16} /> : null}
+      {selecionada ? (
+        <Icone
+          nome="marcado"
+          cor={cor}
+          tamanho={opcaoDeSelecao.iconeDoMarcado}
+        />
+      ) : null}
       <Text
         style={{
           color: cor,
           fontFamily: familiaDeFonte.serifada,
           fontSize: tamanhoDeTexto.texto.celular,
-          fontWeight: '600',
+          fontWeight: opcaoDeSelecao.pesoDoRotulo,
         }}
       >
         {rotulo}

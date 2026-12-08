@@ -1,6 +1,7 @@
 import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { CampoDeTexto } from '../campo-de-texto';
 import { CatalogoDeComponentes } from '../catalogo-de-componentes';
 import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
 import { SeletorDePilarEParte } from '../seletor-de-pilar-e-parte';
@@ -98,6 +99,29 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     );
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     expect(await violacoes(document.body)).toEqual([]);
+    await desmontar();
+  });
+
+  it('campo com erro, ajuda, contador e várias linhas sem violações', async () => {
+    const { raiz, desmontar } = await montar(
+      <CampoDeTexto
+        rotulo="Descrição"
+        valor="texto"
+        aoMudar={() => {}}
+        ajuda="Ajuda"
+        comLimite
+        linhas={3}
+        erro="Erro."
+      />,
+    );
+    const campo = raiz.querySelector('textarea') as HTMLElement;
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    const ids = (campo.getAttribute('aria-describedby') ?? '').split(' ');
+    expect(ids).toHaveLength(3);
+    ids.forEach((id) =>
+      expect(raiz.querySelector(`[id="${id}"]`)).not.toBeNull(),
+    );
+    expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });
 });

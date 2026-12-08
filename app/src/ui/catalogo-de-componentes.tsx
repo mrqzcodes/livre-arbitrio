@@ -191,6 +191,29 @@ function Componentes() {
           comLimite
         />
         <CampoDeTexto
+          rotulo="Campo de várias linhas"
+          valor={texto}
+          aoMudar={definirTexto}
+          ajuda="Texto de ajuda de demonstração"
+          comLimite
+          linhas={3}
+        />
+        <CampoDeTexto
+          rotulo="Campo com texto serifado"
+          valor={texto}
+          aoMudar={definirTexto}
+          familiaDoTexto="serifada"
+          ajuda="Texto de ajuda de demonstração"
+          comLimite
+          linhas={3}
+        />
+        <CampoDeTexto
+          rotulo="Campo com erro"
+          valor=""
+          aoMudar={semAcao}
+          erro="Mensagem de erro de demonstração."
+        />
+        <CampoDeTexto
           rotulo="Campo com foco"
           valor=""
           aoMudar={semAcao}

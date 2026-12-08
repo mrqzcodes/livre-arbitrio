@@ -69,8 +69,11 @@ async function montar(elemento: React.ReactElement) {
   });
 }
 
-const temAnel = (e: Element | null) =>
-  getComputedStyle(e as HTMLElement).outlineWidth === '2px';
+// No campo de texto o anel fica na caixa que tem a borda, em volta do campo.
+const temAnel = (e: Element | null) => {
+  const alvo = e?.matches('input, textarea') ? e.parentElement : e;
+  return getComputedStyle(alvo as HTMLElement).outlineWidth === '2px';
+};
 const porRotulo = (nome: string) =>
   document.querySelector<HTMLElement>(`[aria-label="${nome}"]`) as HTMLElement;
 const porTexto = (papel: string, texto: string) =>

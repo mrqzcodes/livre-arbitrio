@@ -4,6 +4,7 @@ import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
 import { useTema } from './tema';
 import {
   alvoMinimo,
+  botao,
   espaco,
   estadoDeInteracao,
   familiaDeFonte,
@@ -11,7 +12,12 @@ import {
   tamanhoDeTexto,
 } from './tokens';
 
-export type VarianteDeBotao = 'principal' | 'secundario' | 'apagar';
+// "apagar" é o botão preenchido, das confirmações; "apagarContorno" é o botão
+// de contorno que leva a elas (D-03 e D-06).
+export type VarianteDeBotao =
+  'principal' | 'secundario' | 'apagar' | 'apagarContorno';
+
+export type TamanhoDeBotao = 'padrao' | 'compacto';
 
 type PropsComuns = {
   variante?: VarianteDeBotao;
@@ -38,6 +44,14 @@ function useVisual(variante: VarianteDeBotao) {
       borda: cores.apagar,
       colorido: true,
     };
+  if (variante === 'apagarContorno')
+    return {
+      cores,
+      fundo: 'transparent',
+      texto: cores.erro,
+      borda: cores.erro,
+      colorido: false,
+    };
   return {
     cores,
     fundo: 'transparent',
@@ -51,12 +65,15 @@ type PropsDoBotao = PropsComuns & {
   // Um verbo específico (guia, p. 6).
   rotulo: string;
   icone?: NomeDoIcone;
+  // Compacto (44 px) só no "Responder" do cartão e no "Voltar" (D-03 e D-04).
+  tamanho?: TamanhoDeBotao;
 };
 
 export function Botao({
   rotulo,
   icone,
   variante = 'principal',
+  tamanho = 'padrao',
   aoPressionar,
   desabilitado = false,
   demonstracao,
@@ -73,7 +90,8 @@ export function Botao({
       {...eventos}
       style={[
         {
-          minHeight: alvoMinimo,
+          minHeight:
+            tamanho === 'compacto' ? botao.alturaCompacta : botao.alturaPadrao,
           minWidth: alvoMinimo,
           paddingHorizontal: espaco.p16,
           paddingVertical: espaco.p8,
@@ -82,7 +100,7 @@ export function Botao({
           justifyContent: 'center',
           gap: espaco.p8,
           borderRadius: raio.media,
-          borderWidth: 2,
+          borderWidth: botao.borda,
           borderColor: visual.borda,
           backgroundColor: visual.fundo,
           opacity: desabilitado
@@ -108,7 +126,7 @@ export function Botao({
           color: visual.texto,
           fontFamily: familiaDeFonte.serifada,
           fontSize: tamanhoDeTexto.texto.celular,
-          fontWeight: '600',
+          fontWeight: botao.pesoDoRotulo,
         }}
       >
         {rotulo}
@@ -148,8 +166,8 @@ export function BotaoDeIcone({
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: raio.media,
-          borderWidth: 2,
-          borderColor: visual.borda,
+          // Sem borda (decisão 8 de Eli, 05/12/2026, #157).
+          borderWidth: 0,
           backgroundColor: visual.fundo,
           opacity: desabilitado
             ? estadoDeInteracao.opacidadeDesabilitado

@@ -191,6 +191,16 @@ export const anelDeFoco = {
 // Alvo mínimo de toque e de clique (guia, p. 6; WCAG 2.1 AA).
 export const alvoMinimo = 44;
 
+// Botões (D-02, D-03, D-04, D-06 e D-07, medidos nas pranchas em escala 2x):
+// altura padrão de 48 px e compacta de 44 px ("Responder"); borda de 1 px.
+// Peso 400 do rótulo: decisão 6 de Eli, 05/12/2026 (#157).
+export const botao = {
+  alturaPadrao: 48,
+  alturaCompacta: 44,
+  borda: 1,
+  pesoDoRotulo: '400',
+} as const;
+
 // Estados de interação assumidos (o guia não os define; levados a Eli, que os
 // manteve em 30/11). A escala vale só nos botões.
 export const estadoDeInteracao = {

@@ -18,6 +18,7 @@ import {
   estadoDeInteracao,
   familiaDeFonte,
   type NomeDoTema,
+  raio,
 } from '../tokens';
 import { LIMITE_DE_CARACTERES } from '../../../../pacotes/dominio/src/limite-de-texto';
 import * as ReactNative from 'react-native';
@@ -722,6 +723,7 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     ]) {
       expect(opcao).toHaveStyle({
         minHeight: 44,
+        borderRadius: raio.pilula,
         borderWidth: 1.5,
         borderColor: c.bordaDaOpcao,
         backgroundColor: c.fundo,

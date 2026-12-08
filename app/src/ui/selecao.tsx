@@ -29,7 +29,6 @@ type OpcaoVisualProps = {
   selecionada: boolean;
   desabilitada: boolean;
   papel: 'radio' | 'checkbox';
-  raioDoCanto: number;
   aoPressionar: () => void;
   demonstracao?: Demonstracao;
 };
@@ -41,7 +40,6 @@ function OpcaoVisual({
   selecionada,
   desabilitada,
   papel,
-  raioDoCanto,
   aoPressionar,
   demonstracao,
 }: OpcaoVisualProps) {
@@ -67,7 +65,7 @@ function OpcaoVisual({
           alignItems: 'center',
           justifyContent: 'center',
           gap: espaco.p8,
-          borderRadius: raioDoCanto,
+          borderRadius: raio.pilula,
           borderWidth: opcaoDeSelecao.borda,
           borderColor: selecionada ? cores.selecionada : cores.bordaDaOpcao,
           backgroundColor: selecionada ? cores.selecionada : cores.fundo,
@@ -129,7 +127,6 @@ export function SelecaoSegmentada<T extends string>({
           selecionada={opcao.valor === valor}
           desabilitada={opcao.desabilitada ?? false}
           papel="radio"
-          raioDoCanto={raio.media}
           aoPressionar={() => aoMudar(opcao.valor)}
           demonstracao={opcao.demonstracao}
         />
@@ -161,7 +158,6 @@ export function Pilula({
       selecionada={selecionada}
       desabilitada={desabilitada}
       papel="checkbox"
-      raioDoCanto={raio.pilula}
       aoPressionar={() => aoAlternar(!selecionada)}
       demonstracao={demonstracao}
     />

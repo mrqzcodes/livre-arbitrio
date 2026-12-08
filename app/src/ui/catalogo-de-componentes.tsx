@@ -403,6 +403,7 @@ function Componentes() {
       </Secao>
 
       <Secao titulo="Aviso">
+        <Aviso texto="O Livre Arbítrio não é terapia e não substitui um psicólogo." />
         <Aviso
           titulo="Aviso de demonstração"
           texto="Texto de demonstração do aviso."

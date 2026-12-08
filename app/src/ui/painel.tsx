@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useTema } from './tema';
-import { espaco, familiaDeFonte, raio, tamanhoDeTexto } from './tokens';
+import { espaco, familiaDeFonte, painel, raio, tamanhoDeTexto } from './tokens';
 
 type Props = { titulo?: string; children: ReactNode };
 
@@ -12,7 +12,7 @@ export function Painel({ titulo, children }: Props) {
     <View
       style={{
         gap: espaco.p12,
-        padding: espaco.p16,
+        padding: painel.padding,
         borderRadius: raio.grande,
         backgroundColor: cores.painel,
       }}
@@ -25,6 +25,7 @@ export function Painel({ titulo, children }: Props) {
             color: cores.texto,
             fontFamily: familiaDeFonte.serifada,
             fontSize: tamanhoDeTexto.tituloDeSecao.celular,
+            fontWeight: painel.pesoDoTitulo,
           }}
         >
           {titulo}

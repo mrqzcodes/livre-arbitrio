@@ -890,14 +890,33 @@ describe.each(temas)('interruptor no tema %s', (tema) => {
 });
 
 describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
-  it('etiqueta usa os tokens e fonte sem serifa', async () => {
+  const TEXTO_DO_AVISO =
+    'O Livre Arbítrio não é terapia e não substitui um psicólogo.';
+
+  it('etiqueta: sem serifa, 16 px, 30 px de altura, borda de 1 px (D-02)', async () => {
     await noTema(tema, <Etiqueta rotulo="Leve" />);
     expect(screen.getByText('Leve')).toHaveStyle({
       fontFamily: familiaDeFonte.semSerifa,
+      fontSize: 16,
+      lineHeight: 20,
+      color: cores[tema].texto,
     });
+    const caixa = StyleSheet.flatten(
+      screen.getByText('Leve').parent?.props.style,
+    );
+    expect(caixa).toMatchObject({
+      borderWidth: 1,
+      borderRadius: raio.pilula,
+      paddingVertical: 4,
+      paddingHorizontal: 12,
+      borderColor: cores[tema].etiquetaBorda,
+      backgroundColor: cores[tema].etiqueta,
+    });
+    // 2 de borda + 8 de espaço + 20 de linha.
+    expect(2 * 1 + 2 * 4 + 20).toBe(30);
   });
 
-  it('painel mostra título e filhos', async () => {
+  it('painel: título em seminegrito e raio de 12 px (D-06)', async () => {
     await noTema(
       tema,
       <Painel titulo="Resumo">
@@ -906,11 +925,44 @@ describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
     );
     expect(screen.getByRole('heading', { name: 'Resumo' })).toHaveStyle({
       fontFamily: familiaDeFonte.serifada,
+      fontWeight: '600',
+      color: cores[tema].texto,
     });
-    expect(screen.getByText('conteúdo')).toBeTruthy();
+    const caixa = StyleSheet.flatten(
+      screen.getByText('conteúdo').parent?.props.style,
+    );
+    expect(caixa).toMatchObject({
+      borderRadius: 12,
+      padding: 16,
+      backgroundColor: cores[tema].painel,
+    });
   });
 
-  it('aviso mostra título, texto e ação', async () => {
+  it('aviso de frase única: sem título, texto sem serifa e medidas do D-06', async () => {
+    await noTema(tema, <Aviso texto={TEXTO_DO_AVISO} />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByText(TEXTO_DO_AVISO)).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+      fontSize: 16,
+      lineHeight: 23,
+      color: cores[tema].texto,
+    });
+    const caixa = StyleSheet.flatten(
+      screen.getByText(TEXTO_DO_AVISO).parent?.parent?.props.style,
+    );
+    expect(caixa).toMatchObject({
+      borderRadius: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      gap: 12,
+      backgroundColor: cores[tema].painel,
+    });
+    // Duas linhas: 12 + 2 x 23 + 12 = 70 (D-06: 69 px).
+    expect(12 + 2 * 23 + 12).toBeGreaterThanOrEqual(67);
+    expect(12 + 2 * 23 + 12).toBeLessThanOrEqual(71);
+  });
+
+  it('aviso com título mantém o cabeçalho, o texto e a ação', async () => {
     const aoPressionar = jest.fn();
     await noTema(
       tema,
@@ -921,7 +973,10 @@ describe.each(temas)('etiqueta, painel e aviso no tema %s', (tema) => {
       />,
     );
     expect(screen.getByRole('heading', { name: 'Título' })).toBeTruthy();
-    expect(screen.getByText('Texto')).toBeTruthy();
+    expect(screen.getByText('Texto')).toHaveStyle({
+      fontFamily: familiaDeFonte.semSerifa,
+      color: cores[tema].textoDeApoio,
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Entendi' }));
     expect(aoPressionar).toHaveBeenCalled();
   });

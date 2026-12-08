@@ -11,6 +11,8 @@ export type Cores = {
   textoDeApoio: string;
   linha: string;
   etiqueta: string;
+  // Claro: borda decorativa (cerca de 1,4:1 sobre o painel); a etiqueta não é
+  // controle, então o mínimo de 3:1 para componentes não vale.
   etiquetaBorda: string;
   liquidoLeve: string;
   liquidoPesado: string;
@@ -150,6 +152,31 @@ export const raio = {
   media: 8,
   grande: 12,
   pilula: 999,
+} as const;
+
+// Etiqueta (D-02, Novo registro; medida nas pranchas em escala 2x): 28 px no
+// claro e 30 no escuro, borda de 1 px, texto de 16 px sem serifa (decisão 3 e
+// 16 px de Eli, 07/12/2026). Altura: 2 de borda + 8 de espaço + 20 de linha.
+export const etiqueta = {
+  borda: 1,
+  paddingHorizontal: 12,
+  paddingVertical: 4,
+  alturaDeLinha: 20,
+} as const;
+
+// Painel e aviso (D-06, Privacidade e dados; escala 2x). Aviso de frase única:
+// 69 px com duas linhas de 23 px (12 + 23 + 23 + 12), ícone de 24 px, 12 px
+// entre o ícone e o texto. Raio de 12 px (decisão 7 de Eli, 05/12/2026).
+export const painel = {
+  padding: 16,
+  pesoDoTitulo: '600',
+} as const;
+
+export const aviso = {
+  paddingVertical: 12,
+  paddingHorizontal: 16,
+  icone: 24,
+  alturaDeLinha: 23,
 } as const;
 
 // Campo de texto (D-06, "Apagar o diário inteiro", e D-04, "Anotação"; medidas

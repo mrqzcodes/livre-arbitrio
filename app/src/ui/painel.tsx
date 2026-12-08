@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useTema } from './tema';
-import { espaco, familiaDeFonte, raio, tamanhoDeTexto } from './tokens';
+import { espaco, familiaDeFonte, painel, raio, tamanhoDeTexto } from './tokens';
 
-type Props = { titulo?: string; children: ReactNode };
+type Props = { titulo?: string; children: ReactNode; testID?: string };
 
 // Painel: agrupa conteúdo sobre a Sálvia clara (modo claro).
-export function Painel({ titulo, children }: Props) {
+export function Painel({ titulo, children, testID }: Props) {
   const { cores } = useTema();
   return (
     <View
+      testID={testID}
       style={{
-        gap: espaco.p12,
-        padding: espaco.p16,
+        gap: espaco.p8,
+        padding: painel.padding,
         borderRadius: raio.grande,
         backgroundColor: cores.painel,
       }}
@@ -25,6 +26,7 @@ export function Painel({ titulo, children }: Props) {
             color: cores.texto,
             fontFamily: familiaDeFonte.serifada,
             fontSize: tamanhoDeTexto.tituloDeSecao.celular,
+            fontWeight: painel.pesoDoTitulo,
           }}
         >
           {titulo}

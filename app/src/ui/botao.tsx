@@ -13,7 +13,9 @@ import {
 } from './tokens';
 
 // "apagar" é o botão preenchido, das confirmações; "apagarContorno" é o botão
-// de contorno que leva a elas (D-03 e D-06).
+// de contorno que leva a elas (D-03 e D-06). No escuro, "apagarContorno" só
+// pode ficar sobre o `fundo`: sobre o `painel` o contraste de `erro` cai para
+// 4,05:1, abaixo dos 4,5:1 (D-06, LEIAME).
 export type VarianteDeBotao =
   'principal' | 'secundario' | 'apagar' | 'apagarContorno';
 
@@ -93,7 +95,7 @@ export function Botao({
           minHeight:
             tamanho === 'compacto' ? botao.alturaCompacta : botao.alturaPadrao,
           minWidth: alvoMinimo,
-          paddingHorizontal: espaco.p16,
+          paddingHorizontal: espaco.p12,
           paddingVertical: espaco.p8,
           flexDirection: 'row',
           alignItems: 'center',

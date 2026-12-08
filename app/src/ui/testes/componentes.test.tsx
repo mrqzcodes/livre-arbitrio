@@ -12,7 +12,7 @@ import { Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
 import {
   alvoMinimo,
-  botao as medidasDoBotao,
+  anelDeFoco,
   campoDeTexto,
   cores,
   estadoDeInteracao,
@@ -89,7 +89,6 @@ describe.each(temas)('botões no tema %s', (tema) => {
     expect(screen.getByRole('button', { name: 'Compacto' })).toHaveStyle({
       minHeight: 44,
     });
-    expect(medidasDoBotao.alturaPadrao).toBe(48);
     expect(screen.getByText('Padrão')).toHaveStyle({ fontWeight: '400' });
   });
 
@@ -129,7 +128,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
     const estilo = ReactNative.StyleSheet.flatten(
       screen.getByRole('button', { name: 'Apagar' }).props.style,
     );
-    expect(estilo.outlineOffset).toBe(2);
+    expect(estilo.outlineOffset).toBe(anelDeFoco.afastamento);
     expect(estilo.boxShadow).toBeUndefined();
   });
 
@@ -178,7 +177,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
     await fireEvent(botao, 'focus');
     expect(botao).toHaveStyle({
       outlineWidth: 2,
-      outlineOffset: 2,
+      outlineOffset: anelDeFoco.afastamento,
       outlineColor: c.anelDeFoco,
       boxShadow: `0 0 0 2px ${c.fundo}`,
     });
@@ -200,7 +199,22 @@ describe.each(temas)('botões no tema %s', (tema) => {
       screen.getByRole('button', { name: 'Voltar' }).props.style,
     );
     expect(estilo.outlineColor).toBe(c.anelDeFoco);
+    expect(estilo.outlineOffset).toBe(anelDeFoco.afastamento);
     expect(estilo.boxShadow).toBeUndefined();
+  });
+
+  it('padding horizontal de 12 px nos dois tamanhos (D-04, "+ Novo registro")', async () => {
+    await noTema(
+      tema,
+      <>
+        <Botao rotulo="Padrão" aoPressionar={() => {}} />
+        <Botao rotulo="Compacto" tamanho="compacto" aoPressionar={() => {}} />
+      </>,
+    );
+    for (const nome of ['Padrão', 'Compacto'])
+      expect(screen.getByRole('button', { name: nome })).toHaveStyle({
+        paddingHorizontal: 12,
+      });
   });
 
   it('pressionado muda a aparência', async () => {

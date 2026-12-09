@@ -69,7 +69,7 @@ function LinhaDeParte({
         {
           minHeight: seletorDePilar.alturaDaParte,
           flexDirection: 'row',
-          alignItems: 'flex-start',
+          alignItems: 'center',
           gap: espaco.p12,
           paddingVertical: espaco.p8,
           paddingLeft: espaco.p32,
@@ -82,7 +82,6 @@ function LinhaDeParte({
         style={{
           width: seletorDePilar.caixa,
           height: seletorDePilar.caixa,
-          marginTop: espaco.p4,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: 4,
@@ -113,7 +112,7 @@ function LinhaDeParte({
         <Text
           style={{
             color: cores.textoDeApoio,
-            fontFamily: familiaDeFonte.serifada,
+            fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.textoAuxiliar.celular,
           }}
         >
@@ -179,7 +178,7 @@ function CabecalhoDePilar({
         <Text
           style={{
             color: cores.textoDeApoio,
-            fontFamily: familiaDeFonte.serifada,
+            fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.textoAuxiliar.celular,
           }}
         >
@@ -283,7 +282,7 @@ export function SeletorDePilarEParte({ valor, aoMudar }: Props) {
         style={{
           marginTop: espaco.p8,
           color: cores.textoDeApoio,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
       >

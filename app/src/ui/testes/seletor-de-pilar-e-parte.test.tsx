@@ -9,7 +9,19 @@ import {
   type ParteMarcada,
 } from '../seletor-de-pilar-e-parte';
 import { ProvedorDeTema } from '../tema';
-import { cores, seletorDePilar, type NomeDoTema } from '../tokens';
+import {
+  cores,
+  espaco,
+  familiaDeFonte,
+  seletorDePilar,
+  type NomeDoTema,
+} from '../tokens';
+
+type ComEstilo = { props: { style?: unknown } };
+const estilo = (n: ComEstilo): ReactNative.ViewStyle =>
+  ReactNative.StyleSheet.flatten(
+    n.props.style as ReactNative.StyleProp<ReactNative.ViewStyle>,
+  ) ?? {};
 
 let ultimo: ParteMarcada[] = [];
 
@@ -191,12 +203,49 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     ).toBeUndefined();
   });
 
-  it('alvos do pilar e da parte com ao menos 44 px; parte com passo de cerca de 60 px', async () => {
+  it('alvos do pilar e da parte com ao menos 44 px, lidos do estilo renderizado; parte com cerca de 60 px', async () => {
     await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
-    expect(seletorDePilar.alturaDoPilar).toBeGreaterThanOrEqual(44);
-    expect(seletorDePilar.alturaDaParte).toBeGreaterThanOrEqual(44);
-    expect(seletorDePilar.alturaDaParte).toBeGreaterThanOrEqual(58);
-    expect(seletorDePilar.alturaDaParte).toBeLessThanOrEqual(62);
+    const pilar = estilo(screen.getByRole('button', { name: /^Fé/ }));
+    const parte = estilo(screen.getByRole('checkbox', { name: /^Crenças/ }));
+    expect(pilar.minHeight).toBeGreaterThanOrEqual(44);
+    expect(parte.minHeight).toBeGreaterThanOrEqual(58);
+    expect(parte.minHeight).toBeLessThanOrEqual(62);
+  });
+
+  it('a caixa fica centralizada na vertical em relação a nome + ajuda, sem margem própria', async () => {
+    await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
+    const linha = screen.getByRole('checkbox', { name: /^Crenças/ });
+    expect(estilo(linha).alignItems).toBe('center');
+    const caixa = estilo(linha.children[0] as unknown as ComEstilo);
+    expect(caixa.marginTop).toBeUndefined();
+    expect(caixa.marginBottom).toBeUndefined();
+  });
+
+  it('ajuda da parte e contadores sem serifa; nomes de pilar e parte com serifa', async () => {
+    await noTema(tema, [{ pilar: 'trabalho', parte: 'trabalho.salario' }]);
+    const sem = { fontFamily: familiaDeFonte.semSerifa };
+    const com = { fontFamily: familiaDeFonte.serifada };
+    const salario = CATALOGO.pilares
+      .find((p) => p.codigo === 'trabalho')!
+      .partes.find((p) => p.codigo === 'trabalho.salario')!;
+    expect(screen.getByText(salario.ajuda)).toHaveStyle({
+      ...sem,
+      fontSize: 14,
+    });
+    expect(screen.getByText('1 marcada')).toHaveStyle(sem);
+    expect(screen.getByText('1 parte marcada')).toHaveStyle(sem);
+    expect(screen.getByText('Salário')).toHaveStyle(com);
+    expect(screen.getByText('Trabalho')).toHaveStyle(com);
+  });
+
+  it('margens de 8 px: abaixo da instrução e acima do contador', async () => {
+    await noTema(tema);
+    expect(screen.getByText('Marque uma ou mais partes.')).toHaveStyle({
+      marginBottom: espaco.p8,
+    });
+    expect(screen.getByText('0 partes marcadas')).toHaveStyle({
+      marginTop: espaco.p8,
+    });
   });
 
   it('instrução e contador usam textoDeApoio', async () => {

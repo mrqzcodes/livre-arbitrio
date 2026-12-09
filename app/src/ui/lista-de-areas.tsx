@@ -25,7 +25,8 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     grupo: { gap: navegacao.entreItens },
     divisoria: {
       height: 1,
-      marginVertical: espaco.p8,
+      marginTop: espaco.p4,
+      marginBottom: espaco.p12,
       marginHorizontal: espaco.p12,
       backgroundColor: paleta.linha,
     },
@@ -38,6 +39,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingVertical: espaco.p8,
       borderRadius: raio.media,
     },
+    itemNoComputador: { minHeight: navegacao.alturaDoItemNoComputador },
     itemAtual: { backgroundColor: paleta.navegacaoAtual },
     nome: {
       flexShrink: 1,
@@ -48,11 +50,15 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-type PropsDoCorpo = PressableProps & { area: Area; atual: boolean };
+type PropsDoCorpo = PressableProps & {
+  area: Area;
+  atual: boolean;
+  noComputador: boolean;
+};
 
 // O Link entrega ao filho href, onPress e ref. Os estilos em lista ficam aqui
 // dentro: o Slot do Expo Router não aceita lista de estilos no filho.
-function CorpoDoItem({ area, atual, ...resto }: PropsDoCorpo) {
+function CorpoDoItem({ area, atual, noComputador, ...resto }: PropsDoCorpo) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const { focado, eventos } = useInteracao();
@@ -64,6 +70,7 @@ function CorpoDoItem({ area, atual, ...resto }: PropsDoCorpo) {
       {...eventos}
       style={[
         estilos.item,
+        noComputador && estilos.itemNoComputador,
         atual && estilos.itemAtual,
         estiloDeFoco(cores, focado),
       ]}
@@ -78,12 +85,22 @@ function CorpoDoItem({ area, atual, ...resto }: PropsDoCorpo) {
   );
 }
 
-type PropsDoItem = { area: Area; atual: boolean; aoEscolher: () => void };
+type PropsDoItem = {
+  area: Area;
+  atual: boolean;
+  noComputador: boolean;
+  aoEscolher: () => void;
+};
 
-function Item({ area, atual, aoEscolher }: PropsDoItem) {
+function Item({ area, atual, noComputador, aoEscolher }: PropsDoItem) {
   return (
     <Link href={destinoDaArea(area)} asChild>
-      <CorpoDoItem area={area} atual={atual} onPress={aoEscolher} />
+      <CorpoDoItem
+        area={area}
+        atual={atual}
+        noComputador={noComputador}
+        onPress={aoEscolher}
+      />
     </Link>
   );
 }
@@ -117,6 +134,7 @@ export function ListaDeAreas({
                 <Item
                   area={area}
                   atual={areaEstaAtiva(area, caminho)}
+                  noComputador={ocupaAColuna}
                   aoEscolher={aoEscolher}
                 />
               </View>

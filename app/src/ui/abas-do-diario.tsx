@@ -15,6 +15,7 @@ import {
   alvoMinimo,
   espaco,
   familiaDeFonte,
+  navegacao,
   tamanhoDeTexto,
   type Cores,
 } from './tokens';
@@ -31,7 +32,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     aba: {
       minHeight: alvoMinimo,
       justifyContent: 'center',
-      paddingHorizontal: espaco.p8,
+      paddingHorizontal: navegacao.respiroLateralDaAba,
       borderBottomWidth: 3,
       borderBottomColor: 'transparent',
     },

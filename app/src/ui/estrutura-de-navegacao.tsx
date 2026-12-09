@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
@@ -19,7 +18,7 @@ import { criarEstilosDoTema } from './estilos-do-tema';
 import { Icone } from './icone';
 import { estiloDeFoco, useInteracao } from './interacao';
 import { ListaDeAreas } from './lista-de-areas';
-import { useLarguraDaJanela } from './largura-da-janela';
+import { useLayoutDeCelular } from './layout';
 import { Logo } from './logo';
 import { useTema } from './tema';
 import { alvoMinimo, espaco, navegacao, raio, type Cores } from './tokens';
@@ -80,17 +79,6 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     conteudoDoMenu: { padding: navegacao.margemDoMenu },
   }),
 );
-
-// Janela já medida? No HTML estático e na hidratação ela não é conhecida: o
-// primeiro desenho é o do celular, como o tema (ver tema.tsx).
-const semAssinatura = () => () => {};
-function useNoCliente() {
-  return useSyncExternalStore(
-    semAssinatura,
-    () => true,
-    () => false,
-  );
-}
 
 function elemento(ref: { current: unknown }) {
   return ref.current as HTMLElement | null;
@@ -231,12 +219,6 @@ function Celular({ faixa, children }: PropsDoCelular) {
       )}
     </View>
   );
-}
-
-function useLayoutDeCelular() {
-  const largura = useLarguraDaJanela();
-  const noCliente = useNoCliente();
-  return !(noCliente && largura >= navegacao.pontoDeDuasColunas);
 }
 
 type Props = {

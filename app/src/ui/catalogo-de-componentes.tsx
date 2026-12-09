@@ -11,6 +11,12 @@ import { Interruptor } from './interruptor';
 import { Painel } from './painel';
 import { Pilula, SelecaoSegmentada } from './selecao';
 import {
+  IntensidadeDasEmocoes,
+  SeletorDeEmocoes,
+  selecaoDeEmocoesValida,
+  type EmocaoMarcada,
+} from './seletor-de-emocoes';
+import {
   SeletorDePilarEParte,
   selecaoDePilarValida,
   type ParteMarcada,
@@ -81,6 +87,7 @@ function Componentes() {
   const [desligado, definirDesligado] = useState(false);
   const [dialogo, definirDialogo] = useState(false);
   const [partes, definirPartes] = useState<ParteMarcada[]>([]);
+  const [emocoes, definirEmocoes] = useState<EmocaoMarcada[]>([]);
   const { cores } = useTema();
   const opcoes = [
     { valor: 'a', rotulo: 'Opção A' },
@@ -348,6 +355,22 @@ function Componentes() {
             }}
           >
             {selecaoDePilarValida(partes) ? 'Válida' : 'Inválida'}
+          </Text>
+        </Painel>
+      </Secao>
+
+      <Secao titulo="Seletor de emoções e intensidade">
+        <Painel>
+          <SeletorDeEmocoes valor={emocoes} aoMudar={definirEmocoes} />
+          <IntensidadeDasEmocoes valor={emocoes} aoMudar={definirEmocoes} />
+          <Text
+            style={{
+              color: cores.texto,
+              fontFamily: familiaDeFonte.semSerifa,
+              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+            }}
+          >
+            {selecaoDeEmocoesValida(emocoes) ? 'Válida' : 'Inválida'}
           </Text>
         </Painel>
       </Secao>

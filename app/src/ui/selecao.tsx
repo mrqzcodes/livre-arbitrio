@@ -28,7 +28,7 @@ type OpcaoVisualProps = {
   rotulo: string;
   selecionada: boolean;
   desabilitada: boolean;
-  papel: 'radio' | 'checkbox';
+  papel: 'radio' | 'checkbox' | 'botao';
   larguraIgual?: boolean;
   aoPressionar: () => void;
   demonstracao?: Demonstracao;
@@ -52,8 +52,10 @@ function OpcaoVisual({
   const cor = selecionada ? cores.textoSobreSelecionada : cores.texto;
   return (
     <Pressable
-      role={papel}
-      aria-checked={selecionada}
+      role={papel === 'botao' ? 'button' : papel}
+      {...(papel === 'botao'
+        ? { 'aria-pressed': selecionada }
+        : { 'aria-checked': selecionada })}
       aria-disabled={desabilitada}
       accessibilityLabel={rotulo}
       disabled={desabilitada}
@@ -146,6 +148,9 @@ type PropsDaPilula = {
   selecionada: boolean;
   aoAlternar: (selecionada: boolean) => void;
   desabilitada?: boolean;
+  // 'botao': botão com aria-pressed, como D-02 pede nas emoções. Padrão:
+  // caixa de seleção.
+  papel?: 'checkbox' | 'botao';
   demonstracao?: Demonstracao;
 };
 
@@ -156,6 +161,7 @@ export function Pilula({
   selecionada,
   aoAlternar,
   desabilitada = false,
+  papel = 'checkbox',
   demonstracao,
 }: PropsDaPilula) {
   return (
@@ -163,9 +169,50 @@ export function Pilula({
       rotulo={rotulo}
       selecionada={selecionada}
       desabilitada={desabilitada}
-      papel="checkbox"
+      papel={papel}
       aoPressionar={() => aoAlternar(!selecionada)}
       demonstracao={demonstracao}
     />
+  );
+}
+
+type PropsDoGrupoOpcional<T extends string> = {
+  // Nome do grupo para leitor de tela (por exemplo, "Intensidade de calma").
+  nome: string;
+  opcoes: Opcao<T>[];
+  valor: T | undefined;
+  // Tocar na opção marcada chama aoMudar(undefined): volta a ficar em branco.
+  aoMudar: (valor: T | undefined) => void;
+};
+
+// Segmentos opcionais (D-02, intensidade): botões com aria-pressed; tocar de
+// novo na marcada deixa em branco.
+export function SegmentosOpcionais<T extends string>({
+  nome,
+  opcoes,
+  valor,
+  aoMudar,
+}: PropsDoGrupoOpcional<T>) {
+  return (
+    <View
+      role="group"
+      aria-label={nome}
+      style={{ flexDirection: 'row', gap: espaco.p8 }}
+    >
+      {opcoes.map((opcao) => (
+        <OpcaoVisual
+          key={opcao.valor}
+          rotulo={opcao.rotulo}
+          selecionada={opcao.valor === valor}
+          desabilitada={opcao.desabilitada ?? false}
+          papel="botao"
+          larguraIgual
+          aoPressionar={() =>
+            aoMudar(opcao.valor === valor ? undefined : opcao.valor)
+          }
+          demonstracao={opcao.demonstracao}
+        />
+      ))}
+    </View>
   );
 }

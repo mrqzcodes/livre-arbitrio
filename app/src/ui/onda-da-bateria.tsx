@@ -7,7 +7,13 @@ import type { PropsDaOnda } from './onda-da-bateria.tipos';
 // para quando entrarem Android e iOS (decisão do Eli, 02/12/2026).
 const caminhoDaCrista = 'M0 4 q6 -4 12 0 t12 0 t12 0 t12 0';
 
-export function OndaDaBateria({ nivel, cor, crista, altura }: PropsDaOnda) {
+export function OndaDaBateria({
+  nivel,
+  cor,
+  crista,
+  altura,
+  topo,
+}: PropsDaOnda) {
   return (
     <View
       testID="liquido"
@@ -25,7 +31,7 @@ export function OndaDaBateria({ nivel, cor, crista, altura }: PropsDaOnda) {
         style={{
           position: 'absolute',
           left: 0,
-          top: 1 - altura,
+          top: topo,
           width: '200%',
           height: altura,
         }}

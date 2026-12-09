@@ -80,8 +80,8 @@ describe('bateria sem valor no web', () => {
     },
   );
 
-  it.each(['grande', 'medio'] as const)(
-    '%s: reflexo oculto para leitor de tela; com valor não há reflexo',
+  it.each(['grande', 'cartao', 'medio'] as const)(
+    '%s: reflexo oculto para leitor de tela, com e sem valor (decisão 16)',
     async (tamanho) => {
       const raiz = await montar(
         <Bateria tipo="leve" percentual={null} tamanho={tamanho} />,
@@ -92,9 +92,19 @@ describe('bateria sem valor no web', () => {
       const com = await montar(
         <Bateria tipo="leve" percentual={40} tamanho={tamanho} />,
       );
-      expect(com.querySelector('[data-testid="reflexo"]')).toBeNull();
+      const reflexoCom = com.querySelector('[data-testid="reflexo"]');
+      expect(reflexoCom).not.toBeNull();
+      expect(reflexoCom?.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(com.querySelector('[aria-label="Leve 40%"]')).not.toBeNull();
     },
   );
+
+  it('compacto com valor não tem reflexo (como no #148)', async () => {
+    const com = await montar(
+      <Bateria tipo="leve" percentual={40} tamanho="compacto" />,
+    );
+    expect(com.querySelector('[data-testid="reflexo"]')).toBeNull();
+  });
 
   it.each([
     [false, false],

@@ -42,9 +42,9 @@ export async function iniciarPwa(
 }
 
 /** Chama `iniciarPwa` uma vez ao abrir o app, só na web. */
-export function useIniciarPwa(): void {
+export function useIniciarPwa(os: string = Platform.OS): void {
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (os !== 'web') return;
     void iniciarPwa();
-  }, []);
+  }, [os]);
 }

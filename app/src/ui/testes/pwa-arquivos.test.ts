@@ -88,4 +88,25 @@ describe('manifesto', () => {
       ).not.toThrow();
     }
   });
+  it('o sizes de cada ícone bate com o tamanho real do PNG', () => {
+    for (const i of manifesto.icons) {
+      const png = readFileSync(join(raiz, 'app', 'public', i.src));
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(i.sizes);
+    }
+  });
+});
+
+it('o +html.tsx liga o manifesto, os dois favicons e o apple-touch-icon', () => {
+  const html = readFileSync(
+    join(raiz, 'app', 'src', 'app', '+html.tsx'),
+    'utf8',
+  );
+  for (const href of [
+    '/manifest.webmanifest',
+    '/icones/favicon.svg',
+    '/icones/favicon.ico',
+    '/icones/apple-touch-icon-180.png',
+  ]) {
+    expect(html).toContain(`href="${href}"`);
+  }
 });

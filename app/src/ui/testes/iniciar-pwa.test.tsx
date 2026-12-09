@@ -1,5 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { act, render } from '@testing-library/react-native';
 import {
   iniciarPwa,
   useIniciarPwa,
@@ -16,7 +15,7 @@ jest.mock('../../dados/armazenamento-persistente', () => ({
   pedirArmazenamentoPersistente: () => mockPedir(),
 }));
 jest.mock('../../dados/repositorio-do-app', () => ({
-  repositorioDoApp: {},
+  repositorioDoApp: { lerPreferencia: () => Promise.resolve(undefined) },
 }));
 
 function dependencias(
@@ -74,29 +73,33 @@ describe('useIniciarPwa', () => {
     mockRegistrar.mockReset().mockResolvedValue(true);
     mockPedir.mockReset().mockResolvedValue(undefined);
   });
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
 
-  function Tela() {
-    useIniciarPwa();
+  function Tela({ os }: { os: string }) {
+    useIniciarPwa(os);
     return null;
   }
 
-  it('na web, registra o service worker ao abrir', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web');
+  async function abrir(os: string) {
+    let tela!: ReturnType<typeof render>;
     await act(async () => {
-      render(<Tela />);
+      tela = render(<Tela os={os} />);
     });
-    await waitFor(() => expect(mockRegistrar).toHaveBeenCalledTimes(1), {
-      timeout: 10000,
+    return tela;
+  }
+
+  it('na web, registra e pede uma vez só, mesmo ao renderizar de novo', async () => {
+    const tela = await abrir('web');
+    expect(mockRegistrar).toHaveBeenCalledTimes(1);
+    expect(mockPedir).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      tela.rerender(<Tela os="web" />);
     });
+    expect(mockRegistrar).toHaveBeenCalledTimes(1);
+    expect(mockPedir).toHaveBeenCalledTimes(1);
   });
 
-  it('não faz nada fora da web', async () => {
-    jest.replaceProperty(Platform, 'OS', 'ios');
-    render(<Tela />);
-    await act(async () => {});
+  it.each(['ios', 'android'])('em %s, não faz nada', async (os) => {
+    await abrir(os);
     expect(mockRegistrar).not.toHaveBeenCalled();
     expect(mockPedir).not.toHaveBeenCalled();
   });

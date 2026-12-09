@@ -6,9 +6,10 @@ import type { PropsDaOnda } from './onda-da-bateria.tipos';
 // de novo para mover a onda. Parar é pausar (animation-play-state); nunca se
 // remove a animação, nem se troca o SVG ou a key.
 //
-// Estrutura: o líquido tem a altura do percentual; o SVG da onda fica logo
-// acima do topo dele (top = 1 px - altura), com o dobro da largura do líquido,
-// e o casco da bateria (overflow hidden) recorta o que passa.
+// Estrutura: o líquido tem a altura do percentual; o SVG da onda fica sobre o
+// topo dele (top vem da bateria: -altura/2 põe a média da onda no topo do
+// líquido), com o dobro da largura do líquido, e o recorte da bateria
+// (overflow hidden) corta o que passa.
 const caminhoDaCrista = 'M0 4 q6 -4 12 0 t12 0 t12 0 t12 0';
 
 export function OndaDaBateria({
@@ -17,6 +18,7 @@ export function OndaDaBateria({
   crista,
   ciclo,
   altura,
+  topo,
   emMovimento,
 }: PropsDaOnda) {
   return (
@@ -41,7 +43,7 @@ export function OndaDaBateria({
         style={{
           position: 'absolute',
           left: 0,
-          top: `${1 - altura}px`,
+          top: `${topo}px`,
           width: '200%',
           height: `${altura}px`,
           overflow: 'visible',

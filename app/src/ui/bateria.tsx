@@ -8,7 +8,7 @@ import {
   raio,
   reflexoDaBateria,
   tamanhoDaBateria,
-  tamanhoDeTexto,
+  tamanhoDoRotulo,
 } from './tokens';
 
 export type TipoDeBateria = 'leve' | 'pesado';
@@ -31,13 +31,6 @@ const nomes: Record<TipoDeBateria, string> = {
   pesado: 'Pesado',
 };
 
-const tamanhoDoRotulo = {
-  grande: tamanhoDeTexto.tituloDeSecao.celular,
-  medio: tamanhoDeTexto.texto.celular,
-  // 16 px, a medida da prancha D-01 (maiúscula de 10,5 px).
-  compacto: tamanhoDeTexto.texto.celular,
-} as const;
-
 const ciclos: Record<TipoDeBateria, number> = {
   leve: movimentoDaBateria.cicloLeve,
   pesado: movimentoDaBateria.cicloPesado,
@@ -54,7 +47,12 @@ export function Bateria({
   const compacto = tamanho === 'compacto';
   const { largura, altura, contorno } = medidas;
   const semValor = percentual === null;
-  const reflexo = semValor ? reflexoDaBateria[tamanho] : null;
+  // Com faixa de interior (médio, cartão e grande) o líquido fica recuado do
+  // contorno e o reflexo aparece também com valor (decisão 16). O compacto
+  // segue como no #148: líquido sobre o interior todo, reflexo só sem valor.
+  const recuado = medidas.faixa > 0;
+  const reflexo = semValor || recuado ? reflexoDaBateria[tamanho] : null;
+  const alturaDaOnda = movimentoDaBateria.alturaDaOnda[tamanho];
   const nivel = semValor
     ? 0
     : Math.min(100, Math.max(0, Math.round(percentual)));
@@ -82,9 +80,10 @@ export function Bateria({
     >
       <View style={{ alignItems: 'center' }} aria-hidden>
         <View
+          testID="terminal"
           style={{
             width: medidas.terminal,
-            height: contorno * 2 + 2,
+            height: medidas.terminalAltura,
             borderWidth: contorno,
             borderBottomWidth: 0,
             borderColor: cores.contornoDaBateria,
@@ -94,12 +93,13 @@ export function Bateria({
           }}
         />
         <View
+          testID="corpo"
           style={{
             width: largura,
             height: altura,
             borderWidth: contorno,
             borderColor: cores.contornoDaBateria,
-            borderRadius: compacto ? raio.media / 2 : raio.media,
+            borderRadius: medidas.raio,
             backgroundColor: cores.interiorDaBateria,
             overflow: 'hidden',
           }}
@@ -119,13 +119,53 @@ export function Bateria({
               }}
             />
           )}
-          {nivel > 0 && (
+          {nivel > 0 && recuado && (
+            // Recorte: do contorno até a faixa dos lados e de baixo, com as
+            // quinas de baixo arredondadas. A base do percentual começa
+            // folgaDoTopo abaixo do contorno, para a crista caber.
+            <View
+              testID="recorte-do-liquido"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: medidas.faixa,
+                right: medidas.faixa,
+                bottom: medidas.faixa,
+                borderBottomLeftRadius: medidas.raioDoLiquido,
+                borderBottomRightRadius: medidas.raioDoLiquido,
+                overflow: 'hidden',
+              }}
+            >
+              <View
+                testID="base-do-liquido"
+                style={{
+                  position: 'absolute',
+                  top: medidas.folgaDoTopo,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                }}
+              >
+                <OndaDaBateria
+                  nivel={nivel}
+                  cor={cor}
+                  crista={crista}
+                  ciclo={ciclos[tipo]}
+                  altura={alturaDaOnda}
+                  topo={-alturaDaOnda / 2}
+                  emMovimento={emMovimento}
+                />
+              </View>
+            </View>
+          )}
+          {nivel > 0 && !recuado && (
             <OndaDaBateria
               nivel={nivel}
               cor={cor}
               crista={crista}
               ciclo={ciclos[tipo]}
-              altura={movimentoDaBateria.alturaDaOnda[tamanho]}
+              altura={alturaDaOnda}
+              topo={1 - alturaDaOnda}
               emMovimento={emMovimento}
             />
           )}

@@ -47,7 +47,7 @@ describe.each(['claro', 'escuro'] as const)(
       ).toBeTruthy();
     });
 
-    it.each(['grande', 'medio', 'compacto'] as const)(
+    it.each(['grande', 'cartao', 'medio', 'compacto'] as const)(
       'tamanho %s: traço visual, sem líquido nem onda, contorno do tema',
       async (tamanho) => {
         await aparecer(
@@ -90,10 +90,10 @@ describe.each(['claro', 'escuro'] as const)(
       });
     });
 
-    it('com valor não há reflexo', async () => {
+    it('compacto com valor não tem reflexo (como no #148)', async () => {
       await aparecer(
         tema,
-        <Bateria tipo="leve" percentual={40} tamanho="grande" />,
+        <Bateria tipo="leve" percentual={40} tamanho="compacto" />,
       );
       expect(screen.queryByTestId('reflexo', { hidden: true })).toBeNull();
     });

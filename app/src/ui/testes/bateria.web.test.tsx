@@ -59,12 +59,12 @@ const ondas = (raiz: Element) =>
 const liquidos = (raiz: Element) =>
   Array.from(raiz.querySelectorAll<HTMLElement>('[data-testid="liquido"]'));
 
-const tamanhos = ['grande', 'medio', 'compacto'] as const;
+const tamanhos = ['grande', 'cartao', 'medio', 'compacto'] as const;
 const caminhoDaCrista = 'M0 4 q6 -4 12 0 t12 0 t12 0 t12 0';
 
 describe('estrutura da onda', () => {
   it.each(tamanhos)(
-    '%s: líquido com a altura do percentual e SVG logo acima do topo',
+    '%s: líquido com a altura do percentual e SVG na posição do tamanho',
     async (tamanho) => {
       const { raiz } = await montar(
         <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
@@ -79,7 +79,10 @@ describe('estrutura da onda', () => {
       expect(svg.getAttribute('preserveAspectRatio')).toBe('none');
       expect(svg.style.width).toBe('200%');
       expect(svg.style.height).toBe(`${altura}px`);
-      expect(svg.style.top).toBe(`${1 - altura}px`);
+      // Compacto: como no #148. Os demais: a média da onda no topo do líquido.
+      expect(svg.style.top).toBe(
+        tamanho === 'compacto' ? `${1 - altura}px` : `${-altura / 2}px`,
+      );
       expect(svg.style.overflow).toBe('visible');
     },
   );
@@ -87,6 +90,7 @@ describe('estrutura da onda', () => {
   it('alturas da onda: 13 px na grande, 5 na média e 4 na compacta', () => {
     expect(movimentoDaBateria.alturaDaOnda).toEqual({
       grande: 13,
+      cartao: 10,
       medio: 5,
       compacto: 2,
     });
@@ -128,11 +132,13 @@ describe('estrutura da onda', () => {
       <Bateria tipo="leve" percentual={62} tamanho="grande" />,
     );
     expect(raiz.querySelector('clipPath, clippath')).toBeNull();
-    const casco = liquidos(raiz)[0]!.parentElement as HTMLElement;
-    const css = getComputedStyle(casco);
+    const recorte = raiz.querySelector<HTMLElement>(
+      '[data-testid="recorte-do-liquido"]',
+    )!;
+    const css = getComputedStyle(recorte);
     expect(css.overflowX).toBe('hidden');
     expect(css.overflowY).toBe('hidden');
-    expect(css.borderTopLeftRadius).not.toBe('');
+    expect(css.borderBottomLeftRadius).not.toBe('');
   });
 
   it('0% não desenha líquido nem onda', async () => {
@@ -152,6 +158,44 @@ describe('estrutura da onda', () => {
     );
     expect(liquidos(raiz).map((l) => l.style.height)).toEqual(['62%', '100%']);
   });
+});
+
+describe('média da onda no web', () => {
+  const casos = (['grande', 'cartao', 'medio'] as const).flatMap((t) =>
+    [1, 50, 100].map((p) => [t, p] as const),
+  );
+
+  it.each(casos)(
+    '%s com %i%%: classe .onda-da-bateria e média da onda no percentual (±1 px)',
+    async (tamanho, percentual) => {
+      const m = tamanhoDaBateria[tamanho];
+      const { raiz } = await montar(
+        <Bateria tipo="leve" percentual={percentual} tamanho={tamanho} />,
+      );
+      const svg = ondas(raiz)[0]!;
+      expect(svg.getAttribute('class')).toBe('onda-da-bateria');
+      const liquido = liquidos(raiz)[0]!;
+      const base = liquido.parentElement as HTMLElement;
+      const recorte = base.parentElement as HTMLElement;
+      const alturaDaBase =
+        m.altura -
+        2 * m.contorno -
+        parseFloat(recorte.style.bottom) -
+        parseFloat(base.style.top);
+      const alturaDoLiquido =
+        (parseFloat(liquido.style.height) / 100) * alturaDaBase;
+      const alturaDaOnda = parseFloat(svg.style.height);
+      const media =
+        alturaDoLiquido - (parseFloat(svg.style.top) + alturaDaOnda / 2);
+      expect(
+        Math.abs(media - (percentual / 100) * alturaDaBase),
+      ).toBeLessThanOrEqual(1);
+      // A crista cabe na folga de cima.
+      expect(parseFloat(base.style.top)).toBeGreaterThanOrEqual(
+        alturaDaOnda / 4 + 0.75,
+      );
+    },
+  );
 });
 
 describe('animação CSS da onda', () => {
@@ -293,16 +337,22 @@ describe('acessibilidade', () => {
     expect(resultado.violations).toEqual([]);
   });
 
-  it('os tamanhos do corpo da bateria seguem os tokens', async () => {
-    const { raiz } = await montar(
-      <Bateria tipo="leve" percentual={62} tamanho="grande" />,
-    );
-    const casco = liquidos(raiz)[0]!.parentElement as HTMLElement;
-    expect(getComputedStyle(casco).width).toBe(
-      `${tamanhoDaBateria.grande.largura}px`,
-    );
-    expect(getComputedStyle(casco).height).toBe(
-      `${tamanhoDaBateria.grande.altura}px`,
-    );
-  });
+  it.each(['grande', 'cartao', 'medio'] as const)(
+    '%s: os tamanhos do corpo da bateria seguem os tokens',
+    async (tamanho) => {
+      const { raiz } = await montar(
+        <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
+      );
+      const recorte = raiz.querySelector<HTMLElement>(
+        '[data-testid="recorte-do-liquido"]',
+      )!;
+      const casco = recorte.parentElement as HTMLElement;
+      expect(getComputedStyle(casco).width).toBe(
+        `${tamanhoDaBateria[tamanho].largura}px`,
+      );
+      expect(getComputedStyle(casco).height).toBe(
+        `${tamanhoDaBateria[tamanho].altura}px`,
+      );
+    },
+  );
 });

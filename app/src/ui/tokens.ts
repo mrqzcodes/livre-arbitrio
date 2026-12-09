@@ -269,29 +269,96 @@ export const movimentoDaBateria = {
   cicloPesado: 5800,
   // Compacto: 2 (era 4), na proporção do corpo de 19 px (antes 38). Prancha
   // D-01, encaixe-celular, e decisão do Eli de 05/12.
-  alturaDaOnda: { grande: 13, medio: 5, compacto: 2 },
+  // Cartão: 10, na mesma proporção da grande (13 em 116 px de largura).
+  alturaDaOnda: { grande: 13, cartao: 10, medio: 5, compacto: 2 },
 } as const;
 
 // Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,
-// 12 e 14): grande (cartão principal e modo vitrine), médio (peso do dia) e
-// compacto (faixa do cabeçalho). Aprovado pelo Eli em 01/12. Largura e altura são
-// do corpo; o terminal fica acima dele.
+// 12 e 14): grande (só o modo vitrine), cartão (cartão do Meu diário), médio
+// (peso do dia) e compacto (faixa do cabeçalho). Largura e altura são do corpo,
+// contorno incluído; o terminal fica acima dele.
+// - terminal: largura do terminal. terminalAltura: o que ele sobe acima do
+//   corpo, cerca de 9% da altura do corpo (D-08, decisão 15 da #157, 05/12).
+// - raio: cerca de 12% da largura (D-08, decisão 15). No cartão vale o medido
+//   por pixel na D-08, claro e escuro: arco circular de 29 px na imagem 2x,
+//   14,5 px CSS (a tangente reta começa em 11,5 e o círculo ajustado dá 14,5).
+// - faixa: interior entre o contorno e o líquido, nos lados e embaixo (guia,
+//   p. 7, 11 e 14). folgaDoTopo: faixa de cima, a maior entre a faixa e o que a
+//   crista da onda sobe (altura da onda ÷ 4 mais meio traço): a crista nunca
+//   cruza o contorno. O percentual vale sobre o interior recuado.
+// - raioDoLiquido: quinas de baixo do líquido, medidas no guia (p. 11 e 14).
+// Grande 116 por 188 e médio: 01/12 (aprovado pelo Eli). Cartão: D-08 e p. 11
+// (decisão 14). Compacto: D-01 (decisão 18, #148); fica como está, sem faixa.
 export const tamanhoDaBateria = {
-  grande: { largura: 116, altura: 188, terminal: 36, contorno: 3 },
-  medio: { largura: 68, altura: 92, terminal: 22, contorno: 2 },
+  grande: {
+    largura: 116,
+    altura: 188,
+    terminal: 36,
+    terminalAltura: 17,
+    contorno: 3,
+    raio: 14,
+    faixa: 3,
+    folgaDoTopo: 5,
+    raioDoLiquido: 8,
+  },
+  cartao: {
+    largura: 90,
+    altura: 114,
+    terminal: 32,
+    terminalAltura: 10,
+    contorno: 2,
+    raio: 14.5,
+    faixa: 2,
+    folgaDoTopo: 4,
+    raioDoLiquido: 7,
+  },
+  medio: {
+    largura: 68,
+    altura: 92,
+    terminal: 22,
+    terminalAltura: 8,
+    contorno: 2,
+    raio: 8,
+    faixa: 2,
+    folgaDoTopo: 2,
+    raioDoLiquido: 4,
+  },
   // Compacto: medido na prancha D-01 (encaixe-celular, claro e escuro, escala 2x,
   // ±1 px), por decisão do Eli de 05/12: corpo de 16 por 19 com contorno de 1,
-  // terminal de 7 e 23 de altura total. Antes 28 por 38, terminal 12, contorno 2.
-  // As p. 16 e 17 do guia divergem; vale a D-01.
-  compacto: { largura: 16, altura: 19, terminal: 7, contorno: 1 },
+  // terminal de 7 e 23 de altura total (terminal de 4 acima do corpo). Antes 28
+  // por 38, terminal 12, contorno 2. As p. 16 e 17 do guia divergem; vale a D-01.
+  compacto: {
+    largura: 16,
+    altura: 19,
+    terminal: 7,
+    terminalAltura: 4,
+    contorno: 1,
+    raio: 4,
+    faixa: 0,
+    folgaDoTopo: 0,
+    raioDoLiquido: 0,
+  },
 } as const;
 
-// Reflexo da bateria sem valor (D-08): traço vertical curto no canto superior
-// esquerdo do interior. Grande e médio medidos no desenho; o compacto é estimado,
-// proporcional (decisão de Eli: vale o texto do LEIAME do D-08, não o PNG).
-// Posição em relação ao interior, em px.
+// Rótulo "Leve 62%" abaixo (ou ao lado) da bateria, em px: um token por tamanho.
+// Cartão: cerca de 19 (D-08 e p. 11, decisão 14). Grande: 22 (p. 14). Médio e
+// compacto: 16 (prancha D-01).
+export const tamanhoDoRotulo = {
+  grande: 22,
+  cartao: 19,
+  medio: 16,
+  compacto: 16,
+} as const;
+
+// Reflexo da bateria: traço vertical curto no canto superior esquerdo do
+// interior, em px (decisão 16 da #157: também nas baterias com valor, abaixo do
+// líquido). Grande e médio medidos no desenho; cartão medido na D-08 (esquerda
+// 8,5, topo 11,5, largura 3, altura 23); o compacto é estimado, proporcional
+// (decisão de Eli: vale o texto do LEIAME do D-08, não o PNG), e só aparece sem
+// valor. Posição em relação ao interior, em px.
 export const reflexoDaBateria = {
   grande: { esquerda: 9, topo: 14, largura: 3, altura: 30 },
+  cartao: { esquerda: 9, topo: 12, largura: 3, altura: 23 },
   medio: { esquerda: 6, topo: 8, largura: 2, altura: 18 },
   // Compacto: na proporção do corpo de 19 (era 38): esquerda 4 para 2, topo 4
   // para 2, altura 10 para 5 (D-01, decisão do Eli de 05/12).

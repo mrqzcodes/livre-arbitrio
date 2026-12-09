@@ -169,6 +169,57 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     });
   });
 
+  it('passo entre pilares fechados de 53 ±2 px (D-02), sem espaço entre os blocos', async () => {
+    await noTema(tema);
+    const c = cores[tema];
+    const botao = screen.getByRole('button', { name: 'Estudos' });
+    const bloco = ReactNative.StyleSheet.flatten(botao.parent!.props.style);
+    const estiloBotao = ReactNative.StyleSheet.flatten(botao.props.style);
+    const passo =
+      (bloco.borderTopWidth ?? 0) +
+      (bloco.paddingTop ?? 0) +
+      (bloco.marginTop ?? 0) +
+      (bloco.marginBottom ?? 0) +
+      (estiloBotao.minHeight ?? 0);
+    expect(bloco.borderTopColor).toBe(c.linha);
+    expect(bloco.gap).toBeUndefined();
+    expect(passo).toBeGreaterThanOrEqual(51);
+    expect(passo).toBeLessThanOrEqual(55);
+    const lista = botao.parent!.parent!;
+    expect(
+      ReactNative.StyleSheet.flatten(lista.props.style)?.gap,
+    ).toBeUndefined();
+  });
+
+  it('alvos do pilar e da parte com ao menos 44 px; parte com passo de cerca de 60 px', async () => {
+    await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
+    expect(seletorDePilar.alturaDoPilar).toBeGreaterThanOrEqual(44);
+    expect(seletorDePilar.alturaDaParte).toBeGreaterThanOrEqual(44);
+    expect(seletorDePilar.alturaDaParte).toBeGreaterThanOrEqual(58);
+    expect(seletorDePilar.alturaDaParte).toBeLessThanOrEqual(62);
+  });
+
+  it('instrução e contador usam textoDeApoio', async () => {
+    await noTema(tema);
+    const c = cores[tema];
+    expect(screen.getByText('Marque uma ou mais partes.')).toHaveStyle({
+      color: c.textoDeApoio,
+    });
+    expect(screen.getByText('0 partes marcadas')).toHaveStyle({
+      color: c.textoDeApoio,
+    });
+  });
+
+  it('não tem estado desabilitado (decisão 13)', async () => {
+    await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
+    for (const n of [
+      ...screen.getAllByRole('button'),
+      ...screen.getAllByRole('checkbox'),
+    ]) {
+      expect(n).toBeEnabled();
+    }
+  });
+
   it('Espaço marca e desmarca; repeat e outra tecla não alternam', async () => {
     await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
     const parte = () => screen.getByRole('checkbox', { name: /^Prática/ });

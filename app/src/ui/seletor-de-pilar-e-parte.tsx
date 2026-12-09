@@ -69,7 +69,7 @@ function LinhaDeParte({
         {
           minHeight: seletorDePilar.alturaDaParte,
           flexDirection: 'row',
-          alignItems: 'flex-start',
+          alignItems: 'center',
           gap: espaco.p12,
           paddingVertical: espaco.p8,
           paddingLeft: espaco.p32,
@@ -82,7 +82,6 @@ function LinhaDeParte({
         style={{
           width: seletorDePilar.caixa,
           height: seletorDePilar.caixa,
-          marginTop: espaco.p4,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: 4,
@@ -113,7 +112,7 @@ function LinhaDeParte({
         <Text
           style={{
             color: cores.textoDeApoio,
-            fontFamily: familiaDeFonte.serifada,
+            fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.textoAuxiliar.celular,
           }}
         >
@@ -179,7 +178,7 @@ function CabecalhoDePilar({
         <Text
           style={{
             color: cores.textoDeApoio,
-            fontFamily: familiaDeFonte.serifada,
+            fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.textoAuxiliar.celular,
           }}
         >
@@ -231,10 +230,11 @@ export function SeletorDePilarEParte({ valor, aoMudar }: Props) {
   };
 
   return (
-    <View style={{ gap: espaco.p8 }}>
+    <View>
       <Text
         style={{
-          color: cores.texto,
+          marginBottom: espaco.p8,
+          color: cores.textoDeApoio,
           fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
@@ -248,9 +248,9 @@ export function SeletorDePilarEParte({ valor, aoMudar }: Props) {
           <View
             key={pilar.codigo}
             style={{
-              borderTopWidth: 1,
+              borderTopWidth: seletorDePilar.bordaDoPilar,
               borderTopColor: cores.linha,
-              paddingTop: espaco.p4,
+              paddingTop: seletorDePilar.paddingSuperiorDoPilar,
             }}
           >
             <CabecalhoDePilar
@@ -280,8 +280,9 @@ export function SeletorDePilarEParte({ valor, aoMudar }: Props) {
       <Text
         aria-live="polite"
         style={{
-          color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          marginTop: espaco.p8,
+          color: cores.textoDeApoio,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
       >

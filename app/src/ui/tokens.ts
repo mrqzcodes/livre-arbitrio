@@ -211,8 +211,12 @@ export const campoDeTexto = {
 export const seletorDePilar = {
   nomeDoPilar: 18,
   nomeDaParte: 17,
-  alturaDaParte: 56,
-  alturaDoPilar: 56,
+  alturaDaParte: 60,
+  alturaDoPilar: 48,
+  // Passo entre pilares fechados: 1 de linha + 4 + 48 = 53 px (D-02, medido na
+  // prancha: 53 px entre as linhas de separação, sem espaço entre os blocos).
+  paddingSuperiorDoPilar: 4,
+  bordaDoPilar: 1,
   caixa: 22,
   iconeDoPilar: 24,
   iconeDaSeta: 20,

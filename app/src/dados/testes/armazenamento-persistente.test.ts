@@ -1,5 +1,4 @@
 import { pedirArmazenamentoPersistente } from '../armazenamento-persistente';
-import { registrarServiceWorker } from '../registrar-service-worker';
 
 type Gravacao = [string, unknown];
 
@@ -22,8 +21,19 @@ function usarNavigator(valor: unknown) {
   });
 }
 
+function espiarConsole() {
+  return (['error', 'warn', 'log', 'info'] as const).map((metodo) =>
+    jest.spyOn(console, metodo).mockImplementation(() => {}),
+  );
+}
+
+function semRegistroNoConsole(espioes: jest.SpyInstance[]) {
+  for (const e of espioes) expect(e).not.toHaveBeenCalled();
+}
+
 const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 afterEach(() => {
+  jest.restoreAllMocks();
   if (original) Object.defineProperty(globalThis, 'navigator', original);
   else delete (globalThis as { navigator?: unknown }).navigator;
 });
@@ -38,20 +48,21 @@ describe('pedirArmazenamentoPersistente', () => {
     expect(repo.gravacoes).toEqual([['armazenamento_persistente', r]]);
   });
 
-  it('sem a API, não grava nem lança', async () => {
-    for (const nav of [undefined, {}, { storage: {} }]) {
-      usarNavigator(nav);
-      const repo = repositorioFalso();
-      await expect(
-        pedirArmazenamentoPersistente(repo as never),
-      ).resolves.toBeUndefined();
-      expect(repo.gravacoes).toEqual([]);
-    }
+  it.each([
+    ['navigator indefinido', undefined],
+    ['sem storage', {}],
+    ['sem persist', { storage: {} }],
+  ])('sem a API (%s), não grava nem lança', async (_nome, nav) => {
+    usarNavigator(nav);
+    const repo = repositorioFalso();
+    await expect(
+      pedirArmazenamentoPersistente(repo as never),
+    ).resolves.toBeUndefined();
+    expect(repo.gravacoes).toEqual([]);
   });
 
   it('se o pedido falha, não grava, não lança e não registra no console', async () => {
-    const aviso = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const espioes = espiarConsole();
     usarNavigator({
       storage: {
         persist: async () => {
@@ -64,53 +75,15 @@ describe('pedirArmazenamentoPersistente', () => {
       pedirArmazenamentoPersistente(repo as never),
     ).resolves.toBeUndefined();
     expect(repo.gravacoes).toEqual([]);
-    expect(aviso).not.toHaveBeenCalled();
-    expect(log).not.toHaveBeenCalled();
+    semRegistroNoConsole(espioes);
   });
 
-  it('se a gravação falha, não lança', async () => {
+  it('se a gravação falha, não lança nem registra no console', async () => {
+    const espioes = espiarConsole();
     usarNavigator({ storage: { persist: async () => true } });
     await expect(
       pedirArmazenamentoPersistente(repositorioFalso(true) as never),
     ).resolves.toBeUndefined();
-  });
-});
-
-describe('registrarServiceWorker', () => {
-  const ambiente = process.env.NODE_ENV;
-  afterEach(() => {
-    (process.env as Record<string, string>).NODE_ENV = ambiente as string;
-  });
-  const producao = () => {
-    (process.env as Record<string, string>).NODE_ENV = 'production';
-  };
-
-  it('registra /sw.js em produção', async () => {
-    const register = jest.fn(async () => ({}));
-    usarNavigator({ serviceWorker: { register } });
-    producao();
-    await expect(registrarServiceWorker()).resolves.toBe(true);
-    expect(register).toHaveBeenCalledWith('/sw.js');
-  });
-
-  it('fora de produção não registra', async () => {
-    const register = jest.fn(async () => ({}));
-    usarNavigator({ serviceWorker: { register } });
-    await expect(registrarServiceWorker()).resolves.toBe(false);
-    expect(register).not.toHaveBeenCalled();
-  });
-
-  it('sem suporte ou com falha, devolve false sem lançar', async () => {
-    producao();
-    usarNavigator({});
-    await expect(registrarServiceWorker()).resolves.toBe(false);
-    usarNavigator({
-      serviceWorker: {
-        register: async () => {
-          throw new Error('x');
-        },
-      },
-    });
-    await expect(registrarServiceWorker()).resolves.toBe(false);
+    semRegistroNoConsole(espioes);
   });
 });

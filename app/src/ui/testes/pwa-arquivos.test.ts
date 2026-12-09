@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cores } from '../tokens';
+
+const raiz = join(__dirname, '..', '..', '..', '..');
+const noApp = (nome: string) => join(raiz, 'app', 'public', 'icones', nome);
+const noD01 = (nome: string) => join(raiz, 'docs', 'desenhos', 'D-01', nome);
+
+const semC2pa = (svg: string) =>
+  svg
+    .replace(/<metadata>[\s\S]*?<\/metadata>/, '')
+    .replace(/ xmlns:c2pa="[^"]*"/g, '');
+
+// Pedaços (chunks) de um PNG: [tipo, bytes].
+function pedacos(arquivo: Buffer): [string, Buffer][] {
+  const saida: [string, Buffer][] = [];
+  let p = 8;
+  while (p < arquivo.length) {
+    const tamanho = arquivo.readUInt32BE(p);
+    saida.push([
+      arquivo.subarray(p + 4, p + 8).toString('latin1'),
+      arquivo.subarray(p + 8, p + 8 + tamanho),
+    ]);
+    p += 12 + tamanho;
+  }
+  return saida;
+}
+
+describe.each(['icone.svg', 'icone-adaptavel.svg', 'favicon.svg'])(
+  '%s no app',
+  (nome) => {
+    const arquivo = readFileSync(noApp(nome), 'utf8');
+    it('não tem metadados nem referência a c2pa', () => {
+      expect(arquivo).not.toMatch(/c2pa/i);
+      expect(arquivo).not.toMatch(/<metadata/i);
+    });
+    it('o desenho é idêntico ao original do D-01', () => {
+      expect(arquivo).toBe(semC2pa(readFileSync(noD01(nome), 'utf8')));
+    });
+  },
+);
+
+describe.each([
+  'icone-192.png',
+  'icone-512.png',
+  'icone-adaptavel-512.png',
+  'apple-touch-icon-180.png',
+])('%s no app', (nome) => {
+  const copia = readFileSync(noApp(nome));
+  const original = readFileSync(noD01(nome));
+  it('não tem o pedaço C2PA (caBX) nem o texto c2pa', () => {
+    expect(pedacos(copia).map(([t]) => t)).not.toContain('caBX');
+    expect(copia.toString('latin1')).not.toMatch(/c2pa|jumb/i);
+  });
+  it('os pixels (IHDR e IDAT) são idênticos ao original', () => {
+    const util = (b: Buffer) => pedacos(b).filter(([t]) => t !== 'caBX');
+    expect(util(copia)).toEqual(util(original));
+  });
+});
+
+it('o favicon.ico é o original do D-01, sem c2pa', () => {
+  const copia = readFileSync(noApp('favicon.ico'));
+  expect(copia.equals(readFileSync(noD01('favicon.ico')))).toBe(true);
+  expect(copia.toString('latin1')).not.toMatch(/c2pa|jumb/i);
+});
+
+describe('manifesto', () => {
+  const manifesto = JSON.parse(
+    readFileSync(join(raiz, 'app', 'public', 'manifest.webmanifest'), 'utf8'),
+  );
+  it('tem o nome, o nome curto e as cores do tema claro', () => {
+    expect(manifesto.name).toBe('Livre Arbítrio');
+    expect(manifesto.short_name).toBe('L.A');
+    expect(manifesto.theme_color).toBe(cores.claro.fundo);
+    expect(manifesto.background_color).toBe(cores.claro.fundo);
+    expect(manifesto.display).toBe('standalone');
+  });
+  it('tem os ícones de 192, 512 e o adaptável, todos existentes', () => {
+    const porFinalidade = (f: string) =>
+      manifesto.icons.filter((i: { purpose: string }) => i.purpose === f);
+    expect(porFinalidade('any').map((i: { sizes: string }) => i.sizes)).toEqual(
+      ['192x192', '512x512'],
+    );
+    expect(porFinalidade('maskable')).toHaveLength(1);
+    for (const i of manifesto.icons) {
+      expect(() =>
+        readFileSync(join(raiz, 'app', 'public', i.src)),
+      ).not.toThrow();
+    }
+  });
+});

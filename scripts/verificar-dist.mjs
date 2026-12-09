@@ -2,7 +2,8 @@
 // 1. a CSP de vercel.json libera exatamente os textos inline do HTML gerado,
 //    por hash sha256 calculado aqui, nunca à mão;
 // 2. o bundle não referencia URL externa fora da lista conhecida;
-// 3. o sw.js existe e não cita /api/ nem URL externa (F0-09).
+// 3. o sw.js existe e não cita /api/ nem URL externa (F0-09);
+// 4. o vercel.json manda Cache-Control: no-cache para /sw.js.
 // Uso: node scripts/verificar-dist.mjs [--escrever]
 // --escrever grava a CSP recalculada em vercel.json; sem ele, só confere.
 import { createHash } from 'node:crypto';
@@ -183,6 +184,16 @@ export function errosDoSw(dist) {
   return erros;
 }
 
+// O vercel.json precisa mandar Cache-Control: no-cache para /sw.js; sem isso o
+// navegador pode ficar com um service worker velho (F0-09b).
+export function erroDeCacheDoSw(json) {
+  const regra = (json.headers ?? []).find((r) => r.source === '/sw.js');
+  const h = regra?.headers.find((x) => x.key === 'Cache-Control');
+  return h?.value === 'no-cache'
+    ? undefined
+    : 'vercel.json sem Cache-Control: no-cache para /sw.js';
+}
+
 // Devolve a lista de erros; com escrever, regrava a CSP em caminhoJson.
 export function verificar(dist, caminhoJson, escrever = false) {
   const json = JSON.parse(readFileSync(caminhoJson, 'utf8'));
@@ -202,6 +213,8 @@ export function verificar(dist, caminhoJson, escrever = false) {
     erros.push(`URL externa no dist: ${u}`);
   }
   erros.push(...errosDoSw(dist));
+  const semCache = erroDeCacheDoSw(json);
+  if (semCache) erros.push(semCache);
   return erros;
 }
 

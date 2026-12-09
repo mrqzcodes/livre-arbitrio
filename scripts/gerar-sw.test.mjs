@@ -14,6 +14,9 @@ function criarDist() {
   mkdirSync(join(dist, '(areas)'));
   writeFileSync(join(dist, '(areas)', 'x.html'), '<html>g</html>');
   writeFileSync(join(dist, 'meu-diario', 'x.html'), '<html>x</html>');
+  writeFileSync(join(dist, 'meu-diario', 'index.html'), '<html>m</html>');
+  writeFileSync(join(dist, '+not-found.html'), '<html>404</html>');
+  writeFileSync(join(dist, '_expo', '.routes.json'), '{}');
   writeFileSync(join(dist, '_expo', 'static', 'js', 'a.js'), 'a');
   writeFileSync(join(dist, '_expo', 'static', 'js', 'a.js.map'), 'mapa');
   return dist;
@@ -38,6 +41,7 @@ test('lista sem sw.js nem .map, e a versão muda com o conteúdo', () => {
   assert.deepEqual(antes.caminhos, [
     '/_expo/static/js/a.js',
     '/',
+    '/meu-diario',
     '/meu-diario/x',
   ]);
   writeFileSync(join(dist, '_expo', 'static', 'js', 'a.js'), 'b');
@@ -65,6 +69,7 @@ function rodar(sw, origem = 'https://app.test') {
     delete: async (n) => caches.delete(n),
   };
   const pedidos = [];
+  const requisicoes = [];
   const contexto = {
     self: {
       location: { origin: origem },
@@ -73,13 +78,15 @@ function rodar(sw, origem = 'https://app.test') {
     caches: fabrica,
     URL,
     Request: class {
-      constructor(u) {
+      constructor(u, opcoes) {
         this.url = u;
+        this.opcoes = opcoes;
       }
     },
     Response: { error: () => 'erro' },
     fetch: async (p) => {
       pedidos.push(p.url ?? p);
+      requisicoes.push(p);
       return { ok: true, redirected: false, corpo: p.url ?? p };
     },
   };
@@ -93,7 +100,7 @@ function rodar(sw, origem = 'https://app.test') {
     });
     return promessa === undefined ? undefined : promessa;
   };
-  return { caches, pedidos, disparar, contexto };
+  return { caches, pedidos, requisicoes, disparar, contexto };
 }
 
 test('instala a lista, serve do cache e ignora /api/, POST e outra origem', async () => {
@@ -105,6 +112,7 @@ test('instala a lista, serve do cache e ignora /api/, POST e outra origem', asyn
   assert.deepEqual([...caches.get(nome).keys()].sort(), [
     '/',
     '/_expo/static/js/a.js',
+    '/meu-diario',
     '/meu-diario/x',
   ]);
   const n = pedidos.length;
@@ -160,9 +168,113 @@ test('ativar apaga só os caches antigos do app', async () => {
   assert.equal(r.caches.size, 2);
 });
 
+const navegar = (url) => ({
+  request: { url, method: 'GET', mode: 'navigate' },
+});
+
+async function responde(r, e) {
+  let respondeu = false;
+  let promessa;
+  await r.disparar('fetch', {
+    ...e,
+    respondWith: (p) => {
+      respondeu = true;
+      promessa = p;
+    },
+  });
+  return { respondeu, res: await promessa };
+}
+
 test('instalação falha se um arquivo não vem (versão não fica pela metade)', async () => {
   const sw = gerar(criarDist());
   const r = rodar(sw);
   r.contexto.fetch = async () => ({ ok: false });
   await assert.rejects(r.disparar('install'));
+  assert.equal(r.caches.size, 0);
+});
+
+test('um único arquivo falhando apaga o cache da versão', async () => {
+  const r = rodar(gerar(criarDist()));
+  r.contexto.fetch = async (p) => ({ ok: p.url !== '/meu-diario/x' });
+  await assert.rejects(r.disparar('install'));
+  assert.equal(r.caches.size, 0);
+});
+
+test('resposta redirecionada falha a instalação', async () => {
+  const r = rodar(gerar(criarDist()));
+  r.contexto.fetch = async () => ({ ok: true, redirected: true });
+  await assert.rejects(r.disparar('install'));
+  assert.equal(r.caches.size, 0);
+});
+
+test('a instalação pede cada arquivo com cache: reload', async () => {
+  const r = rodar(gerar(criarDist()));
+  await r.disparar('install');
+  assert.equal(r.requisicoes.length, 4);
+  for (const q of r.requisicoes)
+    assert.equal(JSON.stringify(q.opcoes), '{"cache":"reload"}');
+});
+
+test('/+not-found e .routes.json não entram na lista do sw.js', () => {
+  const sw = gerar(criarDist());
+  assert.ok(!sw.includes('not-found'));
+  assert.ok(!sw.includes('routes.json'));
+});
+
+test('caminho da lista fora do cache vai à rede', async () => {
+  const r = rodar(gerar(criarDist()));
+  const { respondeu, res } = await responde(r, {
+    request: {
+      url: 'https://app.test/meu-diario/x',
+      method: 'GET',
+      mode: 'cors',
+    },
+  });
+  assert.equal(respondeu, true);
+  assert.equal(res.corpo, 'https://app.test/meu-diario/x');
+});
+
+test('navegação online fora da lista vai à rede', async () => {
+  const r = rodar(gerar(criarDist()));
+  await r.disparar('install');
+  const { res } = await responde(r, navegar('https://app.test/rota-nova'));
+  assert.equal(res.corpo, 'https://app.test/rota-nova');
+});
+
+test('navegação offline a caminho da lista vem do cache', async () => {
+  const r = rodar(gerar(criarDist()));
+  await r.disparar('install');
+  r.contexto.fetch = async () => {
+    throw new Error('offline');
+  };
+  const { res } = await responde(r, navegar('https://app.test/meu-diario'));
+  assert.equal(res.corpo, '/meu-diario');
+});
+
+test('navegação a /api/x offline não é interceptada', async () => {
+  const r = rodar(gerar(criarDist()));
+  await r.disparar('install');
+  r.contexto.fetch = async () => {
+    throw new Error('offline');
+  };
+  for (const u of ['https://app.test/api/x', 'https://app.test/api']) {
+    const { respondeu } = await responde(r, navegar(u));
+    assert.equal(respondeu, false);
+  }
+});
+
+test('query string usa a chave do caminho e não cria chave nova', async () => {
+  const r = rodar(gerar(criarDist()));
+  await r.disparar('install');
+  const [nome] = r.caches.keys();
+  const antes = [...r.caches.get(nome).keys()].sort();
+  const { res } = await responde(r, {
+    request: {
+      url: 'https://app.test/meu-diario/x?a=1',
+      method: 'GET',
+      mode: 'cors',
+    },
+  });
+  assert.equal(res.corpo, '/meu-diario/x');
+  assert.deepEqual([...r.caches.get(nome).keys()].sort(), antes);
 });

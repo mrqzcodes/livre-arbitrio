@@ -4,10 +4,20 @@
 // gerada aqui: nada dinâmico entra no cache.
 // Atualização: o worker novo espera (sem skipWaiting) e assume na próxima
 // abertura do app; ao ativar, apaga os caches de versões antigas.
+//
+// Correção urgente de um sw.js com defeito (o navegador pode servir o worker
+// antigo até a próxima abertura). Publique um sw.js de emergência, sempre com
+// Cache-Control: no-cache, numa destas duas formas:
+// 1. skipWaiting() no install + clients.claim() no activate: o worker novo
+//    assume já;
+// 2. no activate, apagar os caches la-* (caches.keys + caches.delete) e chamar
+//    self.registration.unregister(): o app volta a funcionar só pela rede.
+// NUNCA use o cabeçalho Clear-Site-Data: "storage": ele apaga o IndexedDB, ou
+// seja, o diário da pessoa. Também não há aviso de "versão nova" na interface.
 // Uso: node scripts/gerar-sw.mjs
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -45,6 +55,10 @@ export function listaDoDist(dist) {
       (r) =>
         r !== 'sw.js' &&
         !r.endsWith('.map') &&
+        // Secundários: a instalação não pode travar por eles (a página 404 e
+        // o mapa de rotas do Expo não são necessários para abrir offline).
+        r !== '+not-found.html' &&
+        basename(r) !== '.routes.json' &&
         !r.startsWith(
           '(',
         ) /* grupo de rotas do Expo Router: cópia sem URL própria */,
@@ -67,16 +81,28 @@ const GUARDADOS = new Set(ARQUIVOS);
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      Promise.all(
-        ARQUIVOS.map((caminho) =>
-          fetch(new Request(caminho, { cache: 'reload' })).then((resposta) => {
-            if (!resposta.ok || resposta.redirected) throw new Error('falha');
-            return cache.put(caminho, resposta);
-          }),
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        Promise.all(
+          ARQUIVOS.map((caminho) =>
+            fetch(new Request(caminho, { cache: 'reload' })).then(
+              (resposta) => {
+                if (!resposta.ok || resposta.redirected) {
+                  throw new Error('falha');
+                }
+                return cache.put(caminho, resposta);
+              },
+            ),
+          ),
         ),
+      )
+      .catch((erro) =>
+        // Nenhum cache fica pela metade.
+        caches.delete(CACHE).then(() => {
+          throw erro;
+        }),
       ),
-    ),
   );
 });
 
@@ -107,6 +133,7 @@ self.addEventListener('fetch', (evento) => {
   const url = new URL(pedido.url);
   if (url.origin !== self.location.origin) return;
   const caminho = caminhoDe(url);
+  if (caminho.split('/')[1] === 'api') return;
   const doCache = (chave) => caches.open(CACHE).then((c) => c.match(chave));
   if (GUARDADOS.has(caminho)) {
     evento.respondWith(

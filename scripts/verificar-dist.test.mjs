@@ -14,6 +14,7 @@ import {
   cspDeVercelJson,
   cspDoDist,
   erroDeBundle,
+  erroDeCacheDoSw,
   erroDeRaiz,
   errosDoSw,
   montarCsp,
@@ -188,6 +189,10 @@ function criarDist() {
           source: '/(.*)',
           headers: [{ key: 'Content-Security-Policy', value: 'antigo' }],
         },
+        {
+          source: '/sw.js',
+          headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+        },
       ],
     }),
   );
@@ -334,4 +339,49 @@ test('verificar: sw.js ausente falha', () => {
   verificar(dist, caminhoJson, true);
   rmSync(join(dist, 'sw.js'));
   assert.match(verificar(dist, caminhoJson)[0], /sw\.js ausente/);
+});
+
+test('vercel.json sem Cache-Control: no-cache para /sw.js falha', () => {
+  const ok = {
+    headers: [
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      },
+    ],
+  };
+  assert.equal(erroDeCacheDoSw(ok), undefined);
+  const ruins = [
+    {},
+    { headers: [] },
+    { headers: [{ source: '/sw.js', headers: [] }] },
+    {
+      headers: [
+        {
+          source: '/sw.js',
+          headers: [{ key: 'Cache-Control', value: 'max-age=3600' }],
+        },
+      ],
+    },
+    {
+      headers: [
+        {
+          source: '/fontes/(.*)',
+          headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+        },
+      ],
+    },
+  ];
+  for (const json of ruins) assert.match(erroDeCacheDoSw(json), /\/sw\.js/);
+});
+
+test('verificar: vercel.json sem o cabeçalho do /sw.js falha', () => {
+  const { dist, caminhoJson } = criarDist();
+  const json = JSON.parse(readFileSync(caminhoJson, 'utf8'));
+  json.headers = json.headers.filter((r) => r.source !== '/sw.js');
+  writeFileSync(caminhoJson, JSON.stringify(json));
+  verificar(dist, caminhoJson, true);
+  assert.deepEqual(verificar(dist, caminhoJson), [
+    'vercel.json sem Cache-Control: no-cache para /sw.js',
+  ]);
 });

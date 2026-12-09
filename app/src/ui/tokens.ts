@@ -279,12 +279,14 @@ export const movimentoDaBateria = {
 // contorno incluído; o terminal fica acima dele.
 // - terminal: largura do terminal. terminalAltura: o que ele sobe acima do
 //   corpo, cerca de 9% da altura do corpo (D-08, decisão 15 da #157, 05/12).
-// - raio: cerca de 12% da largura (D-08, decisão 15).
+// - raio: cerca de 12% da largura (D-08, decisão 15). No cartão vale o medido
+//   por pixel na D-08, claro e escuro: arco circular de 29 px na imagem 2x,
+//   14,5 px CSS (a tangente reta começa em 11,5 e o círculo ajustado dá 14,5).
 // - faixa: interior entre o contorno e o líquido, nos lados e embaixo (guia,
 //   p. 7, 11 e 14). folgaDoTopo: faixa de cima, a maior entre a faixa e o que a
 //   crista da onda sobe (altura da onda ÷ 4 mais meio traço): a crista nunca
 //   cruza o contorno. O percentual vale sobre o interior recuado.
-// - raioDoLiquido: quinas de baixo do líquido (raio - contorno - faixa).
+// - raioDoLiquido: quinas de baixo do líquido, medidas no guia (p. 11 e 14).
 // Grande 116 por 188 e médio: 01/12 (aprovado pelo Eli). Cartão: D-08 e p. 11
 // (decisão 14). Compacto: D-01 (decisão 18, #148); fica como está, sem faixa.
 export const tamanhoDaBateria = {
@@ -296,7 +298,7 @@ export const tamanhoDaBateria = {
     contorno: 3,
     raio: 14,
     faixa: 3,
-    folgaDoTopo: 4,
+    folgaDoTopo: 5,
     raioDoLiquido: 8,
   },
   cartao: {
@@ -305,7 +307,7 @@ export const tamanhoDaBateria = {
     terminal: 32,
     terminalAltura: 10,
     contorno: 2,
-    raio: 11,
+    raio: 14.5,
     faixa: 2,
     folgaDoTopo: 4,
     raioDoLiquido: 7,

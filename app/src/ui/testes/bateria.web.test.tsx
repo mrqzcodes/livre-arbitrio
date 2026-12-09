@@ -160,6 +160,44 @@ describe('estrutura da onda', () => {
   });
 });
 
+describe('média da onda no web', () => {
+  const casos = (['grande', 'cartao', 'medio'] as const).flatMap((t) =>
+    [1, 50, 100].map((p) => [t, p] as const),
+  );
+
+  it.each(casos)(
+    '%s com %i%%: classe .onda-da-bateria e média da onda no percentual (±1 px)',
+    async (tamanho, percentual) => {
+      const m = tamanhoDaBateria[tamanho];
+      const { raiz } = await montar(
+        <Bateria tipo="leve" percentual={percentual} tamanho={tamanho} />,
+      );
+      const svg = ondas(raiz)[0]!;
+      expect(svg.getAttribute('class')).toBe('onda-da-bateria');
+      const liquido = liquidos(raiz)[0]!;
+      const base = liquido.parentElement as HTMLElement;
+      const recorte = base.parentElement as HTMLElement;
+      const alturaDaBase =
+        m.altura -
+        2 * m.contorno -
+        parseFloat(recorte.style.bottom) -
+        parseFloat(base.style.top);
+      const alturaDoLiquido =
+        (parseFloat(liquido.style.height) / 100) * alturaDaBase;
+      const alturaDaOnda = parseFloat(svg.style.height);
+      const media =
+        alturaDoLiquido - (parseFloat(svg.style.top) + alturaDaOnda / 2);
+      expect(
+        Math.abs(media - (percentual / 100) * alturaDaBase),
+      ).toBeLessThanOrEqual(1);
+      // A crista cabe na folga de cima.
+      expect(parseFloat(base.style.top)).toBeGreaterThanOrEqual(
+        alturaDaOnda / 4 + 0.75,
+      );
+    },
+  );
+});
+
 describe('animação CSS da onda', () => {
   it.each(tamanhos)(
     '%s: Leve em 4400 ms e Pesado em 5800 ms, vindos dos tokens',

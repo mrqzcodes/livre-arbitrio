@@ -80,6 +80,7 @@ export function Bateria({
     >
       <View style={{ alignItems: 'center' }} aria-hidden>
         <View
+          testID="terminal"
           style={{
             width: medidas.terminal,
             height: medidas.terminalAltura,
@@ -92,6 +93,7 @@ export function Bateria({
           }}
         />
         <View
+          testID="corpo"
           style={{
             width: largura,
             height: altura,

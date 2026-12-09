@@ -7,6 +7,7 @@ import { Bateria } from '../bateria';
 import { ProvedorDeTema } from '../tema';
 import {
   cores,
+  movimentoDaBateria,
   tamanhoDaBateria,
   tamanhoDoRotulo,
   type NomeDoTema,
@@ -63,13 +64,17 @@ describe.each(['claro', 'escuro'] as const)('tema %s', (tema) => {
   it.each(recuados)(
     '%s: contorno, interior e líquido com as cores do tema',
     async (tamanho) => {
+      const m = tamanhoDaBateria[tamanho];
       await aparecer(
         tema,
         <Bateria tipo="pesado" percentual={38} tamanho={tamanho} />,
       );
-      const json = JSON.stringify(screen.toJSON());
-      expect(json).toContain(c.contornoDaBateria);
-      expect(json).toContain(c.interiorDaBateria);
+      for (const id of ['corpo', 'terminal']) {
+        const e = estilo(id);
+        expect(e.borderColor).toBe(c.contornoDaBateria);
+        expect(e.backgroundColor).toBe(c.interiorDaBateria);
+      }
+      expect(estilo('corpo').borderWidth).toBe(m.contorno);
       expect(estilo('liquido').backgroundColor).toBe(c.liquidoPesado);
     },
   );
@@ -143,7 +148,11 @@ describe('raio, terminal e rótulo', () => {
     '%s: raio de 12% da largura e terminal de 9% da altura (±1 px)',
     async (tamanho) => {
       const m = tamanhoDaBateria[tamanho];
-      expect(Math.abs(m.raio - 0.12 * m.largura)).toBeLessThanOrEqual(1);
+      // Médio e grande: 12% da largura. O cartão usa o raio medido na D-08
+      // (14,5), conferido no teste seguinte.
+      if (tamanho !== 'cartao') {
+        expect(Math.abs(m.raio - 0.12 * m.largura)).toBeLessThanOrEqual(1);
+      }
       expect(Math.abs(m.terminalAltura - 0.09 * m.altura)).toBeLessThanOrEqual(
         1,
       );
@@ -151,9 +160,13 @@ describe('raio, terminal e rótulo', () => {
         'claro',
         <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
       );
-      const json = JSON.stringify(screen.toJSON());
-      expect(json).toContain(`"borderRadius":${m.raio}`);
-      expect(json).toContain(`"height":${m.terminalAltura}`);
+      const corpo = estilo('corpo');
+      const terminal = estilo('terminal');
+      expect(corpo.width).toBe(m.largura);
+      expect(corpo.height).toBe(m.altura);
+      expect(corpo.borderRadius).toBe(m.raio);
+      expect(terminal.width).toBe(m.terminal);
+      expect(terminal.height).toBe(m.terminalAltura);
     },
   );
 
@@ -162,8 +175,9 @@ describe('raio, terminal e rótulo', () => {
     expect([m.largura, m.altura, m.contorno, m.terminal]).toEqual([
       90, 114, 2, 32,
     ]);
-    // Medido na prancha 2x: raio 12 e terminal visível acima do corpo 11.
-    expect(Math.abs(m.raio - 12)).toBeLessThanOrEqual(1);
+    // Medido por pixel na prancha 2x, claro e escuro: raio 14,5 e terminal
+    // visível acima do corpo 11.
+    expect(Math.abs(m.raio - 14.5)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.terminalAltura - 11)).toBeLessThanOrEqual(1);
   });
 
@@ -196,6 +210,24 @@ describe('raio, terminal e rótulo', () => {
       m.raio,
       m.faixa,
     ]).toEqual([16, 19, 7, 4, 1, 4, 0]);
+  });
+});
+
+describe('compacta como no #148', () => {
+  it('a onda usa topo = 1 - altura, líquido em % do interior e sem recorte', async () => {
+    await aparecer(
+      'claro',
+      <Bateria tipo="leve" percentual={62} tamanho="compacto" />,
+    );
+    expect(estilo('onda').top).toBe(
+      1 - movimentoDaBateria.alturaDaOnda.compacto,
+    );
+    expect(estilo('liquido').height).toBe('62%');
+    expect(
+      screen.queryByTestId('recorte-do-liquido', { hidden: true }),
+    ).toBeNull();
+    expect(estilo('corpo').borderRadius).toBe(4);
+    expect(estilo('terminal').height).toBe(4);
   });
 });
 

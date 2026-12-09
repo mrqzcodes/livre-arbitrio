@@ -130,11 +130,15 @@ export const espaco = {
   p32: 32,
 } as const;
 
-// Tamanhos de texto em px: o valor de cada uso fica dentro da faixa do guia
-// (p. 5). Celular até a passagem para duas colunas; computador depois dela.
+// Tamanhos de texto em px. Texto e auxiliar ficam dentro da faixa do guia
+// (p. 5). Título da página: 30 no celular e 36 no computador (decisão 4 de
+// Eli, 05/12/2026; D-07), abaixo da faixa 32-40 do guia. Título de seção: 22
+// nos dois (D-02; o D-03 traz 19 e o painel do D-06 mede 20), no limite
+// inferior da faixa 22-28. Celular até a passagem para duas colunas
+// (navegacao.pontoDeDuasColunas); computador depois dela.
 export const tamanhoDeTexto = {
-  tituloDaPagina: { celular: 36, computador: 56 },
-  tituloDeSecao: { celular: 24, computador: 32 },
+  tituloDaPagina: { celular: 30, computador: 36 },
+  tituloDeSecao: { celular: 22, computador: 22 },
   texto: { celular: 16, computador: 18 },
   textoAuxiliar: { celular: 14, computador: 16 },
 } as const;

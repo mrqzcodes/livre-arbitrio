@@ -40,7 +40,10 @@ export function selecaoDePilarValida(valor: readonly ParteMarcada[]): boolean {
 }
 
 const contadorDoPilar = (n: number) => `${n} marcada${n === 1 ? '' : 's'}`;
-const contadorGeral = (n: number) =>
+// Instrução e contador: na tela Novo registro ficam no título e no rodapé fixo
+// do diálogo (D-02); sozinho, o seletor os traz no corpo.
+export const instrucaoDePilar = 'Marque uma ou mais partes.';
+export const contadorDePartes = (n: number) =>
   `${n} ${n === 1 ? 'parte marcada' : 'partes marcadas'}`;
 
 function LinhaDeParte({
@@ -197,13 +200,20 @@ function CabecalhoDePilar({
 type Props = {
   valor: readonly ParteMarcada[];
   aoMudar: (valor: ParteMarcada[]) => void;
+  // Só no seletor: tira a instrução e o contador do corpo, para a tela pôr os
+  // dois fora da lista que rola.
+  semTextosDeApoio?: boolean;
 };
 
 // Seletor de pilar e parte (D-02): 7 pilares × 3 partes do catálogo, várias
 // partes marcadas, mínimo de uma (ver selecaoDePilarValida). Estado
 // controlado; o valor sai na ordem do catálogo. Não tem diálogo, botão
 // Confirmar nem mensagem de erro: são da tela Novo registro (RG-03).
-export function SeletorDePilarEParte({ valor, aoMudar }: Props) {
+export function SeletorDePilarEParte({
+  valor,
+  aoMudar,
+  semTextosDeApoio = false,
+}: Props) {
   const { cores } = useTema();
   // Ao abrir, ficam abertos os pilares que já têm parte marcada.
   const [abertos, definirAbertos] = useState<ReadonlySet<string>>(
@@ -231,16 +241,18 @@ export function SeletorDePilarEParte({ valor, aoMudar }: Props) {
 
   return (
     <View>
-      <Text
-        style={{
-          marginBottom: espaco.p8,
-          color: cores.textoDeApoio,
-          fontFamily: familiaDeFonte.semSerifa,
-          fontSize: tamanhoDeTexto.texto.celular,
-        }}
-      >
-        Marque uma ou mais partes.
-      </Text>
+      {semTextosDeApoio ? null : (
+        <Text
+          style={{
+            marginBottom: espaco.p8,
+            color: cores.textoDeApoio,
+            fontFamily: familiaDeFonte.semSerifa,
+            fontSize: tamanhoDeTexto.texto.celular,
+          }}
+        >
+          {instrucaoDePilar}
+        </Text>
+      )}
       {CATALOGO.pilares.map((pilar) => {
         const aberto = abertos.has(pilar.codigo);
         const marcadas = valor.filter((v) => v.pilar === pilar.codigo).length;
@@ -277,17 +289,19 @@ export function SeletorDePilarEParte({ valor, aoMudar }: Props) {
           </View>
         );
       })}
-      <Text
-        aria-live="polite"
-        style={{
-          marginTop: espaco.p8,
-          color: cores.textoDeApoio,
-          fontFamily: familiaDeFonte.semSerifa,
-          fontSize: tamanhoDeTexto.texto.celular,
-        }}
-      >
-        {contadorGeral(valor.length)}
-      </Text>
+      {semTextosDeApoio ? null : (
+        <Text
+          aria-live="polite"
+          style={{
+            marginTop: espaco.p8,
+            color: cores.textoDeApoio,
+            fontFamily: familiaDeFonte.semSerifa,
+            fontSize: tamanhoDeTexto.texto.celular,
+          }}
+        >
+          {contadorDePartes(valor.length)}
+        </Text>
+      )}
     </View>
   );
 }

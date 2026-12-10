@@ -5,6 +5,7 @@ import {
   Briefcase,
   Check,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Coins,
   GraduationCap,
@@ -17,6 +18,7 @@ import {
   Lock,
   LockOpen,
   Menu,
+  Pencil,
   Scale,
   Shield,
   Users,
@@ -52,6 +54,8 @@ const icones = {
   coracao: Heart,
   chama: Flame,
   setaParaBaixo: ChevronDown,
+  setaParaDireita: ChevronRight,
+  lapis: Pencil,
   setaParaCima: ChevronUp,
 } as const;
 

@@ -24,7 +24,10 @@ export function selecaoDeEmocoesValida(
   return valor.length >= 1;
 }
 
-const contadorGeral = (n: number) =>
+// Instrução e contador: na tela Novo registro ficam no título e no rodapé fixo
+// do diálogo (D-02); sozinho, o seletor os traz no corpo.
+export const instrucaoDeEmocoes = 'Marque uma ou mais emoções.';
+export const contadorDeEmocoes = (n: number) =>
   `${n} ${n === 1 ? 'emoção marcada' : 'emoções marcadas'}`;
 
 // Nomes do catálogo vêm em minúscula; a interface mostra com inicial maiúscula.
@@ -39,6 +42,9 @@ const GRUPOS = [
 type Props = {
   valor: readonly EmocaoMarcada[];
   aoMudar: (valor: EmocaoMarcada[]) => void;
+  // Só no seletor: tira a instrução e o contador do corpo, para a tela pôr os
+  // dois fora da lista que rola.
+  semTextosDeApoio?: boolean;
 };
 
 // Seletor de emoções (D-02): as 22 do catálogo em Leves, Pesadas e Neutra,
@@ -46,7 +52,11 @@ type Props = {
 // controlado; o valor sai na ordem do catálogo. Desmarcar uma emoção tira
 // também a intensidade dela. Não tem diálogo, botão Confirmar nem mensagem de
 // erro: são da tela Novo registro (RG-03).
-export function SeletorDeEmocoes({ valor, aoMudar }: Props) {
+export function SeletorDeEmocoes({
+  valor,
+  aoMudar,
+  semTextosDeApoio = false,
+}: Props) {
   const { cores } = useTema();
 
   const alternar = (codigo: string) => {
@@ -62,16 +72,18 @@ export function SeletorDeEmocoes({ valor, aoMudar }: Props) {
 
   return (
     <View>
-      <Text
-        style={{
-          marginBottom: espaco.p8,
-          color: cores.textoDeApoio,
-          fontFamily: familiaDeFonte.semSerifa,
-          fontSize: tamanhoDeTexto.texto.celular,
-        }}
-      >
-        Marque uma ou mais emoções.
-      </Text>
+      {semTextosDeApoio ? null : (
+        <Text
+          style={{
+            marginBottom: espaco.p8,
+            color: cores.textoDeApoio,
+            fontFamily: familiaDeFonte.semSerifa,
+            fontSize: tamanhoDeTexto.texto.celular,
+          }}
+        >
+          {instrucaoDeEmocoes}
+        </Text>
+      )}
       {GRUPOS.map(({ grupo, titulo }) => (
         <View
           key={grupo}
@@ -107,17 +119,19 @@ export function SeletorDeEmocoes({ valor, aoMudar }: Props) {
           </View>
         </View>
       ))}
-      <Text
-        aria-live="polite"
-        style={{
-          marginTop: espaco.p16,
-          color: cores.textoDeApoio,
-          fontFamily: familiaDeFonte.semSerifa,
-          fontSize: tamanhoDeTexto.texto.celular,
-        }}
-      >
-        {contadorGeral(valor.length)}
-      </Text>
+      {semTextosDeApoio ? null : (
+        <Text
+          aria-live="polite"
+          style={{
+            marginTop: espaco.p16,
+            color: cores.textoDeApoio,
+            fontFamily: familiaDeFonte.semSerifa,
+            fontSize: tamanhoDeTexto.texto.celular,
+          }}
+        >
+          {contadorDeEmocoes(valor.length)}
+        </Text>
+      )}
     </View>
   );
 }

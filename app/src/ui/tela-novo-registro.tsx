@@ -61,7 +61,8 @@ export type RascunhoDoRegistro = {
 
 export const mensagemSemPilar = 'Escolha ao menos um pilar.';
 
-const prazos = [
+// Prazos do retorno, com o código do catálogo; a revisão mostra os mesmos rótulos.
+export const prazos = [
   { valor: '7_dias', rotulo: '7 dias' },
   { valor: '30_dias', rotulo: '30 dias' },
   { valor: '3_meses', rotulo: '3 meses' },

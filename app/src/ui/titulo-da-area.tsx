@@ -1,10 +1,17 @@
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useLayoutDeCelular } from './layout';
 import { useTema } from './tema';
 import { coresPorVariavel } from './tema-inicial';
 import { espaco, familiaDeFonte, tamanhoDeTexto } from './tokens';
 
-type Props = { titulo: string };
+type Props = {
+  titulo: string;
+  // Leva o foco ao título (web) quando ele muda. Serve às trocas de tela dentro
+  // da mesma rota, como Novo registro e Revisar registro: o leitor de tela
+  // anuncia a tela nova.
+  focar?: boolean;
+};
 
 // Na web, tudo vem de classes (StyleSheet.create), com a cor pela variável CSS
 // do tema: o HTML estático não pode levar atributo style (CSP). O tamanho do
@@ -23,21 +30,31 @@ const estilos = StyleSheet.create({
   },
 });
 
-export function TituloDaArea({ titulo }: Props) {
+export function TituloDaArea({ titulo, focar = false }: Props) {
   const { cores } = useTema();
   const celular = useLayoutDeCelular();
   const web = Platform.OS === 'web';
+  const ref = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => {
+    if (!web || !focar) return;
+    (ref.current as unknown as HTMLElement | null)?.focus();
+  }, [web, focar, titulo]);
   const estilo = celular
     ? estilos.titulo
     : [estilos.titulo, estilos.tituloNoComputador];
+  const base = web
+    ? estilo
+    : StyleSheet.flatten([estilo, { color: cores.texto }]);
   return (
     <View style={estilos.caixa}>
       <Text
+        ref={ref}
+        {...(focar ? ({ tabIndex: -1 } as object) : {})}
         role="heading"
         aria-level={1}
-        style={
-          web ? estilo : StyleSheet.flatten([estilo, { color: cores.texto }])
-        }
+        // Sem contorno no foco por código (o título não é um controle). Fica
+        // fora do StyleSheet para não mudar o CSS do HTML estático (CSP).
+        style={focar ? [base, { outlineWidth: 0 }] : base}
       >
         {titulo}
       </Text>

@@ -223,6 +223,15 @@ export const seletorDePilar = {
   iconeDoMarcado: 16,
 } as const;
 
+// Seletor de emoções (D-02, medido na prancha em escala 2x): título do grupo
+// 18 px, 8 px entre pílulas e linhas; nome da emoção na linha de intensidade.
+export const seletorDeEmocoes = {
+  tituloDoGrupo: 18,
+  espacoEntreGrupos: 16,
+  larguraDoNomeNaIntensidade: 96,
+  larguraMinimaDosSegmentos: 220,
+} as const;
+
 // Anel de foco (decisão de Eli em 30/11): 2 px de espessura, afastado 2 px.
 // Sobre botões coloridos, uma faixa da cor do fundo fica por dentro do anel.
 export const anelDeFoco = {

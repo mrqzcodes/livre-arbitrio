@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { CampoDeTexto } from '../campo-de-texto';
 import { CatalogoDeComponentes } from '../catalogo-de-componentes';
 import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
+import { IntensidadeDasEmocoes, SeletorDeEmocoes } from '../seletor-de-emocoes';
 import { SeletorDePilarEParte } from '../seletor-de-pilar-e-parte';
 import { ProvedorDeTema } from '../tema';
 
@@ -80,6 +81,23 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     );
     expect(raiz.querySelectorAll('[role="checkbox"]').length).toBe(3);
     expect(raiz.querySelectorAll('[aria-expanded="true"]').length).toBe(1);
+    expect(await violacoes(raiz)).toEqual([]);
+    await desmontar();
+  });
+
+  it('seletor de emoções e intensidade, com emoções marcadas, sem violações', async () => {
+    const valor = [
+      { emocao: 'calma', intensidade: 'media' },
+      { emocao: 'cansaco' },
+    ];
+    const { raiz, desmontar } = await montar(
+      <>
+        <SeletorDeEmocoes valor={valor} aoMudar={() => {}} />
+        <IntensidadeDasEmocoes valor={valor} aoMudar={() => {}} />
+      </>,
+    );
+    expect(raiz.querySelectorAll('[aria-pressed="true"]').length).toBe(3);
+    expect(raiz.querySelectorAll('[role="group"]').length).toBe(5);
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });

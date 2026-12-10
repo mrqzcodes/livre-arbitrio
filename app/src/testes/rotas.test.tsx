@@ -51,6 +51,18 @@ describe('rota raiz', () => {
   });
 });
 
+describe('rota do Novo registro', () => {
+  it('abre com o formulário e sem conteúdo de registro na URL', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/novo-registro' });
+    expect(screen).toHavePathname('/novo-registro');
+    expect(screen.getByRole('heading', { name: 'Novo registro' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Revisar registro' }),
+    ).toBeTruthy();
+    expect(screen).toHaveSearchParams({});
+  });
+});
+
 describe('rotas das áreas', () => {
   it.each(rotas)('%s mostra o título da área', async (caminho, titulo) => {
     await renderRouter(pastaDasRotas, { initialUrl: caminho });

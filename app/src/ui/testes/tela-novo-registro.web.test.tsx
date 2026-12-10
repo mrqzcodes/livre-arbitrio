@@ -183,6 +183,31 @@ describe('teclado', () => {
     expect(aoRevisar).not.toHaveBeenCalled();
   });
 
+  it('no instante do foco, o campo já tem aria-describedby apontando para a mensagem, em cada tentativa', async () => {
+    await montar();
+    const vistos: (string | null)[] = [];
+    const aoFocar = (e: FocusEvent) => {
+      const alvo = e.target as HTMLElement;
+      if (alvo.getAttribute('aria-haspopup') !== 'dialog') return;
+      const id = alvo.getAttribute('aria-describedby');
+      vistos.push(
+        id ? (document.getElementById(id)?.textContent ?? null) : null,
+      );
+    };
+    document.addEventListener('focus', aoFocar, true);
+    try {
+      await tocar(botaoPorNome('Revisar registro'));
+      expect(vistos).toEqual(['Escolha ao menos um pilar.']);
+      await tocar(botaoPorNome('Revisar registro'));
+      expect(vistos).toEqual([
+        'Escolha ao menos um pilar.',
+        'Escolha ao menos um pilar.',
+      ]);
+    } finally {
+      document.removeEventListener('focus', aoFocar, true);
+    }
+  });
+
   it('com pilar e sem emoção, o foco vai ao campo das emoções', async () => {
     await montar();
     await tocar(campoPorRotulo('Pilar e parte'));

@@ -329,14 +329,21 @@ export function TelaNovoRegistro({
     prazo_retorno: escolha ? prazo : null,
   });
 
+  // O foco só vai ao campo com erro depois do render que mostra a mensagem:
+  // assim o campo já tem aria-describedby quando recebe o foco e o leitor de
+  // tela anuncia o erro. Cada nova tentativa muda o contador e refaz o foco.
+  const [tentativas, definirTentativas] = useState(0);
+  useEffect(() => {
+    if (tentativas === 0) return;
+    if (!selecaoDePilarValida(pilares)) focar(botaoDosPilares);
+    else if (!selecaoDeEmocoesValida(emocoes)) focar(botaoDasEmocoes);
+    // Só a tentativa dispara o foco; as marcações lidas são as do render dela.
+  }, [tentativas]);
+
   const seguir = (entregar: (r: RascunhoDoRegistro) => void) => {
     definirTentou(true);
-    if (!selecaoDePilarValida(pilares)) {
-      focar(botaoDosPilares);
-      return;
-    }
-    if (!selecaoDeEmocoesValida(emocoes)) {
-      focar(botaoDasEmocoes);
+    if (!selecaoDePilarValida(pilares) || !selecaoDeEmocoesValida(emocoes)) {
+      definirTentativas((n) => n + 1);
       return;
     }
     entregar(rascunho());

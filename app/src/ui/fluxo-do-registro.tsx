@@ -1,54 +1,108 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type {
+  NovoRegistro,
+  RegistroCompleto,
+  RepositorioDoDiario,
+} from '../dados/repositorio';
 import { useNoCliente } from './layout';
 import {
   TelaNovoRegistro,
   type RascunhoDoRegistro,
 } from './tela-novo-registro';
+import { TelaRegistroGuardado } from './tela-registro-guardado';
 import { TelaRevisarRegistro } from './tela-revisar-registro';
 import { TituloDaArea } from './titulo-da-area';
 
 type Props = {
-  // "Guardar para sempre" entrega o rascunho. Quem grava é a RG-05.
-  aoGuardar: (rascunho: RascunhoDoRegistro) => void;
+  // Só o que o fluxo usa do repositório; quem passa é a rota.
+  repositorio: Pick<RepositorioDoDiario, 'guardarRegistro'>;
+  // "Voltar ao diário", na tela Registro guardado.
+  aoVoltarAoDiario: () => void;
 };
 
-// Fluxo Novo registro e Revisar registro (RG-03 e RG-04) numa só rota. O
-// rascunho vive só neste estado, na memória: nunca em URL, histórico,
-// localStorage, sessionStorage ou IndexedDB (dado de saúde). Ao sair da rota o
-// componente desmonta e o rascunho some. "Voltar ao registro" remonta o
+// Rascunho para o que o repositório grava. Com "É uma escolha", o tipo é
+// escolha e leva o prazo; senão é vivência. Anotação só com espaços vale como
+// sem anotação: o repositório recebe texto vazio (status sem_texto).
+export function paraNovoRegistro(r: RascunhoDoRegistro): NovoRegistro {
+  const texto = r.texto.trim() === '' ? '' : r.texto;
+  return {
+    tipo: r.escolha ? 'escolha' : 'vivencia',
+    texto,
+    pilares: r.pilares.map(({ pilar, parte }) => ({ pilar, parte })),
+    emocoes: r.emocoes.map(({ emocao, intensidade }) =>
+      intensidade ? { emocao, intensidade } : { emocao },
+    ),
+    ...(r.escolha && r.prazo_retorno ? { prazo_retorno: r.prazo_retorno } : {}),
+  };
+}
+
+type Etapa = 'novo' | 'revisao' | 'guardado';
+
+const titulos: Record<Etapa, string> = {
+  novo: 'Novo registro',
+  revisao: 'Revisar registro',
+  guardado: 'Registro guardado',
+};
+
+// Fluxo Novo registro, Revisar registro e Registro guardado (RG-03 a RG-05)
+// numa só rota. O rascunho vive só neste estado, na memória: nunca em URL,
+// histórico, localStorage, sessionStorage ou IndexedDB (dado de saúde). Ao
+// sair da rota o componente desmonta e o rascunho some; ao guardar, ele some
+// na hora e fica só o registro gravado. "Voltar ao registro" remonta o
 // formulário com o rascunho, sem perder nada, quantas vezes for preciso.
 // O título sai no HTML estático; o resto só depois da hidratação, porque os
 // controles usam estilos que o HTML estático não pode levar (CSP).
-export function FluxoDoRegistro({ aoGuardar }: Props) {
+export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
   const noCliente = useNoCliente();
   const [rascunho, definirRascunho] = useState<RascunhoDoRegistro | null>(null);
-  const [revisando, definirRevisando] = useState(false);
+  const [etapa, definirEtapa] = useState<Etapa>('novo');
+  const [guardado, definirGuardado] = useState<RegistroCompleto | null>(null);
   // O foco só vai ao título depois da primeira troca de tela.
   const [trocou, definirTrocou] = useState(false);
+  // Grava uma vez só: um segundo toque enquanto grava não cria outro registro.
+  const gravando = useRef(false);
 
-  const ir = (revisao: boolean) => {
-    definirRevisando(revisao);
+  const ir = (proxima: Etapa) => {
+    definirEtapa(proxima);
     definirTrocou(true);
+  };
+
+  const guardar = async (r: RascunhoDoRegistro) => {
+    if (gravando.current) return;
+    gravando.current = true;
+    try {
+      const gravado = await repositorio.guardarRegistro(paraNovoRegistro(r));
+      definirRascunho(null);
+      definirGuardado(gravado);
+      ir('guardado');
+    } catch {
+      // Sem detalhe do erro e sem conteúdo: nada vai para log. Fica na revisão
+      // com o rascunho, e dá para tentar de novo. O aviso ao usuário depende
+      // de texto que ainda não existe nos documentos (dúvida no PR).
+      gravando.current = false;
+    }
   };
 
   return (
     <>
-      <TituloDaArea
-        titulo={revisando ? 'Revisar registro' : 'Novo registro'}
-        focar={trocou}
-      />
-      {!noCliente ? null : revisando && rascunho ? (
+      <TituloDaArea titulo={titulos[etapa]} focar={trocou} />
+      {!noCliente ? null : etapa === 'guardado' && guardado ? (
+        <TelaRegistroGuardado
+          registro={guardado}
+          aoVoltarAoDiario={aoVoltarAoDiario}
+        />
+      ) : etapa === 'revisao' && rascunho ? (
         <TelaRevisarRegistro
           rascunho={rascunho}
-          aoVoltar={() => ir(false)}
-          aoGuardar={aoGuardar}
+          aoVoltar={() => ir('novo')}
+          aoGuardar={guardar}
         />
       ) : (
         <TelaNovoRegistro
           rascunhoInicial={rascunho ?? undefined}
           aoRevisar={(r) => {
             definirRascunho(r);
-            ir(true);
+            ir('revisao');
           }}
           // Abrir o novo registro com a seleção marcada é da RG-06.
           aoContinuar={() => {}}

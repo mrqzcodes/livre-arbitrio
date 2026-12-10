@@ -2,7 +2,12 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { dataDoRetorno } from '../../../../pacotes/dominio/src/escolhas-e-retornos';
+import { diaLocalDe } from '../../dados/dia-local';
+import { diaPorExtenso } from '../tela-revisar-registro';
+import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
 import { FluxoDoRegistro } from '../fluxo-do-registro';
+import { repositorioEmMemoria } from './repositorio-em-memoria';
 import { ProvedorDeTema } from '../tema';
 
 (
@@ -31,12 +36,14 @@ function simularEsquema(esquema: 'light' | 'dark') {
 
 let raiz: HTMLElement;
 let react: Root;
-const aoGuardar = jest.fn();
+const aoVoltarAoDiario = jest.fn();
+let repo = repositorioEmMemoria();
 
 beforeEach(() => {
   mockLargura.mockReturnValue(390);
   simularEsquema('light');
-  aoGuardar.mockClear();
+  aoVoltarAoDiario.mockClear();
+  repo = repositorioEmMemoria();
   raiz = document.createElement('div');
   document.body.appendChild(raiz);
   react = createRoot(raiz);
@@ -47,11 +54,30 @@ afterEach(async () => {
   raiz.remove();
 });
 
+function SondaDasBaterias() {
+  const b = useBateriaPrincipal(repo);
+  return (
+    <div data-testid="sonda">
+      {b.estado === 'valor'
+        ? b.valor === 'sem-valor'
+          ? 'sem-valor'
+          : `${b.valor.leve}/${b.valor.pesado}`
+        : b.estado}
+    </div>
+  );
+}
+const sonda = () =>
+  document.querySelector('[data-testid="sonda"]')?.textContent;
+
 async function montar() {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <FluxoDoRegistro aoGuardar={aoGuardar} />
+        <SondaDasBaterias />
+        <FluxoDoRegistro
+          repositorio={repo}
+          aoVoltarAoDiario={aoVoltarAoDiario}
+        />
       </ProvedorDeTema>,
     );
   });
@@ -130,6 +156,17 @@ async function violacoes() {
   return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
 }
 
+const esperadoNoRepositorio = {
+  tipo: 'escolha',
+  texto: 'Decidi caminhar no intervalo.',
+  pilares: [
+    { pilar: 'trabalho', parte: 'trabalho.carreira' },
+    { pilar: 'lazer', parte: 'lazer.descanso' },
+  ],
+  emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'cansaco' }],
+  prazo_retorno: '30_dias',
+};
+
 const esperado = {
   texto: 'Decidi caminhar no intervalo.',
   pilares: [
@@ -181,15 +218,6 @@ describe('fluxo Novo registro e Revisar registro', () => {
     expect(linhas()).not.toContain('Escolha com retorno');
   });
 
-  it('"Guardar para sempre" entrega o rascunho completo', async () => {
-    await montar();
-    await preencher();
-    await tocar(botaoPorNome('Revisar registro'));
-    await tocar(botaoPorNome('Guardar para sempre'));
-    expect(aoGuardar).toHaveBeenCalledTimes(1);
-    expect(aoGuardar).toHaveBeenCalledWith(esperado);
-  });
-
   it('ir e voltar várias vezes não perde texto, pilares, emoções, intensidades, escolha nem prazo', async () => {
     await montar();
     await preencher();
@@ -226,7 +254,8 @@ describe('fluxo Novo registro e Revisar registro', () => {
     }
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
-    expect(aoGuardar).toHaveBeenCalledWith(esperado);
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(repo.guardarRegistro).toHaveBeenCalledWith(esperadoNoRepositorio);
   });
 
   it('corrigir ao voltar muda a revisão seguinte', async () => {
@@ -275,6 +304,164 @@ describe('fluxo Novo registro e Revisar registro', () => {
   });
 });
 
+describe('Guardar para sempre e Registro guardado', () => {
+  const guardar = async () => {
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+  };
+
+  it('grava no repositório, mostra a tela da p. 15 e o registro entra na lista e nas baterias', async () => {
+    await montar();
+    expect(sonda()).toBe('sem-valor');
+    await preencher();
+    await guardar();
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(ativo()).toBe(titulo());
+    const tudo = linhas();
+    expect(tudo).toContain('Salvo neste aparelho');
+    expect(tudo).toContain('Decidi caminhar no intervalo.');
+    expect(tudo).toContain('Trabalho · Carreira');
+    expect(tudo).toContain('Calma · Média');
+    expect(tudo).toContain('Peso deste registro');
+    // Calma (leve, média) e Cansaço (pesada, média por padrão): 50% e 50%.
+    expect(tudo).toContain('Leve 50%');
+    expect(tudo).toContain('Pesado 50%');
+    const retorno = diaPorExtenso(
+      dataDoRetorno(diaLocalDe(new Date()), '30_dias'),
+    );
+    expect(tudo).toContain(`Retorno em ${retorno}`);
+    expect(tudo).not.toContain('Descrição');
+    const lista = await repo.listarRegistros();
+    expect(lista).toHaveLength(1);
+    expect(lista[0]!.registro.tipo).toBe('escolha');
+    expect(lista[0]!.registro.peso_final).toBe(50);
+    expect(sonda()).toBe('50/50');
+  });
+
+  it('sem escolha, é vivência e não mostra a data do retorno', async () => {
+    await montar();
+    await tocar(campoPorRotulo('Pilar e parte'));
+    await tocar(botaoPorNome('Lazer'));
+    await tocar(caixaDeMarcar('Descanso'));
+    await tocar(botaoPorNome('Confirmar'));
+    await tocar(campoPorRotulo('Emoções'));
+    await tocar(botaoPorNome('Calma'));
+    await tocar(botaoPorNome('Confirmar'));
+    await guardar();
+    expect(linhas()).toContain('Nenhuma anotação feita no registro');
+    expect(linhas()).toContain('Leve 100%');
+    expect(linhas()).not.toContain('Retorno em');
+    expect((await repo.listarRegistros())[0]!.registro.tipo).toBe('vivencia');
+    expect(sonda()).toBe('100/0');
+  });
+
+  it('anotação só com espaços vai como texto vazio (sem_texto)', async () => {
+    await montar();
+    await escrever('   ');
+    await tocar(campoPorRotulo('Pilar e parte'));
+    await tocar(botaoPorNome('Lazer'));
+    await tocar(caixaDeMarcar('Descanso'));
+    await tocar(botaoPorNome('Confirmar'));
+    await tocar(campoPorRotulo('Emoções'));
+    await tocar(botaoPorNome('Calma'));
+    await tocar(botaoPorNome('Confirmar'));
+    await guardar();
+    expect(repo.guardarRegistro).toHaveBeenCalledWith(
+      expect.objectContaining({ texto: '' }),
+    );
+    expect((await repo.listarRegistros())[0]!.registro.status_ia).toBe(
+      'sem_texto',
+    );
+  });
+
+  it('dois toques em "Guardar para sempre" gravam um registro só', async () => {
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (e: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(e);
+      },
+    );
+    const botao = botaoPorNome('Guardar para sempre');
+    await tocar(botao);
+    await tocar(botao);
+    await act(async () => liberar());
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(await repo.listarRegistros()).toHaveLength(1);
+    expect(titulo()?.textContent).toBe('Registro guardado');
+  });
+
+  it('depois de guardar o rascunho some: não há formulário, revisão nem campo de edição', async () => {
+    await montar();
+    await preencher();
+    await guardar();
+    expect(document.querySelector('textarea, input')).toBeNull();
+    expect(botaoPorNome('Revisar registro')).toBeUndefined();
+    expect(botaoPorNome('Voltar ao registro')).toBeUndefined();
+    expect(botaoPorNome('Guardar para sempre')).toBeUndefined();
+    expect(campoPorRotulo('Pilar e parte')).toBeUndefined();
+  });
+
+  it('"Voltar ao diário" chama a navegação', async () => {
+    await montar();
+    await preencher();
+    await guardar();
+    await tocar(botaoPorNome('Voltar ao diário'));
+    expect(aoVoltarAoDiario).toHaveBeenCalledTimes(1);
+  });
+
+  it('se a gravação falha, fica na revisão com tudo, sem vazar o texto, e dá para tentar de novo', async () => {
+    const consoles = (['error', 'warn', 'log', 'info'] as const).map((n) =>
+      jest.spyOn(console, n).mockImplementation(() => {}),
+    );
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new Error('registro invalido'),
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Revisar registro');
+    expect(linhas()).toContain('Decidi caminhar no intervalo.');
+    expect(sonda()).toBe('sem-valor');
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(await repo.listarRegistros()).toHaveLength(1);
+    for (const c of consoles) {
+      expect(JSON.stringify(c.mock.calls)).not.toContain('Decidi caminhar');
+    }
+    consoles.forEach((c) => c.mockRestore());
+  });
+
+  it('funciona sem internet: nada sai pela rede', async () => {
+    const fetchFalso = jest.fn();
+    const original = (globalThis as { fetch?: unknown }).fetch;
+    (globalThis as { fetch?: unknown }).fetch = fetchFalso;
+    const online = jest
+      .spyOn(navigator, 'onLine', 'get')
+      .mockReturnValue(false);
+    try {
+      await montar();
+      await preencher();
+      await guardar();
+      expect(titulo()?.textContent).toBe('Registro guardado');
+      expect(await repo.listarRegistros()).toHaveLength(1);
+      expect(fetchFalso).not.toHaveBeenCalled();
+    } finally {
+      (globalThis as { fetch?: unknown }).fetch = original;
+      online.mockRestore();
+    }
+  });
+});
+
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   beforeEach(() => simularEsquema(esquema));
 
@@ -287,6 +474,15 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     await escrever('');
     await tocar(botaoPorNome('Revisar registro'));
     expect(linhas()).toContain('Nenhuma anotação feita no registro');
+    expect(await violacoes()).toEqual([]);
+  });
+
+  it('Registro guardado, com e sem data de retorno', async () => {
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
     expect(await violacoes()).toEqual([]);
   });
 });

@@ -4,7 +4,11 @@ import { lerDia } from '../../../pacotes/dominio/src/escolhas-e-retornos';
 import { Botao } from './botao';
 import { Icone, type NomeDoIcone } from './icone';
 import { iconeDoPilar } from './seletor-de-pilar-e-parte';
-import { prazos, type RascunhoDoRegistro } from './tela-novo-registro';
+import {
+  MensagemDeErro,
+  prazos,
+  type RascunhoDoRegistro,
+} from './tela-novo-registro';
 import { useTema } from './tema';
 import {
   campoDeTexto,
@@ -102,8 +106,10 @@ type Props = {
   data?: Date;
   // Volta à tela Novo registro com tudo como estava.
   aoVoltar: () => void;
-  // Quem grava é a RG-05.
+  // Quem grava é o fluxo (RG-05).
   aoGuardar: (rascunho: RascunhoDoRegistro) => void;
+  // Mensagem fixa de falha ao gravar, perto de "Guardar para sempre".
+  erroAoGuardar?: string;
 };
 
 // Revisar registro (guia p. 15): mostra o texto e as escolhas como estão, sem
@@ -115,6 +121,7 @@ export function TelaRevisarRegistro({
   data,
   aoVoltar,
   aoGuardar,
+  erroAoGuardar,
 }: Props) {
   const { cores } = useTema();
   const prazo = prazos.find((p) => p.valor === rascunho.prazo_retorno);
@@ -196,6 +203,9 @@ export function TelaRevisarRegistro({
       </Text>
 
       <View style={{ gap: espaco.p12 }}>
+        {erroAoGuardar ? (
+          <MensagemDeErro id="erro-ao-guardar" texto={erroAoGuardar} alerta />
+        ) : null}
         <Botao
           rotulo="Guardar para sempre"
           aoPressionar={() => aoGuardar(rascunho)}

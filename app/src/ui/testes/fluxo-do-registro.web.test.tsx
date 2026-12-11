@@ -98,6 +98,11 @@ const caixaDeMarcar = (inicio: string) =>
     (c) => c.textContent?.startsWith(inicio),
   );
 const titulo = () => document.querySelector('[role="heading"][aria-level="1"]');
+const mensagemDeFalha = 'Não foi possível guardar o registro. Tente novamente.';
+const alertas = () =>
+  Array.from(document.querySelectorAll('[role="alert"]')).map(
+    (a) => a.textContent,
+  );
 const ativo = () => document.activeElement as HTMLElement | null;
 
 async function tocar(no: HTMLElement | undefined) {
@@ -432,13 +437,66 @@ describe('Guardar para sempre e Registro guardado', () => {
     expect(titulo()?.textContent).toBe('Revisar registro');
     expect(linhas()).toContain('Decidi caminhar no intervalo.');
     expect(sonda()).toBe('sem-valor');
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    expect(linhas()).not.toContain('registro invalido');
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(alertas()).toEqual([]);
     expect(await repo.listarRegistros()).toHaveLength(1);
     for (const c of consoles) {
       expect(JSON.stringify(c.mock.calls)).not.toContain('Decidi caminhar');
     }
     consoles.forEach((c) => c.mockRestore());
+  });
+
+  it('a falha mostra o alerta e a nova tentativa o apaga ao começar', async () => {
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (e: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(e);
+      },
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toEqual([]);
+    expect(titulo()?.textContent).toBe('Revisar registro');
+    await act(async () => liberar());
+    expect(titulo()?.textContent).toBe('Registro guardado');
+  });
+
+  it('duplo toque seguido de falha mostra um só alerta e permite nova tentativa', async () => {
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    let recusar!: () => void;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise((_, rejeitar) => {
+          recusar = () => rejeitar(new Error('x'));
+        }),
+    );
+    const botao = botaoPorNome('Guardar para sempre');
+    await tocar(botao);
+    await tocar(botao);
+    await act(async () => recusar());
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    expect(await repo.listarRegistros()).toHaveLength(0);
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(2);
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(await repo.listarRegistros()).toHaveLength(1);
   });
 
   it('funciona sem internet: nada sai pela rede', async () => {
@@ -474,6 +532,16 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     await escrever('');
     await tocar(botaoPorNome('Revisar registro'));
     expect(linhas()).toContain('Nenhuma anotação feita no registro');
+    expect(await violacoes()).toEqual([]);
+  });
+
+  it('revisão com o alerta de falha ao guardar', async () => {
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toEqual([mensagemDeFalha]);
     expect(await violacoes()).toEqual([]);
   });
 

@@ -36,6 +36,9 @@ export function paraNovoRegistro(r: RascunhoDoRegistro): NovoRegistro {
   };
 }
 
+export const mensagemDeFalhaAoGuardar =
+  'Não foi possível guardar o registro. Tente novamente.';
+
 type Etapa = 'novo' | 'revisao' | 'guardado';
 
 const titulos: Record<Etapa, string> = {
@@ -61,6 +64,7 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
   const [trocou, definirTrocou] = useState(false);
   // Grava uma vez só: um segundo toque enquanto grava não cria outro registro.
   const gravando = useRef(false);
+  const [falhou, definirFalhou] = useState(false);
 
   const ir = (proxima: Etapa) => {
     definirEtapa(proxima);
@@ -70,15 +74,16 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
   const guardar = async (r: RascunhoDoRegistro) => {
     if (gravando.current) return;
     gravando.current = true;
+    definirFalhou(false);
     try {
       const gravado = await repositorio.guardarRegistro(paraNovoRegistro(r));
       definirRascunho(null);
       definirGuardado(gravado);
       ir('guardado');
     } catch {
-      // Sem detalhe do erro e sem conteúdo: nada vai para log. Fica na revisão
-      // com o rascunho, e dá para tentar de novo. O aviso ao usuário depende
-      // de texto que ainda não existe nos documentos (dúvida no PR).
+      // Sem detalhe do erro e sem conteúdo: nada vai para log nem para a
+      // mensagem. Fica na revisão com o rascunho, e dá para tentar de novo.
+      definirFalhou(true);
       gravando.current = false;
     }
   };
@@ -96,6 +101,7 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
           rascunho={rascunho}
           aoVoltar={() => ir('novo')}
           aoGuardar={guardar}
+          erroAoGuardar={falhou ? mensagemDeFalhaAoGuardar : undefined}
         />
       ) : (
         <TelaNovoRegistro

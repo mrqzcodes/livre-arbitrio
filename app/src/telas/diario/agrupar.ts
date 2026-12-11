@@ -52,11 +52,15 @@ function diaAnterior(dia: string): string {
   return diaLocalDe(new Date(ano, mes - 1, d - 1));
 }
 
-/** "Hoje, 20 de novembro", "Ontem, 19 de novembro" ou "18 de novembro". */
+/** "Hoje, 20 de novembro", "Ontem, 19 de novembro", "18 de novembro" ou, em outro ano, "18 de novembro de 2025". */
 export function rotuloDoDia(dia: string, hoje: string): string {
   if (dia === hoje) return `Hoje, ${diaPorExtenso(dia)}`;
   if (dia === diaAnterior(hoje)) return `Ontem, ${diaPorExtenso(dia)}`;
-  return diaPorExtenso(dia);
+  // Dia de outro ano mostra o ano (decisão do Eli, #30).
+  const comAno = dia.slice(0, 4) !== hoje.slice(0, 4);
+  return comAno
+    ? `${diaPorExtenso(dia)} de ${dia.slice(0, 4)}`
+    : diaPorExtenso(dia);
 }
 
 /** "09h20", no fuso do aparelho. */

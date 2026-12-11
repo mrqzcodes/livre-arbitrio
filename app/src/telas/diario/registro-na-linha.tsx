@@ -25,6 +25,8 @@ import {
 } from '../registro/tela-revisar-registro';
 import { horario } from './agrupar';
 
+export const linhasDaAnotacao = 3;
+
 const nomesDoTipo: Record<TipoRegistro, string> = {
   vivencia: 'Vivência',
   escolha: 'Escolha',
@@ -105,6 +107,9 @@ function RegistroNaLinhaBruto({ dados, celular }: Props) {
       <View style={[estilos.corpo, !celular && estilos.corpoNoComputador]}>
         <View style={estilos.texto}>
           <Text
+            // Corte em 3 linhas com reticências (decisão do Eli, #30). O texto
+            // inteiro continua no DOM/na árvore: o leitor de tela lê tudo.
+            numberOfLines={linhasDaAnotacao}
             style={[
               estilos.descricao,
               !celular && estilos.descricaoNoComputador,

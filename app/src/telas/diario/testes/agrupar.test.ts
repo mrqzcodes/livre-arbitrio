@@ -18,6 +18,22 @@ describe('rótulos de dia', () => {
     expect(rotuloDoDia('2026-11-18', '2026-11-20')).toBe('18 de novembro');
   });
 
+  it('dia do ano atual sem o ano; de outro ano, com o ano', () => {
+    expect(rotuloDoDia('2026-03-05', '2026-11-20')).toBe('5 de março');
+    expect(rotuloDoDia('2025-11-18', '2026-11-20')).toBe(
+      '18 de novembro de 2025',
+    );
+  });
+
+  it('virada de ano: 31 de dezembro é Ontem; 30 de dezembro leva o ano', () => {
+    expect(rotuloDoDia('2026-12-31', '2027-01-01')).toBe(
+      'Ontem, 31 de dezembro',
+    );
+    expect(rotuloDoDia('2026-12-30', '2027-01-01')).toBe(
+      '30 de dezembro de 2026',
+    );
+  });
+
   it('Ontem atravessa a virada de mês e de ano', () => {
     expect(rotuloDoDia('2026-10-31', '2026-11-01')).toBe(
       'Ontem, 31 de outubro',

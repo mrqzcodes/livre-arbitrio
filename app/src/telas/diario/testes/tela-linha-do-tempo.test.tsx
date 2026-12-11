@@ -191,6 +191,20 @@ describe.each(['claro', 'escuro'] as const)(
       ).toHaveLength(3);
     });
 
+    it('anotação longa é cortada em 3 linhas, com o texto inteiro na árvore', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      const longa = 'Anotação muito longa. '.repeat(200).trim();
+      const h = AGORA;
+      await emitir([
+        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
+          texto: longa,
+        }),
+      ]);
+      const no = screen.getByText(longa);
+      expect(no.props.numberOfLines).toBe(3);
+    });
+
     it('sem registros: só o cartão, com as baterias sem valor e nenhum texto novo', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);

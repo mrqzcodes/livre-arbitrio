@@ -23,7 +23,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8=' 'sha256-O90R5vn8j/R/zkAF2u8wn1mS6ne7ylQIKvZQsMao5iU='; style-src 'self' 'sha256-+285WN4fVUVStfq5ircrTtbfOvabqtsFSPBR6sO14oc=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-Oo5gY2RLZzqICwKQD0oosS4T7p/jNXfMI+wuZ3jaa0I=' 'sha256-iByiMJWncc4funyRYtRCM+egZo0wYysjpWlLWdPm/lw=' 'sha256-rAsZX+hTi+JY/qoeWXnu23cP5TNQxUOmYfewnN6SCtY='; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8=' 'sha256-O90R5vn8j/R/zkAF2u8wn1mS6ne7ylQIKvZQsMao5iU='; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-Oo5gY2RLZzqICwKQD0oosS4T7p/jNXfMI+wuZ3jaa0I=' 'sha256-iByiMJWncc4funyRYtRCM+egZo0wYysjpWlLWdPm/lw=' 'sha256-nlTiZHKx3mJHKGHkTVBB7q7Fy5rbcaytslDR6QepcAU=' 'sha256-rAsZX+hTi+JY/qoeWXnu23cP5TNQxUOmYfewnN6SCtY=' 'sha256-yGLbBpykf74/Z3VbzaY4cbOxpaDd8IK+ctGkoj7gzFw='; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         {
           "key": "X-Content-Type-Options",

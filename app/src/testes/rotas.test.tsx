@@ -10,7 +10,7 @@ const pastaDasRotas = './src/app';
 
 const rotas: [string, string][] = [
   ['/meu-diario', 'Meu diário'],
-  ['/meu-diario/linha-do-tempo', 'Linha do tempo'],
+  ['/meu-diario/linha-do-tempo', 'Meu diário'],
   ['/meu-diario/calendario', 'Calendário'],
   ['/meu-diario/evolucao', 'Evolução'],
   ['/escolhas-e-retornos', 'Escolhas e retornos'],

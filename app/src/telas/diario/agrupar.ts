@@ -1,0 +1,102 @@
+import { lerDia } from '@livre-arbitrio/dominio';
+import { diaLocalDe } from '../../dados/dia-local';
+import type { RegistroCompleto } from '../../dados/repositorio';
+
+// Só apresentação da linha do tempo: agrupar por dia e escrever o rótulo.
+// Nenhuma regra do domínio é refeita aqui.
+
+export type ItemDaLinha =
+  | { tipo: 'dia'; chave: string; rotulo: string }
+  | { tipo: 'registro'; chave: string; dados: RegistroCompleto };
+
+const meses = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+const diasDaSemana = [
+  'Domingo',
+  'Segunda-feira',
+  'Terça-feira',
+  'Quarta-feira',
+  'Quinta-feira',
+  'Sexta-feira',
+  'Sábado',
+];
+
+/** "20 de novembro", a partir de AAAA-MM-DD. */
+export function diaPorExtenso(dia: string): string {
+  const [, mes, d] = lerDia(dia);
+  return `${d} de ${meses[mes - 1]}`;
+}
+
+/** "Sexta-feira, 20 de novembro de 2026" (linha acima do título, p. 11). */
+export function dataCompleta(data: Date): string {
+  return `${diasDaSemana[data.getDay()]}, ${data.getDate()} de ${
+    meses[data.getMonth()]
+  } de ${data.getFullYear()}`;
+}
+
+function diaAnterior(dia: string): string {
+  const [ano, mes, d] = lerDia(dia);
+  return diaLocalDe(new Date(ano, mes - 1, d - 1));
+}
+
+/** "Hoje, 20 de novembro", "Ontem, 19 de novembro" ou "18 de novembro". */
+export function rotuloDoDia(dia: string, hoje: string): string {
+  if (dia === hoje) return `Hoje, ${diaPorExtenso(dia)}`;
+  if (dia === diaAnterior(hoje)) return `Ontem, ${diaPorExtenso(dia)}`;
+  return diaPorExtenso(dia);
+}
+
+/** "09h20", no fuso do aparelho. */
+export function horario(criadoEm: string): string {
+  const data = new Date(criadoEm);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(data.getHours())}h${p(data.getMinutes())}`;
+}
+
+/**
+ * Lista plana para a lista virtualizada: um cabeçalho por dia, seguido dos
+ * registros daquele dia. Do mais recente para o mais antigo.
+ */
+export function agruparPorDia(
+  registros: readonly RegistroCompleto[],
+  hoje: string,
+): ItemDaLinha[] {
+  const ordenados = [...registros].sort(
+    (a, b) =>
+      b.registro.dia_local.localeCompare(a.registro.dia_local) ||
+      b.registro.criado_em.localeCompare(a.registro.criado_em) ||
+      b.registro.id.localeCompare(a.registro.id),
+  );
+  const itens: ItemDaLinha[] = [];
+  let diaAtual: string | undefined;
+  for (const dados of ordenados) {
+    const dia = dados.registro.dia_local;
+    if (dia !== diaAtual) {
+      diaAtual = dia;
+      itens.push({
+        tipo: 'dia',
+        chave: `dia-${dia}`,
+        rotulo: rotuloDoDia(dia, hoje),
+      });
+    }
+    itens.push({
+      tipo: 'registro',
+      chave: `registro-${dados.registro.id}`,
+      dados,
+    });
+  }
+  return itens;
+}

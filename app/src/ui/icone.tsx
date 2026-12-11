@@ -19,6 +19,7 @@ import {
   LockOpen,
   Menu,
   Pencil,
+  Plus,
   Scale,
   Shield,
   Users,
@@ -56,6 +57,7 @@ const icones = {
   setaParaBaixo: ChevronDown,
   setaParaDireita: ChevronRight,
   lapis: Pencil,
+  mais: Plus,
   setaParaCima: ChevronUp,
 } as const;
 

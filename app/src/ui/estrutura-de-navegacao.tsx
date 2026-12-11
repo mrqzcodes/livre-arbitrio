@@ -85,7 +85,32 @@ function elemento(ref: { current: unknown }) {
   return ref.current as HTMLElement | null;
 }
 
-function MenuLateral({ children }: { children: ReactNode }) {
+const preenche = StyleSheet.create({ tudo: { flex: 1 } });
+
+// Quem tem lista virtualizada rola por conta própria (rolagemPropria): a página
+// só reserva a altura, senão a lista perderia a virtualização dentro do
+// ScrollView.
+function Rolagem({
+  propria,
+  children,
+}: {
+  propria: boolean;
+  children: ReactNode;
+}) {
+  return propria ? (
+    <View style={preenche.tudo}>{children}</View>
+  ) : (
+    <ScrollView>{children}</ScrollView>
+  );
+}
+
+function MenuLateral({
+  children,
+  rolagemPropria,
+}: {
+  children: ReactNode;
+  rolagemPropria: boolean;
+}) {
   const estilos = useEstilos();
   return (
     <View style={estilos.colunas}>
@@ -99,15 +124,19 @@ function MenuLateral({ children }: { children: ReactNode }) {
         </ScrollView>
       </View>
       <View role="main" style={estilos.principal}>
-        <ScrollView>{children}</ScrollView>
+        <Rolagem propria={rolagemPropria}>{children}</Rolagem>
       </View>
     </View>
   );
 }
 
-type PropsDoCelular = { faixa?: ReactNode; children: ReactNode };
+type PropsDoCelular = {
+  faixa?: ReactNode;
+  children: ReactNode;
+  rolagemPropria: boolean;
+};
 
-function Celular({ faixa, children }: PropsDoCelular) {
+function Celular({ faixa, children, rolagemPropria }: PropsDoCelular) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const caminho = usePathname();
@@ -208,7 +237,7 @@ function Celular({ faixa, children }: PropsDoCelular) {
       >
         {faixa}
         <View role="main" style={estilos.conteudo}>
-          <ScrollView>{children}</ScrollView>
+          <Rolagem propria={rolagemPropria}>{children}</Rolagem>
         </View>
       </View>
       {aberto && (
@@ -225,14 +254,26 @@ function Celular({ faixa, children }: PropsDoCelular) {
 type Props = {
   // Faixa compacta das baterias (só no celular), abaixo do cabeçalho.
   faixa?: ReactNode;
+  // A página tem uma lista virtualizada que é o seu rolador (Linha do tempo).
+  rolagemPropria?: boolean;
   children: ReactNode;
 };
 
 // Computador: menu lateral de cerca de um quinto da largura. Celular: cabeçalho
 // com a logo e o botão do menu, que abre por cima da tela.
-export function EstruturaDeNavegacao({ faixa, children }: Props) {
+export function EstruturaDeNavegacao({
+  faixa,
+  rolagemPropria = false,
+  children,
+}: Props) {
   if (!useLayoutDeCelular()) {
-    return <MenuLateral>{children}</MenuLateral>;
+    return (
+      <MenuLateral rolagemPropria={rolagemPropria}>{children}</MenuLateral>
+    );
   }
-  return <Celular faixa={faixa}>{children}</Celular>;
+  return (
+    <Celular faixa={faixa} rolagemPropria={rolagemPropria}>
+      {children}
+    </Celular>
+  );
 }

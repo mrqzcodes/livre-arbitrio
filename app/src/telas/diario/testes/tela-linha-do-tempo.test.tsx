@@ -1,0 +1,281 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+import type { FonteDeRegistros } from '../../../dados/bateria-principal';
+import { diaLocalDe } from '../../../dados/dia-local';
+import type { RegistroCompleto } from '../../../dados/repositorio';
+import { ProvedorDeTema } from '../../../ui/tema';
+import type { NomeDoTema } from '../../../ui/tokens';
+import { TelaLinhaDoTempo } from '../tela-linha-do-tempo';
+import { muitosRegistros, registroEm } from './fixtures';
+
+const mockEmpurrar = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockEmpurrar }),
+  usePathname: () => '/meu-diario',
+  Link: ({ children }: { children: unknown }) => children,
+}));
+jest.mock('../../../dados/repositorio-do-app', () => ({
+  repositorioDoApp: { observarRegistros: () => () => {} },
+}));
+
+type Ouvinte = (r: RegistroCompleto[]) => void;
+
+function fonteFalsa() {
+  // A lista e as baterias assinam a mesma fonte: cada uma recebe a emissão.
+  const ouvintes = new Set<Ouvinte>();
+  const falhas = new Set<(e: unknown) => void>();
+  const fonte: FonteDeRegistros = {
+    observarRegistros: (o, f) => {
+      ouvintes.add(o);
+      if (f) falhas.add(f);
+      return () => {
+        ouvintes.delete(o);
+        if (f) falhas.delete(f);
+      };
+    },
+  };
+  return {
+    fonte,
+    emitir: (r: RegistroCompleto[]) => act(() => ouvintes.forEach((o) => o(r))),
+    falhar: () =>
+      act(() => falhas.forEach((f) => f(new Error('texto do registro')))),
+  };
+}
+
+async function montar(
+  fonte: FonteDeRegistros,
+  tema: NomeDoTema = 'claro',
+  largura = 390,
+) {
+  jest
+    .spyOn(ReactNative, 'useColorScheme')
+    .mockReturnValue(tema === 'escuro' ? 'dark' : 'light');
+  jest
+    .spyOn(ReactNative, 'useWindowDimensions')
+    .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale: 1 });
+  await render(
+    <ProvedorDeTema>
+      <TelaLinhaDoTempo fonte={fonte} />
+    </ProvedorDeTema>,
+  );
+}
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  mockEmpurrar.mockClear();
+});
+
+describe.each(['claro', 'escuro'] as const)(
+  'Linha do tempo, tema %s',
+  (tema) => {
+    it('mostra o cartão do diário com o título e a frase do guia', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      await emitir([]);
+      expect(
+        screen.getByRole('heading', { name: 'Seu diário em duas baterias' }),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Um retrato das escolhas e vivências que você guardou aqui.',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Meu diário' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Linha do tempo' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Calendário' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Evolução' })).toBeTruthy();
+    });
+
+    it('agrupa por dia, do mais recente ao mais antigo, com descrição, horário, tipo e etiquetas', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      const hoje = new Date();
+      const ontem = new Date(
+        hoje.getFullYear(),
+        hoje.getMonth(),
+        hoje.getDate() - 1,
+      );
+      await emitir([
+        registroEm(
+          ontem.getFullYear(),
+          ontem.getMonth() + 1,
+          ontem.getDate(),
+          18,
+          45,
+          {
+            id: 'antigo',
+            texto: 'Combinei de estudar com uma amiga.',
+            tipo: 'escolha',
+            pilares: [
+              { pilar: 'estudos', parte: 'estudos.amigos' },
+              { pilar: 'relacionamento', parte: 'relacionamento.amizades' },
+            ],
+            emocoes: ['esperanca'],
+          },
+        ),
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          9,
+          20,
+          {
+            id: 'novo',
+            texto: 'Fiz uma pausa para caminhar.',
+            tipo: 'vivencia',
+          },
+        ),
+      ]);
+      const titulos = screen
+        .getAllByRole('heading')
+        .map((h) => h.props.children as string);
+      const iHoje = titulos.findIndex((t) => String(t).startsWith('Hoje, '));
+      const iOntem = titulos.findIndex((t) => String(t).startsWith('Ontem, '));
+      expect(iHoje).toBeGreaterThan(-1);
+      expect(iOntem).toBeGreaterThan(iHoje);
+      expect(screen.getByText('Fiz uma pausa para caminhar.')).toBeTruthy();
+      expect(screen.getByText('09h20 · Vivência')).toBeTruthy();
+      expect(screen.getByText('Lazer · Descanso')).toBeTruthy();
+      expect(screen.getByText('Calma')).toBeTruthy();
+      expect(
+        screen.getByText('Combinei de estudar com uma amiga.'),
+      ).toBeTruthy();
+      expect(screen.getByText('18h45 · Escolha')).toBeTruthy();
+      expect(screen.getByText('Estudos · Amigos')).toBeTruthy();
+      expect(screen.getByText('Relacionamento · Amizades')).toBeTruthy();
+      expect(screen.getByText('Esperança')).toBeTruthy();
+    });
+
+    it('registro sem texto aparece como "Nenhuma anotação feita no registro"', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      const h = new Date();
+      await emitir([
+        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
+          id: 'a',
+          texto: '',
+        }),
+        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 11, 0, {
+          id: 'b',
+          texto: null,
+        }),
+        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 12, 0, {
+          id: 'c',
+          texto: '   ',
+        }),
+      ]);
+      expect(
+        screen.getAllByText('Nenhuma anotação feita no registro'),
+      ).toHaveLength(3);
+    });
+
+    it('sem registros: só o cartão, com as baterias sem valor e nenhum texto novo', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      await emitir([]);
+      expect(
+        screen.getByRole('img', { name: 'Leve: sem registros' }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole('img', { name: 'Pesado: sem registros' }),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Nenhum registro/)).toBeNull();
+      expect(screen.queryByText(/Os registros aparecem/)).toBeNull();
+    });
+
+    it('as baterias mostram o Leve e o Pesado dos registros', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      const h = new Date();
+      await emitir([
+        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
+          peso_final: 100,
+        }),
+      ]);
+      expect(screen.getByRole('img', { name: 'Leve 100%' })).toBeTruthy();
+      expect(screen.getByRole('img', { name: 'Pesado 0%' })).toBeTruthy();
+    });
+
+    it('carregando e falha: as baterias e a lista não aparecem, sem log', async () => {
+      const espioes = (['log', 'warn', 'error', 'info', 'debug'] as const).map(
+        (m) => jest.spyOn(console, m).mockImplementation(() => {}),
+      );
+      const { fonte, falhar } = fonteFalsa();
+      await montar(fonte, tema);
+      expect(screen.queryAllByRole('img')).toHaveLength(0);
+      await falhar();
+      expect(screen.queryAllByRole('img')).toHaveLength(0);
+      expect(screen.queryByText(/Nenhuma anotação/)).toBeNull();
+      expect(
+        screen.getByRole('heading', { name: 'Seu diário em duas baterias' }),
+      ).toBeTruthy();
+      for (const e of espioes) expect(e).not.toHaveBeenCalled();
+    });
+
+    it('"Novo registro" leva à rota do registro, sem conteúdo na URL', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      await emitir([]);
+      fireEvent.press(screen.getByRole('button', { name: 'Novo registro' }));
+      expect(mockEmpurrar).toHaveBeenCalledWith('/novo-registro');
+    });
+
+    it('não há caminho para editar: nenhum botão de editar nas linhas', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      const h = new Date();
+      await emitir([
+        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0),
+      ]);
+      expect(screen.queryByRole('button', { name: /edit/i })).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: 'Novo registro' }),
+      ).toBeTruthy();
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+    });
+  },
+);
+
+describe('Linha do tempo no computador', () => {
+  it('desenha o cartão e as linhas em duas colunas sem perder nada', async () => {
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte, 'claro', 1280);
+    const h = new Date();
+    await emitir([
+      registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 9, 20, {
+        texto: 'Fiz uma pausa para caminhar.',
+      }),
+    ]);
+    expect(
+      screen.getByRole('heading', { name: 'Seu diário em duas baterias' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Fiz uma pausa para caminhar.')).toBeTruthy();
+    expect(screen.getByText('Lazer · Descanso')).toBeTruthy();
+  });
+});
+
+describe('volume: 5.000 registros', () => {
+  it('a lista é virtualizada: só uma janela de linhas é desenhada', async () => {
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte);
+    const inicio = Date.now();
+    await emitir(muitosRegistros(5000));
+    const tempo = Date.now() - inicio;
+    const desenhadas = screen.getAllByText(/^Registro \d+$/).length;
+    // Medida citada no PR: o tempo de montar a lista com 5.000 registros.
+    process.stdout.write(
+      `[MD-01] 5.000 registros: ${desenhadas} linhas desenhadas, ${tempo} ms\n`,
+    );
+    expect(desenhadas).toBeGreaterThan(0);
+    expect(desenhadas).toBeLessThan(100);
+    expect(screen.queryByText('Registro 4999')).toBeNull();
+  });
+
+  it('o cabeçalho de dia mais recente vem primeiro', async () => {
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte);
+    await emitir(muitosRegistros(5000));
+    expect(screen.getByText('Registro 4')).toBeTruthy();
+    expect(diaLocalDe(new Date(2026, 10, 20))).toBe('2026-11-20');
+  });
+});

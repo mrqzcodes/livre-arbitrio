@@ -1,5 +1,6 @@
-import { TituloDaArea } from '../../../ui/titulo-da-area';
+import { TelaLinhaDoTempo } from '../../../telas/diario/tela-linha-do-tempo';
 
+// Meu diário abre na aba Linha do tempo (decisão do Eli em 28/11).
 export default function MeuDiario() {
-  return <TituloDaArea titulo="Meu diário" />;
+  return <TelaLinhaDoTempo />;
 }

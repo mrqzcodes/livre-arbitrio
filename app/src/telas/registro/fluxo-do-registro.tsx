@@ -69,6 +69,12 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
   const [trocou, definirTrocou] = useState(false);
   // Grava uma vez só: um segundo toque enquanto grava não cria outro registro.
   const gravando = useRef(false);
+  // Há um guardarRegistro ainda sem resposta. Enquanto houver, "Revisar
+  // registro" e "Continuar em novo registro" não liberam o ref acima.
+  const emAndamento = useRef(false);
+  const liberarGravacao = () => {
+    if (!emAndamento.current) gravando.current = false;
+  };
   const [falhou, definirFalhou] = useState(false);
   // Id do registro que o rascunho atual continua (RG-06); some ao guardar.
   const [continuacaoDe, definirContinuacaoDe] = useState<string | null>(null);
@@ -83,6 +89,7 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
   const guardar = async (r: RascunhoDoRegistro) => {
     if (gravando.current) return;
     gravando.current = true;
+    emAndamento.current = true;
     definirFalhou(false);
     try {
       const gravado = await repositorio.guardarRegistro(
@@ -125,6 +132,8 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
       // mensagem. Fica na revisão com o rascunho, e dá para tentar de novo.
       definirFalhou(true);
       gravando.current = false;
+    } finally {
+      emAndamento.current = false;
     }
   };
 
@@ -147,14 +156,14 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
         <TelaNovoRegistro
           rascunhoInicial={rascunho ?? undefined}
           aoRevisar={(r) => {
-            gravando.current = false;
+            liberarGravacao();
             definirContinuando(false);
             definirRascunho(r);
             ir('revisao');
           }}
           // Vai à mesma revisão; só depois de guardar abre o novo registro.
           aoContinuar={(r) => {
-            gravando.current = false;
+            liberarGravacao();
             definirContinuando(true);
             definirRascunho(r);
             ir('revisao');

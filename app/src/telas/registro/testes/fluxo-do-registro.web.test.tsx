@@ -791,6 +791,50 @@ describe('Continuar em novo registro (RG-06)', () => {
         .map((b) => b.textContent),
     ).toEqual(['Média']);
   });
+
+  describe('gravação pendente e voltar', () => {
+    async function pendente() {
+      await montar();
+      await preencher();
+      await tocar(botaoPorNome('Revisar registro'));
+      const original = (
+        repo.guardarRegistro as jest.Mock
+      ).getMockImplementation()!;
+      let liberar!: () => void;
+      (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+        async (e: unknown) => {
+          await new Promise<void>((resolver) => {
+            liberar = resolver;
+          });
+          return original(e);
+        },
+      );
+      await tocar(botaoPorNome('Guardar para sempre'));
+      await tocar(botaoPorNome('Voltar ao registro'));
+      return () => act(async () => liberar());
+    }
+
+    it('voltar e "Revisar registro" com a gravação pendente não grava de novo', async () => {
+      const terminar = await pendente();
+      await tocar(botaoPorNome('Revisar registro'));
+      await tocar(botaoPorNome('Guardar para sempre'));
+      expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+      await terminar();
+      expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+      expect(await repo.listarRegistros()).toHaveLength(1);
+    });
+
+    it('voltar e "Continuar em novo registro" com a gravação pendente não grava de novo', async () => {
+      const terminar = await pendente();
+      await escrever(noLimite);
+      await tocar(botaoPorNome('Continuar em novo registro'));
+      await tocar(botaoPorNome('Guardar para sempre'));
+      expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+      await terminar();
+      expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+      expect(await repo.listarRegistros()).toHaveLength(1);
+    });
+  });
 });
 
 describe.each(['light', 'dark'] as const)(

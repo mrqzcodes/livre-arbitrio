@@ -4,12 +4,20 @@ import {
   pilarDoIcone,
   type TipoRegistro,
 } from '@livre-arbitrio/dominio';
+import { Link } from 'expo-router';
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type PressableProps,
+} from 'react-native';
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Etiqueta } from '../../ui/etiqueta';
 import { Icone } from '../../ui/icone';
+import { estiloDeFoco, useInteracao } from '../../ui/interacao';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
 import {
@@ -23,6 +31,7 @@ import {
   rotuloDaParte,
   textoSemAnotacao,
 } from '../registro/tela-revisar-registro';
+import { hrefDoRegistro } from '../registro-aberto/rotas';
 import { horario } from './agrupar';
 
 export const linhasDaAnotacao = 3;
@@ -75,14 +84,19 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-type Props = { dados: RegistroCompleto; celular: boolean };
+type PropsDoCorpo = PressableProps & {
+  dados: RegistroCompleto;
+  celular: boolean;
+};
+type Props = { dados: RegistroCompleto; celular: boolean; origem: string };
 
 // Uma linha da linha do tempo (guia, p. 11 e 19): ícone do primeiro pilar, a
-// anotação, horário e tipo, e as etiquetas (partes e emoções). Só mostra: não
-// há edição. A descrição da IA é da 1b; aqui a descrição é a anotação.
-function RegistroNaLinhaBruto({ dados, celular }: Props) {
+// anotação, horário e tipo, e as etiquetas (partes e emoções), com a seta que
+// abre o registro (MD-02). Só mostra: não há edição. A descrição da IA é da 1b; aqui a descrição é a anotação.
+function CorpoDaLinha({ dados, celular, ...resto }: PropsDoCorpo) {
   const estilos = useEstilos();
   const { cores } = useTema();
+  const { focado, eventos } = useInteracao();
   const { registro, pilares, emocoes } = dados;
   const texto = (registro.texto ?? '').trim();
   const pilar = pilarDoIcone(pilares);
@@ -97,7 +111,12 @@ function RegistroNaLinhaBruto({ dados, celular }: Props) {
     })),
   ];
   return (
-    <View style={estilos.linha}>
+    <Pressable
+      role="link"
+      {...resto}
+      {...eventos}
+      style={[estilos.linha, estiloDeFoco(cores, focado)]}
+    >
       <Icone
         nome={(pilar && iconeDoPilar[pilar]) || 'pilares'}
         cor={cores.texto}
@@ -130,7 +149,16 @@ function RegistroNaLinhaBruto({ dados, celular }: Props) {
           ))}
         </View>
       </View>
-    </View>
+      <Icone nome="setaParaDireita" cor={cores.texto} tamanho={20} />
+    </Pressable>
+  );
+}
+
+function RegistroNaLinhaBruto({ dados, celular, origem }: Props) {
+  return (
+    <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} asChild>
+      <CorpoDaLinha dados={dados} celular={celular} />
+    </Link>
   );
 }
 

@@ -1,0 +1,84 @@
+import { act, render, screen } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+import { ProvedorDeTema } from '../../../ui/tema';
+import {
+  AvisoDeApagado,
+  definirAvisoDeApagado,
+  limparAvisoDeApagado,
+} from '../aviso-de-apagado';
+import { RegistroNaLinha } from '../registro-na-linha';
+import { guardarPosicaoDaLista, posicaoDaLista } from '../posicao-da-lista';
+import { registroEm } from './fixtures';
+
+jest.mock('expo-router', () => {
+  const { cloneElement } = jest.requireActual('react');
+  return {
+    Link: ({ children, href }: { children: never; href: unknown }) =>
+      cloneElement(children, { href }),
+  };
+});
+
+beforeEach(() => {
+  jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
+  jest
+    .spyOn(ReactNative, 'useWindowDimensions')
+    .mockReturnValue({ width: 390, height: 800, scale: 1, fontScale: 1 });
+});
+afterEach(() => {
+  limparAvisoDeApagado();
+  jest.restoreAllMocks();
+});
+
+describe('linha da linha do tempo', () => {
+  it('é um link para o registro, só com o id e a origem na rota', async () => {
+    const dados = registroEm(2026, 11, 20, 9, 20, {
+      id: 'abc',
+      texto: 'Texto sigiloso do registro.',
+    });
+    await render(
+      <ProvedorDeTema>
+        <RegistroNaLinha
+          dados={dados}
+          celular
+          origem="/meu-diario/linha-do-tempo"
+        />
+      </ProvedorDeTema>,
+    );
+    const link = screen.getByRole('link');
+    expect(link.props.href).toEqual({
+      pathname: '/registro',
+      params: { id: 'abc', origem: '/meu-diario/linha-do-tempo' },
+    });
+    expect(JSON.stringify(link.props.href)).not.toContain('sigiloso');
+    expect(screen.getByText('Texto sigiloso do registro.')).toBeTruthy();
+  });
+});
+
+describe('painel de apagado', () => {
+  it('aparece como status com o texto e some quando a pessoa sai da tela', async () => {
+    await render(
+      <ProvedorDeTema>
+        <AvisoDeApagado />
+      </ProvedorDeTema>,
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+    await act(async () => definirAvisoDeApagado('Escolha e retorno apagados.'));
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Escolha e retorno apagados.')).toBeTruthy();
+    await screen.unmount();
+    await render(
+      <ProvedorDeTema>
+        <AvisoDeApagado />
+      </ProvedorDeTema>,
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('posição da lista', () => {
+  it('guarda e devolve por rota; sem registro, zero', () => {
+    expect(posicaoDaLista('/meu-diario/calendario')).toBe(0);
+    guardarPosicaoDaLista('/meu-diario/calendario', 420);
+    expect(posicaoDaLista('/meu-diario/calendario')).toBe(420);
+  });
+});

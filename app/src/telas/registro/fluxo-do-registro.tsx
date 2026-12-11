@@ -111,7 +111,8 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
         });
         definirContinuacaoDe(continuacao_de);
         definirContinuando(false);
-        gravando.current = false;
+        // O ref fica true até a próxima revisão: um toque antes da tela nova
+        // renderizar não grava de novo.
         ir('novo');
         return;
       }
@@ -146,12 +147,14 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
         <TelaNovoRegistro
           rascunhoInicial={rascunho ?? undefined}
           aoRevisar={(r) => {
+            gravando.current = false;
             definirContinuando(false);
             definirRascunho(r);
             ir('revisao');
           }}
           // Vai à mesma revisão; só depois de guardar abre o novo registro.
           aoContinuar={(r) => {
+            gravando.current = false;
             definirContinuando(true);
             definirRascunho(r);
             ir('revisao');

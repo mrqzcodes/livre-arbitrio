@@ -637,6 +637,10 @@ describe('Continuar em novo registro (RG-06)', () => {
     expect(chamada.emocoes).toEqual([
       { emocao: 'calma', intensidade: 'media' },
     ]);
+    expect(chamada.pilares).toEqual([
+      { pilar: 'trabalho', parte: 'trabalho.carreira' },
+      { pilar: 'lazer', parte: 'lazer.descanso' },
+    ]);
   });
 
   it('duplo toque em "Guardar para sempre" grava uma vez e abre uma continuação', async () => {
@@ -675,6 +679,9 @@ describe('Continuar em novo registro (RG-06)', () => {
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Novo registro');
     expect(await repo.listarRegistros()).toHaveLength(1);
+    const chamadas = (repo.guardarRegistro as jest.Mock).mock.calls;
+    expect(chamadas).toHaveLength(2);
+    expect(chamadas[1]![0]).toEqual(chamadas[0]![0]);
   });
 
   it('pelo caminho normal segue até "Registro guardado"', async () => {
@@ -685,4 +692,123 @@ describe('Continuar em novo registro (RG-06)', () => {
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Registro guardado');
   });
+
+  it('um toque logo depois de a gravação terminar não grava de novo', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    const botao = botaoPorNome('Guardar para sempre');
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (e: unknown) => {
+        const gravado = await original(e);
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return gravado;
+      },
+    );
+    await tocar(botao);
+    // A gravação termina e o toque chega antes de o React desenhar a tela nova.
+    await act(async () => {
+      liberar();
+      await new Promise((r) => setTimeout(r, 0));
+      botao!.click();
+    });
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(await repo.listarRegistros()).toHaveLength(1);
+    expect(titulo()?.textContent).toBe('Novo registro');
+  });
+
+  it('o sinal de continuação não vaza: continuar, voltar e revisar de novo grava um registro comum', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Voltar ao registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(
+      (repo.guardarRegistro as jest.Mock).mock.calls[0]![0],
+    ).not.toHaveProperty('continuacao_de');
+  });
+
+  it('a cadeia A, B, C liga cada registro ao imediatamente anterior', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await escrever('b'.repeat(5000));
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Novo registro');
+    await escrever('Fim.');
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    const chamadas = (repo.guardarRegistro as jest.Mock).mock.calls;
+    expect(chamadas).toHaveLength(3);
+    const [a, b] = await Promise.all(
+      [0, 1].map(async (i) => {
+        const todos = await repo.listarRegistros();
+        return todos.find((r) => r.registro.texto === chamadas[i]![0].texto)!
+          .registro;
+      }),
+    );
+    expect(chamadas[0]![0]).not.toHaveProperty('continuacao_de');
+    expect(chamadas[1]![0].continuacao_de).toBe(a!.id);
+    expect(chamadas[2]![0].continuacao_de).toBe(b!.id);
+    expect(a!.id).not.toBe(b!.id);
+  });
+
+  it('a continuação mostra pilar, emoção e intensidade marcados nas listas', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await tocar(campoPorRotulo('Pilar e parte'));
+    expect(caixaDeMarcar('Carreira')?.getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(caixaDeMarcar('Descanso')?.getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    await tocar(botaoPorNome('Confirmar'));
+    await tocar(campoPorRotulo('Emoções'));
+    expect(botaoPorNome('Calma')?.getAttribute('aria-pressed')).toBe('true');
+    expect(botaoPorNome('Cansaço')?.getAttribute('aria-pressed')).toBe('true');
+    await tocar(botaoPorNome('Confirmar'));
+    const grupo = document.querySelector(
+      '[aria-label="Intensidade de calma"]',
+    )!;
+    expect(
+      Array.from(grupo.querySelectorAll('[role="button"]'))
+        .filter((b) => b.getAttribute('aria-pressed') === 'true')
+        .map((b) => b.textContent),
+    ).toEqual(['Média']);
+  });
 });
+
+describe.each(['light', 'dark'] as const)(
+  'axe da continuação no tema %s',
+  (esquema) => {
+    beforeEach(() => simularEsquema(esquema));
+
+    it('aviso de 5.000 caracteres e Novo registro da continuação', async () => {
+      await montar();
+      await preencher();
+      await escrever('a'.repeat(5000));
+      expect(linhas()).toContain('Continuar em novo registro');
+      expect(await violacoes()).toEqual([]);
+      await tocar(botaoPorNome('Continuar em novo registro'));
+      await tocar(botaoPorNome('Guardar para sempre'));
+      expect(titulo()?.textContent).toBe('Novo registro');
+      expect(linhas()).toContain('Carreira');
+      expect(await violacoes()).toEqual([]);
+    });
+  },
+);

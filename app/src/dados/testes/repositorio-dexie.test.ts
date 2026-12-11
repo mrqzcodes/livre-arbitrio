@@ -1,7 +1,6 @@
 import 'fake-indexeddb/auto';
 import Dexie, { type Table } from 'dexie';
-import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
-import { dataDoRetorno } from '../../../../pacotes/dominio/src/escolhas-e-retornos';
+import { CATALOGO, dataDoRetorno } from '@livre-arbitrio/dominio';
 import { diaLocalDe } from '../dia-local';
 import { RepositorioDexie } from '../repositorio-dexie';
 import type { NovoRegistro } from '../repositorio';

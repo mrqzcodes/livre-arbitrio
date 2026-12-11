@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
-import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
 import {
+  CATALOGO,
   bateriaPrincipal,
   percentuaisExibidos,
-} from '../../../../pacotes/dominio/src/baterias';
+} from '@livre-arbitrio/dominio';
 import {
   observarBateriaPrincipal,
   SEM_VALOR,

@@ -70,3 +70,17 @@ describe('rotas das áreas', () => {
     expect(screen.getByRole('heading', { name: titulo })).toBeTruthy();
   });
 });
+
+describe('abas de Meu diário', () => {
+  it.each(['/meu-diario', '/meu-diario/linha-do-tempo'])(
+    '%s abre com a aba Linha do tempo selecionada',
+    async (caminho) => {
+      await renderRouter(pastaDasRotas, { initialUrl: caminho });
+      const aba = screen.getByRole('link', { name: 'Linha do tempo' });
+      expect(aba.props['aria-current']).toBe('page');
+      expect(
+        screen.getByRole('link', { name: 'Calendário' }).props['aria-current'],
+      ).toBeUndefined();
+    },
+  );
+});

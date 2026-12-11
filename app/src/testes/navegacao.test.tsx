@@ -287,3 +287,43 @@ describe('faixa das baterias nas áreas', () => {
     }
   });
 });
+
+// Quantos rolos (RCTScrollView) envolvem o nó. Na Linha do tempo a lista
+// virtualizada é o único rolador (`rolagemPropria`); com um ScrollView por fora
+// ela renderizaria os 5.000 registros de uma vez.
+function rolosAcima(no: { parent: unknown } | null) {
+  let n = 0;
+  let atual = no?.parent as { type?: unknown; parent: unknown } | null;
+  while (atual) {
+    if (atual.type === 'RCTScrollView') n += 1;
+    atual = atual.parent as typeof atual;
+  }
+  return n;
+}
+
+describe.each([390, 1280])(
+  'rolagem das áreas com a janela de %i px',
+  (largura) => {
+    beforeEach(() => janela(largura));
+
+    it.each(['/meu-diario', '/meu-diario/linha-do-tempo'])(
+      'em %s só a lista rola, sem ScrollView por fora',
+      async (rota) => {
+        await renderRouter(pastaDasRotas, { initialUrl: rota });
+        const titulo = await screen.findByRole('heading', {
+          name: 'Seu diário em duas baterias',
+        });
+        expect(rolosAcima(titulo)).toBe(1);
+      },
+    );
+
+    it.each([
+      ['/pilares', 'Pilares'],
+      ['/meu-diario/calendario', 'Calendário'],
+    ])('em %s o ScrollView da estrutura continua', async (rota, nome) => {
+      await renderRouter(pastaDasRotas, { initialUrl: rota });
+      const titulo = await screen.findByRole('heading', { name: nome });
+      expect(rolosAcima(titulo)).toBe(1);
+    });
+  },
+);

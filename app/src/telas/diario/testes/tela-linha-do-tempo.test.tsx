@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
-import { diaLocalDe } from '../../../dados/dia-local';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
 import type { NomeDoTema } from '../../../ui/tokens';
@@ -60,7 +59,30 @@ async function montar(
   );
 }
 
+// Relógio fixo: só o Date é falso, para "Hoje" e "Ontem" não dependerem da hora
+// em que o teste roda (perto da meia-noite).
+const AGORA = new Date(2026, 10, 20, 12, 0);
+beforeEach(() => {
+  jest.useFakeTimers({
+    now: AGORA,
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+      'nextTick',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+    ],
+  });
+});
+
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
   mockEmpurrar.mockClear();
 });
@@ -89,7 +111,7 @@ describe.each(['claro', 'escuro'] as const)(
     it('agrupa por dia, do mais recente ao mais antigo, com descrição, horário, tipo e etiquetas', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
-      const hoje = new Date();
+      const hoje = AGORA;
       const ontem = new Date(
         hoje.getFullYear(),
         hoje.getMonth(),
@@ -149,7 +171,7 @@ describe.each(['claro', 'escuro'] as const)(
     it('registro sem texto aparece como "Nenhuma anotação feita no registro"', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
-      const h = new Date();
+      const h = AGORA;
       await emitir([
         registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
           id: 'a',
@@ -186,7 +208,7 @@ describe.each(['claro', 'escuro'] as const)(
     it('as baterias mostram o Leve e o Pesado dos registros', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
-      const h = new Date();
+      const h = AGORA;
       await emitir([
         registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
           peso_final: 100,
@@ -223,7 +245,7 @@ describe.each(['claro', 'escuro'] as const)(
     it('não há caminho para editar: nenhum botão de editar nas linhas', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
-      const h = new Date();
+      const h = AGORA;
       await emitir([
         registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0),
       ]);
@@ -240,7 +262,7 @@ describe('Linha do tempo no computador', () => {
   it('desenha o cartão e as linhas em duas colunas sem perder nada', async () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte, 'claro', 1280);
-    const h = new Date();
+    const h = AGORA;
     await emitir([
       registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 9, 20, {
         texto: 'Fiz uma pausa para caminhar.',
@@ -258,24 +280,30 @@ describe('volume: 5.000 registros', () => {
   it('a lista é virtualizada: só uma janela de linhas é desenhada', async () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
-    const inicio = Date.now();
     await emitir(muitosRegistros(5000));
-    const tempo = Date.now() - inicio;
     const desenhadas = screen.getAllByText(/^Registro \d+$/).length;
-    // Medida citada no PR: o tempo de montar a lista com 5.000 registros.
-    process.stdout.write(
-      `[MD-01] 5.000 registros: ${desenhadas} linhas desenhadas, ${tempo} ms\n`,
-    );
     expect(desenhadas).toBeGreaterThan(0);
-    expect(desenhadas).toBeLessThan(100);
+    expect(desenhadas).toBeLessThan(40);
     expect(screen.queryByText('Registro 4999')).toBeNull();
   });
 
-  it('o cabeçalho de dia mais recente vem primeiro', async () => {
+  it('os dias e os registros vêm do mais recente para o mais antigo', async () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
     await emitir(muitosRegistros(5000));
-    expect(screen.getByText('Registro 4')).toBeTruthy();
-    expect(diaLocalDe(new Date(2026, 10, 20))).toBe('2026-11-20');
+    const textos = screen
+      .getAllByText(/^(Registro \d+|Hoje, .*|Ontem, .*|\d+ de .*)$/)
+      .map((n) => n.props.children as string);
+    // Cinco registros por dia, o das 12h antes o das 8h.
+    expect(textos.slice(0, 8)).toEqual([
+      'Hoje, 20 de novembro',
+      'Registro 4',
+      'Registro 3',
+      'Registro 2',
+      'Registro 1',
+      'Registro 0',
+      'Ontem, 19 de novembro',
+      'Registro 9',
+    ]);
   });
 });

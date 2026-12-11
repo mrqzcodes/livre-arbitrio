@@ -1,6 +1,13 @@
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
+const caminhosDoDominio = [
+  '**/pacotes/dominio/src',
+  '**/pacotes/dominio/src/**',
+];
+const mensagemDominio =
+  'Importe o domínio por @livre-arbitrio/dominio, não por caminho relativo de pacotes/dominio/src.';
+
 const proibidosNoDominio = [
   'react',
   'react/*',
@@ -91,6 +98,54 @@ export default tseslint.config(
           selector: 'TemplateElement[value.raw=/\\b(rgb|rgba|hsl|hsla)\\(/i]',
           message:
             'Cor só pelos tokens do tema (app/src/ui/tokens.ts), nunca literal.',
+        },
+      ],
+    },
+  },
+  {
+    // O design system não conhece as telas.
+    files: ['app/src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['dexie', 'dexie/*'],
+              message:
+                'Dados só pela interface de app/src/dados, nunca o IndexedDB direto na tela.',
+            },
+            {
+              group: ['**/telas', '**/telas/**'],
+              message:
+                'app/src/ui não importa app/src/telas: o design system não conhece as telas.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Aviso até a ARQ-02 trocar os imports de ui/ e telas/; o teto de avisos
+    // do npm run lint impede que apareça um novo.
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['app/src/dados/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'warn',
+        {
+          patterns: [{ group: caminhosDoDominio, message: mensagemDominio }],
+        },
+      ],
+    },
+  },
+  {
+    files: ['app/src/dados/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [{ group: caminhosDoDominio, message: mensagemDominio }],
         },
       ],
     },

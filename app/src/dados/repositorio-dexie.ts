@@ -2,30 +2,22 @@ import Dexie, { liveQuery, type Table } from 'dexie';
 import {
   CATALOGO,
   VERSAO_CATALOGO,
-} from '../../../pacotes/dominio/src/catalogo';
-import type {
-  PreferenciaExportada,
-  RegistroEmocaoExportado,
-  RegistroPilarExportado,
-} from '../../../pacotes/dominio/src/exportacao';
-import {
+  type PreferenciaExportada,
+  type RegistroEmocaoExportado,
+  type RegistroPilarExportado,
   copiaDoValor,
   erroDePreferencia,
   type ChaveDePreferencia,
-} from '../../../pacotes/dominio/src/preferencias';
-import {
   dataDoRetorno,
   idsParaApagar,
   podeReceberRetorno,
   situacaoDaEscolha,
   type MarcaDaEscolha,
-} from '../../../pacotes/dominio/src/escolhas-e-retornos';
-import { dentroDoLimite } from '../../../pacotes/dominio/src/limite-de-texto';
-import {
+  dentroDoLimite,
   ordenarEmocoes,
   ordenarPilares,
-} from '../../../pacotes/dominio/src/ordem-do-catalogo';
-import { pesoFinal } from '../../../pacotes/dominio/src/peso-final';
+  pesoFinal,
+} from '@livre-arbitrio/dominio';
 import { diaLocalDe } from './dia-local';
 import type {
   Analise,

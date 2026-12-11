@@ -1,20 +1,16 @@
-import type {
-  EmocaoEscolhida,
-  MarcaDaEscolha,
-  PilarEscolhido,
-  TipoRegistro,
-} from '../../../pacotes/dominio/src/escolhas-e-retornos';
-import type {
-  AnaliseExportada,
-  ConsentimentoExportado,
-  RegistroEmocaoExportado,
-  RegistroExportado,
-  RegistroPilarExportado,
-  StatusIa,
-} from '../../../pacotes/dominio/src/exportacao';
-
-import type { ChaveDePreferencia } from '../../../pacotes/dominio/src/preferencias';
-
+import {
+  type EmocaoEscolhida,
+  type MarcaDaEscolha,
+  type PilarEscolhido,
+  type TipoRegistro,
+  type AnaliseExportada,
+  type ConsentimentoExportado,
+  type RegistroEmocaoExportado,
+  type RegistroExportado,
+  type RegistroPilarExportado,
+  type StatusIa,
+  type ChaveDePreferencia,
+} from '@livre-arbitrio/dominio';
 export type Registro = RegistroExportado;
 export type Analise = AnaliseExportada;
 export type Consentimento = ConsentimentoExportado;

@@ -10,3 +10,5 @@ export * from './calendario';
 export * from './evolucao';
 export { avisaApoio, VERSAO_APOIO_TERMOS } from './apoio-termos';
 export * from './ordem-do-catalogo';
+export * from './preferencias';
+export * from './ordem-do-catalogo';

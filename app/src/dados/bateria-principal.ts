@@ -2,7 +2,7 @@ import {
   bateriaPrincipal,
   percentuaisExibidos,
   type PercentuaisExibidos,
-} from '../../../pacotes/dominio/src/baterias';
+} from '@livre-arbitrio/dominio';
 import { diaLocalDe } from './dia-local';
 import type { RegistroCompleto } from './repositorio';
 

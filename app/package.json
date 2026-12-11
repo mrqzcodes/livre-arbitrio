@@ -10,6 +10,7 @@
     "build": "expo export -p web && node ../scripts/gerar-sw.mjs && node ../scripts/verificar-dist.mjs"
   },
   "dependencies": {
+    "@livre-arbitrio/dominio": "*",
     "@expo/metro-runtime": "~58.0.17",
     "dexie": "^4.4.7",
     "expo": "^58.1.0",

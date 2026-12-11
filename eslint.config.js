@@ -2,11 +2,17 @@ import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
 const caminhosDoDominio = [
-  '**/pacotes/dominio/src',
-  '**/pacotes/dominio/src/**',
+  '**/pacotes/dominio',
+  '**/pacotes/dominio/**',
+  '@livre-arbitrio/dominio/*',
 ];
 const mensagemDominio =
-  'Importe o domínio por @livre-arbitrio/dominio, não por caminho relativo de pacotes/dominio/src.';
+  'Importe o domínio só por @livre-arbitrio/dominio, nunca por caminho de pacotes/dominio nem por subcaminho do pacote.';
+const proibeDexie = {
+  group: ['dexie', 'dexie/*'],
+  message:
+    'Dados só pela interface de app/src/dados, nunca o IndexedDB direto na tela.',
+};
 
 const proibidosNoDominio = [
   'react',
@@ -66,13 +72,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              group: ['dexie', 'dexie/*'],
-              message:
-                'Dados só pela interface de app/src/dados, nunca o IndexedDB direto na tela.',
-            },
-          ],
+          patterns: [proibeDexie],
         },
       ],
       'no-restricted-syntax': [
@@ -110,11 +110,7 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            {
-              group: ['dexie', 'dexie/*'],
-              message:
-                'Dados só pela interface de app/src/dados, nunca o IndexedDB direto na tela.',
-            },
+            proibeDexie,
             {
               group: ['**/telas', '**/telas/**'],
               message:
@@ -127,7 +123,7 @@ export default tseslint.config(
   },
   {
     // Aviso até a ARQ-02 trocar os imports de ui/ e telas/; o teto de avisos
-    // do npm run lint impede que apareça um novo.
+    // do npm run lint (package.json) impede que apareça um novo.
     files: ['app/**/*.{ts,tsx}'],
     ignores: ['app/src/dados/**'],
     rules: {

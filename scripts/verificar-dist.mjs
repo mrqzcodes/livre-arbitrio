@@ -59,6 +59,12 @@ export const paginasSemConteudoEstatico = [
   '+not-found.html',
   '_sitemap.html',
   'catalogo.html',
+  // Registro aberto e confirmação de apagar (MD-02): o conteúdo vem do
+  // IndexedDB, só no cliente. Sem registro lido, a página não tem texto.
+  'registro/index.html',
+  'registro/apagar.html',
+  '(areas)/registro/index.html',
+  '(areas)/registro/apagar.html',
 ];
 
 export function erroDeRaiz(html) {

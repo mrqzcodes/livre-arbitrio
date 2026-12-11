@@ -1,5 +1,13 @@
-import { useCallback, useMemo } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { usePathname } from 'expo-router';
+import { useCallback, useMemo, useRef } from 'react';
+import {
+  FlatList,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
@@ -11,7 +19,10 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { agruparPorDia, type ItemDaLinha } from './agrupar';
+import { lerOrigem } from '../registro-aberto/rotas';
+import { AvisoDeApagado, useAvisoDeApagado } from './aviso-de-apagado';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
+import { guardarPosicaoDaLista, posicaoDaLista } from './posicao-da-lista';
 import { RegistroNaLinha } from './registro-na-linha';
 import { useRegistrosDoDiario } from './use-registros-do-diario';
 
@@ -43,6 +54,12 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
   const leitura = useRegistrosDoDiario(fonte);
+  // Rota desta lista: vai na rota do registro aberto, para "voltar" e "apagar"
+  // reencontrarem a lista (e a posição) de onde a pessoa saiu.
+  const origem = lerOrigem(usePathname());
+  const lista = useRef<FlatList<ItemDaLinha>>(null);
+  const restaurada = useRef(false);
+  const comAviso = useAvisoDeApagado() !== null;
   const itens = useMemo(
     () =>
       leitura.estado === 'pronto'
@@ -50,7 +67,15 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
         : [],
     [leitura],
   );
-  const cabecalho = useMemo(() => <CabecalhoDoDiario fonte={fonte} />, [fonte]);
+  const cabecalho = useMemo(
+    () => (
+      <View>
+        <CabecalhoDoDiario fonte={fonte} focarTitulo={comAviso} />
+        <AvisoDeApagado />
+      </View>
+    ),
+    [fonte, comAviso],
+  );
   const desenhar = useCallback(
     ({ item }: { item: ItemDaLinha }) =>
       item.tipo === 'dia' ? (
@@ -61,14 +86,50 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
         </View>
       ) : (
         <View style={estilos.item}>
-          <RegistroNaLinha dados={item.dados} celular={celular} />
+          <RegistroNaLinha
+            dados={item.dados}
+            celular={celular}
+            origem={origem}
+          />
         </View>
       ),
-    [estilos, celular],
+    [estilos, celular, origem],
+  );
+  const aoRolar = useCallback(
+    (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
+      // Só guarda depois de reencontrar a posição: o primeiro desenho, no topo,
+      // não apaga a que estava guardada.
+      if (restaurada.current)
+        guardarPosicaoDaLista(origem, evento.nativeEvent.contentOffset.y);
+    },
+    [origem],
+  );
+  // Volta à posição de antes. A lista é virtualizada e cresce conforme desenha:
+  // tenta a cada mudança de tamanho até o conteúdo alcançar a posição. Se a
+  // lista terminou menor que a posição (apagou perto do fim), vai ao fim e dá
+  // a restauração por feita, para a posição voltar a ser guardada.
+  const aoMudarOTamanho = useCallback(
+    (_largura: number, altura: number) => {
+      if (restaurada.current) return;
+      const alvo = posicaoDaLista(origem);
+      if (alvo === 0) {
+        restaurada.current = true;
+        return;
+      }
+      lista.current?.scrollToOffset({ offset: alvo, animated: false });
+      if (altura > alvo || leitura.estado === 'pronto')
+        restaurada.current = true;
+    },
+    [origem, leitura.estado],
   );
   return (
     <FlatList
+      ref={lista}
+      testID="lista-do-diario"
       style={estilos.lista}
+      onScroll={aoRolar}
+      scrollEventThrottle={100}
+      onContentSizeChange={aoMudarOTamanho}
       contentContainerStyle={estilos.conteudo}
       data={itens}
       renderItem={desenhar}

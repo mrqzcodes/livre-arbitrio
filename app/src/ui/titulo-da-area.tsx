@@ -11,6 +11,9 @@ type Props = {
   // da mesma rota, como Novo registro e Revisar registro: o leitor de tela
   // anuncia a tela nova.
   focar?: boolean;
+  // Com `focar`: não rola a página até o título (ao voltar a uma lista que já
+  // está na posição da pessoa).
+  semRolar?: boolean;
   // Nível do título: 1 na página; 2 quando o título abre uma aba dentro de uma
   // página que já tem o seu (Meu diário).
   nivel?: 1 | 2;
@@ -33,15 +36,22 @@ const estilos = StyleSheet.create({
   },
 });
 
-export function TituloDaArea({ titulo, focar = false, nivel = 1 }: Props) {
+export function TituloDaArea({
+  titulo,
+  focar = false,
+  semRolar = false,
+  nivel = 1,
+}: Props) {
   const { cores } = useTema();
   const celular = useLayoutDeCelular();
   const web = Platform.OS === 'web';
   const ref = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
     if (!web || !focar) return;
-    (ref.current as unknown as HTMLElement | null)?.focus();
-  }, [web, focar, titulo]);
+    (ref.current as unknown as HTMLElement | null)?.focus(
+      semRolar ? { preventScroll: true } : undefined,
+    );
+  }, [web, focar, semRolar, titulo]);
   const estilo = celular
     ? estilos.titulo
     : [estilos.titulo, estilos.tituloNoComputador];

@@ -1,0 +1,155 @@
+import axe from 'axe-core';
+import { act, type ReactElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ProvedorDeTema } from '../../../ui/tema';
+import { TelaApagarRegistro } from '../tela-apagar-registro';
+import { TelaRegistroAberto } from '../tela-registro-aberto';
+import { registro, repositorioFalso } from './fixtures';
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+jest.mock('expo-router', () => {
+  const { cloneElement } = jest.requireActual('react');
+  const roteador = {
+    push: () => {},
+    replace: () => {},
+    back: () => {},
+    canGoBack: () => true,
+  };
+  return {
+    useRouter: () => roteador,
+    usePathname: () => '/registro',
+    Link: ({ children }: { children: never }) =>
+      cloneElement(children, { href: '/registro' }),
+  };
+});
+jest.mock('../../../dados/repositorio-do-app', () => ({
+  repositorioDoApp: {},
+}));
+
+function simularEsquema(esquema: 'light' | 'dark') {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (consulta: string) => ({
+      matches: consulta.includes(esquema),
+      media: consulta,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+}
+
+async function montar(tela: ReactElement) {
+  const raiz = document.createElement('div');
+  document.body.appendChild(raiz);
+  const react = createRoot(raiz);
+  await act(async () => {
+    react.render(<ProvedorDeTema>{tela}</ProvedorDeTema>);
+  });
+  // A leitura do repositório termina depois do primeiro desenho.
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+  return {
+    raiz,
+    desmontar: async () => {
+      await act(async () => react.unmount());
+      raiz.remove();
+    },
+  };
+}
+
+// O contraste vem dos pares de tokens (contraste.test.ts); o jsdom não calcula
+// cor renderizada.
+async function violacoes(contexto: Element) {
+  const resultado = await axe.run(contexto, {
+    rules: {
+      'color-contrast': { enabled: false },
+      region: { enabled: false },
+    },
+  });
+  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+}
+
+const escolha = registro({
+  id: 'e',
+  tipo: 'escolha',
+  texto: 'Decidi caminhar.',
+  prazo_retorno: '7_dias',
+  data_retorno: '2026-11-27',
+  emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'esperanca' }],
+});
+const retorno = registro({
+  id: 'r',
+  tipo: 'retorno',
+  escolha_id: 'e',
+  texto: 'Caminhei.',
+  quando: [2026, 11, 21, 18, 10],
+});
+const repositorio = () => repositorioFalso([escolha, retorno]);
+
+describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
+  beforeEach(() => simularEsquema(esquema));
+
+  it('registro aberto, com ligação, sem violações e com alvos de 44 px', async () => {
+    const { raiz, desmontar } = await montar(
+      <TelaRegistroAberto
+        id="e"
+        origem="/meu-diario"
+        repositorio={repositorio()}
+      />,
+    );
+    expect(raiz.textContent).toContain('Retorno desta escolha');
+    expect(raiz.querySelector('h1')?.textContent).toBe('Escolha');
+    expect(await violacoes(raiz)).toEqual([]);
+    await desmontar();
+  });
+
+  it('confirmação, sem violações, com o foco no título', async () => {
+    const { raiz, desmontar } = await montar(
+      <TelaApagarRegistro
+        id="e"
+        origem="/meu-diario"
+        repositorio={repositorio()}
+      />,
+    );
+    const titulo = raiz.querySelector('h1');
+    expect(titulo?.textContent).toBe('Apagar esta escolha?');
+    expect(document.activeElement).toBe(titulo);
+    expect(await violacoes(raiz)).toEqual([]);
+    await desmontar();
+  });
+
+  it('registro aberto: o foco vai para o título', async () => {
+    const { raiz, desmontar } = await montar(
+      <TelaRegistroAberto
+        id="r"
+        origem="/meu-diario"
+        repositorio={repositorio()}
+      />,
+    );
+    expect(document.activeElement).toBe(raiz.querySelector('h1'));
+    await desmontar();
+  });
+
+  it('sem nenhum campo editável', async () => {
+    const { raiz, desmontar } = await montar(
+      <TelaRegistroAberto
+        id="e"
+        origem="/meu-diario"
+        repositorio={repositorio()}
+      />,
+    );
+    expect(
+      raiz.querySelectorAll(
+        'input, textarea, select, [contenteditable], [role="textbox"]',
+      ),
+    ).toHaveLength(0);
+    await desmontar();
+  });
+});

@@ -1,0 +1,56 @@
+import { useRouter, type Href } from 'expo-router';
+
+// Rotas do registro aberto (MD-02). A rota leva só o id do registro, nunca
+// texto, pilares nem emoções. `origem` é a lista de onde a pessoa abriu o
+// registro (uma das rotas conhecidas, nunca conteúdo) e `via` é o id do
+// registro de onde ela chegou, quando abriu por um cartão ligado. Calendário
+// (MD-03) e Escolhas e retornos (ER-03) reaproveitam: basta passar a própria
+// rota como `origem`.
+
+export const origemPadrao = '/meu-diario';
+
+const origensConhecidas: readonly string[] = [
+  '/meu-diario',
+  '/meu-diario/linha-do-tempo',
+  '/meu-diario/calendario',
+  '/escolhas-e-retornos',
+];
+
+/** Só aceita rotas da lista: qualquer outro valor vira Meu diário. */
+export function lerOrigem(valor: string | string[] | undefined): string {
+  return typeof valor === 'string' && origensConhecidas.includes(valor)
+    ? valor
+    : origemPadrao;
+}
+
+const formatoDeUuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Id de registro (UUID) vindo da rota; qualquer outra coisa vira `undefined`. */
+export function lerId(
+  valor: string | string[] | undefined,
+): string | undefined {
+  return typeof valor === 'string' && formatoDeUuid.test(valor)
+    ? valor
+    : undefined;
+}
+
+type Destino = { id: string; origem: string; via?: string };
+
+function comParametros(caminho: string, { id, origem, via }: Destino): Href {
+  return {
+    pathname: caminho,
+    params: { id, origem, ...(via ? { via } : {}) },
+  } as Href;
+}
+
+export const hrefDoRegistro = (d: Destino) => comParametros('/registro', d);
+export const hrefDaConfirmacao = (d: Destino) =>
+  comParametros('/registro/apagar', d);
+
+// Voltar à tela anterior; sem histórico (página aberta direto), vai ao fallback.
+export function useVoltar(fallback: Href) {
+  const roteador = useRouter();
+  return () =>
+    roteador.canGoBack() ? roteador.back() : roteador.replace(fallback);
+}

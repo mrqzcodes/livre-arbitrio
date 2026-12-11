@@ -3,11 +3,8 @@ import { CATALOGO, lerDia } from '@livre-arbitrio/dominio';
 import { Botao } from '../../ui/botao';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
-import {
-  MensagemDeErro,
-  prazos,
-  type RascunhoDoRegistro,
-} from './tela-novo-registro';
+import { MensagemDeErro } from '../../ui/mensagem-de-erro';
+import { prazos, type RascunhoDoRegistro } from './tela-novo-registro';
 import { useTema } from '../../ui/tema';
 import {
   campoDeTexto,

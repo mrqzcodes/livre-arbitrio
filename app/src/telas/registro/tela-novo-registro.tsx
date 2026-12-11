@@ -1,29 +1,20 @@
 import {
+  contarCaracteres,
+  LIMITE_DE_CARACTERES,
+} from '@livre-arbitrio/dominio';
+import {
   useEffect,
   useId,
   useRef,
   useState,
   type ComponentRef,
-  type ReactNode,
   type RefObject,
 } from 'react';
-import { Pressable, Text, View, type ViewStyle } from 'react-native';
-import {
-  CATALOGO,
-  contarCaracteres,
-  LIMITE_DE_CARACTERES,
-} from '@livre-arbitrio/dominio';
+import { Text, View } from 'react-native';
 import { Botao } from '../../ui/botao';
-import {
-  CampoDeTexto,
-  formatarComPontoDeMilhar,
-} from '../../ui/campo-de-texto';
-import { Etiqueta } from '../../ui/etiqueta';
-import { Icone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
-import { Interruptor } from '../../ui/interruptor';
+import { CampoDeTexto } from '../../ui/campo-de-texto';
 import { ListaDeSelecao } from '../../ui/lista-de-selecao';
-import { SelecaoSegmentada } from '../../ui/selecao';
+import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import {
   contadorDeEmocoes,
   IntensidadeDasEmocoes,
@@ -35,21 +26,17 @@ import {
 } from '../../ui/seletor-de-emocoes';
 import {
   contadorDePartes,
-  iconeDoPilar,
   instrucaoDePilar,
   selecaoDePilarValida,
   SeletorDePilarEParte,
   type ParteMarcada,
 } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
-import {
-  campoDeTexto,
-  espaco,
-  estadoDeInteracao,
-  familiaDeFonte,
-  raio,
-  tamanhoDeTexto,
-} from '../../ui/tokens';
+import { espaco, familiaDeFonte, tamanhoDeTexto } from '../../ui/tokens';
+import { AvisoDoLimite } from './aviso-do-limite';
+import { CampoDeLista } from './campo-de-lista';
+import { EmocoesMarcadas, PartesMarcadas } from './marcadas';
+import { SecaoDeEscolha } from './secao-de-escolha';
 
 // O que a tela entrega ao tocar em "Revisar registro" (ou em "Continuar em novo
 // registro"): o conteúdo do registro ainda não guardado. Os pilares e as
@@ -76,188 +63,8 @@ const prazoInicial = '7_dias';
 // computador o conteúdo fica na mesma coluna de leitura.
 const larguraDaColuna = 640;
 
-const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-
 function focar(ref: RefObject<unknown>) {
   (ref.current as { focus?: () => void } | null)?.focus?.();
-}
-
-type PropsDoCampoDeLista = {
-  rotulo: string;
-  vazio: string;
-  erro: boolean;
-  idDoErro: string;
-  aoAbrir: () => void;
-  botaoRef: RefObject<ComponentRef<typeof View> | null>;
-  children?: ReactNode;
-};
-
-// Campo que abre uma lista (D-02): painel com o rótulo, o que já foi marcado
-// (ou "Escolher ...", em cor de apoio) e a seta. Com erro, borda de 1,5 px.
-function CampoDeLista({
-  rotulo,
-  vazio,
-  erro,
-  idDoErro,
-  aoAbrir,
-  botaoRef,
-  children,
-}: PropsDoCampoDeLista) {
-  const { cores } = useTema();
-  const { focado, pressionado, eventos } = useInteracao();
-  return (
-    <Pressable
-      ref={botaoRef}
-      role="button"
-      {...({
-        'aria-haspopup': 'dialog',
-        ...(erro ? { 'aria-describedby': idDoErro } : {}),
-      } as object)}
-      onPress={aoAbrir}
-      {...eventos}
-      style={[
-        {
-          minHeight: campoDeTexto.alturaMinima,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: espaco.p12,
-          padding: espaco.p12 - 1.5,
-          borderRadius: raio.media,
-          borderWidth: 1.5,
-          borderColor: erro ? cores.erro : 'transparent',
-          backgroundColor: cores.painel,
-          opacity: pressionado ? estadoDeInteracao.opacidadePressionado : 1,
-        },
-        estiloDeFoco(cores, focado),
-      ]}
-    >
-      <View style={{ flex: 1, gap: espaco.p4 }}>
-        <Text
-          style={{
-            color: cores.texto,
-            fontFamily: familiaDeFonte.serifada,
-            fontSize: tamanhoDeTexto.textoAuxiliar.celular,
-          }}
-        >
-          {rotulo}
-        </Text>
-        {children ?? (
-          <Text
-            style={{
-              color: cores.textoDeApoio,
-              fontFamily: familiaDeFonte.serifada,
-              fontSize: tamanhoDeTexto.texto.celular,
-            }}
-          >
-            {vazio}
-          </Text>
-        )}
-      </View>
-      <Icone nome="setaParaDireita" cor={cores.texto} tamanho={20} />
-    </Pressable>
-  );
-}
-
-// Mensagem de erro (D-02): ícone e texto na cor do erro, sobre o fundo da tela,
-// nunca sobre o painel. Ligada ao campo por aria-describedby.
-export function MensagemDeErro({
-  id,
-  texto,
-  alerta,
-}: {
-  id: string;
-  texto: string;
-  // Erro que não é de um campo: o leitor de tela anuncia na hora.
-  alerta?: boolean;
-}) {
-  const { cores } = useTema();
-  return (
-    <View
-      id={id}
-      role={alerta ? 'alert' : undefined}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: campoDeTexto.entreIconeETexto,
-      }}
-    >
-      <Icone
-        nome="alerta"
-        cor={cores.erro}
-        tamanho={campoDeTexto.iconeDoErro}
-      />
-      <Text
-        style={{
-          flex: 1,
-          color: cores.erro,
-          fontFamily: familiaDeFonte.semSerifa,
-          fontSize: tamanhoDeTexto.texto.celular,
-        }}
-      >
-        {texto}
-      </Text>
-    </View>
-  );
-}
-
-function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
-  const { cores } = useTema();
-  return (
-    <View style={{ gap: espaco.p8 }}>
-      {valor.map(({ pilar, parte }) => {
-        const p = CATALOGO.pilares.find((x) => x.codigo === pilar);
-        const pa = p?.partes.find((x) => x.codigo === parte);
-        return (
-          <View
-            key={`${pilar}/${parte}`}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'flex-start',
-              gap: espaco.p12,
-            }}
-          >
-            <Icone
-              nome={iconeDoPilar[pilar] ?? 'pilares'}
-              cor={cores.texto}
-              tamanho={20}
-            />
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  color: cores.texto,
-                  fontFamily: familiaDeFonte.serifada,
-                  fontSize: tamanhoDeTexto.texto.celular,
-                  fontWeight: '700',
-                }}
-              >
-                {`${p?.nome ?? pilar} · ${pa?.nome ?? parte}`}
-              </Text>
-              <Text
-                style={{
-                  color: cores.textoDeApoio,
-                  fontFamily: familiaDeFonte.semSerifa,
-                  fontSize: tamanhoDeTexto.textoAuxiliar.celular,
-                }}
-              >
-                {pa?.ajuda ?? ''}
-              </Text>
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-function EmocoesMarcadas({ valor }: { valor: readonly EmocaoMarcada[] }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}>
-      {valor.map(({ emocao }) => {
-        const nome = CATALOGO.emocoes.find((e) => e.codigo === emocao)?.nome;
-        return <Etiqueta key={emocao} rotulo={maiuscula(nome ?? emocao)} />;
-      })}
-    </View>
-  );
 }
 
 type Props = {
@@ -363,8 +170,6 @@ export function TelaNovoRegistro({
     entregar(rascunho());
   };
 
-  const aviso: ViewStyle = { gap: espaco.p12 };
-
   return (
     <>
       <View
@@ -388,56 +193,10 @@ export function TelaNovoRegistro({
           autoComplete="off"
         />
 
-        {/* Aparece ao chegar a 5.000 (guia, p. 18). A região fica sempre no
-            lugar para o leitor de tela anunciar quando o aviso entrar. */}
-        <View role="status" style={aviso}>
-          {noLimite ? (
-            <>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: espaco.p12,
-                }}
-              >
-                <Icone nome="lapis" cor={cores.texto} />
-                <Text
-                  style={{
-                    flex: 1,
-                    color: cores.texto,
-                    fontFamily: familiaDeFonte.serifada,
-                    fontSize: tamanhoDeTexto.texto.celular,
-                  }}
-                >
-                  {`${formatarComPontoDeMilhar(LIMITE_DE_CARACTERES)} / ${formatarComPontoDeMilhar(LIMITE_DE_CARACTERES)} caracteres`}
-                </Text>
-              </View>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: espaco.p12,
-                }}
-              >
-                <Icone nome="camadas" cor={cores.texto} />
-                <Text
-                  style={{
-                    flex: 1,
-                    color: cores.texto,
-                    fontFamily: familiaDeFonte.serifada,
-                    fontSize: tamanhoDeTexto.texto.celular,
-                  }}
-                >
-                  Os pilares e as emoções já vão marcados no próximo registro.
-                </Text>
-              </View>
-              <Botao
-                rotulo="Continuar em novo registro"
-                aoPressionar={() => seguir((r) => aoContinuar?.(r))}
-              />
-            </>
-          ) : null}
-        </View>
+        <AvisoDoLimite
+          noLimite={noLimite}
+          aoContinuar={() => seguir((r) => aoContinuar?.(r))}
+        />
 
         <View style={{ gap: espaco.p8 }}>
           <CampoDeLista
@@ -486,39 +245,13 @@ export function TelaNovoRegistro({
           </View>
         ) : null}
 
-        <View
-          style={{
-            gap: espaco.p8,
-            paddingTop: espaco.p8,
-            borderTopWidth: 1,
-            borderTopColor: cores.linha,
-          }}
-        >
-          <Interruptor
-            rotulo="É uma escolha"
-            ligado={escolha}
-            aoAlternar={definirEscolha}
-          />
-          {escolha ? (
-            <View style={{ gap: espaco.p8 }}>
-              <Text
-                style={{
-                  color: cores.texto,
-                  fontFamily: familiaDeFonte.serifada,
-                  fontSize: tamanhoDeTexto.texto.celular,
-                }}
-              >
-                Prazo de retorno
-              </Text>
-              <SelecaoSegmentada
-                nome="Prazo de retorno"
-                opcoes={prazos}
-                valor={prazo}
-                aoMudar={definirPrazo}
-              />
-            </View>
-          ) : null}
-        </View>
+        <SecaoDeEscolha
+          escolha={escolha}
+          aoMudarEscolha={definirEscolha}
+          prazos={prazos}
+          prazo={prazo}
+          aoMudarPrazo={definirPrazo}
+        />
 
         <Botao
           rotulo="Revisar registro"

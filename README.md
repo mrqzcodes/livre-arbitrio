@@ -10,9 +10,9 @@ App de autoanálise: a pessoa registra escolhas e vivências; o app classifica p
 - `api/`: API FastAPI (Python) para a Vercel; `prompts/`: fase 1b.
 - `docs/`: documentos do projeto.
 
-Como importar o domínio: o app usa `@livre-arbitrio/dominio` (workspace do npm, entrada em `pacotes/dominio/src/index.ts`), nunca caminho relativo até `pacotes/dominio/src/...` nem subcaminho do pacote. Regra nova do domínio: exporte pelo `index.ts`. O ESLint dá erro em `app/src/dados` e aviso no resto do `app/` (os imports de `app/src/ui` saem na ARQ-02; até lá vale o teto de avisos do `npm run lint`, para não entrar nenhum novo).
+Como importar o domínio: o app usa `@livre-arbitrio/dominio` (workspace do npm, entrada em `pacotes/dominio/src/index.ts`), nunca caminho relativo até `pacotes/dominio/src/...` nem subcaminho do pacote. Regra nova do domínio: exporte pelo `index.ts`. O ESLint dá erro em todo o `app/` se aparecer um caminho relativo até `pacotes/dominio` e o `npm run lint` não aceita avisos.
 
-Fronteira dentro de `app/src`: `ui/` é o design system e não conhece `telas/`. O ESLint dá erro se um arquivo de `app/src/ui` importar `app/src/telas`. A pasta `app/src/telas` vem com a ARQ-02.
+Fronteira dentro de `app/src`: `ui/` é o design system e não conhece `telas/`. As telas, os fluxos e os componentes de cada área ficam em `app/src/telas/<área>/` (hoje, `telas/registro/`), com os testes em `testes/` ao lado. O ESLint dá erro se um arquivo de `app/src/ui` importar `app/src/telas`. As rotas de `app/src/app` ficam finas e só montam a tela que vem de `telas/`.
 
 ## Como rodar
 

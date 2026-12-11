@@ -122,13 +122,13 @@ export default tseslint.config(
     },
   },
   {
-    // Aviso até a ARQ-02 trocar os imports de ui/ e telas/; o teto de avisos
-    // do npm run lint (package.json) impede que apareça um novo.
+    // Fora de app/src/dados (que tem a própria regra abaixo), o domínio só entra
+    // por @livre-arbitrio/dominio.
     files: ['app/**/*.{ts,tsx}'],
     ignores: ['app/src/dados/**'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
-        'warn',
+        'error',
         {
           patterns: [{ group: caminhosDoDominio, message: mensagemDominio }],
         },

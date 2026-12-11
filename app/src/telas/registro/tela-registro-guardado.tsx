@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
-import { percentuaisExibidos } from '../../../pacotes/dominio/src/baterias';
-import type { RegistroCompleto } from '../dados/repositorio';
-import { Botao } from './botao';
+import { percentuaisExibidos } from '../../../../pacotes/dominio/src/baterias';
+import type { RegistroCompleto } from '../../dados/repositorio';
+import { Botao } from '../../ui/botao';
 import {
   diaPorExtenso,
   Linha,
@@ -9,15 +9,15 @@ import {
   rotuloDaParte,
   textoSemAnotacao,
 } from './tela-revisar-registro';
-import { iconeDoPilar } from './seletor-de-pilar-e-parte';
-import { useTema } from './tema';
+import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
+import { useTema } from '../../ui/tema';
 import {
   campoDeTexto,
   espaco,
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
-} from './tokens';
+} from '../../ui/tokens';
 
 type Props = {
   registro: RegistroCompleto;

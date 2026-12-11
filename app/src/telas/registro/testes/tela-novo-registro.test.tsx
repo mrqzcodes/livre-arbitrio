@@ -9,8 +9,8 @@ import {
   TelaNovoRegistro,
   type RascunhoDoRegistro,
 } from '../tela-novo-registro';
-import { ProvedorDeTema } from '../tema';
-import type { NomeDoTema } from '../tokens';
+import { ProvedorDeTema } from '../../../ui/tema';
+import type { NomeDoTema } from '../../../ui/tokens';
 
 const aoRevisar = jest.fn<void, [RascunhoDoRegistro]>();
 const aoContinuar = jest.fn<void, [RascunhoDoRegistro]>();

@@ -8,19 +8,22 @@ import {
   type RefObject,
 } from 'react';
 import { Pressable, Text, View, type ViewStyle } from 'react-native';
-import { CATALOGO } from '../../../pacotes/dominio/src/catalogo';
+import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
 import {
   contarCaracteres,
   LIMITE_DE_CARACTERES,
-} from '../../../pacotes/dominio/src/limite-de-texto';
-import { Botao } from './botao';
-import { CampoDeTexto, formatarComPontoDeMilhar } from './campo-de-texto';
-import { Etiqueta } from './etiqueta';
-import { Icone } from './icone';
-import { estiloDeFoco, useInteracao } from './interacao';
-import { Interruptor } from './interruptor';
-import { ListaDeSelecao } from './lista-de-selecao';
-import { SelecaoSegmentada } from './selecao';
+} from '../../../../pacotes/dominio/src/limite-de-texto';
+import { Botao } from '../../ui/botao';
+import {
+  CampoDeTexto,
+  formatarComPontoDeMilhar,
+} from '../../ui/campo-de-texto';
+import { Etiqueta } from '../../ui/etiqueta';
+import { Icone } from '../../ui/icone';
+import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import { Interruptor } from '../../ui/interruptor';
+import { ListaDeSelecao } from '../../ui/lista-de-selecao';
+import { SelecaoSegmentada } from '../../ui/selecao';
 import {
   contadorDeEmocoes,
   IntensidadeDasEmocoes,
@@ -29,7 +32,7 @@ import {
   selecaoDeEmocoesValida,
   SeletorDeEmocoes,
   type EmocaoMarcada,
-} from './seletor-de-emocoes';
+} from '../../ui/seletor-de-emocoes';
 import {
   contadorDePartes,
   iconeDoPilar,
@@ -37,8 +40,8 @@ import {
   selecaoDePilarValida,
   SeletorDePilarEParte,
   type ParteMarcada,
-} from './seletor-de-pilar-e-parte';
-import { useTema } from './tema';
+} from '../../ui/seletor-de-pilar-e-parte';
+import { useTema } from '../../ui/tema';
 import {
   campoDeTexto,
   espaco,
@@ -46,7 +49,7 @@ import {
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
-} from './tokens';
+} from '../../ui/tokens';
 
 // O que a tela entrega ao tocar em "Revisar registro" (ou em "Continuar em novo
 // registro"): o conteúdo do registro ainda não guardado. Os pilares e as

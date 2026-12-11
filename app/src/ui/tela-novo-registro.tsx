@@ -157,11 +157,21 @@ function CampoDeLista({
 
 // Mensagem de erro (D-02): ícone e texto na cor do erro, sobre o fundo da tela,
 // nunca sobre o painel. Ligada ao campo por aria-describedby.
-function MensagemDeErro({ id, texto }: { id: string; texto: string }) {
+export function MensagemDeErro({
+  id,
+  texto,
+  alerta,
+}: {
+  id: string;
+  texto: string;
+  // Erro que não é de um campo: o leitor de tela anuncia na hora.
+  alerta?: boolean;
+}) {
   const { cores } = useTema();
   return (
     <View
       id={id}
+      role={alerta ? 'alert' : undefined}
       style={{
         flexDirection: 'row',
         alignItems: 'center',

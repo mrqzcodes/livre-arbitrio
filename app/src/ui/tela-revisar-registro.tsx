@@ -1,9 +1,14 @@
 import { Text, View } from 'react-native';
 import { CATALOGO } from '../../../pacotes/dominio/src/catalogo';
+import { lerDia } from '../../../pacotes/dominio/src/escolhas-e-retornos';
 import { Botao } from './botao';
 import { Icone, type NomeDoIcone } from './icone';
 import { iconeDoPilar } from './seletor-de-pilar-e-parte';
-import { prazos, type RascunhoDoRegistro } from './tela-novo-registro';
+import {
+  MensagemDeErro,
+  prazos,
+  type RascunhoDoRegistro,
+} from './tela-novo-registro';
 import { useTema } from './tema';
 import {
   campoDeTexto,
@@ -38,15 +43,21 @@ export function dataPorExtenso(data: Date): string {
   return `${data.getDate()} de ${meses[data.getMonth()]}`;
 }
 
+// "27 de novembro", a partir de AAAA-MM-DD (data_retorno do registro).
+export function diaPorExtenso(dia: string): string {
+  const [, mes, d] = lerDia(dia);
+  return `${d} de ${meses[mes - 1]}`;
+}
+
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-function rotuloDaParte(pilar: string, parte: string) {
+export function rotuloDaParte(pilar: string, parte: string) {
   const p = CATALOGO.pilares.find((x) => x.codigo === pilar);
   const pa = p?.partes.find((x) => x.codigo === parte);
   return `${p?.nome ?? pilar} · ${pa?.nome ?? parte}`;
 }
 
-function rotuloDaEmocao(emocao: string, intensidade?: string) {
+export function rotuloDaEmocao(emocao: string, intensidade?: string) {
   const nome = CATALOGO.emocoes.find((e) => e.codigo === emocao)?.nome;
   const nomeDaIntensidade = intensidade
     ? CATALOGO.intensidades.find((i) => i.codigo === intensidade)?.nome
@@ -57,7 +68,7 @@ function rotuloDaEmocao(emocao: string, intensidade?: string) {
 }
 
 // Linha de escolha da p. 15: painel com o ícone, uma divisória e o texto.
-function Linha({ icone, texto }: { icone: NomeDoIcone; texto: string }) {
+export function Linha({ icone, texto }: { icone: NomeDoIcone; texto: string }) {
   const { cores } = useTema();
   return (
     <View
@@ -95,8 +106,10 @@ type Props = {
   data?: Date;
   // Volta à tela Novo registro com tudo como estava.
   aoVoltar: () => void;
-  // Quem grava é a RG-05.
+  // Quem grava é o fluxo (RG-05).
   aoGuardar: (rascunho: RascunhoDoRegistro) => void;
+  // Mensagem fixa de falha ao gravar, perto de "Guardar para sempre".
+  erroAoGuardar?: string;
 };
 
 // Revisar registro (guia p. 15): mostra o texto e as escolhas como estão, sem
@@ -108,6 +121,7 @@ export function TelaRevisarRegistro({
   data,
   aoVoltar,
   aoGuardar,
+  erroAoGuardar,
 }: Props) {
   const { cores } = useTema();
   const prazo = prazos.find((p) => p.valor === rascunho.prazo_retorno);
@@ -189,6 +203,9 @@ export function TelaRevisarRegistro({
       </Text>
 
       <View style={{ gap: espaco.p12 }}>
+        {erroAoGuardar ? (
+          <MensagemDeErro id="erro-ao-guardar" texto={erroAoGuardar} alerta />
+        ) : null}
         <Botao
           rotulo="Guardar para sempre"
           aoPressionar={() => aoGuardar(rascunho)}

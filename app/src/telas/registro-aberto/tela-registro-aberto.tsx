@@ -28,7 +28,7 @@ import {
 } from './blocos';
 import { diaEHoraCompletos, nomesDoTipo } from './formatar';
 import type { Ligacao, PapelDaLigacao } from './montar-registro-aberto';
-import { hrefDaConfirmacao, hrefDoRegistro } from './rotas';
+import { hrefDaConfirmacao, hrefDoRegistro, useVoltar } from './rotas';
 import {
   useRegistroAberto,
   type FonteDoRegistroAberto,
@@ -59,14 +59,6 @@ const titulosDasLigacoes: Record<PapelDaLigacao, string> = {
   continuacao_de: 'Continuação de',
   continua_em: 'Continua em',
 };
-
-// Voltar à tela anterior; sem histórico (página aberta direto), vai para o
-// fallback.
-export function useVoltar(fallback: Href) {
-  const roteador = useRouter();
-  return () =>
-    roteador.canGoBack() ? roteador.back() : roteador.replace(fallback);
-}
 
 type Props = {
   id: string | undefined;
@@ -101,8 +93,8 @@ export function TelaRegistroAberto({
   const sentimentos = ordenarEmocoes(emocoes);
   const esperaRetorno =
     registro.tipo === 'escolha' &&
-    (aberto.situacao === 'antes_do_prazo' ||
-      aberto.situacao === 'aguardando') &&
+    // Só antes do prazo (D-03). Depois do prazo é o pedido de retorno (D-04).
+    aberto.situacao === 'antes_do_prazo' &&
     !!registro.data_retorno;
 
   return (

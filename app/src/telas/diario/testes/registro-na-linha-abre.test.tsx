@@ -52,6 +52,36 @@ describe('linha da linha do tempo', () => {
     expect(JSON.stringify(link.props.href)).not.toContain('sigiloso');
     expect(screen.getByText('Texto sigiloso do registro.')).toBeTruthy();
   });
+
+  it('o nome acessível começa por "Tipo · hora" e segue com a anotação', async () => {
+    const dados = registroEm(2026, 11, 20, 9, 20, {
+      id: 'abc',
+      tipo: 'escolha',
+      texto: 'Decidi caminhar.',
+    });
+    await render(
+      <ProvedorDeTema>
+        <RegistroNaLinha dados={dados} celular origem="/meu-diario" />
+      </ProvedorDeTema>,
+    );
+    expect(
+      screen.getByRole('link', { name: 'Escolha · 09h20. Decidi caminhar.' }),
+    ).toBeTruthy();
+  });
+
+  it('sem anotação, o nome traz a frase de sem anotação', async () => {
+    const dados = registroEm(2026, 11, 20, 9, 20, { id: 'abc', texto: '' });
+    await render(
+      <ProvedorDeTema>
+        <RegistroNaLinha dados={dados} celular origem="/meu-diario" />
+      </ProvedorDeTema>,
+    );
+    expect(
+      screen.getByRole('link', {
+        name: 'Vivência · 09h20. Nenhuma anotação feita no registro',
+      }),
+    ).toBeTruthy();
+  });
 });
 
 describe('painel de apagado', () => {

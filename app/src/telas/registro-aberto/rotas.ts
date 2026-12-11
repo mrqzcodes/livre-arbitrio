@@ -1,4 +1,4 @@
-import type { Href } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 
 // Rotas do registro aberto (MD-02). A rota leva só o id do registro, nunca
 // texto, pilares nem emoções. `origem` é a lista de onde a pessoa abriu o
@@ -18,15 +18,21 @@ const origensConhecidas: readonly string[] = [
 
 /** Só aceita rotas da lista: qualquer outro valor vira Meu diário. */
 export function lerOrigem(valor: string | string[] | undefined): string {
-  const texto = Array.isArray(valor) ? valor[0] : valor;
-  return texto !== undefined && origensConhecidas.includes(texto)
-    ? texto
+  return typeof valor === 'string' && origensConhecidas.includes(valor)
+    ? valor
     : origemPadrao;
 }
 
-export function lerTexto(valor: string | string[] | undefined) {
-  const texto = Array.isArray(valor) ? valor[0] : valor;
-  return texto === '' ? undefined : texto;
+const formatoDeUuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Id de registro (UUID) vindo da rota; qualquer outra coisa vira `undefined`. */
+export function lerId(
+  valor: string | string[] | undefined,
+): string | undefined {
+  return typeof valor === 'string' && formatoDeUuid.test(valor)
+    ? valor
+    : undefined;
 }
 
 type Destino = { id: string; origem: string; via?: string };
@@ -41,3 +47,10 @@ function comParametros(caminho: string, { id, origem, via }: Destino): Href {
 export const hrefDoRegistro = (d: Destino) => comParametros('/registro', d);
 export const hrefDaConfirmacao = (d: Destino) =>
   comParametros('/registro/apagar', d);
+
+// Voltar à tela anterior; sem histórico (página aberta direto), vai ao fallback.
+export function useVoltar(fallback: Href) {
+  const roteador = useRouter();
+  return () =>
+    roteador.canGoBack() ? roteador.back() : roteador.replace(fallback);
+}

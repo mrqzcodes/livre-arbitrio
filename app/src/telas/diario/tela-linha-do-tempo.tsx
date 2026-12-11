@@ -20,7 +20,7 @@ import {
 } from '../../ui/tokens';
 import { agruparPorDia, type ItemDaLinha } from './agrupar';
 import { lerOrigem } from '../registro-aberto/rotas';
-import { AvisoDeApagado } from './aviso-de-apagado';
+import { AvisoDeApagado, useAvisoDeApagado } from './aviso-de-apagado';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { guardarPosicaoDaLista, posicaoDaLista } from './posicao-da-lista';
 import { RegistroNaLinha } from './registro-na-linha';
@@ -59,6 +59,7 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
   const origem = lerOrigem(usePathname());
   const lista = useRef<FlatList<ItemDaLinha>>(null);
   const restaurada = useRef(false);
+  const comAviso = useAvisoDeApagado() !== null;
   const itens = useMemo(
     () =>
       leitura.estado === 'pronto'
@@ -69,11 +70,11 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
   const cabecalho = useMemo(
     () => (
       <View>
-        <CabecalhoDoDiario fonte={fonte} />
+        <CabecalhoDoDiario fonte={fonte} focarTitulo={comAviso} />
         <AvisoDeApagado />
       </View>
     ),
-    [fonte],
+    [fonte, comAviso],
   );
   const desenhar = useCallback(
     ({ item }: { item: ItemDaLinha }) =>
@@ -104,7 +105,9 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
     [origem],
   );
   // Volta à posição de antes. A lista é virtualizada e cresce conforme desenha:
-  // tenta a cada mudança de tamanho até o conteúdo alcançar a posição.
+  // tenta a cada mudança de tamanho até o conteúdo alcançar a posição. Se a
+  // lista terminou menor que a posição (apagou perto do fim), vai ao fim e dá
+  // a restauração por feita, para a posição voltar a ser guardada.
   const aoMudarOTamanho = useCallback(
     (_largura: number, altura: number) => {
       if (restaurada.current) return;
@@ -114,13 +117,15 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
         return;
       }
       lista.current?.scrollToOffset({ offset: alvo, animated: false });
-      if (altura > alvo) restaurada.current = true;
+      if (altura > alvo || leitura.estado === 'pronto')
+        restaurada.current = true;
     },
-    [origem],
+    [origem, leitura.estado],
   );
   return (
     <FlatList
       ref={lista}
+      testID="lista-do-diario"
       style={estilos.lista}
       onScroll={aoRolar}
       scrollEventThrottle={100}

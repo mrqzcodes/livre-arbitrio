@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useRef,
-  useSyncExternalStore,
-  type ComponentRef,
-} from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useSyncExternalStore } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Aviso } from '../../ui/aviso';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { espaco } from '../../ui/tokens';
@@ -28,7 +23,7 @@ export function limparAvisoDeApagado() {
   avisar();
 }
 
-function useAvisoDeApagado() {
+export function useAvisoDeApagado() {
   return useSyncExternalStore(
     (ouvinte) => {
       ouvintes.add(ouvinte);
@@ -45,27 +40,16 @@ const useEstilos = criarEstilosDoTema(() =>
   }),
 );
 
-// Anunciado pelo leitor de tela (role="status"). Recebe o foco ao aparecer:
-// é o ponto previsível de quem volta da confirmação.
+// Anunciado pelo leitor de tela (role="status"). O painel não recebe o foco:
+// o foco vai ao título da lista (ver `useAvisoDeApagado` na linha do tempo).
 export function AvisoDeApagado() {
   const estilos = useEstilos();
   const texto = useAvisoDeApagado();
-  const ref = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => {
-    if (!texto || Platform.OS !== 'web') return;
-    (ref.current as unknown as HTMLElement | null)?.focus();
-  }, [texto]);
   // Ao sair da lista, o painel some.
   useEffect(() => limparAvisoDeApagado, []);
   if (!texto) return null;
   return (
-    <View
-      ref={ref}
-      accessible
-      role="status"
-      {...({ tabIndex: -1 } as object)}
-      style={[estilos.caixa, { outlineWidth: 0 }]}
-    >
+    <View accessible role="status" style={estilos.caixa}>
       <Aviso icone="feito" texto={texto} />
     </View>
   );

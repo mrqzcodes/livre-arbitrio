@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -228,7 +229,7 @@ describe('Confirmação, ações', () => {
     );
   });
 
-  it('escolha sem retorno: "Escolha apagada."; retorno: "Retorno apagado."', async () => {
+  it('escolha sem retorno: "Escolha apagada."', async () => {
     const a = repositorioFalso([escolhaEsperando]);
     await abrir(a, 'e');
     fireEvent.press(screen.getByRole('button', { name: 'Apagar escolha' }));
@@ -268,21 +269,44 @@ describe('Confirmação, ações', () => {
     expect(mockRoteador.replace).toHaveBeenCalledWith(ORIGEM);
   });
 
-  it('se apagar falha, fica na confirmação, com o botão de volta, e sem aviso', async () => {
+  const ariaDesabilitado = () =>
+    screen.getByRole('button', { name: 'Apagar registro' }).props
+      .accessibilityState.disabled;
+
+  it('dois toques seguidos apagam e navegam uma vez só', async () => {
     const repositorio = repositorioFalso([vivencia]);
-    repositorio.apagarRegistro.mockRejectedValueOnce(new Error('texto'));
     await abrir(repositorio, 'v');
-    fireEvent.press(screen.getByRole('button', { name: 'Apagar registro' }));
-    await waitFor(() => expect(repositorio.apagarRegistro).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Apagar registro' }).props[
-          'aria-disabled'
-        ],
-      ).toBeFalsy(),
+    const botao = screen.getByRole('button', { name: 'Apagar registro' });
+    // Os dois toques na mesma renderização: só um guarda de ref os distingue.
+    await act(async () => {
+      await Promise.all([fireEvent.press(botao), fireEvent.press(botao)]);
+    });
+    await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
+    expect(repositorio.apagarRegistro).toHaveBeenCalledTimes(1);
+    expect(mockRoteador.replace).toHaveBeenCalledTimes(1);
+    expect(definirAvisoDeApagado).toHaveBeenCalledTimes(1);
+  });
+
+  it('se apagar falha: aria-disabled na espera, botão de volta depois, sem aviso e sem navegar', async () => {
+    const repositorio = repositorioFalso([vivencia]);
+    let rejeitar: (e: Error) => void = () => {};
+    repositorio.apagarRegistro.mockReturnValueOnce(
+      new Promise<string[]>((_, r) => {
+        rejeitar = r;
+      }),
     );
+    await abrir(repositorio, 'v');
+    expect(ariaDesabilitado()).toBeFalsy();
+    fireEvent.press(screen.getByRole('button', { name: 'Apagar registro' }));
+    await waitFor(() => expect(ariaDesabilitado()).toBe(true));
+    await act(async () => rejeitar(new Error('texto do registro')));
+    await waitFor(() => expect(ariaDesabilitado()).toBeFalsy());
     expect(mockRoteador.replace).not.toHaveBeenCalled();
     expect(definirAvisoDeApagado).not.toHaveBeenCalled();
+    // Um segundo toque tenta de novo.
+    fireEvent.press(screen.getByRole('button', { name: 'Apagar registro' }));
+    await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
+    expect(repositorio.apagarRegistro).toHaveBeenCalledTimes(2);
   });
 
   it('não leva texto de registro à rota', async () => {

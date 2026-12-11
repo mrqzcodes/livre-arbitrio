@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { TelaRegistroAberto } from '../../../telas/registro-aberto/tela-registro-aberto';
-import { lerOrigem, lerTexto } from '../../../telas/registro-aberto/rotas';
+import { lerId, lerOrigem } from '../../../telas/registro-aberto/rotas';
 
 // Registro aberto (MD-02). A rota leva só o id; nunca conteúdo de registro.
 export default function RegistroAberto() {
@@ -11,9 +11,9 @@ export default function RegistroAberto() {
   }>();
   return (
     <TelaRegistroAberto
-      id={lerTexto(parametros.id)}
+      id={lerId(parametros.id)}
       origem={lerOrigem(parametros.origem)}
-      via={lerTexto(parametros.via)}
+      via={lerId(parametros.via)}
     />
   );
 }

@@ -299,3 +299,23 @@ describe('Registro aberto, ações', () => {
     expect(screen.queryAllByRole('heading')).toHaveLength(0);
   });
 });
+
+describe('Retorno em <data>', () => {
+  it('aparece só antes do prazo', async () => {
+    await abrir(repositorioFalso([escolha]), 'e');
+    expect(screen.getByText('Retorno em 20 de dezembro')).toBeTruthy();
+  });
+
+  it('não aparece depois do prazo (aguardando)', async () => {
+    const vencida = registro({
+      id: 'v7',
+      tipo: 'escolha',
+      texto: 'Decidi estudar.',
+      prazo_retorno: '7_dias',
+      data_retorno: '2026-11-17',
+      quando: [2026, 11, 10, 9, 20],
+    });
+    await abrir(repositorioFalso([vencida]), 'v7');
+    expect(screen.queryByText(/Retorno em/)).toBeNull();
+  });
+});

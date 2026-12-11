@@ -25,6 +25,9 @@ type PropsComuns = {
   variante?: VarianteDeBotao;
   aoPressionar: () => void;
   desabilitado?: boolean;
+  // Ocupado: parece e se anuncia desabilitado (aria-disabled), mas o foco fica
+  // no botão (sem `disabled`). Quem usa ignora o toque enquanto estiver ocupado.
+  ocupado?: boolean;
   demonstracao?: Demonstracao;
 };
 
@@ -78,6 +81,7 @@ export function Botao({
   tamanho = 'padrao',
   aoPressionar,
   desabilitado = false,
+  ocupado = false,
   demonstracao,
 }: PropsDoBotao) {
   const visual = useVisual(variante);
@@ -86,8 +90,9 @@ export function Botao({
     <Pressable
       role="button"
       accessibilityLabel={rotulo}
-      aria-disabled={desabilitado}
-      disabled={desabilitado}
+      aria-disabled={desabilitado || ocupado}
+      accessibilityState={{ disabled: desabilitado || ocupado }}
+      disabled={desabilitado ? true : undefined}
       onPress={aoPressionar}
       {...eventos}
       style={[
@@ -105,15 +110,16 @@ export function Botao({
           borderWidth: botao.borda,
           borderColor: visual.borda,
           backgroundColor: visual.fundo,
-          opacity: desabilitado
-            ? estadoDeInteracao.opacidadeDesabilitado
-            : pressionado
-              ? estadoDeInteracao.opacidadePressionado
-              : 1,
+          opacity:
+            desabilitado || ocupado
+              ? estadoDeInteracao.opacidadeDesabilitado
+              : pressionado
+                ? estadoDeInteracao.opacidadePressionado
+                : 1,
           transform: [
             {
               scale:
-                pressionado && !desabilitado
+                pressionado && !desabilitado && !ocupado
                   ? estadoDeInteracao.escalaPressionado
                   : 1,
             },

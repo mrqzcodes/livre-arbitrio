@@ -35,12 +35,17 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-type Props = { fonte?: FonteDeRegistros; hoje?: Date };
+type Props = {
+  fonte?: FonteDeRegistros;
+  hoje?: Date;
+  // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
+  focarTitulo?: boolean;
+};
 
 // Topo de Meu diário (guia, p. 11 e 19): data, título com "Novo registro",
 // cartão das baterias e as três abas. Vai antes da lista na linha do tempo e
 // antes do conteúdo nas outras abas.
-export function CabecalhoDoDiario({ fonte, hoje }: Props) {
+export function CabecalhoDoDiario({ fonte, hoje, focarTitulo }: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
   // A data do dia e o Botao (que pinta pelo tema ativo, sem atributo style na
@@ -53,7 +58,7 @@ export function CabecalhoDoDiario({ fonte, hoje }: Props) {
       ) : null}
       <View style={estilos.titulo}>
         <View style={estilos.nome}>
-          <TituloDaArea titulo="Meu diário" />
+          <TituloDaArea titulo="Meu diário" focar={focarTitulo} semRolar />
         </View>
         {noCliente ? (
           <Botao

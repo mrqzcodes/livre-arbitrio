@@ -1,5 +1,5 @@
 import { useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
@@ -14,8 +14,7 @@ import {
   textoDoApagado,
   titulosDaConfirmacao,
 } from './frases';
-import { hrefDoRegistro, origemPadrao } from './rotas';
-import { useVoltar } from './tela-registro-aberto';
+import { hrefDoRegistro, origemPadrao, useVoltar } from './rotas';
 import { useRegistroAberto } from './use-registro-aberto';
 
 const useEstilos = criarEstilosDoTema(() =>
@@ -56,6 +55,8 @@ export function TelaApagarRegistro({
   const roteador = useRouter();
   const leitura = useRegistroAberto(id, repositorio);
   const [apagando, definirApagando] = useState(false);
+  // A guarda é um ref: dois toques antes da nova renderização não apagam duas vezes.
+  const emAndamento = useRef(false);
   const cancelar = useVoltar(
     id ? hrefDoRegistro({ id, origem, via }) : (origem as Href),
   );
@@ -68,7 +69,8 @@ export function TelaApagarRegistro({
   const { tipo } = aberto.dados.registro;
 
   async function apagar() {
-    if (apagando || !id) return;
+    if (emAndamento.current || !id) return;
+    emAndamento.current = true;
     definirApagando(true);
     let apagados: string[];
     try {
@@ -76,6 +78,7 @@ export function TelaApagarRegistro({
     } catch {
       // Nada foi apagado: a pessoa continua na confirmação, e o erro não vai a
       // log (pode carregar conteúdo de registro).
+      emAndamento.current = false;
       definirApagando(false);
       return;
     }
@@ -105,7 +108,7 @@ export function TelaApagarRegistro({
         <Botao
           rotulo={botoesDeApagar[tipo]}
           variante="apagar"
-          desabilitado={apagando}
+          ocupado={apagando}
           aoPressionar={apagar}
         />
       </View>

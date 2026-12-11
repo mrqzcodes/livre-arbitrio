@@ -113,6 +113,9 @@ function CorpoDaLinha({ dados, celular, ...resto }: PropsDoCorpo) {
   return (
     <Pressable
       role="link"
+      // O nome começa por "Tipo · hora", como o cartão ligado, e segue com a
+      // anotação inteira (ou a frase de sem anotação).
+      accessibilityLabel={`${nomesDoTipo[registro.tipo]} · ${horario(registro.criado_em)}. ${texto === '' ? textoSemAnotacao : texto}`}
       {...resto}
       {...eventos}
       style={[estilos.linha, estiloDeFoco(cores, focado)]}

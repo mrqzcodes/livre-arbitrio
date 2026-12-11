@@ -1,0 +1,12 @@
+/* Caderno (web): mostra a versão do tema marcado em <html data-tema>. */
+.caderno-escuro {
+  display: none;
+}
+
+html[data-tema='escuro'] .caderno-claro {
+  display: none;
+}
+
+html[data-tema='escuro'] .caderno-escuro {
+  display: block;
+}

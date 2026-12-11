@@ -251,20 +251,79 @@ describe('faixa das baterias nas áreas', () => {
     ).toHaveLength(1);
   });
 
-  it.each(areasDoDiario)('no celular não aparece em %s', async (rota) => {
-    janela(390);
-    await renderRouter(pastaDasRotas, { initialUrl: rota });
-    await screen.findByLabelText('Meu diário');
+  // Em Meu diário só o cartão (MD-01) tem baterias: uma de cada, no tamanho
+  // "cartão" (114 px de altura), nunca a faixa compacta (19 px).
+  async function soAsDoCartao() {
     await esperarALeitura();
-    expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
-    expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
-  });
+    expect(screen.getAllByRole('img', { name: /^Leve/ })).toHaveLength(1);
+    expect(screen.getAllByRole('img', { name: /^Pesado/ })).toHaveLength(1);
+    const alturas = screen
+      .getAllByTestId('corpo', { hidden: true })
+      .map((c) => StyleSheet.flatten(c.props.style).height);
+    expect(alturas).toEqual([114, 114]);
+    expect(screen.queryByTestId('divisoria')).toBeNull();
+  }
 
-  it.each(todasAsAreas)('no computador não aparece em %s', async (rota) => {
+  it.each(areasDoDiario)(
+    'no celular só o cartão tem baterias em %s',
+    async (rota) => {
+      janela(390);
+      await renderRouter(pastaDasRotas, { initialUrl: rota });
+      await screen.findByLabelText('Meu diário');
+      await soAsDoCartao();
+    },
+  );
+
+  it.each(todasAsAreas)('no computador não há faixa em %s', async (rota) => {
     janela(navegacao.pontoDeDuasColunas);
     await renderRouter(pastaDasRotas, { initialUrl: rota });
     await esperarALeitura();
-    expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
-    expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
+    expect(screen.queryByTestId('divisoria')).toBeNull();
+    if (rota.startsWith('/meu-diario')) {
+      expect(screen.getAllByRole('img', { name: /^Leve/ })).toHaveLength(1);
+    } else {
+      expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
+      expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
+    }
   });
 });
+
+// Quantos rolos (RCTScrollView) envolvem o nó. Na Linha do tempo a lista
+// virtualizada é o único rolador (`rolagemPropria`); com um ScrollView por fora
+// ela renderizaria os 5.000 registros de uma vez.
+function rolosAcima(no: { parent: unknown } | null) {
+  let n = 0;
+  let atual = no?.parent as { type?: unknown; parent: unknown } | null;
+  while (atual) {
+    if (atual.type === 'RCTScrollView') n += 1;
+    atual = atual.parent as typeof atual;
+  }
+  return n;
+}
+
+describe.each([390, 1280])(
+  'rolagem das áreas com a janela de %i px',
+  (largura) => {
+    beforeEach(() => janela(largura));
+
+    it.each(['/meu-diario', '/meu-diario/linha-do-tempo'])(
+      'em %s só a lista rola, sem ScrollView por fora',
+      async (rota) => {
+        await renderRouter(pastaDasRotas, { initialUrl: rota });
+        const titulo = await screen.findByRole('heading', {
+          name: 'Seu diário em duas baterias',
+        });
+        expect(rolosAcima(titulo)).toBe(1);
+      },
+    );
+
+    it.each([
+      ['/pilares', 'Pilares'],
+      ['/meu-diario/calendario', 'Calendário'],
+    ])('em %s o ScrollView da estrutura continua', async (rota, nome) => {
+      await renderRouter(pastaDasRotas, { initialUrl: rota });
+      const titulo = await screen.findByRole('heading', { name: nome });
+      expect(rolosAcima(titulo)).toBe(1);
+    });
+  },
+);

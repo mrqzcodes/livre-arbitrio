@@ -11,6 +11,9 @@ type Props = {
   // da mesma rota, como Novo registro e Revisar registro: o leitor de tela
   // anuncia a tela nova.
   focar?: boolean;
+  // Nível do título: 1 na página; 2 quando o título abre uma aba dentro de uma
+  // página que já tem o seu (Meu diário).
+  nivel?: 1 | 2;
 };
 
 // Na web, tudo vem de classes (StyleSheet.create), com a cor pela variável CSS
@@ -30,7 +33,7 @@ const estilos = StyleSheet.create({
   },
 });
 
-export function TituloDaArea({ titulo, focar = false }: Props) {
+export function TituloDaArea({ titulo, focar = false, nivel = 1 }: Props) {
   const { cores } = useTema();
   const celular = useLayoutDeCelular();
   const web = Platform.OS === 'web';
@@ -51,7 +54,7 @@ export function TituloDaArea({ titulo, focar = false }: Props) {
         ref={ref}
         {...(focar ? ({ tabIndex: -1 } as object) : {})}
         role="heading"
-        aria-level={1}
+        aria-level={nivel}
         // Sem contorno no foco por código (o título não é um controle). Fica
         // fora do StyleSheet para não mudar o CSS do HTML estático (CSP).
         style={focar ? [base, { outlineWidth: 0 }] : base}

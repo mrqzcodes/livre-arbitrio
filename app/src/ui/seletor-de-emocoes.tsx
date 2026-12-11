@@ -1,6 +1,5 @@
 import { Text, View } from 'react-native';
-import { CATALOGO } from '../../../pacotes/dominio/src/catalogo';
-import { ordenarEmocoes } from '../../../pacotes/dominio/src/ordem-do-catalogo';
+import { CATALOGO, ordenarEmocoes } from '@livre-arbitrio/dominio';
 import { Pilula, SegmentosOpcionais } from './selecao';
 import { useTema } from './tema';
 import {

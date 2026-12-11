@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { percentuaisExibidos } from '../../../../pacotes/dominio/src/baterias';
+import { percentuaisExibidos } from '@livre-arbitrio/dominio';
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
 import {

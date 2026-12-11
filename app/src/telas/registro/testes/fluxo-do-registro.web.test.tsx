@@ -2,7 +2,7 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { dataDoRetorno } from '../../../../../pacotes/dominio/src/escolhas-e-retornos';
+import { dataDoRetorno } from '@livre-arbitrio/dominio';
 import { diaLocalDe } from '../../../dados/dia-local';
 import { diaPorExtenso } from '../tela-revisar-registro';
 import { useBateriaPrincipal } from '../../../dados/use-bateria-principal';

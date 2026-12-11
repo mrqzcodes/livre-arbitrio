@@ -4,7 +4,7 @@ import {
   contarCaracteres,
   cortarNoLimite,
   LIMITE_DE_CARACTERES,
-} from '../../../pacotes/dominio/src/limite-de-texto';
+} from '@livre-arbitrio/dominio';
 import { Icone } from './icone';
 import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
 import { useTema } from './tema';

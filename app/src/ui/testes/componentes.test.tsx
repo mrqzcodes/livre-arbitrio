@@ -20,7 +20,7 @@ import {
   type NomeDoTema,
   raio,
 } from '../tokens';
-import { LIMITE_DE_CARACTERES } from '../../../../pacotes/dominio/src/limite-de-texto';
+import { LIMITE_DE_CARACTERES } from '@livre-arbitrio/dominio';
 import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
 

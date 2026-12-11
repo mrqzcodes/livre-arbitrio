@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { CATALOGO } from '../../../pacotes/dominio/src/catalogo';
-import { ordenarPilares } from '../../../pacotes/dominio/src/ordem-do-catalogo';
+import { CATALOGO, ordenarPilares } from '@livre-arbitrio/dominio';
 import { Icone, type NomeDoIcone } from './icone';
 import {
   aoTeclarEspaco,

@@ -1,9 +1,9 @@
-import { dataDoRetorno } from '../../../../../pacotes/dominio/src/escolhas-e-retornos';
-import { pesoFinal } from '../../../../../pacotes/dominio/src/peso-final';
 import {
+  dataDoRetorno,
+  pesoFinal,
   ordenarEmocoes,
   ordenarPilares,
-} from '../../../../../pacotes/dominio/src/ordem-do-catalogo';
+} from '@livre-arbitrio/dominio';
 import { diaLocalDe } from '../../../dados/dia-local';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type {

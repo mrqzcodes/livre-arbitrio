@@ -1,6 +1,5 @@
 import { Text, View } from 'react-native';
-import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
-import { lerDia } from '../../../../pacotes/dominio/src/escolhas-e-retornos';
+import { CATALOGO, lerDia } from '@livre-arbitrio/dominio';
 import { Botao } from '../../ui/botao';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';

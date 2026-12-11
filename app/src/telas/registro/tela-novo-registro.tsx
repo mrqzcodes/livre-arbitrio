@@ -8,11 +8,11 @@ import {
   type RefObject,
 } from 'react';
 import { Pressable, Text, View, type ViewStyle } from 'react-native';
-import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
 import {
+  CATALOGO,
   contarCaracteres,
   LIMITE_DE_CARACTERES,
-} from '../../../../pacotes/dominio/src/limite-de-texto';
+} from '@livre-arbitrio/dominio';
 import { Botao } from '../../ui/botao';
 import {
   CampoDeTexto,

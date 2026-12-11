@@ -554,3 +554,135 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     expect(await violacoes()).toEqual([]);
   });
 });
+
+describe('Continuar em novo registro (RG-06)', () => {
+  const noLimite = 'a'.repeat(5000);
+
+  async function preencherNoLimite() {
+    await preencher();
+    await escrever(noLimite);
+  }
+
+  it('tocar em "Continuar em novo registro" leva à revisão e não grava nada', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    expect(titulo()?.textContent).toBe('Revisar registro');
+    expect(repo.guardarRegistro).not.toHaveBeenCalled();
+    expect(await repo.listarRegistros()).toHaveLength(0);
+  });
+
+  it('voltar da revisão mantém texto e escolhas', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Voltar ao registro'));
+    expect(titulo()?.textContent).toBe('Novo registro');
+    expect(document.querySelector('textarea')!.value).toBe(noLimite);
+    expect(linhas()).toContain('Continuar em novo registro');
+    expect(repo.guardarRegistro).not.toHaveBeenCalled();
+  });
+
+  it('guarda o anterior e abre o novo com a seleção marcada e texto vazio; grava ligado ao anterior', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    const [primeiro] = await repo.listarRegistros();
+    expect(primeiro!.registro.texto).toBe(noLimite);
+    expect(titulo()?.textContent).toBe('Novo registro');
+    expect(ativo()).toBe(titulo());
+    expect(document.querySelector('textarea')!.value).toBe('');
+    expect(linhas()).toContain('Carreira');
+    expect(linhas()).toContain('Descanso');
+    expect(linhas()).toContain('Calma');
+    expect(linhas()).toContain('Cansaço');
+    expect(await violacoes()).toEqual([]);
+
+    await escrever('Segue o relato.');
+    await tocar(botaoPorNome('Revisar registro'));
+    expect(titulo()?.textContent).toBe('Revisar registro');
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(2);
+    expect(repo.guardarRegistro).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        texto: 'Segue o relato.',
+        continuacao_de: primeiro!.registro.id,
+        pilares: [
+          { pilar: 'trabalho', parte: 'trabalho.carreira' },
+          { pilar: 'lazer', parte: 'lazer.descanso' },
+        ],
+      }),
+    );
+    expect(
+      (repo.guardarRegistro as jest.Mock).mock.calls[0]![0],
+    ).not.toHaveProperty('continuacao_de');
+  });
+
+  it('a pessoa pode mudar o que veio marcado', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await tocar(campoPorRotulo('Emoções'));
+    await tocar(botaoPorNome('Cansaço'));
+    await tocar(botaoPorNome('Confirmar'));
+    await escrever('x');
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    const chamada = (repo.guardarRegistro as jest.Mock).mock.calls[1]![0];
+    expect(chamada.emocoes).toEqual([
+      { emocao: 'calma', intensidade: 'media' },
+    ]);
+  });
+
+  it('duplo toque em "Guardar para sempre" grava uma vez e abre uma continuação', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (e: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(e);
+      },
+    );
+    const botao = botaoPorNome('Guardar para sempre');
+    await tocar(botao);
+    await tocar(botao);
+    await act(async () => liberar());
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(titulo()?.textContent).toBe('Novo registro');
+    expect(document.querySelectorAll('textarea')).toHaveLength(1);
+  });
+
+  it('se gravar falha, fica na revisão e o novo registro não abre; tentar de novo abre', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toContain(mensagemDeFalha);
+    expect(titulo()?.textContent).toBe('Revisar registro');
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Novo registro');
+    expect(await repo.listarRegistros()).toHaveLength(1);
+  });
+
+  it('pelo caminho normal segue até "Registro guardado"', async () => {
+    await montar();
+    await preencherNoLimite();
+    await escrever('curto');
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
+  });
+});

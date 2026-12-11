@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { rascunhoDeContinuacao } from '@livre-arbitrio/dominio';
 import type {
   NovoRegistro,
   RegistroCompleto,
@@ -23,7 +24,10 @@ type Props = {
 // Rascunho para o que o repositório grava. Com "É uma escolha", o tipo é
 // escolha e leva o prazo; senão é vivência. Anotação só com espaços vale como
 // sem anotação: o repositório recebe texto vazio (status sem_texto).
-export function paraNovoRegistro(r: RascunhoDoRegistro): NovoRegistro {
+export function paraNovoRegistro(
+  r: RascunhoDoRegistro,
+  continuacaoDe?: string,
+): NovoRegistro {
   const texto = r.texto.trim() === '' ? '' : r.texto;
   return {
     tipo: r.escolha ? 'escolha' : 'vivencia',
@@ -33,6 +37,7 @@ export function paraNovoRegistro(r: RascunhoDoRegistro): NovoRegistro {
       intensidade ? { emocao, intensidade } : { emocao },
     ),
     ...(r.escolha && r.prazo_retorno ? { prazo_retorno: r.prazo_retorno } : {}),
+    ...(continuacaoDe ? { continuacao_de: continuacaoDe } : {}),
   };
 }
 
@@ -65,6 +70,10 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
   // Grava uma vez só: um segundo toque enquanto grava não cria outro registro.
   const gravando = useRef(false);
   const [falhou, definirFalhou] = useState(false);
+  // Id do registro que o rascunho atual continua (RG-06); some ao guardar.
+  const [continuacaoDe, definirContinuacaoDe] = useState<string | null>(null);
+  // O rascunho veio de "Continuar em novo registro": ao gravar, abre outro.
+  const [continuando, definirContinuando] = useState(false);
 
   const ir = (proxima: Etapa) => {
     definirEtapa(proxima);
@@ -76,7 +85,37 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
     gravando.current = true;
     definirFalhou(false);
     try {
-      const gravado = await repositorio.guardarRegistro(paraNovoRegistro(r));
+      const gravado = await repositorio.guardarRegistro(
+        paraNovoRegistro(r, continuacaoDe ?? undefined),
+      );
+      if (continuando) {
+        // Registro no limite gravado: abre o novo, ligado a ele, com a
+        // seleção copiada e o texto vazio. Passa pela mesma revisão.
+        const { texto, pilares, emocoes, continuacao_de } =
+          rascunhoDeContinuacao({
+            id: gravado.registro.id,
+            pilares: gravado.pilares.map(({ pilar, parte }) => ({
+              pilar,
+              parte,
+            })),
+            emocoes: gravado.emocoes.map(({ emocao, intensidade }) =>
+              intensidade ? { emocao, intensidade } : { emocao },
+            ),
+          });
+        definirRascunho({
+          texto,
+          pilares,
+          emocoes,
+          escolha: false,
+          prazo_retorno: null,
+        });
+        definirContinuacaoDe(continuacao_de);
+        definirContinuando(false);
+        gravando.current = false;
+        ir('novo');
+        return;
+      }
+      definirContinuacaoDe(null);
       definirRascunho(null);
       definirGuardado(gravado);
       ir('guardado');
@@ -107,11 +146,16 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
         <TelaNovoRegistro
           rascunhoInicial={rascunho ?? undefined}
           aoRevisar={(r) => {
+            definirContinuando(false);
             definirRascunho(r);
             ir('revisao');
           }}
-          // Abrir o novo registro com a seleção marcada é da RG-06.
-          aoContinuar={() => {}}
+          // Vai à mesma revisão; só depois de guardar abre o novo registro.
+          aoContinuar={(r) => {
+            definirContinuando(true);
+            definirRascunho(r);
+            ir('revisao');
+          }}
         />
       )}
     </>

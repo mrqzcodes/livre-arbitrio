@@ -104,6 +104,7 @@ livre-arbitrio/
 │  ├─ src/app/                   # rotas (Expo Router)
 │  ├─ src/dados/                 # repositórios: web (Dexie) e nativo (expo-sqlite, depois)
 │  ├─ src/ia/                    # cliente da API, fila de recálculo
+│  ├─ src/telas/                 # telas, fluxos e componentes de cada área
 │  └─ src/ui/                    # design system acessível (tokens, componentes)
 ├─ api/                          # FastAPI (Python) para Vercel Functions
 │  ├─ app/rotas/                 # /v1/peso, /v1/retorno, /v1/analise-dia, /v1/resumo, /v1/padroes, /v1/lembretes

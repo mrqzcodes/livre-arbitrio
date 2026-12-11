@@ -3,15 +3,15 @@ import type {
   NovoRegistro,
   RegistroCompleto,
   RepositorioDoDiario,
-} from '../dados/repositorio';
-import { useNoCliente } from './layout';
+} from '../../dados/repositorio';
+import { useNoCliente } from '../../ui/layout';
 import {
   TelaNovoRegistro,
   type RascunhoDoRegistro,
 } from './tela-novo-registro';
 import { TelaRegistroGuardado } from './tela-registro-guardado';
 import { TelaRevisarRegistro } from './tela-revisar-registro';
-import { TituloDaArea } from './titulo-da-area';
+import { TituloDaArea } from '../../ui/titulo-da-area';
 
 type Props = {
   // Só o que o fluxo usa do repositório; quem passa é a rota.

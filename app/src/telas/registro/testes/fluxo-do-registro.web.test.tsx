@@ -2,20 +2,20 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { dataDoRetorno } from '../../../../pacotes/dominio/src/escolhas-e-retornos';
-import { diaLocalDe } from '../../dados/dia-local';
+import { dataDoRetorno } from '@livre-arbitrio/dominio';
+import { diaLocalDe } from '../../../dados/dia-local';
 import { diaPorExtenso } from '../tela-revisar-registro';
-import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
+import { useBateriaPrincipal } from '../../../dados/use-bateria-principal';
 import { FluxoDoRegistro } from '../fluxo-do-registro';
 import { repositorioEmMemoria } from './repositorio-em-memoria';
-import { ProvedorDeTema } from '../tema';
+import { ProvedorDeTema } from '../../../ui/tema';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mockLargura = jest.fn<number, []>();
-jest.mock('../largura-da-janela', () => ({
+jest.mock('../../../ui/largura-da-janela', () => ({
   useLarguraDaJanela: () => mockLargura(),
 }));
 

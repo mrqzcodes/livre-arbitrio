@@ -1,0 +1,77 @@
+import { CATALOGO } from '@livre-arbitrio/dominio';
+import { Text, View } from 'react-native';
+import { Etiqueta } from '../../ui/etiqueta';
+import { Icone } from '../../ui/icone';
+import type { EmocaoMarcada } from '../../ui/seletor-de-emocoes';
+import {
+  iconeDoPilar,
+  type ParteMarcada,
+} from '../../ui/seletor-de-pilar-e-parte';
+import { useTema } from '../../ui/tema';
+import { espaco, familiaDeFonte, tamanhoDeTexto } from '../../ui/tokens';
+
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+export function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
+  const { cores } = useTema();
+  return (
+    <View style={{ gap: espaco.p8 }}>
+      {valor.map(({ pilar, parte }) => {
+        const p = CATALOGO.pilares.find((x) => x.codigo === pilar);
+        const pa = p?.partes.find((x) => x.codigo === parte);
+        return (
+          <View
+            key={`${pilar}/${parte}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              gap: espaco.p12,
+            }}
+          >
+            <Icone
+              nome={iconeDoPilar[pilar] ?? 'pilares'}
+              cor={cores.texto}
+              tamanho={20}
+            />
+            <View style={{ flex: 1 }}>
+              <Text
+                style={{
+                  color: cores.texto,
+                  fontFamily: familiaDeFonte.serifada,
+                  fontSize: tamanhoDeTexto.texto.celular,
+                  fontWeight: '700',
+                }}
+              >
+                {`${p?.nome ?? pilar} · ${pa?.nome ?? parte}`}
+              </Text>
+              <Text
+                style={{
+                  color: cores.textoDeApoio,
+                  fontFamily: familiaDeFonte.semSerifa,
+                  fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+                }}
+              >
+                {pa?.ajuda ?? ''}
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export function EmocoesMarcadas({
+  valor,
+}: {
+  valor: readonly EmocaoMarcada[];
+}) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}>
+      {valor.map(({ emocao }) => {
+        const nome = CATALOGO.emocoes.find((e) => e.codigo === emocao)?.nome;
+        return <Etiqueta key={emocao} rotulo={maiuscula(nome ?? emocao)} />;
+      })}
+    </View>
+  );
+}

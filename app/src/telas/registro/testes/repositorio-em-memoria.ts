@@ -1,17 +1,17 @@
-import { dataDoRetorno } from '../../../../pacotes/dominio/src/escolhas-e-retornos';
-import { pesoFinal } from '../../../../pacotes/dominio/src/peso-final';
 import {
+  dataDoRetorno,
+  pesoFinal,
   ordenarEmocoes,
   ordenarPilares,
-} from '../../../../pacotes/dominio/src/ordem-do-catalogo';
-import { diaLocalDe } from '../../dados/dia-local';
-import type { FonteDeRegistros } from '../../dados/bateria-principal';
+} from '@livre-arbitrio/dominio';
+import { diaLocalDe } from '../../../dados/dia-local';
+import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type {
   NovoRegistro,
   Registro,
   RegistroCompleto,
   RepositorioDoDiario,
-} from '../../dados/repositorio';
+} from '../../../dados/repositorio';
 
 // Repositório em memória para testes de tela: cumpre o contrato de
 // guardarRegistro e listarRegistros e avisa quem observa, como o Dexie. Calcula

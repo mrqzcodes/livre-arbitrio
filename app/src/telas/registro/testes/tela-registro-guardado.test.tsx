@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
-import type { RegistroCompleto } from '../../dados/repositorio';
+import type { RegistroCompleto } from '../../../dados/repositorio';
 import { diaPorExtenso } from '../tela-revisar-registro';
 import { TelaRegistroGuardado } from '../tela-registro-guardado';
-import { ProvedorDeTema } from '../tema';
-import type { NomeDoTema } from '../tokens';
+import { ProvedorDeTema } from '../../../ui/tema';
+import type { NomeDoTema } from '../../../ui/tokens';
 
 const aoVoltarAoDiario = jest.fn();
 

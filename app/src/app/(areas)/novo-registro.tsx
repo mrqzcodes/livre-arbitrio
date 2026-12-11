@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
-import { FluxoDoRegistro } from '../../ui/fluxo-do-registro';
+import { FluxoDoRegistro } from '../../telas/registro/fluxo-do-registro';
 
 // Novo registro, Revisar registro e Registro guardado (RG-03 a RG-05), numa só
 // rota. Fica dentro de (areas) para ter o cabeçalho, o menu e a faixa das

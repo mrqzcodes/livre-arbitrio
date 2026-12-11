@@ -3,14 +3,14 @@ import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { TelaNovoRegistro } from '../tela-novo-registro';
-import { ProvedorDeTema } from '../tema';
+import { ProvedorDeTema } from '../../../ui/tema';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mockLargura = jest.fn<number, []>();
-jest.mock('../largura-da-janela', () => ({
+jest.mock('../../../ui/largura-da-janela', () => ({
   useLarguraDaJanela: () => mockLargura(),
 }));
 

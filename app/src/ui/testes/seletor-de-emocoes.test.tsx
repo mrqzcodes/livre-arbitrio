@@ -6,7 +6,7 @@ import {
 } from '@testing-library/react-native';
 import { useState } from 'react';
 import * as ReactNative from 'react-native';
-import { CATALOGO } from '../../../../pacotes/dominio/src/catalogo';
+import { CATALOGO } from '@livre-arbitrio/dominio';
 import {
   IntensidadeDasEmocoes,
   SeletorDeEmocoes,

@@ -7,8 +7,8 @@ import {
   TelaRevisarRegistro,
 } from '../tela-revisar-registro';
 import type { RascunhoDoRegistro } from '../tela-novo-registro';
-import { ProvedorDeTema } from '../tema';
-import type { NomeDoTema } from '../tokens';
+import { ProvedorDeTema } from '../../../ui/tema';
+import type { NomeDoTema } from '../../../ui/tokens';
 
 const aoVoltar = jest.fn();
 const aoGuardar = jest.fn();

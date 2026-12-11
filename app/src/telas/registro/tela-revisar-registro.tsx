@@ -1,22 +1,18 @@
 import { Text, View } from 'react-native';
-import { CATALOGO } from '../../../pacotes/dominio/src/catalogo';
-import { lerDia } from '../../../pacotes/dominio/src/escolhas-e-retornos';
-import { Botao } from './botao';
-import { Icone, type NomeDoIcone } from './icone';
-import { iconeDoPilar } from './seletor-de-pilar-e-parte';
-import {
-  MensagemDeErro,
-  prazos,
-  type RascunhoDoRegistro,
-} from './tela-novo-registro';
-import { useTema } from './tema';
+import { CATALOGO, lerDia } from '@livre-arbitrio/dominio';
+import { Botao } from '../../ui/botao';
+import { Icone, type NomeDoIcone } from '../../ui/icone';
+import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
+import { MensagemDeErro } from '../../ui/mensagem-de-erro';
+import { prazos, type RascunhoDoRegistro } from './tela-novo-registro';
+import { useTema } from '../../ui/tema';
 import {
   campoDeTexto,
   espaco,
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
-} from './tokens';
+} from '../../ui/tokens';
 
 export const textoSemAnotacao = 'Nenhuma anotação feita no registro';
 // Texto corrigido da p. 15 (cobertura-guia-visual.md, "Ajustes no guia").

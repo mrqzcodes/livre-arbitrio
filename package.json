@@ -10,7 +10,7 @@
     "app"
   ],
   "scripts": {
-    "lint": "eslint . --max-warnings 17",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck --workspaces --if-present --silent",
     "test": "npm run test --workspaces --if-present --silent",
     "build": "npm run build --workspaces --if-present",

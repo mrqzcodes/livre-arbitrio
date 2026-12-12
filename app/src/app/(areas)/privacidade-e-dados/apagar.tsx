@@ -1,7 +1,6 @@
-import { PaginaInterna } from '../../../telas/privacidade-e-dados/pagina-interna';
-import { textos } from '../../../telas/privacidade-e-dados/textos';
+import { TelaApagarDiario } from '../../../telas/privacidade-e-dados/tela-apagar-diario';
 
-// Apagar o diário inteiro (PD-05): por ora só o esqueleto.
+// Apagar o diário inteiro (PD-05).
 export default function Apagar() {
-  return <PaginaInterna titulo={textos.tituloDaConfirmacao} />;
+  return <TelaApagarDiario />;
 }

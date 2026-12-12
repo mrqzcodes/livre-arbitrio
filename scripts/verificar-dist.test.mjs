@@ -240,7 +240,7 @@ test('#root vazio ou ausente falha, em qualquer pasta', () => {
   assert.match(erros[0], /vazio\.html: #root sem conteúdo/);
 });
 
-test('as 6 páginas do registro podem sair sem conteúdo estático; uma vizinha não', () => {
+test('as 8 páginas do registro podem sair sem conteúdo estático; uma vizinha não', () => {
   const vazia = `<html><body><div id="root"></div>${bundle}</body></html>`;
   const { dist } = criarDist();
   for (const pasta of ['registro', '(areas)/registro']) {
@@ -248,6 +248,7 @@ test('as 6 páginas do registro podem sair sem conteúdo estático; uma vizinha 
     writeFileSync(join(dist, pasta, 'index.html'), vazia);
     writeFileSync(join(dist, pasta, 'apagar.html'), vazia);
     writeFileSync(join(dist, pasta, 'retorno.html'), vazia);
+    writeFileSync(join(dist, pasta, 'apagar-pedido.html'), vazia);
   }
   assert.deepEqual(cspDoDist(dist).erros, []);
   writeFileSync(join(dist, 'registro', 'outra.html'), vazia);
@@ -423,5 +424,26 @@ test('as rotas atrás do portão das boas-vindas (PU-01) saem sem conteúdo est�
         paginasSemConteudoEstatico.includes(`(areas)/${rota}.html`),
         rota,
       );
+  }
+});
+
+test('as rotas de Privacidade e dados e de registro seguem na lista sem conteúdo estático', () => {
+  const rotas = [
+    'privacidade-e-dados/index',
+    'privacidade-e-dados/exportar',
+    'privacidade-e-dados/importar',
+    'privacidade-e-dados/instalar',
+    'privacidade-e-dados/apagar',
+    'registro/index',
+    'registro/apagar',
+    'registro/apagar-pedido',
+    'registro/retorno',
+  ];
+  for (const rota of rotas) {
+    assert.ok(paginasSemConteudoEstatico.includes(`${rota}.html`), rota);
+    assert.ok(
+      paginasSemConteudoEstatico.includes(`(areas)/${rota}.html`),
+      rota,
+    );
   }
 });

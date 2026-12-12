@@ -23,6 +23,16 @@ export function limparAvisoDeApagado() {
   avisar();
 }
 
+/**
+ * Para a escolha aberta (D-04): pega o aviso só se for o esperado e o tira do
+ * painel global, para outras telas não o mostrarem.
+ */
+export function consumirAvisoDeApagado(esperado: string): string | null {
+  if (aviso !== esperado) return null;
+  limparAvisoDeApagado();
+  return esperado;
+}
+
 export function useAvisoDeApagado() {
   return useSyncExternalStore(
     (ouvinte) => {
@@ -40,17 +50,22 @@ const useEstilos = criarEstilosDoTema(() =>
   }),
 );
 
-// Anunciado pelo leitor de tela (role="status"). O painel não recebe o foco:
-// o foco vai ao título da lista (ver `useAvisoDeApagado` na linha do tempo).
-export function AvisoDeApagado() {
+// Painel anunciado pelo leitor de tela (role="status"). Não recebe o foco: o
+// foco vai ao título da tela.
+export function PainelDeAviso({ texto }: { texto: string }) {
   const estilos = useEstilos();
-  const texto = useAvisoDeApagado();
-  // Ao sair da lista, o painel some.
-  useEffect(() => limparAvisoDeApagado, []);
-  if (!texto) return null;
   return (
     <View accessible role="status" style={estilos.caixa}>
       <Aviso icone="feito" texto={texto} />
     </View>
   );
+}
+
+// O foco vai ao título da lista (ver `useAvisoDeApagado` na linha do tempo).
+export function AvisoDeApagado() {
+  const texto = useAvisoDeApagado();
+  // Ao sair da lista, o painel some.
+  useEffect(() => limparAvisoDeApagado, []);
+  if (!texto) return null;
+  return <PainelDeAviso texto={texto} />;
 }

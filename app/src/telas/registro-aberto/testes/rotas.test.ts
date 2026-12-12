@@ -1,5 +1,6 @@
 import {
   hrefDaConfirmacao,
+  hrefDaConfirmacaoDoPedido,
   hrefDoRegistro,
   hrefDoRetorno,
   lerId,
@@ -83,6 +84,17 @@ describe('hrefDoRetorno', () => {
     expect(hrefDoRetorno('abc')).toEqual({
       pathname: '/registro/retorno',
       params: { id: 'abc' },
+    });
+  });
+});
+
+describe('hrefDaConfirmacaoDoPedido', () => {
+  it('leva só id, origem e via', () => {
+    expect(
+      hrefDaConfirmacaoDoPedido({ id: 'x', origem: '/escolhas-e-retornos' }),
+    ).toEqual({
+      pathname: '/registro/apagar-pedido',
+      params: { id: 'x', origem: '/escolhas-e-retornos' },
     });
   });
 });

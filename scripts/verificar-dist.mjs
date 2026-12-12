@@ -84,6 +84,28 @@ export const paginasSemConteudoEstatico = [
   '(areas)/privacidade-e-dados/importar.html',
   '(areas)/privacidade-e-dados/instalar.html',
   '(areas)/privacidade-e-dados/apagar.html',
+  // Portão das boas-vindas (PU-01): no HTML estático e na hidratação a marca de
+  // vista ainda não foi lida no IndexedDB, e o portão não desenha nada (nem a
+  // área pedida) até a leitura, para não piscar. Vale para toda rota da área.
+  'index.html',
+  'escolhas-e-retornos.html',
+  '(areas)/escolhas-e-retornos.html',
+  'leituras.html',
+  '(areas)/leituras.html',
+  'modo-vitrine.html',
+  '(areas)/modo-vitrine.html',
+  'novo-registro.html',
+  '(areas)/novo-registro.html',
+  'pilares.html',
+  '(areas)/pilares.html',
+  'meu-diario/calendario.html',
+  '(areas)/meu-diario/calendario.html',
+  'meu-diario/evolucao.html',
+  '(areas)/meu-diario/evolucao.html',
+  'meu-diario/index.html',
+  '(areas)/meu-diario/index.html',
+  'meu-diario/linha-do-tempo.html',
+  '(areas)/meu-diario/linha-do-tempo.html',
 ];
 
 export function erroDeRaiz(html) {

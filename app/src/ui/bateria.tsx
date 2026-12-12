@@ -24,6 +24,9 @@ type Props = {
   // A onda se move por padrão. false só pausa a animação (a faixa do
   // cabeçalho, F0-08, passa false); "reduzir movimento" é tratado no CSS.
   emMovimento?: boolean;
+  // Só o desenho, sem rótulo, sem nome e fora da árvore de acessibilidade
+  // (ilustração das boas-vindas, D-07). O percentual é um nível fixo.
+  ilustracao?: boolean;
 };
 
 const nomes: Record<TipoDeBateria, string> = {
@@ -41,6 +44,7 @@ export function Bateria({
   percentual,
   tamanho,
   emMovimento = true,
+  ilustracao = false,
 }: Props) {
   const { cores } = useTema();
   const medidas = tamanhoDaBateria[tamanho];
@@ -66,9 +70,13 @@ export function Bateria({
 
   return (
     <View
-      accessible
-      role="img"
-      aria-label={nomeAcessivel}
+      {...(ilustracao
+        ? { 'aria-hidden': true }
+        : {
+            accessible: true,
+            role: 'img' as const,
+            'aria-label': nomeAcessivel,
+          })}
       style={{
         flexDirection: compacto ? 'row' : 'column',
         alignItems: 'center',
@@ -171,18 +179,20 @@ export function Bateria({
           )}
         </View>
       </View>
-      <Text
-        aria-hidden
-        style={{
-          color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
-          fontSize: tamanhoDoRotulo[tamanho],
-          fontWeight: '600',
-          flexShrink: compacto ? 1 : 0,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {ilustracao ? null : (
+        <Text
+          aria-hidden
+          style={{
+            color: cores.texto,
+            fontFamily: familiaDeFonte.serifada,
+            fontSize: tamanhoDoRotulo[tamanho],
+            fontWeight: '600',
+            flexShrink: compacto ? 1 : 0,
+          }}
+        >
+          {rotulo}
+        </Text>
+      )}
     </View>
   );
 }

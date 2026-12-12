@@ -12,6 +12,8 @@ type Props = {
   acao?: ReactNode;
   // Ícone próprio da situação (guia, p. 18); padrão: informação.
   icone?: NomeDoIcone;
+  // Texto em seminegrito (aviso "não é terapia", D-07).
+  destaque?: boolean;
   testID?: string;
 };
 
@@ -20,6 +22,7 @@ export function Aviso({
   texto,
   acao,
   icone = 'informacao',
+  destaque = false,
   testID,
 }: Props) {
   const { cores } = useTema();
@@ -57,6 +60,7 @@ export function Aviso({
             fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.texto.celular,
             lineHeight: aviso.alturaDeLinha,
+            fontWeight: destaque ? '600' : undefined,
           }}
         >
           {texto}

@@ -4,6 +4,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { MarcaDaEscolha } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
+import { montarRegistroAberto } from '../../registro-aberto/montar-registro-aberto';
+import { RegistroNaLinha } from '../../diario/registro-na-linha';
 import { registro } from '../../registro-aberto/testes/fixtures';
 import { repositorioEmMemoria } from '../../registro/testes/repositorio-em-memoria';
 import { FluxoDoRetorno } from '../fluxo-do-retorno';
@@ -119,6 +121,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  jest.restoreAllMocks();
   await act(async () => react.unmount());
   raiz.remove();
   jest.useRealTimers();
@@ -401,7 +404,6 @@ describe('Guardar para sempre e Retorno guardado', () => {
       expect(JSON.stringify(c.mock.calls)).not.toContain('Deu certo.');
       expect(JSON.stringify(c.mock.calls)).not.toContain('caminhar');
     }
-    consoles.forEach((c) => c.mockRestore());
   });
 
   it('o rascunho não vai para URL nem para o armazenamento do navegador', async () => {
@@ -413,6 +415,123 @@ describe('Guardar para sempre e Retorno guardado', () => {
     expect(window.history.state).toBeNull();
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe('voltar com a gravação pendente e o alerta de falha', () => {
+  it('Guardar pendente, "Voltar ao retorno", "Revisar retorno" e Guardar gravam um retorno só', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    const original = (
+      memoria.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (e: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(e);
+      },
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await tocar(botaoPorNome('Voltar ao retorno'));
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
+    await act(async () => liberar());
+    expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(await memoria.listarRegistros()).toHaveLength(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('o alerta de falha não volta ao revisar de novo depois de voltar ao retorno', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new Error('x'),
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    await tocar(botaoPorNome('Voltar ao retorno'));
+    await tocar(botaoPorNome('Revisar retorno'));
+    expect(titulo()?.textContent).toBe('Revisar retorno');
+    expect(alertas()).toEqual([]);
+  });
+});
+
+describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
+  it('a escolha vira com_retorno, o registro aberto liga os dois e a linha do tempo mostra o retorno', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Retorno guardado');
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    const todos = await repo.listarRegistros();
+    const marcas = await repo.listarMarcas();
+    const daEscolha = montarRegistroAberto(
+      idDaEscolha,
+      todos,
+      marcas,
+      '2026-12-05',
+    )!;
+    expect(daEscolha.situacao).toBe('com_retorno');
+    const ligado = daEscolha.ligacoes.find(
+      (l) => l.papel === 'retorno_desta_escolha',
+    )!;
+    expect(ligado.dados.registro.tipo).toBe('retorno');
+    expect(ligado.dados.registro.escolha_id).toBe(idDaEscolha);
+    const doRetorno = montarRegistroAberto(
+      ligado.dados.registro.id,
+      todos,
+      marcas,
+      '2026-12-05',
+    )!;
+    expect(
+      doRetorno.ligacoes.some(
+        (l) =>
+          l.papel === 'escolha_deste_retorno' &&
+          l.dados.registro.id === idDaEscolha,
+      ),
+    ).toBe(true);
+
+    // Linha do tempo: o retorno guardado entra na lista e abre pelo id.
+    const outra = document.createElement('div');
+    document.body.appendChild(outra);
+    const segunda = createRoot(outra);
+    await act(async () => {
+      segunda.render(
+        <ProvedorDeTema>
+          <RegistroNaLinha
+            dados={ligado.dados}
+            celular
+            origem="/meu-diario/linha-do-tempo"
+          />
+        </ProvedorDeTema>,
+      );
+    });
+    expect(outra.textContent).toContain('Retorno');
+    expect(outra.textContent).toContain('Deu certo.');
+    await act(async () => segunda.unmount());
+    outra.remove();
+  });
+});
+
+describe('semEscolha no formulário', () => {
+  it('sem "É uma escolha" nem prazo, e o rascunho entregue vai como retorno sem prazo', async () => {
+    await montar();
+    expect(document.querySelector('[role="switch"]')).toBeNull();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    const chamada = (memoria.guardarRegistro as jest.Mock).mock.calls[0][0];
+    expect(chamada.tipo).toBe('retorno');
+    expect(chamada).not.toHaveProperty('prazo_retorno');
+    expect(linhas()).not.toContain('Escolha com retorno em');
   });
 });
 

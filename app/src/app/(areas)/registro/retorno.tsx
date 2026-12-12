@@ -8,6 +8,10 @@ import { FluxoDoRetorno } from '../../../telas/retorno/fluxo-do-retorno';
 export default function ResponderRetorno() {
   const parametros = useLocalSearchParams<{ id?: string }>();
   return (
-    <FluxoDoRetorno id={lerId(parametros.id)} repositorio={repositorioDoApp} />
+    <FluxoDoRetorno
+      key={lerId(parametros.id)}
+      id={lerId(parametros.id)}
+      repositorio={repositorioDoApp}
+    />
   );
 }

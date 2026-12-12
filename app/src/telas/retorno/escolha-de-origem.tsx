@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone } from '../../ui/icone';
+import { useLayoutDeCelular } from '../../ui/layout';
 import { useTema } from '../../ui/tema';
 import {
   espaco,
@@ -35,6 +36,8 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontFamily: familiaDeFonte.serifada,
       fontSize: tamanhoDeTexto.texto.celular,
     },
+    nomeNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
+    textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     semAnotacao: { color: paleta.textoDeApoio, fontStyle: 'italic' },
   }),
 );
@@ -50,15 +53,22 @@ export function EscolhaDeOrigem({
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
+  const celular = useLayoutDeCelular();
   const texto = (dados.registro.texto ?? '').trim();
   return (
     <View style={estilos.painel}>
       <Icone nome={iconeDoRegistro(dados)} cor={cores.texto} tamanho={24} />
       <View style={estilos.corpo}>
-        <Text style={estilos.nome}>
+        <Text style={[estilos.nome, !celular && estilos.nomeNoComputador]}>
           {escolhaDeOrigem(dados.registro.dia_local, hoje)}
         </Text>
-        <Text style={[estilos.texto, texto === '' && estilos.semAnotacao]}>
+        <Text
+          style={[
+            estilos.texto,
+            !celular && estilos.textoNoComputador,
+            texto === '' && estilos.semAnotacao,
+          ]}
+        >
           {texto === '' ? textoSemAnotacao : `“${texto}”`}
         </Text>
       </View>

@@ -124,6 +124,8 @@ export function FluxoDoRetorno({ id, repositorio }: Props) {
   }, [ausente, roteador]);
 
   const ir = (proxima: Etapa) => {
+    // O alerta de falha vale só para a revisão em que ela aconteceu.
+    definirFalhou(false);
     definirEtapa(proxima);
     definirTrocou(true);
   };

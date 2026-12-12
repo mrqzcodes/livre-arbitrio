@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ComponentRef, type Ref } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import {
   contarCaracteres,
@@ -40,6 +40,12 @@ type Props = {
   // serifada. Rótulo, ajuda, contador e erro não mudam com ela.
   familiaDoTexto?: 'semSerifa' | 'serifada';
   demonstracao?: Demonstracao;
+  // Maiúsculas automáticas do teclado (a confirmação de apagar pede "characters").
+  autoCapitalizar?: TextInputProps['autoCapitalize'];
+  // Enter no campo (uma linha).
+  aoEnviar?: () => void;
+  // Para a tela levar o foco ao campo com erro.
+  referencia?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 // Ponto de milhar à mão: o resultado não pode depender do ICU do aparelho.
@@ -65,6 +71,9 @@ export function CampoDeTexto({
   desabilitado = false,
   familiaDoTexto = 'semSerifa',
   demonstracao,
+  autoCapitalizar,
+  aoEnviar,
+  referencia,
 }: Props) {
   const { cores } = useTema();
   const { focado, eventos } = useInteracao(demonstracao);
@@ -135,6 +144,14 @@ export function CampoDeTexto({
         ]}
       >
         <TextInput
+          ref={referencia}
+          autoCapitalize={autoCapitalizar}
+          onSubmitEditing={aoEnviar}
+          // O Enter não tira o foco do campo: com erro, o foco fica nele. O
+          // react-native-web lê `blurOnSubmit`; o nativo, `submitBehavior`.
+          {...(aoEnviar
+            ? ({ blurOnSubmit: false, submitBehavior: 'submit' } as object)
+            : {})}
           accessibilityLabel={rotulo}
           value={valor}
           onChangeText={(texto) =>

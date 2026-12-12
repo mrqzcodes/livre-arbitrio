@@ -15,4 +15,18 @@ export const textos = {
   apagar: 'Apagar o diário inteiro',
   voltar: 'Privacidade e dados',
   tituloDaConfirmacao: 'Apagar o diário inteiro?',
+  oQueAcontece: [
+    'Todos os registros guardados neste aparelho serão apagados.',
+    'Não há como desfazer nem recuperar.',
+    'Arquivos que você exportou antes não são apagados.',
+    'Depois, o app volta à tela de boas-vindas.',
+  ],
+  copiaAntes: 'Para guardar uma cópia, ',
+  copiaLink: 'exporte o diário',
+  copiaDepois: ' antes.',
+  rotuloDoCampo: 'Para confirmar, digite APAGAR',
+  palavraDeConfirmacao: 'APAGAR',
+  erroDoCampo: 'Digite APAGAR para confirmar.',
+  cancelar: 'Cancelar',
+  apagarDiario: 'Apagar o diário',
 } as const;

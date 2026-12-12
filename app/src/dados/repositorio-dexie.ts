@@ -17,6 +17,10 @@ import {
   ordenarEmocoes,
   ordenarPilares,
   pesoFinal,
+  montarArquivo,
+  planejarImportacao,
+  type ArquivoExportado,
+  type DadosDoDiario,
 } from '@livre-arbitrio/dominio';
 import { diaLocalDe } from './dia-local';
 import type {
@@ -410,5 +414,95 @@ export class RepositorioDexie implements RepositorioDoDiario {
 
   async lerPreferencia(chave: ChaveDePreferencia): Promise<unknown> {
     return (await this.banco.preferencia.get(chave))?.valor;
+  }
+
+  async lerDadosDoDiario(): Promise<DadosDoDiario> {
+    const b = this.banco;
+    return b.transaction(
+      'r',
+      [
+        b.registro,
+        b.registro_pilar,
+        b.registro_emocao,
+        b.analise,
+        b.consentimento,
+        b.preferencia,
+        b.pedido_retorno,
+      ],
+      async () => ({
+        registros: await b.registro.orderBy('criado_em').toArray(),
+        registro_pilares: await b.registro_pilar.toArray(),
+        registro_emocoes: await b.registro_emocao.toArray(),
+        analises: await b.analise.orderBy('criado_em').toArray(),
+        consentimentos: (await b.consentimento.orderBy('id').toArray()).map(
+          ({ tipo, versao_texto, aceito, data }) => ({
+            tipo,
+            versao_texto,
+            aceito,
+            data,
+          }),
+        ),
+        preferencias: await b.preferencia.toArray(),
+        pedidos_retorno: await b.pedido_retorno.toArray(),
+      }),
+    );
+  }
+
+  async exportarDiario(exportadoEm: string): Promise<ArquivoExportado> {
+    return montarArquivo(await this.lerDadosDoDiario(), exportadoEm);
+  }
+
+  async importarArquivo(
+    arquivo: ArquivoExportado,
+  ): Promise<{ entraram: number; ja_existiam: number; recusados: number }> {
+    const b = this.banco;
+    try {
+      return await b.transaction(
+        'rw',
+        [
+          b.registro,
+          b.registro_pilar,
+          b.registro_emocao,
+          b.analise,
+          b.preferencia,
+          b.pedido_retorno,
+        ],
+        async () => {
+          const plano = planejarImportacao(arquivo, {
+            registros: (await b.registro
+              .toCollection()
+              .primaryKeys()) as string[],
+            analises: (await b.analise
+              .toCollection()
+              .primaryKeys()) as string[],
+            escolhas: (await b.registro
+              .where('tipo')
+              .equals('escolha')
+              .primaryKeys()) as string[],
+            preferencias: (await b.preferencia
+              .toCollection()
+              .primaryKeys()) as string[],
+            marcas: (await b.pedido_retorno
+              .toCollection()
+              .primaryKeys()) as string[],
+          });
+          await b.registro.bulkAdd(plano.registros);
+          await b.registro_pilar.bulkAdd(plano.registro_pilares);
+          await b.registro_emocao.bulkAdd(plano.registro_emocoes);
+          await b.analise.bulkAdd(plano.analises);
+          await b.preferencia.bulkAdd(
+            plano.preferencias.map((p) => ({
+              chave: p.chave,
+              valor: copiaDoValor(p.valor),
+            })),
+          );
+          await b.pedido_retorno.bulkAdd(plano.pedidos_retorno);
+          return plano.contagem;
+        },
+      );
+    } catch {
+      // Erros do Dexie podem citar chaves ou valores: sobe só o motivo.
+      throw new Error('importacao falhou: nada foi gravado');
+    }
   }
 }

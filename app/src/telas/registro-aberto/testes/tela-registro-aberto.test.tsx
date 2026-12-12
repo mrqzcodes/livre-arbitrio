@@ -21,7 +21,11 @@ const mockRoteador = {
   back: jest.fn(),
   canGoBack: jest.fn(() => true),
 };
-const mockFocos: (() => void | (() => void))[] = [];
+type MockFoco = {
+  cb: () => void | (() => void);
+  limpar?: void | (() => void);
+};
+const mockFocos: MockFoco[] = [];
 jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
   return {
@@ -29,8 +33,10 @@ jest.mock('expo-router', () => {
     useFocusEffect: (cb: () => void | (() => void)) => {
       const { useEffect } = jest.requireActual('react');
       useEffect(() => {
-        mockFocos.push(cb);
-        return cb();
+        const foco: MockFoco = { cb };
+        foco.limpar = cb();
+        mockFocos.push(foco);
+        return () => foco.limpar?.();
       }, [cb]);
     },
     usePathname: () => '/registro',
@@ -454,11 +460,23 @@ describe('Escolha aberta que volta do histórico (ER-03)', () => {
     quando: [2026, 11, 10, 9, 20],
   });
 
-  const voltarAoFoco = () =>
+  // O que o roteador faz: ao sair da tela roda a limpeza do efeito de foco; ao
+  // voltar, roda o efeito de novo.
+  const perderFoco = () =>
     act(async () => {
-      // O que o roteador faz ao voltar: o efeito de foco sai e entra de novo.
-      for (const cb of [...mockFocos]) cb();
+      for (const foco of mockFocos) {
+        foco.limpar?.();
+        foco.limpar = undefined;
+      }
     });
+  const ganharFoco = () =>
+    act(async () => {
+      for (const foco of mockFocos) foco.limpar = foco.cb();
+    });
+  const voltarAoFoco = async () => {
+    await perderFoco();
+    await ganharFoco();
+  };
 
   it('relê ao ganhar o foco: não fica mostrando "Aguardando" depois de apagar o pedido', async () => {
     const marcas: {
@@ -487,12 +505,14 @@ describe('Escolha aberta que volta do histórico (ER-03)', () => {
     expect(mockRoteador.replace).not.toHaveBeenCalled();
   });
 
-  it('o aviso sai quando a tela perde o foco e não volta ao reabrir', async () => {
+  it('o aviso sai quando a tela perde o foco e não volta ao ganhá-lo de novo', async () => {
     definirAvisoDeApagado('Pedido de retorno apagado.');
     await abrir(repositorioFalso([vencida]), 'a');
     expect(screen.getByRole('status')).toBeTruthy();
-    // Ao voltar de novo ao foco, o painel global já foi consumido.
-    await voltarAoFoco();
+    await perderFoco();
+    expect(screen.queryByRole('status')).toBeNull();
+    // O painel global já foi consumido: ganhar o foco não o traz de volta.
+    await ganharFoco();
     expect(screen.queryByRole('status')).toBeNull();
   });
 });

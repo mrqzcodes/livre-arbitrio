@@ -12,6 +12,11 @@ import { registro, repositorioFalso } from './fixtures';
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
+type MockFoco = {
+  cb: () => void | (() => void);
+  limpar?: void | (() => void);
+};
+const mockFocos: MockFoco[] = [];
 jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
   const roteador = {
@@ -24,7 +29,12 @@ jest.mock('expo-router', () => {
     useRouter: () => roteador,
     useFocusEffect: (cb: () => void | (() => void)) => {
       const { useEffect } = jest.requireActual('react');
-      useEffect(() => cb(), [cb]);
+      useEffect(() => {
+        const foco: MockFoco = { cb };
+        foco.limpar = cb();
+        mockFocos.push(foco);
+        return () => foco.limpar?.();
+      }, [cb]);
     },
     usePathname: () => '/registro',
     Link: ({ children }: { children: never }) =>

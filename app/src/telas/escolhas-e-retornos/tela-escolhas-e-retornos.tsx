@@ -1,4 +1,3 @@
-import { usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { TituloDaArea } from '../../ui/titulo-da-area';
@@ -9,7 +8,6 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { TituloDeSecao } from '../registro-aberto/blocos';
-import { lerOrigem } from '../registro-aberto/rotas';
 import { CartaoDaEscolha } from './cartao-da-escolha';
 import {
   areaVazia,
@@ -56,6 +54,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
+// Rota desta área (uma das `origem` conhecidas de `lerOrigem`).
+const origem = '/escolhas-e-retornos';
+
 type Props = { fonte?: FonteDaArea };
 
 // Área Escolhas e retornos (ER-03; D-04). Só mostra: as escolhas por situação e
@@ -65,7 +66,6 @@ export function TelaEscolhasERetornos({ fonte }: Props) {
   const leitura = useEscolhasERetornos(fonte);
   // Rota desta área: vai ao registro aberto como `origem`, para "voltar" e
   // "apagar" reencontrarem a área.
-  const origem = lerOrigem(usePathname());
   const pronta = leitura.estado === 'pronto';
   const secoes = pronta
     ? ordemDasSecoes.filter((s) => leitura.secoes[s].length > 0)

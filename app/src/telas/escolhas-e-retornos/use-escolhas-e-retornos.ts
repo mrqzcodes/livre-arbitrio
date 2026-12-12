@@ -4,7 +4,8 @@ import {
   type MarcaDaEscolha,
   type SituacaoDaEscolha,
 } from '@livre-arbitrio/dominio';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { diaLocalDe } from '../../dados/dia-local';
 import type {
   RegistroCompleto,
@@ -56,6 +57,14 @@ export function useEscolhasERetornos(
   const leitura = useRef(0);
   // Só o valor do primeiro desenho serve: o efeito não depende dele.
   const hojeRef = useRef(hoje);
+  // As marcas do pedido (tabela à parte) não disparam `observarRegistros`:
+  // quem lê de novo ao voltar à tela é o foco.
+  const relerComOsUltimos = useRef<() => void>(() => {});
+  useFocusEffect(
+    useCallback(() => {
+      relerComOsUltimos.current();
+    }, []),
+  );
   useEffect(() => {
     let ativo = true;
     const ler = async (todos: RegistroCompleto[]) => {
@@ -102,10 +111,17 @@ export function useEscolhasERetornos(
           definirEstado({ estado: 'falha' });
       }
     };
+    let ultimos: RegistroCompleto[] | null = null;
+    relerComOsUltimos.current = () => {
+      if (ultimos) void ler(ultimos);
+    };
     let cancelar: () => void = () => {};
     try {
       cancelar = fonte.observarRegistros(
-        (registros) => void ler(registros),
+        (registros) => {
+          ultimos = registros;
+          void ler(registros);
+        },
         () => definirEstado({ estado: 'falha' }),
       );
     } catch {
@@ -113,6 +129,7 @@ export function useEscolhasERetornos(
     }
     return () => {
       ativo = false;
+      relerComOsUltimos.current = () => {};
       cancelar();
     };
   }, [fonte]);

@@ -1,7 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
+import type { MarcaDaEscolha } from '../../../dados/repositorio';
 import { cores, type NomeDoTema } from '../../../ui/tokens';
 import { registro } from '../../registro-aberto/testes/fixtures';
 import { TelaEscolhasERetornos } from '../tela-escolhas-e-retornos';
@@ -19,10 +26,18 @@ const mockRoteador = {
   back: jest.fn(),
   canGoBack: jest.fn(() => true),
 };
+const mockFocos: (() => void | (() => void))[] = [];
 jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
   return {
     useRouter: () => mockRoteador,
+    useFocusEffect: (cb: () => void | (() => void)) => {
+      const { useEffect } = jest.requireActual('react');
+      useEffect(() => {
+        mockFocos.push(cb);
+        return cb();
+      }, [cb]);
+    },
     usePathname: () => '/escolhas-e-retornos',
     Link: ({ children, href }: { children: never; href: unknown }) =>
       cloneElement(children, { href }),
@@ -33,6 +48,7 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
 }));
 
 beforeEach(() => {
+  mockFocos.length = 0;
   jest.useFakeTimers({
     now: new Date(2026, 10, 22, 12, 0),
     doNotFake: [
@@ -225,7 +241,10 @@ describe('Seções que somem e área vazia', () => {
     expect(screen.getByText('Nenhuma escolha registrada ainda.')).toBeTruthy();
   });
 
-  it('na falha da leitura, nada de lista e nenhuma mensagem inventada', async () => {
+  it('na falha da leitura, nada de lista, nenhuma mensagem inventada e nenhum log', async () => {
+    const espioes = (['log', 'warn', 'error'] as const).map((m) =>
+      jest.spyOn(console, m).mockImplementation(() => {}),
+    );
     await abrir({
       observarRegistros: (_ouvinte, aoFalhar) => {
         aoFalhar?.(new Error('texto do registro'));
@@ -235,10 +254,46 @@ describe('Seções que somem e área vazia', () => {
     });
     expect(screen.queryByText('Nenhuma escolha registrada ainda.')).toBeNull();
     expect(screen.queryAllByRole('list')).toHaveLength(0);
+    espioes.forEach((e) => expect(e).not.toHaveBeenCalled());
   });
 
   it('não há campo de edição', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]));
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+  });
+});
+
+describe('Marcas do pedido mudam com a área aberta', () => {
+  it('ao ganhar o foco, a escolha passa de Aguardando para Sem retorno', async () => {
+    // Só a tabela de marcas muda (`pedido_retorno`): `observarRegistros` não avisa.
+    const marcas: MarcaDaEscolha[] = [];
+    await abrir({
+      observarRegistros: (ouvinte) => {
+        ouvinte([aguardandoMaisPerto]);
+        return () => {};
+      },
+      listarMarcas: async () => marcas,
+    });
+    expect(screen.getAllByRole('heading').map((h) => h.props.children)).toEqual(
+      ['Escolhas e retornos', 'Aguardando preenchimento do retorno'],
+    );
+    expect(screen.getByText('Prazo: 17 de novembro')).toBeTruthy();
+    // A pessoa apagou o pedido na escolha aberta e voltou à área.
+    marcas.push({
+      escolha_id: aguardandoMaisPerto.registro.id,
+      agora_nao: false,
+      pedido_apagado: true,
+    });
+    await act(async () => {
+      for (const cb of [...mockFocos]) cb();
+    });
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('heading').map((h) => h.props.children),
+      ).toEqual(['Escolhas e retornos', 'Sem retorno']),
+    );
+    expect(screen.getByText('Pedido de retorno apagado')).toBeTruthy();
+    expect(screen.queryByText('Prazo: 17 de novembro')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Responder' })).toBeNull();
   });
 });

@@ -13,6 +13,10 @@ jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
   return {
     useRouter: () => ({ push: () => {} }),
+    useFocusEffect: (cb: () => void | (() => void)) => {
+      const { useEffect } = jest.requireActual('react');
+      useEffect(() => cb(), [cb]);
+    },
     usePathname: () => '/escolhas-e-retornos',
     Link: ({ children }: { children: never }) =>
       cloneElement(children, { href: '/registro' }),

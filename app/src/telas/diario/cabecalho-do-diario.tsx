@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { AbasDoDiario } from '../../ui/abas-do-diario';
@@ -56,6 +57,7 @@ export function CabecalhoDoDiario({
 }: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
+  const [focoPorAgoraNao, definirFocoPorAgoraNao] = useState(false);
   // A data do dia e o Botao (que pinta pelo tema ativo, sem atributo style na
   // CSP) não podem ir no HTML estático: entram depois da hidratação.
   const noCliente = useNoCliente();
@@ -66,7 +68,11 @@ export function CabecalhoDoDiario({
       ) : null}
       <View style={estilos.titulo}>
         <View style={estilos.nome}>
-          <TituloDaArea titulo="Meu diário" focar={focarTitulo} semRolar />
+          <TituloDaArea
+            titulo="Meu diário"
+            focar={focarTitulo || focoPorAgoraNao}
+            semRolar
+          />
         </View>
         {noCliente ? (
           <Botao
@@ -76,7 +82,12 @@ export function CabecalhoDoDiario({
           />
         ) : null}
       </View>
-      {noCliente ? <PedidoDoRetorno fonte={fonteDoPedido} /> : null}
+      {noCliente ? (
+        <PedidoDoRetorno
+          fonte={fonteDoPedido}
+          aoSumirDepoisDeAgoraNao={() => definirFocoPorAgoraNao(true)}
+        />
+      ) : null}
       <CartaoDoDiario fonte={fonte} />
       <View style={estilos.espaco} />
       <AbasDoDiario />

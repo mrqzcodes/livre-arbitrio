@@ -1,6 +1,7 @@
 import { ordenarEmocoes, ordenarPilares } from '@livre-arbitrio/dominio';
 import { Link, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Etiqueta } from '../../ui/etiqueta';
@@ -33,6 +34,7 @@ import {
 import {
   usePedidoDoRetorno,
   type FonteDoPedido,
+  type Pedido,
 } from './use-pedido-do-retorno';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
@@ -67,8 +69,8 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     semAnotacao: { color: paleta.textoDeApoio, fontStyle: 'italic' },
     etiquetas: { gap: espaco.p8 },
     prazo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p8 },
-    botoes: { flexDirection: 'row', gap: espaco.p12 },
-    botao: { flex: 1 },
+    botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p12 },
+    botao: { flexGrow: 1, flexBasis: 0, minWidth: alvoMinimo * 3 },
     link: {
       minHeight: alvoMinimo,
       justifyContent: 'center',
@@ -91,7 +93,6 @@ function LinkDasOutras({ quantas }: { quantas: number }) {
     <Link href="/escolhas-e-retornos" asChild>
       <Pressable
         role="link"
-        accessibilityLabel={outrasEscolhas(quantas)}
         {...eventos}
         style={[estilos.link, estiloDeFoco(cores, focado)]}
       >
@@ -101,17 +102,35 @@ function LinkDasOutras({ quantas }: { quantas: number }) {
   );
 }
 
-type Props = { fonte?: FonteDoPedido };
+type Props = {
+  fonte?: FonteDoPedido;
+  // O cartão sumiu depois de "Agora não": quem desenha o topo leva o foco ao
+  // título "Meu diário".
+  aoSumirDepoisDeAgoraNao?: () => void;
+};
+
+type PropsDoCartao = {
+  pedido: Pedido;
+  focar: boolean;
+  aoAgoraNao: () => void;
+};
 
 // Cartão "Como foram suas escolhas?" (ER-01; D-04; guia, p. 16): a escolha que
 // aguarda há mais tempo, a partir do dia do prazo. "Responder" abre o
 // formulário do retorno (ER-02); "Agora não" tira só este cartão.
-export function PedidoDoRetorno({ fonte }: Props) {
+function Cartao({ pedido, focar, aoAgoraNao }: PropsDoCartao) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const roteador = useRouter();
-  const { pedido, agoraNao } = usePedidoDoRetorno(fonte);
-  if (!pedido) return null;
+  const titulo = useRef<ComponentRef<typeof Text>>(null);
+  // Depois de "Agora não", se outra escolha entra no lugar, o foco vai ao
+  // título do cartão (o botão que tinha o foco saiu da tela).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !focar) return;
+    (titulo.current as unknown as HTMLElement | null)?.focus({
+      preventScroll: true,
+    });
+  }, [focar]);
   const { dados, prazo, outras, hoje } = pedido;
   const { registro } = dados;
   const texto = (registro.texto ?? '').trim();
@@ -127,7 +146,13 @@ export function PedidoDoRetorno({ fonte }: Props) {
   ];
   return (
     <View style={estilos.cartao}>
-      <Text role="heading" aria-level={2} style={estilos.titulo}>
+      <Text
+        ref={titulo}
+        {...({ tabIndex: -1 } as object)}
+        role="heading"
+        aria-level={2}
+        style={[estilos.titulo, { outlineWidth: 0 }]}
+      >
         {tituloDoPedido}
       </Text>
       <View style={estilos.escolha}>
@@ -161,11 +186,31 @@ export function PedidoDoRetorno({ fonte }: Props) {
           <Botao
             rotulo={rotuloAgoraNao}
             variante="secundario"
-            aoPressionar={() => void agoraNao(registro.id)}
+            aoPressionar={() => aoAgoraNao()}
           />
         </View>
       </View>
       {outras > 0 ? <LinkDasOutras quantas={outras} /> : null}
     </View>
+  );
+}
+
+export function PedidoDoRetorno({ fonte, aoSumirDepoisDeAgoraNao }: Props) {
+  const { pedido, agoraNao } = usePedidoDoRetorno(fonte);
+  const [focoPara, definirFocoPara] = useState<string | null>(null);
+  if (!pedido) return null;
+  return (
+    <Cartao
+      key={pedido.dados.registro.id}
+      pedido={pedido}
+      focar={focoPara === pedido.dados.registro.id}
+      aoAgoraNao={() => {
+        void agoraNao(pedido.dados.registro.id).then((resultado) => {
+          if (resultado === undefined) return;
+          if (resultado === null) aoSumirDepoisDeAgoraNao?.();
+          else definirFocoPara(resultado.dados.registro.id);
+        });
+      }}
+    />
   );
 }

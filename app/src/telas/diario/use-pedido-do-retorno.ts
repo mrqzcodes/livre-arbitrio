@@ -39,8 +39,16 @@ export function usePedidoDoRetorno(
 ) {
   const [pedido, definirPedido] = useState<Pedido | null>(null);
   const ativo = useRef(true);
+  // Contador de leituras: só a mais recente atualiza o estado, mesmo que uma
+  // leitura antiga termine depois.
+  const leitura = useRef(0);
+  const travado = useRef(false);
   const ler = useCallback(
-    async (registros?: RegistroCompleto[]) => {
+    async (
+      registros?: RegistroCompleto[],
+    ): Promise<Pedido | null | undefined> => {
+      const numero = ++leitura.current;
+      const maisRecente = () => ativo.current && numero === leitura.current;
       try {
         const [todos, marcas]: [RegistroCompleto[], MarcaDaEscolha[]] =
           await Promise.all([
@@ -56,22 +64,23 @@ export function usePedidoDoRetorno(
         const dados = achado
           ? todos.find((r) => r.registro.id === achado.escolha.id)
           : undefined;
-        if (!ativo.current) return;
-        definirPedido(
-          achado && dados
+        const codigo = dados?.registro.prazo_retorno;
+        const novo: Pedido | null =
+          achado && dados && codigo
             ? {
                 dados,
-                prazo: dataDoRetorno(
-                  dados.registro.dia_local,
-                  dados.registro.prazo_retorno as string,
-                ),
+                prazo: dataDoRetorno(dados.registro.dia_local, codigo),
                 outras: achado.outras,
                 hoje: dia,
               }
-            : null,
-        );
+            : null;
+        if (!maisRecente()) return undefined;
+        definirPedido(novo);
+        return novo;
       } catch {
-        if (ativo.current) definirPedido(null);
+        if (!maisRecente()) return undefined;
+        definirPedido(null);
+        return null;
       }
     },
     [fonte],
@@ -92,13 +101,21 @@ export function usePedidoDoRetorno(
       cancelar();
     };
   }, [fonte, ler]);
+  // Devolve o pedido que ficou no cartão (ou null, se o cartão sumiu). Sem
+  // retorno quando a gravação falha, é descartada pela trava ou a leitura foi
+  // superada por outra.
   const agoraNao = useCallback(
-    async (id: string) => {
+    async (id: string): Promise<Pedido | null | undefined> => {
+      if (travado.current) return undefined;
+      travado.current = true;
       try {
         await fonte.marcarAgoraNao(id);
-        await ler();
+        return await ler();
       } catch {
         // Sem registro de erro: o cartão continua onde está.
+        return undefined;
+      } finally {
+        travado.current = false;
       }
     },
     [fonte, ler],

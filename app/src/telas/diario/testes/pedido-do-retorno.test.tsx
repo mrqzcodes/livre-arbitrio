@@ -212,7 +212,9 @@ describe('Pedido do retorno', () => {
       escolha(A, 2026, 11, 18, { texto: 'Sigiloso' }),
     ]);
     await montar(fonte);
-    fireEvent.press(await screen.findByRole('button', { name: 'Responder' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Responder' }),
+    );
     expect(mockEmpurrar).toHaveBeenCalledWith({
       pathname: '/registro/retorno',
       params: { id: A },
@@ -225,7 +227,9 @@ describe('Pedido do retorno', () => {
       escolha(B, 2026, 11, 22, { texto: 'Segunda.' }),
     ]);
     await montar(fonte);
-    fireEvent.press(await screen.findByRole('button', { name: 'Agora não' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Agora não' }),
+    );
     expect(marcar).toHaveBeenCalledWith(A);
     expect(await screen.findByText('“Segunda.”')).toBeTruthy();
     expect(screen.queryByText('“Primeira.”')).toBeNull();
@@ -241,12 +245,16 @@ describe('Pedido do retorno', () => {
   it('sem outra aguardando, "Agora não" tira o cartão', async () => {
     const { fonte } = fonteFalsa([escolha(A, 2026, 11, 18)]);
     await montar(fonte);
-    fireEvent.press(await screen.findByRole('button', { name: 'Agora não' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Agora não' }),
+    );
     await semCartao();
   });
 
   it('na falha da leitura, não mostra o cartão nem o erro', async () => {
     const { fonte } = fonteFalsa([escolha(A, 2026, 11, 18)]);
+    const erro = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const ler = jest.fn(async () => {
       throw new Error('texto do registro');
     });
@@ -254,11 +262,109 @@ describe('Pedido do retorno', () => {
     await montar(fonte);
     await waitFor(() => expect(ler).toHaveBeenCalled());
     await semCartao();
+    expect(erro).not.toHaveBeenCalled();
+    expect(aviso).not.toHaveBeenCalled();
   });
 
   it('no computador (1280 px) mostra o mesmo cartão', async () => {
     const { fonte } = fonteFalsa([escolha(A, 2026, 11, 18)]);
     await montar(fonte, 'claro', 1280);
     expect(await screen.findByText('Prazo: 25 de novembro')).toBeTruthy();
+  });
+
+  it('"Agora não" que falha mantém o cartão, não relê e não registra erro', async () => {
+    const erro = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { fonte } = fonteFalsa([escolha(A, 2026, 11, 18)]);
+    fonte.marcarAgoraNao = jest.fn(async () => {
+      throw new Error('texto do registro');
+    });
+    await montar(fonte);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Agora não' }),
+    );
+    await waitFor(() => expect(fonte.marcarAgoraNao).toHaveBeenCalled());
+    const leituras = (fonte.listarMarcas as jest.Mock).mock.calls.length;
+    await new Promise((resolver) => setTimeout(resolver, 0));
+    expect(screen.getByText('Sua escolha de 18 de novembro')).toBeTruthy();
+    expect((fonte.listarMarcas as jest.Mock).mock.calls.length).toBe(leituras);
+    expect(erro).not.toHaveBeenCalled();
+    expect(aviso).not.toHaveBeenCalled();
+  });
+
+  it('dois toques seguidos em "Agora não" gravam uma vez só', async () => {
+    const { fonte } = fonteFalsa([escolha(A, 2026, 11, 18)]);
+    let liberar: () => void = () => {};
+    const porta = new Promise<void>((resolver) => (liberar = resolver));
+    const gravar = fonte.marcarAgoraNao;
+    fonte.marcarAgoraNao = jest.fn(async (id: string) => {
+      await porta;
+      await gravar(id);
+    });
+    await montar(fonte);
+    const botao = await screen.findByRole('button', { name: 'Agora não' });
+    await fireEvent.press(botao);
+    await fireEvent.press(botao);
+    expect(fonte.marcarAgoraNao).toHaveBeenCalledTimes(1);
+    liberar();
+    // Espera a leitura que vem depois da gravação terminar antes de encerrar.
+    await semCartao();
+  });
+
+  it('só a leitura mais recente atualiza o cartão, mesmo resolvida fora de ordem', async () => {
+    const velha = [escolha(A, 2026, 11, 18, { texto: 'Velha.' })];
+    const nova = [escolha(B, 2026, 11, 22, { texto: 'Nova.' })];
+    let emitir: (r: RegistroCompleto[]) => void = () => {};
+    const resolvers: (() => void)[] = [];
+    const fonte: FonteDoPedido = {
+      observarRegistros: (ouvinte) => {
+        emitir = ouvinte;
+        return () => {};
+      },
+      listarRegistros: async () => [],
+      // Cada leitura fica pendente até ser resolvida, na ordem que o teste quiser.
+      listarMarcas: jest.fn(
+        () => new Promise<MarcaDaEscolha[]>((r) => resolvers.push(() => r([]))),
+      ),
+      marcarAgoraNao: async () => {},
+    };
+    await montar(fonte);
+    emitir(velha);
+    emitir(nova);
+    await waitFor(() => expect(resolvers).toHaveLength(2));
+    // A mais recente termina primeiro; a antiga termina depois e é descartada.
+    resolvers[1]!();
+    expect(await screen.findByText('“Nova.”')).toBeTruthy();
+    resolvers[0]!();
+    await new Promise((resolver) => setTimeout(resolver, 0));
+    expect(screen.getByText('“Nova.”')).toBeTruthy();
+    expect(screen.queryByText('“Velha.”')).toBeNull();
+  });
+
+  it.each([
+    ['um dia antes do prazo', 2026, 11, 30, false],
+    ['no dia do prazo', 2026, 11, 24, true],
+    ['um dia depois do prazo', 2026, 11, 23, true],
+  ])('%s', async (_nome, ano, mes, dia, aparece) => {
+    const { fonte } = fonteFalsa([escolha(A, ano, mes, dia)]);
+    await montar(fonte);
+    if (aparece) {
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Como foram suas escolhas?',
+        }),
+      ).toBeTruthy();
+    } else {
+      await waitFor(() => expect(fonte.listarMarcas).toHaveBeenCalled());
+      await semCartao();
+    }
+  });
+
+  it('escolha sem texto (null) mostra a frase de sem anotação', async () => {
+    const { fonte } = fonteFalsa([escolha(A, 2026, 11, 18, { texto: null })]);
+    await montar(fonte);
+    expect(
+      await screen.findByText('Nenhuma anotação feita no registro'),
+    ).toBeTruthy();
   });
 });

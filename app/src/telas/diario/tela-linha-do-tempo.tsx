@@ -24,6 +24,7 @@ import { AvisoDeApagado, useAvisoDeApagado } from './aviso-de-apagado';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { guardarPosicaoDaLista, posicaoDaLista } from './posicao-da-lista';
 import { RegistroNaLinha } from './registro-na-linha';
+import type { FonteDoPedido } from './use-pedido-do-retorno';
 import { useRegistrosDoDiario } from './use-registros-do-diario';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
@@ -44,13 +45,13 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-type Props = { fonte?: FonteDeRegistros };
+type Props = { fonte?: FonteDeRegistros; fonteDoPedido?: FonteDoPedido };
 
 // Aba Linha do tempo (MD-01; guia, p. 11 e 19). Lista virtualizada: só as
 // linhas perto da janela existem, então 5.000 registros rolam como 50. A lista
 // é o próprio rolador da página; o cabeçalho (data, título, cartão e abas)
 // rola junto, como cabeçalho da lista.
-export function TelaLinhaDoTempo({ fonte }: Props) {
+export function TelaLinhaDoTempo({ fonte, fonteDoPedido }: Props) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
   const leitura = useRegistrosDoDiario(fonte);
@@ -70,11 +71,15 @@ export function TelaLinhaDoTempo({ fonte }: Props) {
   const cabecalho = useMemo(
     () => (
       <View>
-        <CabecalhoDoDiario fonte={fonte} focarTitulo={comAviso} />
+        <CabecalhoDoDiario
+          fonte={fonte}
+          fonteDoPedido={fonteDoPedido}
+          focarTitulo={comAviso}
+        />
         <AvisoDeApagado />
       </View>
     ),
-    [fonte, comAviso],
+    [fonte, fonteDoPedido, comAviso],
   );
   const desenhar = useCallback(
     ({ item }: { item: ItemDaLinha }) =>

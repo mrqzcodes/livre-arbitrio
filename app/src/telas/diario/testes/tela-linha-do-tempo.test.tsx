@@ -5,6 +5,7 @@ import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
 import type { NomeDoTema } from '../../../ui/tokens';
 import { TelaLinhaDoTempo } from '../tela-linha-do-tempo';
+import type { FonteDoPedido } from '../use-pedido-do-retorno';
 import { muitosRegistros, registroEm } from './fixtures';
 
 const mockEmpurrar = jest.fn();
@@ -45,6 +46,7 @@ async function montar(
   fonte: FonteDeRegistros,
   tema: NomeDoTema = 'claro',
   largura = 390,
+  fonteDoPedido?: FonteDoPedido,
 ) {
   jest
     .spyOn(ReactNative, 'useColorScheme')
@@ -54,7 +56,7 @@ async function montar(
     .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale: 1 });
   await render(
     <ProvedorDeTema>
-      <TelaLinhaDoTempo fonte={fonte} />
+      <TelaLinhaDoTempo fonte={fonte} fonteDoPedido={fonteDoPedido} />
     </ProvedorDeTema>,
   );
 }
@@ -319,5 +321,40 @@ describe('volume: 5.000 registros', () => {
       'Ontem, 19 de novembro',
       'Registro 9',
     ]);
+  });
+});
+
+describe('Linha do tempo com o pedido do retorno', () => {
+  it('mostra o cartão "Como foram suas escolhas?" no topo, antes do cartão do diário', async () => {
+    const base = registroEm(2026, 11, 1, 9, 0, {
+      id: 'e1',
+      tipo: 'escolha',
+      texto: 'Escolha antiga.',
+    });
+    const registros = [
+      {
+        ...base,
+        registro: { ...base.registro, prazo_retorno: '7_dias' },
+      } as RegistroCompleto,
+    ];
+    const fonteDoPedido: FonteDoPedido = {
+      observarRegistros: (ouvinte) => {
+        ouvinte(registros);
+        return () => {};
+      },
+      listarRegistros: async () => registros,
+      listarMarcas: async () => [],
+      marcarAgoraNao: async () => {},
+    };
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte, 'claro', 390, fonteDoPedido);
+    await emitir([]);
+    const titulos = (await screen.findAllByRole('heading')).map(
+      (t) => t.props.children,
+    );
+    expect(titulos.indexOf('Como foram suas escolhas?')).toBeGreaterThan(-1);
+    expect(titulos.indexOf('Como foram suas escolhas?')).toBeLessThan(
+      titulos.indexOf('Seu diário em duas baterias'),
+    );
   });
 });

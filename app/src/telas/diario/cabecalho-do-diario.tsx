@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { AbasDoDiario } from '../../ui/abas-do-diario';
@@ -12,6 +13,8 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
+import { PedidoDoRetorno } from './pedido-do-retorno';
+import type { FonteDoPedido } from './use-pedido-do-retorno';
 import { CartaoDoDiario } from './cartao-do-diario';
 import { dataCompleta } from './agrupar';
 
@@ -37,6 +40,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 type Props = {
   fonte?: FonteDeRegistros;
+  fonteDoPedido?: FonteDoPedido;
   hoje?: Date;
   // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
   focarTitulo?: boolean;
@@ -45,9 +49,15 @@ type Props = {
 // Topo de Meu diário (guia, p. 11 e 19): data, título com "Novo registro",
 // cartão das baterias e as três abas. Vai antes da lista na linha do tempo e
 // antes do conteúdo nas outras abas.
-export function CabecalhoDoDiario({ fonte, hoje, focarTitulo }: Props) {
+export function CabecalhoDoDiario({
+  fonte,
+  fonteDoPedido,
+  hoje,
+  focarTitulo,
+}: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
+  const [focoPorAgoraNao, definirFocoPorAgoraNao] = useState(false);
   // A data do dia e o Botao (que pinta pelo tema ativo, sem atributo style na
   // CSP) não podem ir no HTML estático: entram depois da hidratação.
   const noCliente = useNoCliente();
@@ -58,7 +68,11 @@ export function CabecalhoDoDiario({ fonte, hoje, focarTitulo }: Props) {
       ) : null}
       <View style={estilos.titulo}>
         <View style={estilos.nome}>
-          <TituloDaArea titulo="Meu diário" focar={focarTitulo} semRolar />
+          <TituloDaArea
+            titulo="Meu diário"
+            focar={focarTitulo || focoPorAgoraNao}
+            semRolar
+          />
         </View>
         {noCliente ? (
           <Botao
@@ -68,6 +82,12 @@ export function CabecalhoDoDiario({ fonte, hoje, focarTitulo }: Props) {
           />
         ) : null}
       </View>
+      {noCliente ? (
+        <PedidoDoRetorno
+          fonte={fonteDoPedido}
+          aoSumirDepoisDeAgoraNao={() => definirFocoPorAgoraNao(true)}
+        />
+      ) : null}
       <CartaoDoDiario fonte={fonte} />
       <View style={estilos.espaco} />
       <AbasDoDiario />

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { Text, View } from 'react-native';
@@ -75,6 +76,14 @@ type Props = {
   aoContinuar?: (rascunho: RascunhoDoRegistro) => void;
   // Para voltar da revisão sem perder nada (RG-04).
   rascunhoInicial?: RascunhoDoRegistro;
+  // Retorno (ER-02): sem "É uma escolha" e sem prazo.
+  semEscolha?: boolean;
+  // Peça fixa antes da anotação (a escolha de origem do retorno).
+  topo?: ReactNode;
+  // Texto de ajuda entre a anotação e os campos de pilar e emoção.
+  ajuda?: string;
+  // Rótulo do botão que segue para a revisão.
+  rotuloDeRevisar?: string;
 };
 
 type Lista = 'pilar' | 'emocoes' | null;
@@ -88,6 +97,10 @@ export function TelaNovoRegistro({
   aoRevisar,
   aoContinuar,
   rascunhoInicial,
+  semEscolha = false,
+  topo,
+  ajuda,
+  rotuloDeRevisar = 'Revisar registro',
 }: Props) {
   const { cores } = useTema();
   const id = useId();
@@ -146,8 +159,8 @@ export function TelaNovoRegistro({
     texto,
     pilares,
     emocoes,
-    escolha,
-    prazo_retorno: escolha ? prazo : null,
+    escolha: semEscolha ? false : escolha,
+    prazo_retorno: !semEscolha && escolha ? prazo : null,
   });
 
   // O foco só vai ao campo com erro depois do render que mostra a mensagem:
@@ -182,6 +195,7 @@ export function TelaNovoRegistro({
           gap: espaco.p16,
         }}
       >
+        {topo}
         <CampoDeTexto
           rotulo="Anotação (opcional)"
           valor={texto}
@@ -197,6 +211,18 @@ export function TelaNovoRegistro({
           noLimite={noLimite}
           aoContinuar={() => seguir((r) => aoContinuar?.(r))}
         />
+
+        {ajuda ? (
+          <Text
+            style={{
+              color: cores.textoDeApoio,
+              fontFamily: familiaDeFonte.semSerifa,
+              fontSize: tamanhoDeTexto.texto.celular,
+            }}
+          >
+            {ajuda}
+          </Text>
+        ) : null}
 
         <View style={{ gap: espaco.p8 }}>
           <CampoDeLista
@@ -245,16 +271,18 @@ export function TelaNovoRegistro({
           </View>
         ) : null}
 
-        <SecaoDeEscolha
-          escolha={escolha}
-          aoMudarEscolha={definirEscolha}
-          prazos={prazos}
-          prazo={prazo}
-          aoMudarPrazo={definirPrazo}
-        />
+        {semEscolha ? null : (
+          <SecaoDeEscolha
+            escolha={escolha}
+            aoMudarEscolha={definirEscolha}
+            prazos={prazos}
+            prazo={prazo}
+            aoMudarPrazo={definirPrazo}
+          />
+        )}
 
         <Botao
-          rotulo="Revisar registro"
+          rotulo={rotuloDeRevisar}
           aoPressionar={() => seguir(aoRevisar)}
         />
       </View>

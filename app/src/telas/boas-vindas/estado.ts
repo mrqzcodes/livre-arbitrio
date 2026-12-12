@@ -5,13 +5,13 @@ import { useSyncExternalStore } from 'react';
 // layout precisam saber agora.
 // - lendo: a marca ainda está sendo lida (não se mostra nada, para não piscar);
 // - mostrar: as boas-vindas aparecem no lugar da área pedida;
+// - indo: "Começar" foi tocado; a área pedida fica montada e escondida até a
+//   navegação a Meu diário concluir (a rota pedida nunca aparece);
 // - passar: a área pedida aparece.
-export type Fase = 'lendo' | 'mostrar' | 'passar';
+export type Fase = 'lendo' | 'mostrar' | 'indo' | 'passar';
 
 let fase: Fase = 'lendo';
 let avisoDeApagado = false;
-// "Começar" foi tocado: o portão leva a Meu diário depois que a área aparece.
-let idaAoDiario = false;
 const ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach((o) => o());
 
@@ -35,16 +35,7 @@ export function definirFase(nova: Fase) {
   avisar();
 }
 
-export function comecarOUso() {
-  idaAoDiario = true;
-  definirFase('passar');
-}
-
-export function consumirIdaAoDiario() {
-  const ida = idaAoDiario;
-  idaAoDiario = false;
-  return ida;
-}
+export const comecarOUso = () => definirFase('indo');
 
 /**
  * Para a PD-05 chamar depois de `apagarDiario`: liga o aviso "O diário foi
@@ -53,8 +44,7 @@ export function consumirIdaAoDiario() {
  */
 export function definirAvisoDeDiarioApagado() {
   avisoDeApagado = true;
-  fase = 'mostrar';
-  avisar();
+  definirFase('mostrar');
 }
 
 export const haAvisoDeApagado = () => avisoDeApagado;
@@ -67,6 +57,5 @@ export function consumirAvisoDeDiarioApagado() {
 export function reiniciarBoasVindas() {
   fase = 'lendo';
   avisoDeApagado = false;
-  idaAoDiario = false;
   avisar();
 }

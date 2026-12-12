@@ -107,6 +107,9 @@ function Quadro({ icone }: { icone: IconeDoPonto }) {
   );
 }
 
+// Atraso, em ms, entre o foco no h1 e o texto do aviso (faixa de 100 a 300).
+const atrasoDoAnuncio = 200;
+
 type Props = {
   repositorio: Pick<RepositorioDoDiario, 'gravarPreferencia'>;
 };
@@ -130,6 +133,18 @@ export function TelaBoasVindas({ repositorio }: Props) {
     if (!web) return;
     (titulo.current as unknown as HTMLElement | null)?.focus();
   }, [web]);
+  // A região de status nasce vazia e recebe o texto depois do foco no h1: um
+  // texto que já nasce na região, no mesmo desenho do foco, pode não ser
+  // anunciado pelo leitor de tela.
+  const [textoDoAviso, definirTextoDoAviso] = useState<string | null>(null);
+  useEffect(() => {
+    if (!comAviso) return;
+    const espera = setTimeout(
+      () => definirTextoDoAviso(textos.apagado),
+      atrasoDoAnuncio,
+    );
+    return () => clearTimeout(espera);
+  }, [comAviso]);
 
   async function comecar() {
     if (emAndamento.current) return;
@@ -154,7 +169,7 @@ export function TelaBoasVindas({ repositorio }: Props) {
       >
         {comAviso ? (
           <View accessible role="status">
-            <Aviso icone="feito" texto={textos.apagado} />
+            {textoDoAviso ? <Aviso icone="feito" texto={textoDoAviso} /> : null}
           </View>
         ) : null}
         <View style={estilos.logo}>

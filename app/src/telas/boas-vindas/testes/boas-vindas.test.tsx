@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import * as ReactNative from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
@@ -15,11 +9,16 @@ import {
   lerFase,
   reiniciarBoasVindas,
 } from '../estado';
-import { PortaoDasBoasVindas } from '../portao';
+import { PortaoDasBoasVindas, type RepositorioDasBoasVindas } from '../portao';
 import { textos } from '../textos';
 
-const mockRoteador = { replace: jest.fn(), push: jest.fn(), back: jest.fn() };
-jest.mock('expo-router', () => ({ useRouter: () => mockRoteador }));
+// Aqui o caminho já é o de Meu diário: a navegação real é testada em
+// portao-rotas.test.tsx, com o roteador de verdade.
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: jest.fn() }),
+  usePathname: () => '/meu-diario',
+  useRootNavigationState: () => ({ key: 'raiz' }),
+}));
 jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: {},
 }));
@@ -33,12 +32,11 @@ function repositorioFalso(vista: unknown = undefined) {
 
 beforeEach(() => {
   reiniciarBoasVindas();
-  mockRoteador.replace.mockClear();
 });
 afterEach(() => jest.restoreAllMocks());
 
 async function abrir(
-  repositorio: ReturnType<typeof repositorioFalso>,
+  repositorio: RepositorioDasBoasVindas,
   tema: NomeDoTema = 'claro',
   largura = 390,
 ) {
@@ -76,7 +74,7 @@ describe('Portão no layout', () => {
       lerPreferencia: jest.fn(() => new Promise((r) => (resolver = r))),
       gravarPreferencia: jest.fn(async () => {}),
     };
-    await abrir(repositorio as never);
+    await abrir(repositorio);
     expect(screen.queryByText('Área pedida')).toBeNull();
     expect(screen.queryByText(textos.titulo)).toBeNull();
     expect(lerFase()).toBe('lendo');
@@ -91,7 +89,7 @@ describe('Portão no layout', () => {
       }),
       gravarPreferencia: jest.fn(async () => {}),
     };
-    await abrir(repositorio as never);
+    await abrir(repositorio);
     expect(await screen.findByText('Área pedida')).toBeTruthy();
     expect(screen.queryByText(textos.titulo)).toBeNull();
   });
@@ -133,27 +131,59 @@ describe.each(['claro', 'escuro'] as const)('Boas-vindas, tema %s', (tema) => {
 });
 
 describe('Aviso depois de apagar', () => {
-  it('aparece com role="status", sem foco, e é consumido ao mostrar', async () => {
+  it('a região de status nasce vazia e recebe o texto depois do foco', async () => {
     await abrir(repositorioFalso(true));
     await screen.findByText('Área pedida');
     await act(async () => definirAvisoDeDiarioApagado());
+    const regiao = await screen.findByRole('status');
+    expect(screen.queryByText(textos.apagado)).toBeNull();
     expect(await screen.findByText(textos.apagado)).toBeTruthy();
-    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByRole('status')).toBe(regiao);
     expect(screen.getByText(textos.titulo)).toBeTruthy();
-    await waitFor(() => expect(haAvisoDeApagado()).toBe(false));
+    expect(haAvisoDeApagado()).toBe(false);
   });
 
-  it('não volta num recarregamento (memória zerada, sem a marca)', async () => {
-    definirAvisoDeDiarioApagado();
-    reiniciarBoasVindas();
+  it('sem o aviso, não existe região de status', async () => {
     await abrir(repositorioFalso(undefined));
     await screen.findByText(textos.titulo);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('remontar sem nova chamada não traz o aviso de volta', async () => {
+    definirAvisoDeDiarioApagado();
+    const primeira = await render(
+      <ProvedorDeTema>
+        <PortaoDasBoasVindas repositorio={repositorioFalso(undefined)}>
+          <Text>Área pedida</Text>
+        </PortaoDasBoasVindas>
+      </ProvedorDeTema>,
+    );
+    await screen.findByText(textos.apagado);
+    await primeira.unmount();
+    await abrir(repositorioFalso(undefined));
+    await screen.findByText(textos.titulo);
+    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByText(textos.apagado)).toBeNull();
+  });
+
+  it('corrida: leitura pendente e aviso depois de apagar, vale o aviso', async () => {
+    let resolver: (v: unknown) => void = () => {};
+    const repositorio = {
+      lerPreferencia: jest.fn(() => new Promise((r) => (resolver = r))),
+      gravarPreferencia: jest.fn(async () => {}),
+    };
+    await abrir(repositorio);
+    await act(async () => definirAvisoDeDiarioApagado());
+    // A leitura termina depois, com "vista": as boas-vindas continuam.
+    await act(async () => resolver(true));
+    expect(await screen.findByText(textos.titulo)).toBeTruthy();
+    expect(await screen.findByText(textos.apagado)).toBeTruthy();
+    expect(screen.queryByText('Área pedida')).toBeNull();
   });
 });
 
 describe('Começar', () => {
-  it('grava a marca, segue para a área e leva a Meu diário', async () => {
+  it('grava a marca só no toque e segue para a área', async () => {
     const repositorio = repositorioFalso();
     await abrir(repositorio);
     expect(repositorio.gravarPreferencia).not.toHaveBeenCalled();
@@ -165,9 +195,6 @@ describe('Começar', () => {
       true,
     );
     expect(await screen.findByText('Área pedida')).toBeTruthy();
-    await waitFor(() =>
-      expect(mockRoteador.replace).toHaveBeenCalledWith('/meu-diario'),
-    );
   });
 
   it('se a gravação falhar, a pessoa segue e o app não quebra', async () => {
@@ -177,30 +204,26 @@ describe('Começar', () => {
         throw new Error('falhou');
       }),
     };
-    await abrir(repositorio as never);
+    await abrir(repositorio);
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Começar' }),
     );
     expect(await screen.findByText('Área pedida')).toBeTruthy();
-    await waitFor(() =>
-      expect(mockRoteador.replace).toHaveBeenCalledWith('/meu-diario'),
-    );
   });
 
-  it('toque duplo grava e navega uma vez só', async () => {
+  it('toque duplo grava uma vez só', async () => {
+    let liberar: () => void = () => {};
     const repositorio = {
       lerPreferencia: jest.fn(async () => undefined),
-      gravarPreferencia: jest.fn(
-        () => new Promise<void>((r) => setTimeout(r, 20)),
-      ),
+      gravarPreferencia: jest.fn(() => new Promise<void>((r) => (liberar = r))),
     };
-    await abrir(repositorio as never);
-    await screen.findByRole('button', { name: 'Começar' });
-    // Os dois toques chegam antes de a gravação terminar.
-    const botao = screen.getByRole('button', { name: 'Começar' });
-    await Promise.all([fireEvent.press(botao), fireEvent.press(botao)]);
-    await screen.findByText('Área pedida');
+    await abrir(repositorio);
+    const botao = await screen.findByRole('button', { name: 'Começar' });
+    void fireEvent.press(botao);
+    await fireEvent.press(botao);
     expect(repositorio.gravarPreferencia).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalledTimes(1));
+    await act(async () => liberar());
+    expect(await screen.findByText('Área pedida')).toBeTruthy();
+    expect(repositorio.gravarPreferencia).toHaveBeenCalledTimes(1);
   });
 });

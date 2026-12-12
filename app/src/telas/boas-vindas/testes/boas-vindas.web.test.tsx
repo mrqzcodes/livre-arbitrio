@@ -46,6 +46,11 @@ afterEach(async () => {
   raiz.remove();
 });
 
+const esperarOAnuncio = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 300));
+  });
+
 async function montar() {
   await act(async () => {
     react.render(
@@ -71,6 +76,9 @@ describe('Boas-vindas na web', () => {
     definirAvisoDeDiarioApagado();
     await montar();
     const status = raiz.querySelector('[role="status"]');
+    // Nasce vazia e recebe o texto depois do foco no h1.
+    expect(status?.textContent).toBe('');
+    await esperarOAnuncio();
     expect(status?.textContent).toBe(textos.apagado);
     expect(document.activeElement).toBe(raiz.querySelector('h1'));
   });
@@ -78,6 +86,7 @@ describe('Boas-vindas na web', () => {
   it('a ordem do DOM segue o D-07', async () => {
     definirAvisoDeDiarioApagado();
     await montar();
+    await esperarOAnuncio();
     const texto = raiz.textContent ?? '';
     const ordem = [
       textos.apagado,
@@ -98,6 +107,7 @@ describe('Boas-vindas na web', () => {
         simularEsquema(esquema);
         if (comAviso) definirAvisoDeDiarioApagado();
         await montar();
+        await esperarOAnuncio();
         const resultado = await axe.run(raiz, {
           rules: {
             'color-contrast': { enabled: false },

@@ -1,29 +1,37 @@
-import { useRouter, type Href } from 'expo-router';
+import { Link, useRouter, type Href } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
 import { CampoDeTexto } from '../../ui/campo-de-texto';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import { useTema } from '../../ui/tema';
-import { aoTeclarEnter, estiloDeFoco, useInteracao } from '../../ui/interacao';
+import { useLayoutDeCelular } from '../../ui/layout';
 import {
-  alvoMinimo,
   espaco,
   familiaDeFonte,
-  raio,
   tamanhoDeTexto,
+  type Cores,
 } from '../../ui/tokens';
 import { definirAvisoDeDiarioApagado } from '../boas-vindas/estado';
 import { PaginaInterna } from './pagina-interna';
 import { rotasDePrivacidade } from './rotas';
 import { textos } from './textos';
 
-const useEstilos = criarEstilosDoTema(() =>
+const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     lista: { gap: espaco.p8 },
     item: { flexDirection: 'row', gap: espaco.p8 },
+    texto: {
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.serifada,
+      fontSize: tamanhoDeTexto.texto.celular,
+    },
+    textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
+    link: {
+      color: paleta.acaoSecundaria,
+      textDecorationLine: 'underline',
+    },
     botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p12 },
   }),
 );
@@ -38,7 +46,8 @@ export const palavraConfere = (digitado: string) =>
 // portão do layout mostra as boas-vindas (D-07); a tela não navega.
 export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
   const estilos = useEstilos();
-  const { cores } = useTema();
+  const celular = useLayoutDeCelular();
+  const [tentativa, definirTentativa] = useState(0);
   const roteador = useRouter();
   const [digitado, definirDigitado] = useState('');
   const [comErro, definirComErro] = useState(false);
@@ -47,15 +56,20 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
   // A guarda é um ref: dois toques antes da nova renderização não apagam duas vezes.
   const emAndamento = useRef(false);
 
-  const cancelar = () =>
-    roteador.canGoBack()
-      ? roteador.back()
-      : roteador.replace(rotasDePrivacidade.area as Href);
+  const estiloDoTexto = [estilos.texto, !celular && estilos.textoNoComputador];
+
+  // Com o apagamento em andamento, Cancelar e o link não fazem nada.
+  const cancelar = () => {
+    if (emAndamento.current) return;
+    if (roteador.canGoBack()) roteador.back();
+    else roteador.replace(rotasDePrivacidade.area as Href);
+  };
 
   async function apagar() {
     if (emAndamento.current) return;
     if (!palavraConfere(digitado)) {
       definirComErro(true);
+      definirTentativa((n) => n + 1);
       campo.current?.focus();
       return;
     }
@@ -76,23 +90,29 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
 
   return (
     <PaginaInterna titulo={textos.tituloDaConfirmacao}>
-      <View style={estilos.lista}>
+      <View role="list" style={estilos.lista}>
         {textos.oQueAcontece.map((linha) => (
-          <View key={linha} style={estilos.item}>
-            <Text style={estiloDoTexto(cores.texto)}>{'•'}</Text>
-            <Text style={[estiloDoTexto(cores.texto), { flex: 1 }]}>
-              {linha}
+          <View key={linha} role="listitem" style={estilos.item}>
+            <Text aria-hidden style={estiloDoTexto}>
+              {'•'}
             </Text>
+            <Text style={[estiloDoTexto, { flex: 1 }]}>{linha}</Text>
           </View>
         ))}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        <Text style={estiloDoTexto(cores.texto)}>{textos.copiaAntes}</Text>
-        <LinkParaExportar
-          aoAbrir={() => roteador.push(rotasDePrivacidade.exportar as Href)}
-        />
-        <Text style={estiloDoTexto(cores.texto)}>{textos.copiaDepois}</Text>
-      </View>
+      <Text style={estiloDoTexto}>
+        {textos.copiaAntes}
+        <Link
+          href={rotasDePrivacidade.exportar as Href}
+          style={estilos.link}
+          onPress={(evento) => {
+            if (emAndamento.current) evento.preventDefault();
+          }}
+        >
+          {textos.copiaLink}
+        </Link>
+        {textos.copiaDepois}
+      </Text>
       <CampoDeTexto
         rotulo={textos.rotuloDoCampo}
         valor={digitado}
@@ -101,6 +121,7 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
         autoCapitalizar="characters"
         aoEnviar={apagar}
         referencia={campo}
+        tentativaDoErro={tentativa}
       />
       <View style={estilos.botoes}>
         <Botao
@@ -117,47 +138,4 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
       </View>
     </PaginaInterna>
   );
-}
-
-// Link de texto de 44 px, no azul ardósia. Sem `Link asChild`: o roteador
-// recusa estilos em lista no filho.
-function LinkParaExportar({ aoAbrir }: { aoAbrir: () => void }) {
-  const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
-  return (
-    <Pressable
-      role="link"
-      onPress={aoAbrir}
-      {...aoTeclarEnter(aoAbrir)}
-      {...eventos}
-      style={[
-        {
-          minHeight: alvoMinimo,
-          justifyContent: 'center',
-          borderRadius: raio.media,
-        },
-        estiloDeFoco(cores, focado),
-      ]}
-    >
-      <Text
-        style={[
-          estiloDoTexto(cores.acaoSecundaria),
-          {
-            fontFamily: familiaDeFonte.serifada,
-            textDecorationLine: 'underline',
-          },
-        ]}
-      >
-        {textos.copiaLink}
-      </Text>
-    </Pressable>
-  );
-}
-
-function estiloDoTexto(cor: string) {
-  return {
-    color: cor,
-    fontFamily: familiaDeFonte.semSerifa,
-    fontSize: tamanhoDeTexto.texto.celular,
-  };
 }

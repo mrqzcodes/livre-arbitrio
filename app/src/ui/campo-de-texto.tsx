@@ -46,6 +46,10 @@ type Props = {
   aoEnviar?: () => void;
   // Para a tela levar o foco ao campo com erro.
   referencia?: Ref<ComponentRef<typeof TextInput>>;
+  // Com contador, o erro vira alerta (`role="alert"`) e é remontado a cada
+  // valor novo: o leitor de tela o anuncia também quando o foco já está no
+  // campo e quando o mesmo erro se repete. Sem a prop, nada muda.
+  tentativaDoErro?: number;
 };
 
 // Ponto de milhar à mão: o resultado não pode depender do ICU do aparelho.
@@ -74,6 +78,7 @@ export function CampoDeTexto({
   autoCapitalizar,
   aoEnviar,
   referencia,
+  tentativaDoErro,
 }: Props) {
   const { cores } = useTema();
   const { focado, eventos } = useInteracao(demonstracao);
@@ -239,7 +244,9 @@ export function CampoDeTexto({
         // Fica sempre sobre o fundo da tela, nunca sobre o painel: no escuro, a
         // terracota perde contraste sobre o painel (D-02 e D-06).
         <View
+          key={tentativaDoErro}
           id={idDoErro}
+          {...(tentativaDoErro !== undefined ? { role: 'alert' as const } : {})}
           style={{
             flexDirection: 'row',
             alignItems: 'center',

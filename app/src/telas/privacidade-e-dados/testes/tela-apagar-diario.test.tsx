@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -19,10 +20,36 @@ const mockRoteador = {
   back: jest.fn(),
   canGoBack: jest.fn(() => true),
 };
-jest.mock('expo-router', () => ({
-  useRouter: () => mockRoteador,
-  usePathname: () => '/privacidade-e-dados/apagar',
-}));
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    useRouter: () => mockRoteador,
+    usePathname: () => '/privacidade-e-dados/apagar',
+    Link: ({
+      href,
+      children,
+      onPress,
+    }: {
+      href: string;
+      children: string;
+      onPress?: (e: { preventDefault: () => void }) => void;
+    }) => {
+      const { createElement } = jest.requireActual('react');
+      return createElement(
+        Text,
+        {
+          role: 'link',
+          onPress: () => {
+            let impedido = false;
+            onPress?.({ preventDefault: () => (impedido = true) });
+            if (!impedido) mockRoteador.push(href);
+          },
+        },
+        children,
+      );
+    },
+  };
+});
 jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: {},
 }));
@@ -78,10 +105,9 @@ describe('Apagar o diário inteiro', () => {
   it.each(['APAGAR', 'apagar', 'Apagar', ' APAGAR '])(
     'com %p: apaga e liga o aviso depois',
     async (texto) => {
-      const ordem: string[] = [];
+      let avisoAoApagar: boolean | undefined;
       const apagarDiario = jest.fn(async () => {
-        ordem.push('apagou');
-        expect(haAvisoDeApagado()).toBe(false);
+        avisoAoApagar = haAvisoDeApagado();
       });
       await montar(apagarDiario);
       await screen.findByText(textos.tituloDaConfirmacao);
@@ -89,6 +115,7 @@ describe('Apagar o diário inteiro', () => {
       await fireEvent.press(botao());
       await waitFor(() => expect(haAvisoDeApagado()).toBe(true));
       expect(apagarDiario).toHaveBeenCalledTimes(1);
+      expect(avisoAoApagar).toBe(false);
       expect(lerFase()).toBe('mostrar');
       expect(mockRoteador.replace).not.toHaveBeenCalled();
     },
@@ -106,18 +133,25 @@ describe('Apagar o diário inteiro', () => {
     await waitFor(() => expect(apagarDiario).toHaveBeenCalledTimes(1));
   });
 
-  it('toque duplo apaga uma vez só', async () => {
+  it('toque duplo apaga uma vez só; Cancelar e o link não fazem nada enquanto apaga', async () => {
+    let concluir: () => void = () => {};
     const apagarDiario = jest.fn(
-      () => new Promise<void>((r) => setTimeout(r, 20)),
+      () => new Promise<void>((r) => (concluir = r)),
     );
     await montar(apagarDiario);
     await screen.findByText(textos.tituloDaConfirmacao);
     await fireEvent.changeText(campo(), 'APAGAR');
-    // A guarda é um ref e vale também depois de concluir: um segundo toque
-    // nunca apaga de novo.
-    await fireEvent.press(botao());
-    await fireEvent.press(botao());
+    // O Enter chama o `onSubmitEditing` direto, sem `act`: o `fireEvent` só
+    // volta quando a promessa de apagar termina e não deixaria tocar de novo.
+    const enviar = campo().props.onSubmitEditing as () => void;
+    enviar();
+    enviar();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await fireEvent.press(screen.getByRole('link', { name: textos.copiaLink }));
+    await act(async () => concluir());
     expect(apagarDiario).toHaveBeenCalledTimes(1);
+    expect(mockRoteador.back).not.toHaveBeenCalled();
+    expect(mockRoteador.push).not.toHaveBeenCalled();
     expect(haAvisoDeApagado()).toBe(true);
   });
 

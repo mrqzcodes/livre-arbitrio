@@ -21,10 +21,15 @@ const mockRoteador = {
   back: jest.fn(),
   canGoBack: jest.fn(() => true),
 };
-jest.mock('expo-router', () => ({
-  useRouter: () => mockRoteador,
-  usePathname: () => '/privacidade-e-dados/apagar',
-}));
+jest.mock('expo-router', () => {
+  const { createElement } = jest.requireActual('react');
+  return {
+    useRouter: () => mockRoteador,
+    usePathname: () => '/privacidade-e-dados/apagar',
+    Link: ({ href, children }: { href: string; children: string }) =>
+      createElement('a', { href }, children),
+  };
+});
 jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: {},
 }));
@@ -120,6 +125,36 @@ describe('Apagar o diário no navegador', () => {
     await act(async () => userEvent.keyboard('{Enter}'));
     expect(apagarDiario).toHaveBeenCalledTimes(1);
     expect(haAvisoDeApagado()).toBe(true);
+  });
+
+  it('o erro é um alerta inserido de novo a cada tentativa', async () => {
+    await montar('light');
+    campo().focus();
+    await act(async () => userEvent.keyboard('{Enter}'));
+    const primeiro = raiz.querySelector('[role="alert"]');
+    expect(primeiro?.textContent).toBe(textos.erroDoCampo);
+    expect(document.activeElement).toBe(campo());
+    await act(async () => userEvent.keyboard('{Enter}'));
+    const segundo = raiz.querySelector('[role="alert"]');
+    expect(segundo?.textContent).toBe(textos.erroDoCampo);
+    expect(segundo).not.toBe(primeiro);
+    expect(raiz.querySelectorAll('[role="alert"]').length).toBe(1);
+    expect(
+      document.getElementById(
+        campo().getAttribute('aria-describedby') as string,
+      ),
+    ).toBe(segundo);
+  });
+
+  it('lista com papéis e o marcador escondido do leitor de tela', async () => {
+    await montar('light');
+    expect(
+      raiz.querySelectorAll('[role="list"] > [role="listitem"]').length,
+    ).toBe(4);
+    const marcadores = raiz.querySelectorAll(
+      '[role="listitem"] [aria-hidden="true"]',
+    );
+    expect(marcadores.length).toBe(4);
   });
 
   it('o botão Apagar o diário nunca fica desativado', async () => {

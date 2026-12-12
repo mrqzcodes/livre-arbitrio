@@ -365,6 +365,55 @@ describe('planejarImportacao', () => {
     },
   );
 
+  it.each([
+    ['prazo fora do catálogo', { prazo_retorno: 'abc' }],
+    ['escolha sem prazo', { prazo_retorno: null }],
+    ['data_retorno inválida', { data_retorno: '2026-02-30' }],
+  ])('recusa só a escolha com %s e o retorno ligado a ela', (_n, mudanca) => {
+    const d = diario();
+    d.registros[0] = { ...reg(d, 0), ...mudanca };
+    const plano = planejarImportacao(arquivo(d), nenhum);
+    expect(plano.contagem).toEqual({
+      entraram: 2,
+      ja_existiam: 0,
+      recusados: 2,
+    });
+    expect(plano.registros.map((r) => r.id)).toEqual(['r2']);
+  });
+
+  it('aceita data_retorno válida diferente do cálculo', () => {
+    const d = diario();
+    d.registros[0] = { ...reg(d, 0), data_retorno: '2030-01-01' };
+    expect(planejarImportacao(arquivo(d), nenhum).contagem.recusados).toBe(0);
+  });
+
+  it('recusa só o registro com pilar e parte repetidos', () => {
+    const d = diario();
+    d.registro_pilares.push({ ...d.registro_pilares[1]! });
+    const plano = planejarImportacao(arquivo(d), nenhum);
+    expect(plano.contagem.recusados).toBe(1);
+    expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
+  });
+
+  it('recusa só o registro com emoção repetida', () => {
+    const d = diario();
+    d.registro_emocoes.push({ ...d.registro_emocoes[0]! });
+    const plano = planejarImportacao(arquivo(d), nenhum);
+    expect(plano.contagem.recusados).toBe(2); // r1 e o retorno r3
+    expect(plano.registros.map((r) => r.id)).toEqual(['r2']);
+  });
+
+  it.each(['ontem', '2026-02-30T10:00:00Z', '2026-11-20', ''])(
+    'recusa só o registro com criado_em inválido %p',
+    (criado) => {
+      const d = diario();
+      d.registros[1] = { ...reg(d, 1), criado_em: criado };
+      const plano = planejarImportacao(arquivo(d), nenhum);
+      expect(plano.contagem.recusados).toBe(1);
+      expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
+    },
+  );
+
   it('aceita 29/02 de ano bissexto', () => {
     const d = diario();
     d.registros[1] = { ...reg(d, 1), dia_local: '2028-02-29' };

@@ -1,7 +1,12 @@
-import { ordenarEmocoes, ordenarPilares } from '@livre-arbitrio/dominio';
-import { useRouter, type Href } from 'expo-router';
-import { useEffect } from 'react';
+import {
+  dataDoRetorno,
+  ordenarEmocoes,
+  ordenarPilares,
+} from '@livre-arbitrio/dominio';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { diaLocalDe } from '../../dados/dia-local';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import { BotaoVoltar } from '../../ui/botao-voltar';
 import { Botao } from '../../ui/botao';
@@ -14,9 +19,12 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import {
+  consumirAvisoDeApagado,
+  PainelDeAviso,
+} from '../diario/aviso-de-apagado';
+import {
   rotuloDaEmocao,
   rotuloDaParte,
-  diaPorExtenso,
 } from '../registro/tela-revisar-registro';
 import {
   CaixaDaAnotacao,
@@ -28,7 +36,25 @@ import {
 } from './blocos';
 import { diaEHoraCompletos, nomesDoTipo } from './formatar';
 import type { Ligacao, PapelDaLigacao } from './montar-registro-aberto';
-import { hrefDaConfirmacao, hrefDoRegistro, useVoltar } from './rotas';
+import { LinkDeAcao } from './link-de-acao';
+import {
+  hrefDaConfirmacao,
+  hrefDaConfirmacaoDoPedido,
+  hrefDoRegistro,
+  hrefDoRetorno,
+  useVoltar,
+} from './rotas';
+import {
+  avisoDoPedidoApagado,
+  prazoAte,
+  retornoEm,
+  rotuloAguardando,
+  rotuloApagarPedidoLink,
+  rotuloResponder,
+  rotuloResponderAntes,
+  rotuloSemRetorno,
+  textoDoPedidoApagado,
+} from './textos-do-pedido';
 import {
   useRegistroAberto,
   type FonteDoRegistroAberto,
@@ -50,6 +76,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontSize: tamanhoDeTexto.texto.celular,
     },
     grupo: { gap: espaco.p8 },
+    acoes: { gap: espaco.p8 },
   }),
 );
 
@@ -78,8 +105,24 @@ export function TelaRegistroAberto({
 }: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
-  const leitura = useRegistroAberto(id, repositorio);
+  // Aviso de depois de apagar o pedido (D-04): o painel não recebe foco (o
+  // foco vai ao título). Vem do painel global (padrão da MD-02) e é pego ao ganhar o foco:
+  // tanto na tela nova (sem histórico) quanto na que volta do histórico. Sai
+  // quando a tela perde o foco.
+  // Cada volta do histórico a esta tela lê o registro de novo.
+  const [leituras, definirLeituras] = useState(0);
+  const primeiroFoco = useRef(true);
+  const [aviso, definirAviso] = useState<string | null>(null);
+  const leitura = useRegistroAberto(id, repositorio, leituras);
   const voltar = useVoltar(origem as Href);
+  useFocusEffect(
+    useCallback(() => {
+      if (primeiroFoco.current) primeiroFoco.current = false;
+      else definirLeituras((n) => n + 1);
+      definirAviso(consumirAvisoDeApagado(avisoDoPedidoApagado));
+      return () => definirAviso(null);
+    }, []),
+  );
   useEffect(() => {
     // Registro que não existe mais (por exemplo, a página aberta de novo
     // depois de apagar): volta à lista de origem.
@@ -91,17 +134,31 @@ export function TelaRegistroAberto({
   const { registro, pilares, emocoes } = aberto.dados;
   const partes = ordenarPilares(pilares);
   const sentimentos = ordenarEmocoes(emocoes);
-  const esperaRetorno =
-    registro.tipo === 'escolha' &&
-    // Só antes do prazo (D-03). Depois do prazo é o pedido de retorno (D-04).
-    aberto.situacao === 'antes_do_prazo' &&
-    !!registro.data_retorno;
+  const { situacao } = aberto;
+  const hoje = diaLocalDe(new Date());
+  const prazo =
+    registro.tipo === 'escolha'
+      ? (registro.data_retorno ??
+        (registro.prazo_retorno
+          ? dataDoRetorno(registro.dia_local, registro.prazo_retorno)
+          : null))
+      : null;
+  const pedidoAberto =
+    (situacao === 'antes_do_prazo' || situacao === 'aguardando') && !!prazo;
+  const apagarPedido = pedidoAberto ? (
+    <LinkDeAcao
+      rotulo={rotuloApagarPedidoLink}
+      tom="apagar"
+      href={hrefDaConfirmacaoDoPedido({ id, origem, via })}
+    />
+  ) : null;
 
   return (
     <View style={estilos.pagina}>
+      {aviso ? <PainelDeAviso texto={aviso} /> : null}
       <BotaoVoltar aoPressionar={voltar} />
       <View style={estilos.cabecalho}>
-        <TituloDaPagina texto={nomesDoTipo[registro.tipo]} />
+        <TituloDaPagina texto={nomesDoTipo[registro.tipo]} refocar={aviso} />
         <Text style={estilos.dia}>{diaEHoraCompletos(registro)}</Text>
       </View>
       <CaixaDaAnotacao texto={registro.texto} />
@@ -121,13 +178,40 @@ export function TelaRegistroAberto({
             )}
           />
         ) : null}
-        {esperaRetorno && registro.data_retorno ? (
+        {situacao === 'antes_do_prazo' && prazo ? (
           <LinhaDeInformacao
             icone="calendario"
-            textos={[`Retorno em ${diaPorExtenso(registro.data_retorno)}`]}
+            textos={[retornoEm(prazo, hoje)]}
+          />
+        ) : null}
+        {situacao === 'aguardando' && prazo ? (
+          <LinhaDeInformacao
+            icone="ampulheta"
+            textos={[rotuloAguardando, prazoAte(prazo, hoje)]}
+          />
+        ) : null}
+        {situacao === 'sem_retorno' ? (
+          <LinhaDeInformacao
+            icone="semRetorno"
+            textos={[rotuloSemRetorno, textoDoPedidoApagado]}
           />
         ) : null}
       </View>
+      {situacao === 'antes_do_prazo' && pedidoAberto ? (
+        <View style={estilos.acoes}>
+          <LinkDeAcao rotulo={rotuloResponderAntes} href={hrefDoRetorno(id)} />
+          {apagarPedido}
+        </View>
+      ) : null}
+      {situacao === 'aguardando' && pedidoAberto ? (
+        <View style={estilos.acoes}>
+          <Botao
+            rotulo={rotuloResponder}
+            aoPressionar={() => roteador.push(hrefDoRetorno(id))}
+          />
+          {apagarPedido}
+        </View>
+      ) : null}
       <PesoDoRegistro pesoFinal={registro.peso_final} />
       {aberto.ligacoes.map((l: Ligacao) => (
         <View key={`${l.papel}-${l.dados.registro.id}`} style={estilos.grupo}>

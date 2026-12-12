@@ -239,7 +239,7 @@ test('#root vazio ou ausente falha, em qualquer pasta', () => {
   assert.match(erros[0], /vazio\.html: #root sem conteúdo/);
 });
 
-test('as 6 páginas do registro podem sair sem conteúdo estático; uma vizinha não', () => {
+test('as 8 páginas do registro podem sair sem conteúdo estático; uma vizinha não', () => {
   const vazia = `<html><body><div id="root"></div>${bundle}</body></html>`;
   const { dist } = criarDist();
   for (const pasta of ['registro', '(areas)/registro']) {
@@ -247,6 +247,7 @@ test('as 6 páginas do registro podem sair sem conteúdo estático; uma vizinha 
     writeFileSync(join(dist, pasta, 'index.html'), vazia);
     writeFileSync(join(dist, pasta, 'apagar.html'), vazia);
     writeFileSync(join(dist, pasta, 'retorno.html'), vazia);
+    writeFileSync(join(dist, pasta, 'apagar-pedido.html'), vazia);
   }
   assert.deepEqual(cspDoDist(dist).erros, []);
   writeFileSync(join(dist, 'registro', 'outra.html'), vazia);

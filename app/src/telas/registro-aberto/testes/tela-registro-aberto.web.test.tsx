@@ -2,8 +2,10 @@ import axe from 'axe-core';
 import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ProvedorDeTema } from '../../../ui/tema';
+import { TelaApagarPedido } from '../tela-apagar-pedido';
 import { TelaApagarRegistro } from '../tela-apagar-registro';
 import { TelaRegistroAberto } from '../tela-registro-aberto';
+import { definirAvisoDeApagado } from '../../diario/aviso-de-apagado';
 import { registro, repositorioFalso } from './fixtures';
 
 (
@@ -20,6 +22,10 @@ jest.mock('expo-router', () => {
   };
   return {
     useRouter: () => roteador,
+    useFocusEffect: (cb: () => void | (() => void)) => {
+      const { useEffect } = jest.requireActual('react');
+      useEffect(() => cb(), [cb]);
+    },
     usePathname: () => '/registro',
     Link: ({ children }: { children: never }) =>
       cloneElement(children, { href: '/registro' }),
@@ -153,3 +159,77 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     await desmontar();
   });
 });
+
+const vencida = registro({
+  id: 'v',
+  tipo: 'escolha',
+  texto: 'Decidi estudar.',
+  prazo_retorno: '7_dias',
+  data_retorno: '2026-11-17',
+  quando: [2026, 11, 10, 9, 20],
+});
+
+describe.each(['light', 'dark'] as const)(
+  'axe no tema %s, pedido de retorno (ER-03)',
+  (esquema) => {
+    beforeEach(() => simularEsquema(esquema));
+
+    it.each([
+      ['antes do prazo', escolha, []],
+      ['aguardando', vencida, []],
+      [
+        'sem retorno',
+        vencida,
+        [{ escolha_id: 'v', agora_nao: false, pedido_apagado: true }],
+      ],
+    ] as const)(
+      'escolha %s: sem violações',
+      async (_nome, registroDaEscolha, marcas) => {
+        const { raiz, desmontar } = await montar(
+          <TelaRegistroAberto
+            id={registroDaEscolha.registro.id}
+            origem="/escolhas-e-retornos"
+            repositorio={repositorioFalso([registroDaEscolha], [...marcas])}
+          />,
+        );
+        expect(await violacoes(raiz)).toEqual([]);
+        await desmontar();
+      },
+    );
+
+    it('confirmação do pedido: sem violações, com o foco no título', async () => {
+      const { raiz, desmontar } = await montar(
+        <TelaApagarPedido
+          id="v"
+          origem="/escolhas-e-retornos"
+          repositorio={repositorioFalso([vencida])}
+        />,
+      );
+      const titulo = raiz.querySelector('h1');
+      expect(titulo?.textContent).toBe('Apagar o pedido de retorno?');
+      expect(document.activeElement).toBe(titulo);
+      expect(await violacoes(raiz)).toEqual([]);
+      await desmontar();
+    });
+
+    it('depois de apagar: aviso em role="status" e o foco no título, não no aviso', async () => {
+      definirAvisoDeApagado('Pedido de retorno apagado.');
+      const { raiz, desmontar } = await montar(
+        <TelaRegistroAberto
+          id="v"
+          origem="/escolhas-e-retornos"
+          repositorio={repositorioFalso(
+            [vencida],
+            [{ escolha_id: 'v', agora_nao: false, pedido_apagado: true }],
+          )}
+        />,
+      );
+      const aviso = raiz.querySelector('[role="status"]');
+      expect(aviso?.textContent).toBe('Pedido de retorno apagado.');
+      expect(document.activeElement).toBe(raiz.querySelector('h1'));
+      expect(aviso?.contains(document.activeElement)).toBe(false);
+      expect(await violacoes(raiz)).toEqual([]);
+      await desmontar();
+    });
+  },
+);

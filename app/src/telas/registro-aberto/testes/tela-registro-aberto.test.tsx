@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -7,6 +8,10 @@ import {
 import * as ReactNative from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
 import type { NomeDoTema } from '../../../ui/tokens';
+import {
+  definirAvisoDeApagado,
+  limparAvisoDeApagado,
+} from '../../diario/aviso-de-apagado';
 import { TelaRegistroAberto } from '../tela-registro-aberto';
 import { registro, repositorioFalso } from './fixtures';
 
@@ -16,10 +21,18 @@ const mockRoteador = {
   back: jest.fn(),
   canGoBack: jest.fn(() => true),
 };
+const mockFocos: (() => void | (() => void))[] = [];
 jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
   return {
     useRouter: () => mockRoteador,
+    useFocusEffect: (cb: () => void | (() => void)) => {
+      const { useEffect } = jest.requireActual('react');
+      useEffect(() => {
+        mockFocos.push(cb);
+        return cb();
+      }, [cb]);
+    },
     usePathname: () => '/registro',
     Link: ({ children, href }: { children: never; href: unknown }) =>
       cloneElement(children, { href }),
@@ -47,6 +60,7 @@ beforeEach(() => {
       'performance',
     ],
   });
+  mockFocos.length = 0;
   Object.values(mockRoteador).forEach((f) => f.mockClear());
   mockRoteador.canGoBack.mockReturnValue(true);
 });
@@ -174,7 +188,10 @@ describe.each(['claro', 'escuro'] as const)(
     it('escolha à espera: mostra "Retorno em <data>" e nenhuma ligação', async () => {
       await abrir(repositorioFalso([escolha]), 'e', tema);
       expect(screen.getByText('Retorno em 20 de dezembro')).toBeTruthy();
-      expect(screen.queryByRole('link')).toBeNull();
+      // Nenhuma ligação: os únicos links são as ações do pedido (ER-03).
+      expect(
+        screen.queryByRole('heading', { name: 'Retorno desta escolha' }),
+      ).toBeNull();
     });
 
     it('retorno: mostra "Escolha deste retorno" como link para a escolha', async () => {
@@ -317,5 +334,165 @@ describe('Retorno em <data>', () => {
     });
     await abrir(repositorioFalso([vencida]), 'v7');
     expect(screen.queryByText(/Retorno em/)).toBeNull();
+  });
+});
+
+describe.each(['claro', 'escuro'] as const)(
+  'Escolha aberta e o pedido de retorno (ER-03), tema %s',
+  (tema) => {
+    afterEach(() => limparAvisoDeApagado());
+
+    const aguardando = registro({
+      id: 'a',
+      tipo: 'escolha',
+      texto: 'Decidi estudar.',
+      prazo_retorno: '7_dias',
+      data_retorno: '2026-11-17',
+      quando: [2026, 11, 10, 9, 20],
+    });
+    const hrefDe = (nome: string) =>
+      (screen.getByRole('link', { name: nome }).props as { href: unknown })
+        .href;
+
+    it('antes do prazo: "Retorno em", "Responder antes do prazo" e "Apagar pedido de retorno"', async () => {
+      await abrir(repositorioFalso([escolha]), 'e', tema);
+      expect(screen.getByText('Retorno em 20 de dezembro')).toBeTruthy();
+      expect(hrefDe('Responder antes do prazo')).toEqual({
+        pathname: '/registro/retorno',
+        params: { id: 'e' },
+      });
+      expect(hrefDe('Apagar pedido de retorno')).toEqual({
+        pathname: '/registro/apagar-pedido',
+        params: { id: 'e', origem: '/meu-diario/linha-do-tempo' },
+      });
+      expect(screen.queryByRole('button', { name: 'Responder' })).toBeNull();
+    });
+
+    it('antes do prazo em outro ano: a data leva o ano', async () => {
+      const longe = registro({
+        id: 'l',
+        tipo: 'escolha',
+        texto: 'Vou guardar.',
+        prazo_retorno: '3_meses',
+        data_retorno: '2027-03-01',
+      });
+      await abrir(repositorioFalso([longe]), 'l', tema);
+      expect(screen.getByText('Retorno em 1 de março de 2027')).toBeTruthy();
+    });
+
+    it('aguardando: texto, prazo, botão "Responder" e link de apagar', async () => {
+      await abrir(repositorioFalso([aguardando]), 'a', tema);
+      expect(
+        screen.getByText('Aguardando preenchimento do retorno'),
+      ).toBeTruthy();
+      expect(screen.getByText('Prazo: 17 de novembro')).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Responder' }));
+      expect(mockRoteador.push).toHaveBeenCalledWith({
+        pathname: '/registro/retorno',
+        params: { id: 'a' },
+      });
+      expect(hrefDe('Apagar pedido de retorno')).toBeTruthy();
+      expect(screen.queryByText('Responder antes do prazo')).toBeNull();
+    });
+
+    it('sem retorno: texto, sem ações', async () => {
+      await abrir(
+        repositorioFalso(
+          [aguardando],
+          [{ escolha_id: 'a', agora_nao: false, pedido_apagado: true }],
+        ),
+        'a',
+        tema,
+      );
+      expect(screen.getByText('Sem retorno')).toBeTruthy();
+      expect(screen.getByText('O pedido de retorno foi apagado.')).toBeTruthy();
+      expect(screen.queryByText('Apagar pedido de retorno')).toBeNull();
+      expect(screen.queryByText('Responder')).toBeNull();
+      // O que a escolha tinha continua igual.
+      expect(screen.getByText('Decidi estudar.')).toBeTruthy();
+    });
+
+    it('com retorno: sem pedido nem ações', async () => {
+      const ret = registro({ id: 'ra', tipo: 'retorno', escolha_id: 'a' });
+      await abrir(repositorioFalso([aguardando, ret]), 'a', tema);
+      expect(screen.queryByText('Apagar pedido de retorno')).toBeNull();
+      expect(screen.queryByText('Responder')).toBeNull();
+      expect(screen.getByText('Retorno desta escolha')).toBeTruthy();
+    });
+
+    it('depois de apagar o pedido: aviso em role="status", só nesta tela', async () => {
+      definirAvisoDeApagado('Pedido de retorno apagado.');
+      await abrir(
+        repositorioFalso(
+          [aguardando],
+          [{ escolha_id: 'a', agora_nao: false, pedido_apagado: true }],
+        ),
+        'a',
+        tema,
+      );
+      expect(screen.getByRole('status')).toBeTruthy();
+      expect(screen.getByText('Pedido de retorno apagado.')).toBeTruthy();
+    });
+
+    it('outro aviso (de apagar registro) não aparece na escolha aberta', async () => {
+      definirAvisoDeApagado('Registro apagado.');
+      await abrir(repositorioFalso([escolha]), 'e', tema);
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+  },
+);
+
+describe('Escolha aberta que volta do histórico (ER-03)', () => {
+  afterEach(() => limparAvisoDeApagado());
+
+  const vencida = registro({
+    id: 'a',
+    tipo: 'escolha',
+    texto: 'Decidi estudar.',
+    prazo_retorno: '7_dias',
+    data_retorno: '2026-11-17',
+    quando: [2026, 11, 10, 9, 20],
+  });
+
+  const voltarAoFoco = () =>
+    act(async () => {
+      // O que o roteador faz ao voltar: o efeito de foco sai e entra de novo.
+      for (const cb of [...mockFocos]) cb();
+    });
+
+  it('relê ao ganhar o foco: não fica mostrando "Aguardando" depois de apagar o pedido', async () => {
+    const marcas: {
+      escolha_id: string;
+      agora_nao: boolean;
+      pedido_apagado: boolean;
+    }[] = [];
+    const repositorio = repositorioFalso([vencida], marcas);
+    await abrir(repositorio, 'a');
+    expect(
+      screen.getByText('Aguardando preenchimento do retorno'),
+    ).toBeTruthy();
+    // A confirmação apagou o pedido e guardou o aviso; a tela volta ao foco.
+    marcas.push({ escolha_id: 'a', agora_nao: false, pedido_apagado: true });
+    definirAvisoDeApagado('Pedido de retorno apagado.');
+    await voltarAoFoco();
+    await waitFor(() => expect(screen.getByText('Sem retorno')).toBeTruthy());
+    expect(
+      screen.queryByText('Aguardando preenchimento do retorno'),
+    ).toBeNull();
+    expect(screen.queryByText('Apagar pedido de retorno')).toBeNull();
+    expect(screen.getByText('Pedido de retorno apagado.')).toBeTruthy();
+    expect(screen.getByRole('status')).toBeTruthy();
+    // Nenhuma cópia nova da escolha foi aberta.
+    expect(mockRoteador.push).not.toHaveBeenCalled();
+    expect(mockRoteador.replace).not.toHaveBeenCalled();
+  });
+
+  it('o aviso sai quando a tela perde o foco e não volta ao reabrir', async () => {
+    definirAvisoDeApagado('Pedido de retorno apagado.');
+    await abrir(repositorioFalso([vencida]), 'a');
+    expect(screen.getByRole('status')).toBeTruthy();
+    // Ao voltar de novo ao foco, o painel global já foi consumido.
+    await voltarAoFoco();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

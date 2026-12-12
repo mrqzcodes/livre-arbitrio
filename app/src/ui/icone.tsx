@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ChevronUp,
   Coins,
+  Download,
   GraduationCap,
   Heart,
   Hourglass,
@@ -26,8 +27,10 @@ import {
   Scale,
   Shield,
   Users,
+  Smartphone,
   Sun,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -65,6 +68,9 @@ const icones = {
   lapis: Pencil,
   mais: Plus,
   setaParaCima: ChevronUp,
+  exportar: Download,
+  importar: Upload,
+  celular: Smartphone,
 } as const;
 
 export type NomeDoIcone = keyof typeof icones | 'lotus';

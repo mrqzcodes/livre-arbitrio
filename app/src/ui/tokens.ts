@@ -409,3 +409,11 @@ export const navegacao = {
   // e dados" ainda cabe em duas linhas, como nas pranchas.
   pontoDeDuasColunas: 960,
 } as const;
+
+// Linha de lista dentro de um grupo (D-06, "Neste aparelho"): 56 px de altura,
+// ícone de 24 px, 1 px de separação entre as linhas.
+export const linhaDeLista = {
+  altura: 56,
+  borda: 1,
+  icone: 24,
+} as const;

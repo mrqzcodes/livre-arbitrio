@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Icone } from './icone';
 import {
@@ -32,6 +33,10 @@ type OpcaoVisualProps = {
   larguraIgual?: boolean;
   aoPressionar: () => void;
   demonstracao?: Demonstracao;
+  // Grupo de opções únicas: só a marcada entra na ordem do Tab.
+  foco?: 'tab' | 'so-por-codigo';
+  aoTeclar?: (tecla: string) => boolean;
+  referencia?: (elemento: unknown) => void;
 };
 
 // Opção selecionada: Verde de seleção, texto claro e sinal de marcado. A não
@@ -46,12 +51,17 @@ function OpcaoVisual({
   larguraIgual = false,
   aoPressionar,
   demonstracao,
+  foco = 'tab',
+  aoTeclar,
+  referencia,
 }: OpcaoVisualProps) {
   const { cores } = useTema();
   const { focado, pressionado, eventos } = useInteracao(demonstracao);
   const cor = selecionada ? cores.textoSobreSelecionada : cores.texto;
   return (
     <Pressable
+      ref={referencia as never}
+      {...(foco === 'so-por-codigo' ? ({ tabIndex: -1 } as object) : {})}
       role={papel === 'botao' ? 'button' : papel}
       {...(papel === 'botao'
         ? { 'aria-pressed': selecionada }
@@ -61,6 +71,16 @@ function OpcaoVisual({
       disabled={desabilitada}
       onPress={aoPressionar}
       {...aoTeclarEspaco(aoPressionar)}
+      {...(aoTeclar
+        ? ({
+            onKeyDown: (evento: {
+              key?: string;
+              preventDefault?: () => void;
+            }) => {
+              if (evento.key && aoTeclar(evento.key)) evento.preventDefault?.();
+            },
+          } as object)
+        : {})}
       {...eventos}
       style={[
         {
@@ -210,6 +230,68 @@ export function SegmentosOpcionais<T extends string>({
           aoPressionar={() =>
             aoMudar(opcao.valor === valor ? undefined : opcao.valor)
           }
+          demonstracao={opcao.demonstracao}
+        />
+      ))}
+    </View>
+  );
+}
+
+type PropsDoGrupoUnico<T extends string> = {
+  nome: string;
+  opcoes: Opcao<T>[];
+  valor: T;
+  aoMudar: (valor: T) => void;
+  // Id do texto de ajuda do grupo (aria-describedby).
+  descritoPor?: string;
+};
+
+// Grupo de opções únicas (D-06, Aparência): pílulas de 44 px que quebram de
+// linha em tela estreita. Só a marcada entra no Tab; as setas trocam a opção e
+// levam o foco a ela (padrão radiogroup do WAI-ARIA).
+export function GrupoDeOpcoesUnicas<T extends string>({
+  nome,
+  opcoes,
+  valor,
+  aoMudar,
+  descritoPor,
+}: PropsDoGrupoUnico<T>) {
+  const elementos = useRef<Record<string, { focus?: () => void } | null>>({});
+  function mover(indice: number, tecla: string): boolean {
+    const passo =
+      tecla === 'ArrowRight' || tecla === 'ArrowDown'
+        ? 1
+        : tecla === 'ArrowLeft' || tecla === 'ArrowUp'
+          ? -1
+          : 0;
+    const proxima = opcoes[(indice + passo + opcoes.length) % opcoes.length];
+    if (!passo || !proxima) return false;
+    aoMudar(proxima.valor);
+    elementos.current[proxima.valor]?.focus?.();
+    return true;
+  }
+  return (
+    <View
+      role="radiogroup"
+      aria-label={nome}
+      {...(descritoPor ? { 'aria-describedby': descritoPor } : {})}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}
+    >
+      {opcoes.map((opcao, indice) => (
+        <OpcaoVisual
+          key={opcao.valor}
+          rotulo={opcao.rotulo}
+          selecionada={opcao.valor === valor}
+          desabilitada={opcao.desabilitada ?? false}
+          papel="radio"
+          foco={opcao.valor === valor ? 'tab' : 'so-por-codigo'}
+          aoPressionar={() => aoMudar(opcao.valor)}
+          aoTeclar={(tecla) => mover(indice, tecla)}
+          referencia={(el) => {
+            elementos.current[opcao.valor] = el as {
+              focus?: () => void;
+            } | null;
+          }}
           demonstracao={opcao.demonstracao}
         />
       ))}

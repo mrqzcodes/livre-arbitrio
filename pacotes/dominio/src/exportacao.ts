@@ -396,6 +396,11 @@ function diaValido(dia: string): boolean {
   }
 }
 
+const INSTANTE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const instanteValido = (v: string): boolean =>
+  INSTANTE.test(v) && diaValido(v.slice(0, 10)) && !Number.isNaN(Date.parse(v));
+
 /** Conteúdo do registro cabe no catálogo atual e no calendário. */
 function conteudoValido(
   r: RegistroExportado,
@@ -403,6 +408,22 @@ function conteudoValido(
   emocoes: RegistroEmocaoExportado[],
 ): boolean {
   if (!diaValido(r.dia_local)) return false;
+  if (!instanteValido(r.criado_em)) return false;
+  // Prazo e data de retorno ruins derrubariam a lista da área (R-07b).
+  if (r.tipo === 'escolha' && r.prazo_retorno == null) return false;
+  if (
+    r.prazo_retorno != null &&
+    !CATALOGO.prazos.some((p) => p.codigo === r.prazo_retorno)
+  )
+    return false;
+  if (r.data_retorno != null && !diaValido(r.data_retorno)) return false;
+  // Linha repetida bateria na chave composta e derrubaria a importação toda.
+  if (
+    new Set(pilares.map((p) => `${p.pilar}\u0000${p.parte}`)).size !==
+      pilares.length ||
+    new Set(emocoes.map((e) => e.emocao)).size !== emocoes.length
+  )
+    return false;
   // Texto acima do limite é recusado com o registro, nunca cortado.
   if (typeof r.texto === 'string' && !dentroDoLimite(r.texto)) return false;
   if (

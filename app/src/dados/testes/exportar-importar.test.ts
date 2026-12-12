@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import type { Table } from 'dexie';
 import {
   CATALOGO,
+  listaDaArea,
   validarArquivo,
   type ArquivoExportado,
 } from '@livre-arbitrio/dominio';
@@ -83,6 +84,31 @@ async function popular(r: RepositorioDexie) {
 }
 
 describe('lerDadosDoDiario', () => {
+  it('consentimentos saem na ordem do id (ordem de resposta)', async () => {
+    const r = novo();
+    await r.registrarConsentimento({
+      tipo: 'ia',
+      versao_texto: '1',
+      aceito: true,
+      data: '2026-01-01',
+    });
+    await r.registrarConsentimento({
+      tipo: 'notificacoes',
+      versao_texto: '1',
+      aceito: false,
+      data: '2026-01-02',
+    });
+    await r.registrarConsentimento({
+      tipo: 'ia',
+      versao_texto: '2',
+      aceito: false,
+      data: '2026-01-03',
+    });
+    expect(
+      (await r.lerDadosDoDiario()).consentimentos.map((c) => c.data),
+    ).toEqual(['2026-01-01', '2026-01-02', '2026-01-03']);
+  });
+
   it('banco vazio: tudo vazio', async () => {
     const r = novo();
     expect(await r.lerDadosDoDiario()).toEqual({
@@ -197,7 +223,51 @@ describe('importarArquivo', () => {
     await expect(b.importarArquivo(arq)).rejects.toThrow(
       'importacao falhou: nada foi gravado',
     );
-    expect((await b.lerDadosDoDiario()).registros).toEqual([]);
+    expect(await b.lerDadosDoDiario()).toEqual(await novo().lerDadosDoDiario());
+  });
+
+  it('nunca chama put, bulkPut nem update', async () => {
+    const a = novo();
+    await popular(a);
+    const arq = pelaRede(await a.exportarDiario(EM));
+    const b = novo();
+    await popular(b);
+    const espioes = Object.values(tabelas(b))
+      .filter((t) => typeof t.put === 'function')
+      .flatMap((t) =>
+        ['put', 'bulkPut', 'update'].map((m) =>
+          jest.spyOn(t as unknown as Record<string, () => unknown>, m),
+        ),
+      );
+    expect(espioes).toHaveLength(21);
+    await b.importarArquivo(arq);
+    await b.importarArquivo(arq);
+    for (const e of espioes) expect(e).not.toHaveBeenCalled();
+  });
+
+  it('escolha com prazo ruim é recusada e a lista da área segue funcionando', async () => {
+    const a = novo();
+    await popular(a);
+    const arq = pelaRede(await a.exportarDiario(EM));
+    const ruim = {
+      ...arq.dados.registros[0]!,
+      id: '019ba86c-0000-7000-8000-000000000001',
+      prazo_retorno: 'abc',
+    };
+    arq.dados.registros.push(ruim);
+    arq.dados.registro_pilares.push({
+      registro_id: ruim.id,
+      pilar: pilar.codigo,
+      parte,
+    });
+    arq.dados.registro_emocoes.push({ registro_id: ruim.id, emocao: leve });
+    const b = novo();
+    await b.guardarRegistro({ ...base, tipo: 'escolha', prazo_retorno: prazo });
+    const res = await b.importarArquivo(arq);
+    expect(res.recusados).toBe(1);
+    const regs = (await b.listarRegistros()).map((x) => x.registro);
+    expect(regs.some((x) => x.id === ruim.id)).toBe(false);
+    expect(() => listaDaArea(regs, [], '2026-02-01')).not.toThrow();
   });
 
   describe('retorno', () => {

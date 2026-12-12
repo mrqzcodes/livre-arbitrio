@@ -65,6 +65,9 @@ export const paginasSemConteudoEstatico = [
   'registro/apagar.html',
   '(areas)/registro/index.html',
   '(areas)/registro/apagar.html',
+  // Responder o retorno (ER-02): o conteúdo vem da escolha lida no IndexedDB.
+  'registro/retorno.html',
+  '(areas)/registro/retorno.html',
 ];
 
 export function erroDeRaiz(html) {

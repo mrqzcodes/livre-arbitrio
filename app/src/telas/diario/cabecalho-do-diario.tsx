@@ -12,6 +12,8 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
+import { PedidoDoRetorno } from './pedido-do-retorno';
+import type { FonteDoPedido } from './use-pedido-do-retorno';
 import { CartaoDoDiario } from './cartao-do-diario';
 import { dataCompleta } from './agrupar';
 
@@ -37,6 +39,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 type Props = {
   fonte?: FonteDeRegistros;
+  fonteDoPedido?: FonteDoPedido;
   hoje?: Date;
   // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
   focarTitulo?: boolean;
@@ -45,7 +48,12 @@ type Props = {
 // Topo de Meu diário (guia, p. 11 e 19): data, título com "Novo registro",
 // cartão das baterias e as três abas. Vai antes da lista na linha do tempo e
 // antes do conteúdo nas outras abas.
-export function CabecalhoDoDiario({ fonte, hoje, focarTitulo }: Props) {
+export function CabecalhoDoDiario({
+  fonte,
+  fonteDoPedido,
+  hoje,
+  focarTitulo,
+}: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
   // A data do dia e o Botao (que pinta pelo tema ativo, sem atributo style na
@@ -68,6 +76,7 @@ export function CabecalhoDoDiario({ fonte, hoje, focarTitulo }: Props) {
           />
         ) : null}
       </View>
+      {noCliente ? <PedidoDoRetorno fonte={fonteDoPedido} /> : null}
       <CartaoDoDiario fonte={fonte} />
       <View style={estilos.espaco} />
       <AbasDoDiario />

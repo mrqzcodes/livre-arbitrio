@@ -48,6 +48,10 @@ export const hrefDoRegistro = (d: Destino) => comParametros('/registro', d);
 export const hrefDaConfirmacao = (d: Destino) =>
   comParametros('/registro/apagar', d);
 
+// Formulário do retorno (ER-02): a rota leva só o id da escolha.
+export const hrefDoRetorno = (id: string) =>
+  ({ pathname: '/registro/retorno', params: { id } }) as Href;
+
 // Voltar à tela anterior; sem histórico (página aberta direto), vai ao fallback.
 export function useVoltar(fallback: Href) {
   const roteador = useRouter();

@@ -417,3 +417,16 @@ export const linhaDeLista = {
   borda: 1,
   icone: 24,
 } as const;
+
+// Boas-vindas (D-07, medidas do LEIAME e da prancha): coluna central de 720 no
+// computador; logo de 64 no celular e 96 no computador; quadro do ícone de 44;
+// título do ponto de 17 e frase de 15; níveis fixos das baterias da ilustração.
+export const boasVindas = {
+  larguraDaColuna: 720,
+  logo: { celular: 64, computador: 96 },
+  quadroDoIcone: 44,
+  tituloDoPonto: 17,
+  fraseDoPonto: 15,
+  alturaDeLinhaDoPonto: 22,
+  nivelDaIlustracao: { leve: 60, pesado: 40 },
+} as const;

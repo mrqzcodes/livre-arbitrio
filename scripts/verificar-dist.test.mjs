@@ -18,6 +18,7 @@ import {
   erroDeRaiz,
   errosDoSw,
   montarCsp,
+  paginasSemConteudoEstatico,
   textosInline,
   urlsDesconhecidas,
   urlsDoDist,
@@ -324,10 +325,10 @@ test('páginas sem conteúdo estático por decisão não falham; as outras sim',
   writeFileSync(join(dist, '+not-found.html'), vazia);
   writeFileSync(join(dist, 'catalogo.html'), vazia);
   assert.deepEqual(cspDoDist(dist).erros, []);
-  writeFileSync(join(dist, 'pilares.html'), vazia);
+  writeFileSync(join(dist, 'outra-pagina.html'), vazia);
   const { erros } = cspDoDist(dist);
   assert.equal(erros.length, 1);
-  assert.match(erros[0], /pilares\.html: #root sem conteúdo/);
+  assert.match(erros[0], /outra-pagina\.html: #root sem conteúdo/);
 });
 
 test('sw.js ausente falha', () => {
@@ -400,4 +401,27 @@ test('verificar: vercel.json sem o cabeçalho do /sw.js falha', () => {
   assert.deepEqual(verificar(dist, caminhoJson), [
     'vercel.json sem Cache-Control: no-cache para /sw.js',
   ]);
+});
+
+test('as rotas atrás do portão das boas-vindas (PU-01) saem sem conteúdo estático', () => {
+  const rotas = [
+    'index',
+    'escolhas-e-retornos',
+    'leituras',
+    'modo-vitrine',
+    'novo-registro',
+    'pilares',
+    'meu-diario/calendario',
+    'meu-diario/evolucao',
+    'meu-diario/index',
+    'meu-diario/linha-do-tempo',
+  ];
+  for (const rota of rotas) {
+    assert.ok(paginasSemConteudoEstatico.includes(`${rota}.html`), rota);
+    if (rota !== 'index')
+      assert.ok(
+        paginasSemConteudoEstatico.includes(`(areas)/${rota}.html`),
+        rota,
+      );
+  }
 });

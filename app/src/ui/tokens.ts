@@ -35,6 +35,9 @@ export type Cores = {
   fundoDoCampo: string;
   bordaDoCampo: string;
   bordaDaOpcao: string;
+  // Linha decorativa que une a escolha ao retorno (D-04); não é controle nem
+  // texto, então não entra nos pares de contraste.
+  linhaDeLigacao: string;
 };
 
 const marfim = '#FCFAF5';
@@ -86,6 +89,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     fundoDoCampo: branco,
     bordaDoCampo,
     bordaDaOpcao,
+    linhaDeLigacao: verdeLeve,
   },
   escuro: {
     fundo: '#1A201D',
@@ -117,6 +121,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     fundoDoCampo: '#121715',
     bordaDoCampo,
     bordaDaOpcao,
+    linhaDeLigacao: '#6F8F72',
   },
 };
 

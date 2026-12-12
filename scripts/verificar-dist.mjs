@@ -65,6 +65,9 @@ export const paginasSemConteudoEstatico = [
   'registro/apagar.html',
   '(areas)/registro/index.html',
   '(areas)/registro/apagar.html',
+  // Apagar o pedido de retorno (ER-03): o conteúdo vem do IndexedDB.
+  'registro/apagar-pedido.html',
+  '(areas)/registro/apagar-pedido.html',
   // Responder o retorno (ER-02): o conteúdo vem da escolha lida no IndexedDB.
   'registro/retorno.html',
   '(areas)/registro/retorno.html',

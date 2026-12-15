@@ -1,7 +1,6 @@
-import { PaginaInterna } from '../../../telas/privacidade-e-dados/pagina-interna';
-import { textos } from '../../../telas/privacidade-e-dados/textos';
+import { TelaExportarDiario } from '../../../telas/privacidade-e-dados/tela-exportar-diario';
 
-// Exportar diário (PD-02): por ora só o esqueleto; o conteúdo vem na tarefa.
+// Exportar diário (PD-02).
 export default function Exportar() {
-  return <PaginaInterna titulo={textos.exportar} />;
+  return <TelaExportarDiario />;
 }

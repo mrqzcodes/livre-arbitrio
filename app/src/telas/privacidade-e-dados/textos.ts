@@ -29,4 +29,14 @@ export const textos = {
   erroDoCampo: 'Digite APAGAR para confirmar.',
   cancelar: 'Cancelar',
   apagarDiario: 'Apagar o diário',
+  textoDeExportar:
+    'O arquivo traz o diário inteiro deste aparelho. Serve como cópia de segurança e para levar o diário a outro aparelho, pelo Importar diário.',
+  avisoDaSenha:
+    'O arquivo não tem senha: quem tiver o arquivo consegue ler os seus registros. Guarde em um lugar seguro.',
+  rotuloDoNomeDoArquivo: 'Nome do arquivo',
+  baixarArquivo: 'Baixar arquivo',
+  arquivoGerado: 'Arquivo gerado',
+  procure: (nome: string) => `Procure ${nome} nos downloads do aparelho.`,
+  arquivoNaoGerado: 'O arquivo não foi gerado',
+  nadaMudou: 'Nada mudou no diário. Tente de novo.',
 } as const;

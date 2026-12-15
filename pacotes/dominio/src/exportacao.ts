@@ -96,7 +96,15 @@ export function montarArquivo(
     versao_formato: VERSAO_FORMATO,
     versao_catalogo: VERSAO_CATALOGO,
     exportado_em: exportadoEm,
-    dados,
+    // Decisão do Eli: `alerta_apoio` fica no aparelho e nunca sai no arquivo.
+    dados: {
+      ...dados,
+      registros: dados.registros.map((r) => {
+        const sem = { ...r };
+        delete sem.alerta_apoio;
+        return sem;
+      }),
+    },
   };
 }
 
@@ -368,7 +376,7 @@ export type PlanoDeImportacao = {
   analises: AnaliseExportada[];
   /** Só chaves que ainda não existem no aparelho. */
   preferencias: PreferenciaExportada[];
-  /** Só marcas de escolha que existe ou entra neste plano, ainda sem marca. */
+  /** Só marcas de escolha que entra neste plano, ainda sem marca. */
   pedidos_retorno: MarcaDaEscolha[];
   contagem: { entraram: number; ja_existiam: number; recusados: number };
 };
@@ -380,6 +388,8 @@ export type IdsGuardados = {
   escolhas: Iterable<string>;
   /** Chaves de preferência já gravadas no aparelho. */
   preferencias: Iterable<string>;
+  /** `escolha_id` dos retornos já guardados: a escolha deles não recebe outro. */
+  retornados?: Iterable<string>;
   /** `escolha_id` das escolhas que já têm marca no aparelho. */
   marcas?: Iterable<string>;
 };
@@ -497,18 +507,37 @@ export function planejarImportacao(
       .map((r) => r.id),
   );
   const noArquivo = new Map(dados.registros.map((r) => [r.id, r]));
+  // Uma escolha, um retorno. Entre os do arquivo, vence o de `criado_em` mais
+  // antigo (empate: menor id), qualquer que seja a ordem no arquivo.
+  const retornados = new Set(guardados.retornados);
+  const vencedor = new Map<string, RegistroExportado>();
+  const instante = (r: RegistroExportado) => Date.parse(r.criado_em);
   for (const r of novos) {
     const escolha = r.escolha_id ?? '';
+    const atual = vencedor.get(escolha);
+    if (
+      r.tipo === 'retorno' &&
+      conteudoOk.has(r.id) &&
+      !retornados.has(escolha) &&
+      (idsEscolhas.has(escolha) ||
+        (noArquivo.get(escolha)?.tipo === 'escolha' &&
+          conteudoOk.has(escolha))) &&
+      (!atual ||
+        instante(r) < instante(atual) ||
+        (instante(r) === instante(atual) && r.id < atual.id))
+    )
+      vencedor.set(escolha, r);
+  }
+  for (const r of novos) {
     const retornoOk =
-      r.tipo !== 'retorno' ||
-      idsEscolhas.has(escolha) ||
-      (noArquivo.get(escolha)?.tipo === 'escolha' && conteudoOk.has(escolha));
+      r.tipo !== 'retorno' || vencedor.get(r.escolha_id ?? '')?.id === r.id;
     if (!conteudoOk.has(r.id) || !retornoOk) {
       contagem.recusados++;
       continue;
     }
     contagem.entraram++;
-    plano.registros.push(r);
+    // Decisão do Eli: o aviso do arquivo é ignorado; entra o valor inicial.
+    plano.registros.push({ ...r, alerta_apoio: false });
     plano.registro_pilares.push(...(pilares.get(r.id) ?? []));
     plano.registro_emocoes.push(...(emocoes.get(r.id) ?? []));
   }
@@ -534,9 +563,9 @@ export function planejarImportacao(
     plano.preferencias.push(p);
   }
 
-  // Marcas não entram nas contagens. Entram só se a escolha existe ou entra
-  // agora e se ainda não há marca para ela; as inválidas somem em silêncio.
-  const escolhasPossiveis = new Set(idsEscolhas);
+  // Marcas não entram nas contagens. Entram só para escolha que entra agora
+  // (a que já está no aparelho não muda) e sem marca; as outras somem em silêncio.
+  const escolhasPossiveis = new Set<string>();
   for (const r of plano.registros)
     if (r.tipo === 'escolha') escolhasPossiveis.add(r.id);
   const comMarca = new Set(guardados.marcas ?? []);

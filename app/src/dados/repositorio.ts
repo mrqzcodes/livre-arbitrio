@@ -86,8 +86,8 @@ export interface RepositorioDoDiario {
   /**
    * Apaga do aparelho, numa única transação, todos os registros (com pilares
    * e emoções), todas as análises todos os consentimentos e todas as marcas do
-   * pedido de retorno, e a preferência `boas_vindas_vista`. As outras
-   * preferências ficam. Tudo ou nada: se falhar, nada é apagado. Com o
+   * pedido de retorno, e as preferências `boas_vindas_vista` e
+   * `pilares_visiveis`. As outras preferências ficam. Tudo ou nada: se falhar, nada é apagado. Com o
    * diário vazio, não faz nada e não dá erro. Depois, nenhuma leitura devolve
    * registro, análise ou consentimento (`lerConsentimento` devolve undefined).
    */

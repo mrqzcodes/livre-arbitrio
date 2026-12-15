@@ -263,7 +263,10 @@ export class RepositorioDexie implements RepositorioDoDiario {
         await b.analise.clear();
         await b.consentimento.clear();
         await b.pedido_retorno.clear();
-        await b.preferencia.delete('boas_vindas_vista');
+        await b.preferencia.bulkDelete([
+          'boas_vindas_vista',
+          'pilares_visiveis',
+        ]);
       },
     );
   }
@@ -482,6 +485,9 @@ export class RepositorioDexie implements RepositorioDoDiario {
             preferencias: (await b.preferencia
               .toCollection()
               .primaryKeys()) as string[],
+            retornados: (
+              await b.registro.where('tipo').equals('retorno').toArray()
+            ).map((r) => r.escolha_id ?? ''),
             marcas: (await b.pedido_retorno
               .toCollection()
               .primaryKeys()) as string[],

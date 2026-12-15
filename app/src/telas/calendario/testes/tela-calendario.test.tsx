@@ -10,6 +10,10 @@ import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
 import type { NomeDoTema } from '../../../ui/tokens';
 import { registroEm } from '../../diario/testes/fixtures';
+import {
+  definirAvisoDeApagado,
+  limparAvisoDeApagado,
+} from '../../diario/aviso-de-apagado';
 import { celulasDoMes, mesVizinho, rotuloDoMes } from '../mes';
 import { TelaCalendario } from '../tela-calendario';
 
@@ -43,6 +47,7 @@ async function montar(
   registros: RegistroCompleto[],
   tema: NomeDoTema = 'claro',
   largura = 390,
+  agora = hoje,
 ) {
   jest
     .spyOn(ReactNative, 'useColorScheme')
@@ -52,12 +57,15 @@ async function montar(
     .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale: 1 });
   await render(
     <ProvedorDeTema>
-      <TelaCalendario fonte={fonteCom(registros)} hoje={hoje} />
+      <TelaCalendario fonte={fonteCom(registros)} hoje={agora} />
     </ProvedorDeTema>,
   );
 }
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  limparAvisoDeApagado();
+});
 
 const dia20 = [
   registroEm(2026, 11, 20, 9, 20, {
@@ -92,13 +100,50 @@ describe('grade do mês', () => {
     expect(screen.getByRole('button', { name: '19 de novembro' })).toBeTruthy();
   });
 
-  it('as setas trocam o mês', async () => {
+  it('as setas trocam o mês e voltar ao mês atual seleciona hoje', async () => {
     await montar(dia20);
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
     expect(screen.getByText('Outubro de 2026')).toBeTruthy();
+    expect(screen.getByText('1 de outubro')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(screen.getByText('Novembro de 2026')).toBeTruthy();
+    expect(screen.getByText('Hoje, 20 de novembro')).toBeTruthy();
+  });
+
+  it('"Próximo mês" fica desabilitada no mês atual e habilitada em mês passado', async () => {
+    await montar(dia20);
+    const proximo = () => screen.getByRole('button', { name: 'Próximo mês' });
+    expect(proximo()).toBeDisabled();
+    await fireEvent.press(proximo());
+    expect(screen.getByText('Novembro de 2026')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(proximo()).toBeEnabled();
+  });
+
+  it('dia futuro fica desabilitado, não muda a seleção; hoje segue selecionável', async () => {
+    await montar(dia20);
+    const futuro = screen.getByRole('button', { name: '21 de novembro' });
+    expect(futuro).toBeDisabled();
+    await fireEvent.press(futuro);
+    expect(screen.getByText('Hoje, 20 de novembro')).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: '19 de novembro' }),
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^20 de novembro/ }),
+    );
+    expect(screen.getByText('Hoje, 20 de novembro')).toBeTruthy();
+  });
+
+  it('virada de ano: em janeiro volta a dezembro; em dezembro não avança', async () => {
+    await montar([], 'claro', 390, new Date(2027, 0, 10, 12, 0));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
     expect(screen.getByText('Dezembro de 2026')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(screen.getByText('Janeiro de 2027')).toBeTruthy();
+    await screen.unmount();
+    await montar([], 'claro', 390, new Date(2026, 11, 15, 12, 0));
+    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeDisabled();
   });
 });
 
@@ -169,5 +214,28 @@ describe('temas', () => {
     await montar(dia20, tema, 1200);
     expect(screen.getByText('Novembro de 2026')).toBeTruthy();
     expect(screen.getByText('Dias com registro')).toBeTruthy();
+  });
+});
+
+describe('título do dia e aviso de apagado', () => {
+  it('o primeiro dia do mês se escreve "1 de dezembro", nunca "1º"', async () => {
+    await montar([], 'claro', 390, new Date(2026, 11, 15, 12, 0));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^1 de dezembro/ }),
+    );
+    expect(screen.getByText('1 de dezembro')).toBeTruthy();
+    expect(screen.queryByText(/1º/)).toBeNull();
+  });
+
+  it('mostra o aviso de apagado no topo e o tira ao sair da tela', async () => {
+    definirAvisoDeApagado('Registro apagado.');
+    await montar(dia20);
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Registro apagado.')).toBeTruthy();
+    await screen.unmount();
+    await montar(dia20);
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

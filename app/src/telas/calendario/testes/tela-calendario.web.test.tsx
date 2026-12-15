@@ -94,6 +94,18 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     await desmontar();
   });
 
+  it('dia futuro e "Próximo mês" saem desabilitados no DOM (aria-disabled)', async () => {
+    const { raiz, desmontar } = await montar(registros);
+    const alvos = Array.from(raiz.querySelectorAll('[aria-label]')).filter(
+      (e) =>
+        e.getAttribute('aria-label') === 'Próximo mês' ||
+        e.getAttribute('aria-label') === '21 de novembro',
+    );
+    expect(alvos).toHaveLength(2);
+    alvos.forEach((e) => expect(e.getAttribute('aria-disabled')).toBe('true'));
+    await desmontar();
+  });
+
   it('dia sem registros, sem violações', async () => {
     const { raiz, desmontar } = await montar([]);
     expect(raiz.textContent).toContain('Nenhum registro neste dia.');

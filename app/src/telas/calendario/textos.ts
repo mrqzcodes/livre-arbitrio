@@ -1,5 +1,5 @@
-// Textos da aba Calendário. Vêm do guia (p. 12 e 20) e do D-08. As duas setas
-// ainda não têm texto aprovado nos documentos: PENDENTE de resposta do techlead.
+// Textos da aba Calendário. Vêm do guia (p. 12 e 20) e do D-08. Nomes das setas
+// aprovados pelo Eli em 15/12/2026.
 export const textos = {
   mesAnterior: 'Mês anterior',
   mesSeguinte: 'Próximo mês',

@@ -21,10 +21,12 @@ import {
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
+  estadoDeInteracao,
   type Cores,
 } from '../../ui/tokens';
 import { rotuloDaEmocao } from '../registro/tela-revisar-registro';
 import { rotuloDoDia, diaPorExtenso } from '../diario/agrupar';
+import { AvisoDeApagado, useAvisoDeApagado } from '../diario/aviso-de-apagado';
 import { CabecalhoDoDiario } from '../diario/cabecalho-do-diario';
 import { useMovimentoTemporario } from '../diario/cartao-do-diario';
 import { RegistroNaLinha } from '../diario/registro-na-linha';
@@ -178,10 +180,12 @@ function Seta({
   icone,
   rotulo,
   aoPressionar,
+  desabilitado,
 }: {
   icone: NomeDoIcone;
   rotulo: string;
   aoPressionar: () => void;
+  desabilitado?: boolean;
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
@@ -190,9 +194,15 @@ function Seta({
     <Pressable
       role="button"
       aria-label={rotulo}
+      aria-disabled={desabilitado}
+      disabled={desabilitado}
       onPress={aoPressionar}
       {...eventos}
-      style={[estilos.seta, estiloDeFoco(cores, focado)]}
+      style={[
+        estilos.seta,
+        estiloDeFoco(cores, focado),
+        desabilitado && { opacity: estadoDeInteracao.opacidadeDesabilitado },
+      ]}
     >
       <Icone nome={icone} cor={cores.texto} tamanho={24} />
     </Pressable>
@@ -203,7 +213,7 @@ type PropsDoDia = {
   numero: number;
   dados: DiaDoCalendario;
   selecionado: boolean;
-  hoje: boolean;
+  hoje: string;
   aoSelecionar: (dia: string) => void;
 };
 
@@ -218,15 +228,22 @@ function DiaDaGrade({
   const { cores } = useTema();
   const { focado, eventos } = useInteracao();
   const { marcador, nome_acessivel: nome } = dados;
+  // Datas futuras não se selecionam (decisão do Eli, 15/12/2026).
+  const futuro = dados.dia > hoje;
   return (
     <Pressable
       role="button"
       aria-label={nome ?? `${diaPorExtenso(dados.dia)}`}
       aria-pressed={selecionado}
-      aria-current={hoje ? 'date' : undefined}
+      aria-disabled={futuro}
+      disabled={futuro}
+      aria-current={dados.dia === hoje ? 'date' : undefined}
       onPress={() => aoSelecionar(dados.dia)}
       {...eventos}
-      style={estilos.celula}
+      style={[
+        estilos.celula,
+        futuro && { opacity: estadoDeInteracao.opacidadeDesabilitado },
+      ]}
     >
       <View
         style={[
@@ -296,6 +313,10 @@ function Grade({
           icone="setaParaDireita"
           rotulo={textos.mesSeguinte}
           aoPressionar={() => aoMudarDeMes(1)}
+          desabilitado={
+            mes.ano * 12 + mes.mes >=
+            mesDoDia(hoje).ano * 12 + mesDoDia(hoje).mes
+          }
         />
       </View>
       <View aria-hidden style={estilos.semana}>
@@ -316,7 +337,7 @@ function Grade({
                 numero={numero}
                 dados={dias[numero - 1]!}
                 selecionado={dias[numero - 1]!.dia === selecionado}
-                hoje={dias[numero - 1]!.dia === hoje}
+                hoje={hoje}
                 aoSelecionar={aoSelecionar}
               />
             ),
@@ -446,6 +467,7 @@ export function TelaCalendario({ fonte, hoje: agora }: Props) {
   const celular = useLayoutDeCelular();
   const leitura = useRegistrosDoDiario(fonte);
   const origem = lerOrigem(usePathname());
+  const comAviso = useAvisoDeApagado() !== null;
   const hoje = diaLocalDe(agora ?? new Date());
   const [mes, definirMes] = useState<MesVisivel>(() => mesDoDia(hoje));
   const [selecionado, definirSelecionado] = useState(hoje);
@@ -484,7 +506,8 @@ export function TelaCalendario({ fonte, hoje: agora }: Props) {
   const doDia = dias.find((d) => d.dia === selecionado) ?? dias[0]!;
   return (
     <View>
-      <CabecalhoDoDiario fonte={fonte} hoje={agora} />
+      <CabecalhoDoDiario fonte={fonte} hoje={agora} focarTitulo={comAviso} />
+      <AvisoDeApagado />
       {leitura.estado === 'pronto' ? (
         <View
           testID="pagina-do-calendario"

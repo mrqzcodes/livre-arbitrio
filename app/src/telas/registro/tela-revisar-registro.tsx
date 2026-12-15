@@ -106,6 +106,9 @@ type Props = {
   aoGuardar: (rascunho: RascunhoDoRegistro) => void;
   // Mensagem fixa de falha ao gravar, perto de "Guardar para sempre".
   erroAoGuardar?: string;
+  // Retorno (ER-02): a linha sob o título e o rótulo de voltar mudam.
+  subtitulo?: string;
+  rotuloDeVoltar?: string;
 };
 
 // Revisar registro (guia p. 15): mostra o texto e as escolhas como estão, sem
@@ -118,6 +121,8 @@ export function TelaRevisarRegistro({
   aoVoltar,
   aoGuardar,
   erroAoGuardar,
+  subtitulo,
+  rotuloDeVoltar = 'Voltar ao registro',
 }: Props) {
   const { cores } = useTema();
   const prazo = prazos.find((p) => p.valor === rascunho.prazo_retorno);
@@ -139,7 +144,7 @@ export function TelaRevisarRegistro({
           fontSize: tamanhoDeTexto.tituloDeSecao.celular,
         }}
       >
-        {dataPorExtenso(data ?? new Date())}
+        {subtitulo ?? dataPorExtenso(data ?? new Date())}
       </Text>
 
       <View
@@ -207,7 +212,7 @@ export function TelaRevisarRegistro({
           aoPressionar={() => aoGuardar(rascunho)}
         />
         <Botao
-          rotulo="Voltar ao registro"
+          rotulo={rotuloDeVoltar}
           variante="secundario"
           aoPressionar={aoVoltar}
         />

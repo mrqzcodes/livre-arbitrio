@@ -56,8 +56,14 @@ export function repositorioFalso(
     listarRegistros: jest.fn(async () => registros),
     listarMarcas: jest.fn(async () => marcas),
     apagarRegistro: jest.fn(async (id: string) => apagados(id)),
+    apagarPedidoDeRetorno: jest.fn(
+      async (id: string): Promise<void> => void id,
+    ),
   } satisfies Pick<
     RepositorioDoDiario,
-    'listarRegistros' | 'listarMarcas' | 'apagarRegistro'
+    | 'listarRegistros'
+    | 'listarMarcas'
+    | 'apagarRegistro'
+    | 'apagarPedidoDeRetorno'
   >;
 }

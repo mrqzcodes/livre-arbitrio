@@ -1,0 +1,636 @@
+import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import type { MarcaDaEscolha } from '../../../dados/repositorio';
+import { ProvedorDeTema } from '../../../ui/tema';
+import { montarRegistroAberto } from '../../registro-aberto/montar-registro-aberto';
+import { RegistroNaLinha } from '../../diario/registro-na-linha';
+import { registro } from '../../registro-aberto/testes/fixtures';
+import { repositorioEmMemoria } from '../../registro/testes/repositorio-em-memoria';
+import { FluxoDoRetorno } from '../fluxo-do-retorno';
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mockLargura = jest.fn<number, []>();
+jest.mock('../../../ui/largura-da-janela', () => ({
+  useLarguraDaJanela: () => mockLargura(),
+}));
+const mockReplace = jest.fn();
+const mockVoltar = jest.fn();
+jest.mock('expo-router', () => {
+  const { cloneElement } = jest.requireActual('react');
+  const roteador = {
+    push: () => {},
+    replace: (...a: unknown[]) => mockReplace(...a),
+    back: () => mockVoltar(),
+    canGoBack: () => true,
+  };
+  return {
+    useRouter: () => roteador,
+    usePathname: () => '/registro/retorno',
+    Link: ({ children, href }: { children: never; href: unknown }) =>
+      cloneElement(children, { href: JSON.stringify(href) }),
+  };
+});
+
+function simularEsquema(esquema: 'light' | 'dark') {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (consulta: string) => ({
+      matches: consulta.includes(esquema),
+      media: consulta,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+}
+
+const idDaEscolha = '0192f3a4-7b1c-7d2e-8f3a-5b6c7d8e9f01';
+const textoDaEscolha = 'Decidi caminhar no intervalo.';
+const novaEscolha = (extras: Parameters<typeof registro>[0] | object = {}) =>
+  registro({
+    id: idDaEscolha,
+    tipo: 'escolha',
+    texto: textoDaEscolha,
+    prazo_retorno: '7_dias',
+    data_retorno: '2026-11-29',
+    pilares: [
+      { pilar: 'trabalho', parte: 'trabalho.carreira' },
+      { pilar: 'lazer', parte: 'lazer.descanso' },
+    ],
+    emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'cansaco' }],
+    quando: [2026, 11, 22, 9, 0],
+    ...extras,
+  } as Parameters<typeof registro>[0]);
+
+let raiz: HTMLElement;
+let react: Root;
+let memoria = repositorioEmMemoria();
+let repo = montarRepo([novaEscolha()]);
+
+function montarRepo(
+  existentes: ReturnType<typeof registro>[],
+  marcas: MarcaDaEscolha[] = [],
+) {
+  memoria = repositorioEmMemoria();
+  return {
+    guardarRegistro: memoria.guardarRegistro,
+    listarRegistros: async () => [
+      ...(await memoria.listarRegistros()),
+      ...existentes,
+    ],
+    listarMarcas: async () => marcas,
+  };
+}
+
+beforeEach(() => {
+  // Só a data é fixa (5 de dezembro de 2026): os temporizadores seguem reais.
+  jest.useFakeTimers({
+    now: new Date(2026, 11, 5, 12, 0),
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+      'nextTick',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'performance',
+      'hrtime',
+    ],
+  });
+  mockLargura.mockReturnValue(390);
+  mockReplace.mockClear();
+  mockVoltar.mockClear();
+  simularEsquema('light');
+  repo = montarRepo([novaEscolha()]);
+  raiz = document.createElement('div');
+  document.body.appendChild(raiz);
+  react = createRoot(raiz);
+});
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await act(async () => react.unmount());
+  raiz.remove();
+  jest.useRealTimers();
+});
+
+async function montar(id: string | undefined | null = idDaEscolha) {
+  await act(async () => {
+    react.render(
+      <ProvedorDeTema>
+        <FluxoDoRetorno id={id ?? undefined} repositorio={repo} />
+      </ProvedorDeTema>,
+    );
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+
+const botoes = () =>
+  Array.from(document.querySelectorAll<HTMLElement>('[role="button"]'));
+const botaoPorNome = (nome: string) =>
+  botoes().find(
+    (b) => b.textContent === nome || b.getAttribute('aria-label') === nome,
+  );
+const campoPorRotulo = (rotulo: string) =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]'),
+  ).find((b) => b.textContent?.startsWith(rotulo));
+const titulo = () => document.querySelector('[role="heading"][aria-level="1"]');
+const alertas = () =>
+  Array.from(document.querySelectorAll('[role="alert"]')).map(
+    (a) => a.textContent,
+  );
+const ativo = () => document.activeElement as HTMLElement | null;
+const linhas = () => document.body.textContent ?? '';
+const mensagemDeFalha = 'Não foi possível guardar o registro. Tente novamente.';
+
+async function tocar(no: HTMLElement | undefined) {
+  if (!no) throw new Error('elemento não encontrado');
+  const usuario = userEvent.setup();
+  await act(async () => usuario.click(no));
+}
+
+async function escrever(texto: string) {
+  const area = document.querySelector('textarea')!;
+  await act(async () => {
+    const set = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )!.set!;
+    set.call(area, texto);
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function violacoes() {
+  const resultado = await axe.run(document.body, {
+    rules: {
+      'color-contrast': { enabled: false },
+      region: { enabled: false },
+    },
+  });
+  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+}
+
+const retornoEsperado = {
+  tipo: 'retorno',
+  escolha_id: idDaEscolha,
+  texto: 'Deu certo.',
+  pilares: [
+    { pilar: 'trabalho', parte: 'trabalho.carreira' },
+    { pilar: 'lazer', parte: 'lazer.descanso' },
+  ],
+  emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'cansaco' }],
+};
+
+describe('tela Retorno', () => {
+  it('mostra Voltar, o título, a escolha de origem, a anotação vazia e a ajuda, nesta ordem', async () => {
+    await montar();
+    expect(titulo()?.textContent).toBe('Retorno');
+    const tudo = linhas();
+    const ordem = [
+      'Retorno',
+      'Sua escolha de 22 de novembro',
+      `“${textoDaEscolha}”`,
+      'Anotação (opcional)',
+      '0 / 5.000',
+      'Os pilares e as emoções vêm marcados da escolha. Você pode mudar.',
+      'Pilar e parte',
+      'Emoções',
+      'Intensidade (opcional)',
+      'Revisar retorno',
+    ].map((t) => tudo.indexOf(t));
+    expect(ordem.every((i) => i >= 0)).toBe(true);
+    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+    expect(botaoPorNome('Voltar')).toBeDefined();
+    expect(document.querySelector('textarea')!.value).toBe('');
+  });
+
+  it('vem com as partes, as emoções e as intensidades da escolha, sem "É uma escolha" nem prazo', async () => {
+    await montar();
+    expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
+      'Trabalho · Carreira',
+    );
+    expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
+      'Lazer · Descanso',
+    );
+    expect(campoPorRotulo('Emoções')?.textContent).toContain('Calma');
+    const grupo = document.querySelector(
+      '[aria-label="Intensidade de calma"]',
+    )!;
+    expect(
+      Array.from(grupo.querySelectorAll('[role="button"]'))
+        .filter((b) => b.getAttribute('aria-pressed') === 'true')
+        .map((b) => b.textContent),
+    ).toEqual(['Média']);
+    expect(linhas()).not.toContain('É uma escolha');
+    expect(document.querySelector('[role="switch"]')).toBeNull();
+    expect(document.querySelector('[role="radio"]')).toBeNull();
+  });
+
+  it('"Voltar" usa o histórico', async () => {
+    await montar();
+    await tocar(botaoPorNome('Voltar'));
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem pilar ou sem emoção, mostra os erros do D-02 e não revisa', async () => {
+    await montar();
+    await tocar(campoPorRotulo('Pilar e parte'));
+    for (const nome of ['Trabalho', 'Lazer']) {
+      const pilar = botoes().find((b) => b.textContent?.startsWith(nome));
+      if (pilar?.getAttribute('aria-expanded') !== 'true') await tocar(pilar);
+      for (const c of Array.from(
+        document.querySelectorAll<HTMLElement>('[role="checkbox"]'),
+      ).filter((c) => c.getAttribute('aria-checked') === 'true'))
+        await tocar(c);
+    }
+    await tocar(botaoPorNome('Confirmar'));
+    await tocar(botaoPorNome('Revisar retorno'));
+    expect(titulo()?.textContent).toBe('Retorno');
+    expect(linhas()).toContain('Escolha ao menos um pilar.');
+  });
+
+  it('anotação com o contador', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    expect(linhas()).toContain('10 / 5.000');
+  });
+});
+
+describe('Revisar retorno', () => {
+  const revisar = async () => {
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+  };
+
+  it('mostra o título, a data da escolha, a anotação, as partes, as emoções e o aviso', async () => {
+    await montar();
+    await revisar();
+    expect(titulo()?.textContent).toBe('Revisar retorno');
+    expect(ativo()).toBe(titulo());
+    const tudo = linhas();
+    expect(tudo).toContain('Retorno da escolha de 22 de novembro');
+    expect(tudo).toContain('Deu certo.');
+    expect(tudo).toContain('Trabalho · Carreira');
+    expect(tudo).toContain('Calma · Média');
+    expect(tudo).toContain(
+      'Depois de guardar, o registro pode ser consultado ou apagado, mas não pode ser editado.',
+    );
+    expect(botaoPorNome('Guardar para sempre')).toBeDefined();
+    expect(document.querySelector('textarea, input')).toBeNull();
+  });
+
+  it('"Voltar ao retorno" volta sem perder nada, quantas vezes for', async () => {
+    await montar();
+    for (let i = 0; i < 2; i += 1) {
+      if (i === 0) await escrever('Deu certo.');
+      await tocar(botaoPorNome('Revisar retorno'));
+      await tocar(botaoPorNome('Voltar ao retorno'));
+      expect(titulo()?.textContent).toBe('Retorno');
+      expect(ativo()).toBe(titulo());
+      expect(document.querySelector('textarea')!.value).toBe('Deu certo.');
+      expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
+        'Lazer · Descanso',
+      );
+      expect(campoPorRotulo('Emoções')?.textContent).toContain('Cansaço');
+    }
+  });
+});
+
+describe('Guardar para sempre e Retorno guardado', () => {
+  const guardar = async () => {
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+  };
+
+  it('grava um retorno ligado à escolha e mostra o retorno guardado', async () => {
+    await montar();
+    await guardar();
+    expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(memoria.guardarRegistro).toHaveBeenCalledWith(retornoEsperado);
+    expect(titulo()?.textContent).toBe('Retorno guardado');
+    expect(ativo()).toBe(titulo());
+    const tudo = linhas();
+    expect(tudo).toContain('Salvo neste aparelho');
+    expect(tudo).toContain('Deu certo.');
+    expect(tudo).toContain('Trabalho · Carreira');
+    expect(tudo).toContain('Calma · Média');
+    expect(tudo).toContain('Peso deste registro');
+    expect(tudo).toContain('Escolha deste retorno');
+    expect(tudo).not.toContain('Retorno em');
+    expect(botaoPorNome('Voltar ao diário')).toBeDefined();
+    expect(document.querySelector('textarea, input')).toBeNull();
+  });
+
+  it('a escolha deste retorno é um link para a escolha, só com o id na rota', async () => {
+    await montar();
+    await guardar();
+    const link = Array.from(
+      document.querySelectorAll<HTMLElement>('[role="link"]'),
+    ).find((l) => l.getAttribute('aria-label')?.startsWith('Escolha deste'))!;
+    const href = link.getAttribute('href')!;
+    expect(href).toContain(idDaEscolha);
+    expect(href).not.toContain('caminhar');
+  });
+
+  it('"Voltar ao diário" vai a Meu diário', async () => {
+    await montar();
+    await guardar();
+    await tocar(botaoPorNome('Voltar ao diário'));
+    expect(mockReplace).toHaveBeenCalledWith('/meu-diario');
+  });
+
+  it('dois toques em "Guardar para sempre" gravam um retorno só', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    const original = (
+      memoria.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (e: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(e);
+      },
+    );
+    const botao = botaoPorNome('Guardar para sempre');
+    await tocar(botao);
+    await tocar(botao);
+    await act(async () => liberar());
+    expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(await memoria.listarRegistros()).toHaveLength(1);
+    expect(titulo()?.textContent).toBe('Retorno guardado');
+  });
+
+  it('se a gravação falha, fica na revisão com tudo, sem log nem vazamento, e dá para tentar de novo', async () => {
+    const consoles = (['error', 'warn', 'log', 'info'] as const).map((n) =>
+      jest.spyOn(console, n).mockImplementation(() => {}),
+    );
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new Error('retorno invalido'),
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Revisar retorno');
+    expect(linhas()).toContain('Deu certo.');
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    expect(linhas()).not.toContain('retorno invalido');
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Retorno guardado');
+    expect(alertas()).toEqual([]);
+    for (const c of consoles) {
+      expect(JSON.stringify(c.mock.calls)).not.toContain('Deu certo.');
+      expect(JSON.stringify(c.mock.calls)).not.toContain('caminhar');
+    }
+  });
+
+  it('o rascunho não vai para URL nem para o armazenamento do navegador', async () => {
+    const antes = window.location.href;
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    expect(window.location.href).toBe(antes);
+    expect(window.history.state).toBeNull();
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe('voltar com a gravação pendente e o alerta de falha', () => {
+  it('Guardar pendente, "Voltar ao retorno", "Revisar retorno" e Guardar gravam um retorno só', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    const original = (
+      memoria.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (e: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(e);
+      },
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await tocar(botaoPorNome('Voltar ao retorno'));
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
+    await act(async () => liberar());
+    expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(await memoria.listarRegistros()).toHaveLength(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('o alerta de falha não volta ao revisar de novo depois de voltar ao retorno', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new Error('x'),
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    await tocar(botaoPorNome('Voltar ao retorno'));
+    await tocar(botaoPorNome('Revisar retorno'));
+    expect(titulo()?.textContent).toBe('Revisar retorno');
+    expect(alertas()).toEqual([]);
+  });
+});
+
+describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
+  it('a escolha vira com_retorno, o registro aberto liga os dois e a linha do tempo mostra o retorno', async () => {
+    await montar();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Retorno guardado');
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    const todos = await repo.listarRegistros();
+    const marcas = await repo.listarMarcas();
+    const daEscolha = montarRegistroAberto(
+      idDaEscolha,
+      todos,
+      marcas,
+      '2026-12-05',
+    )!;
+    expect(daEscolha.situacao).toBe('com_retorno');
+    const ligado = daEscolha.ligacoes.find(
+      (l) => l.papel === 'retorno_desta_escolha',
+    )!;
+    expect(ligado.dados.registro.tipo).toBe('retorno');
+    expect(ligado.dados.registro.escolha_id).toBe(idDaEscolha);
+    const doRetorno = montarRegistroAberto(
+      ligado.dados.registro.id,
+      todos,
+      marcas,
+      '2026-12-05',
+    )!;
+    expect(
+      doRetorno.ligacoes.some(
+        (l) =>
+          l.papel === 'escolha_deste_retorno' &&
+          l.dados.registro.id === idDaEscolha,
+      ),
+    ).toBe(true);
+
+    // Linha do tempo: o retorno guardado entra na lista e abre pelo id.
+    const outra = document.createElement('div');
+    document.body.appendChild(outra);
+    const segunda = createRoot(outra);
+    await act(async () => {
+      segunda.render(
+        <ProvedorDeTema>
+          <RegistroNaLinha
+            dados={ligado.dados}
+            celular
+            origem="/meu-diario/linha-do-tempo"
+          />
+        </ProvedorDeTema>,
+      );
+    });
+    expect(outra.textContent).toContain('Retorno');
+    expect(outra.textContent).toContain('Deu certo.');
+    await act(async () => segunda.unmount());
+    outra.remove();
+  });
+});
+
+describe('semEscolha no formulário', () => {
+  it('sem "É uma escolha" nem prazo, e o rascunho entregue vai como retorno sem prazo', async () => {
+    await montar();
+    expect(document.querySelector('[role="switch"]')).toBeNull();
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    const chamada = (memoria.guardarRegistro as jest.Mock).mock.calls[0][0];
+    expect(chamada.tipo).toBe('retorno');
+    expect(chamada).not.toHaveProperty('prazo_retorno');
+    expect(linhas()).not.toContain('Escolha com retorno em');
+  });
+});
+
+describe('escolha que não aceita retorno', () => {
+  const semConteudo = async (id: string | null) => {
+    await montar(id);
+    expect(mockReplace).toHaveBeenCalledWith('/meu-diario');
+    expect(linhas()).toBe('');
+  };
+
+  it('id inválido', () => semConteudo(null));
+  it('id que não existe', () =>
+    semConteudo('0192f3a4-7b1c-7d2e-8f3a-5b6c7d8e9fff'));
+  it('id de vivência', async () => {
+    repo = montarRepo([
+      registro({ id: idDaEscolha, tipo: 'vivencia', texto: 'a' }),
+    ]);
+    await semConteudo(idDaEscolha);
+  });
+  it('id de retorno', async () => {
+    repo = montarRepo([
+      registro({
+        id: idDaEscolha,
+        tipo: 'retorno',
+        escolha_id: '0192f3a4-7b1c-7d2e-8f3a-5b6c7d8e9f02',
+      }),
+    ]);
+    await semConteudo(idDaEscolha);
+  });
+  it('escolha que já tem retorno', async () => {
+    repo = montarRepo([
+      novaEscolha(),
+      registro({
+        id: '0192f3a4-7b1c-7d2e-8f3a-5b6c7d8e9f03',
+        tipo: 'retorno',
+        escolha_id: idDaEscolha,
+      }),
+    ]);
+    await semConteudo(idDaEscolha);
+  });
+  it('escolha com o pedido apagado', async () => {
+    repo = montarRepo(
+      [novaEscolha()],
+      [{ escolha_id: idDaEscolha, agora_nao: false, pedido_apagado: true }],
+    );
+    await semConteudo(idDaEscolha);
+  });
+});
+
+describe('antes do prazo e em outro ano', () => {
+  it('aceita responder antes do prazo', async () => {
+    repo = montarRepo([
+      novaEscolha({
+        quando: [2026, 12, 1, 9, 0],
+        prazo_retorno: '3_meses',
+        data_retorno: '2027-03-01',
+      }),
+    ]);
+    await montar();
+    expect(titulo()?.textContent).toBe('Retorno');
+    expect(linhas()).toContain('Sua escolha de 1 de dezembro');
+  });
+
+  it('escolha de outro ano leva o ano na data', async () => {
+    repo = montarRepo([novaEscolha({ quando: [2025, 11, 22, 9, 0] })]);
+    await montar();
+    expect(linhas()).toContain('Sua escolha de 22 de novembro de 2025');
+    await escrever('x');
+    await tocar(botaoPorNome('Revisar retorno'));
+    expect(linhas()).toContain('Retorno da escolha de 22 de novembro de 2025');
+  });
+});
+
+describe('celular e computador', () => {
+  it.each([320, 390, 1024])('em %s px mostra a tela inteira', async (l) => {
+    mockLargura.mockReturnValue(l);
+    await montar();
+    expect(titulo()?.textContent).toBe('Retorno');
+    expect(botaoPorNome('Revisar retorno')).toBeDefined();
+  });
+});
+
+describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
+  beforeEach(() => simularEsquema(esquema));
+
+  it('formulário, revisão com alerta e retorno guardado', async () => {
+    await montar();
+    expect(await violacoes()).toEqual([]);
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    expect(await violacoes()).toEqual([]);
+    (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new Error('x'),
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    expect(await violacoes()).toEqual([]);
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Retorno guardado');
+    expect(await violacoes()).toEqual([]);
+  });
+});

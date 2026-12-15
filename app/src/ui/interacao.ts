@@ -73,3 +73,19 @@ export function aoTeclarEspaco(ativar: () => void) {
     },
   } as object;
 }
+
+// No react-native-web, o Enter só ativa o Pressable de papel "button". Um
+// "link" feito de Pressable (sem href) trata o Enter por conta própria.
+export function aoTeclarEnter(ativar: () => void) {
+  return {
+    onKeyDown: (evento: {
+      key?: string;
+      repeat?: boolean;
+      preventDefault?: () => void;
+    }) => {
+      if (evento.key !== 'Enter') return;
+      evento.preventDefault?.();
+      if (!evento.repeat) ativar();
+    },
+  } as object;
+}

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ComponentRef, type Ref } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import {
   contarCaracteres,
@@ -40,6 +40,16 @@ type Props = {
   // serifada. Rótulo, ajuda, contador e erro não mudam com ela.
   familiaDoTexto?: 'semSerifa' | 'serifada';
   demonstracao?: Demonstracao;
+  // Maiúsculas automáticas do teclado (a confirmação de apagar pede "characters").
+  autoCapitalizar?: TextInputProps['autoCapitalize'];
+  // Enter no campo (uma linha).
+  aoEnviar?: () => void;
+  // Para a tela levar o foco ao campo com erro.
+  referencia?: Ref<ComponentRef<typeof TextInput>>;
+  // Com contador, o erro vira alerta (`role="alert"`) e é remontado a cada
+  // valor novo: o leitor de tela o anuncia também quando o foco já está no
+  // campo e quando o mesmo erro se repete. Sem a prop, nada muda.
+  tentativaDoErro?: number;
 };
 
 // Ponto de milhar à mão: o resultado não pode depender do ICU do aparelho.
@@ -65,6 +75,10 @@ export function CampoDeTexto({
   desabilitado = false,
   familiaDoTexto = 'semSerifa',
   demonstracao,
+  autoCapitalizar,
+  aoEnviar,
+  referencia,
+  tentativaDoErro,
 }: Props) {
   const { cores } = useTema();
   const { focado, eventos } = useInteracao(demonstracao);
@@ -135,6 +149,14 @@ export function CampoDeTexto({
         ]}
       >
         <TextInput
+          ref={referencia}
+          autoCapitalize={autoCapitalizar}
+          onSubmitEditing={aoEnviar}
+          // O Enter não tira o foco do campo: com erro, o foco fica nele. O
+          // react-native-web lê `blurOnSubmit`; o nativo, `submitBehavior`.
+          {...(aoEnviar
+            ? ({ blurOnSubmit: false, submitBehavior: 'submit' } as object)
+            : {})}
           accessibilityLabel={rotulo}
           value={valor}
           onChangeText={(texto) =>
@@ -222,7 +244,9 @@ export function CampoDeTexto({
         // Fica sempre sobre o fundo da tela, nunca sobre o painel: no escuro, a
         // terracota perde contraste sobre o painel (D-02 e D-06).
         <View
+          key={tentativaDoErro}
           id={idDoErro}
+          {...(tentativaDoErro !== undefined ? { role: 'alert' as const } : {})}
           style={{
             flexDirection: 'row',
             alignItems: 'center',

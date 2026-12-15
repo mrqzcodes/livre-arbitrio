@@ -18,6 +18,7 @@ import {
   erroDeRaiz,
   errosDoSw,
   montarCsp,
+  paginasSemConteudoEstatico,
   textosInline,
   urlsDesconhecidas,
   urlsDoDist,
@@ -239,13 +240,15 @@ test('#root vazio ou ausente falha, em qualquer pasta', () => {
   assert.match(erros[0], /vazio\.html: #root sem conteúdo/);
 });
 
-test('as 4 páginas do registro podem sair sem conteúdo estático; uma vizinha não', () => {
+test('as 8 páginas do registro podem sair sem conteúdo estático; uma vizinha não', () => {
   const vazia = `<html><body><div id="root"></div>${bundle}</body></html>`;
   const { dist } = criarDist();
   for (const pasta of ['registro', '(areas)/registro']) {
     mkdirSync(join(dist, pasta), { recursive: true });
     writeFileSync(join(dist, pasta, 'index.html'), vazia);
     writeFileSync(join(dist, pasta, 'apagar.html'), vazia);
+    writeFileSync(join(dist, pasta, 'retorno.html'), vazia);
+    writeFileSync(join(dist, pasta, 'apagar-pedido.html'), vazia);
   }
   assert.deepEqual(cspDoDist(dist).erros, []);
   writeFileSync(join(dist, 'registro', 'outra.html'), vazia);
@@ -323,10 +326,10 @@ test('páginas sem conteúdo estático por decisão não falham; as outras sim',
   writeFileSync(join(dist, '+not-found.html'), vazia);
   writeFileSync(join(dist, 'catalogo.html'), vazia);
   assert.deepEqual(cspDoDist(dist).erros, []);
-  writeFileSync(join(dist, 'pilares.html'), vazia);
+  writeFileSync(join(dist, 'outra-pagina.html'), vazia);
   const { erros } = cspDoDist(dist);
   assert.equal(erros.length, 1);
-  assert.match(erros[0], /pilares\.html: #root sem conteúdo/);
+  assert.match(erros[0], /outra-pagina\.html: #root sem conteúdo/);
 });
 
 test('sw.js ausente falha', () => {
@@ -399,4 +402,48 @@ test('verificar: vercel.json sem o cabeçalho do /sw.js falha', () => {
   assert.deepEqual(verificar(dist, caminhoJson), [
     'vercel.json sem Cache-Control: no-cache para /sw.js',
   ]);
+});
+
+test('as rotas atrás do portão das boas-vindas (PU-01) saem sem conteúdo estático', () => {
+  const rotas = [
+    'index',
+    'escolhas-e-retornos',
+    'leituras',
+    'modo-vitrine',
+    'novo-registro',
+    'pilares',
+    'meu-diario/calendario',
+    'meu-diario/evolucao',
+    'meu-diario/index',
+    'meu-diario/linha-do-tempo',
+  ];
+  for (const rota of rotas) {
+    assert.ok(paginasSemConteudoEstatico.includes(`${rota}.html`), rota);
+    if (rota !== 'index')
+      assert.ok(
+        paginasSemConteudoEstatico.includes(`(areas)/${rota}.html`),
+        rota,
+      );
+  }
+});
+
+test('as rotas de Privacidade e dados e de registro seguem na lista sem conteúdo estático', () => {
+  const rotas = [
+    'privacidade-e-dados/index',
+    'privacidade-e-dados/exportar',
+    'privacidade-e-dados/importar',
+    'privacidade-e-dados/instalar',
+    'privacidade-e-dados/apagar',
+    'registro/index',
+    'registro/apagar',
+    'registro/apagar-pedido',
+    'registro/retorno',
+  ];
+  for (const rota of rotas) {
+    assert.ok(paginasSemConteudoEstatico.includes(`${rota}.html`), rota);
+    assert.ok(
+      paginasSemConteudoEstatico.includes(`(areas)/${rota}.html`),
+      rota,
+    );
+  }
 });

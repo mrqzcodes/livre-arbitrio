@@ -39,10 +39,10 @@ describe('registrarServiceWorker', () => {
 
   it.each(['development', 'test'])(
     'com NODE_ENV=%s não registra',
-    async (e) => {
+    async (ambienteDeExecucao) => {
       const register = jest.fn(async () => ({}));
       usarNavigator({ serviceWorker: { register } });
-      usarAmbiente(e);
+      usarAmbiente(ambienteDeExecucao);
       await expect(registrarServiceWorker()).resolves.toBe(false);
       expect(register).not.toHaveBeenCalled();
     },
@@ -71,6 +71,6 @@ describe('registrarServiceWorker', () => {
       },
     });
     await expect(registrarServiceWorker()).resolves.toBe(false);
-    for (const e of espioes) expect(e).not.toHaveBeenCalled();
+    for (const espiao of espioes) expect(espiao).not.toHaveBeenCalled();
   });
 });

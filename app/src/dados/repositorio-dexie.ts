@@ -75,37 +75,55 @@ const CHAVES_CALCULADAS = [
 ] as const satisfies readonly (keyof CamposCalculados)[];
 
 /** Erros só com o motivo; nunca o texto, os pilares ou as emoções. */
-function validar(e: NovoRegistro): void {
-  if (e.tipo !== 'vivencia' && e.tipo !== 'escolha' && e.tipo !== 'retorno')
+function validar(novoRegistro: NovoRegistro): void {
+  if (
+    novoRegistro.tipo !== 'vivencia' &&
+    novoRegistro.tipo !== 'escolha' &&
+    novoRegistro.tipo !== 'retorno'
+  )
     throw new Error('tipo invalido');
-  if (e.texto && !dentroDoLimite(e.texto))
+  if (novoRegistro.texto && !dentroDoLimite(novoRegistro.texto))
     throw new Error('texto acima do limite');
-  if (e.pilares.length === 0) throw new Error('pilares: lista vazia');
+  if (novoRegistro.pilares.length === 0)
+    throw new Error('pilares: lista vazia');
   const vistos = new Set<string>();
-  for (const { pilar, parte } of e.pilares) {
-    const p = CATALOGO.pilares.find((x) => x.codigo === pilar);
-    if (!p?.partes.some((x) => x.codigo === parte))
+  for (const { pilar, parte } of novoRegistro.pilares) {
+    const pilarDoCatalogo = CATALOGO.pilares.find(
+      (pilarCandidato) => pilarCandidato.codigo === pilar,
+    );
+    if (
+      !pilarDoCatalogo?.partes.some(
+        (parteCandidata) => parteCandidata.codigo === parte,
+      )
+    )
       throw new Error('pilar ou parte fora do catalogo');
     if (vistos.has(`${pilar}\u0000${parte}`))
       throw new Error('pilares: item repetido');
     vistos.add(`${pilar}\u0000${parte}`);
   }
-  if (e.emocoes.length === 0) throw new Error('emocoes: lista vazia');
+  if (novoRegistro.emocoes.length === 0)
+    throw new Error('emocoes: lista vazia');
   const emocoesVistas = new Set<string>();
-  for (const { emocao, intensidade } of e.emocoes) {
-    if (!CATALOGO.emocoes.some((x) => x.codigo === emocao))
+  for (const { emocao, intensidade } of novoRegistro.emocoes) {
+    if (
+      !CATALOGO.emocoes.some(
+        (emocaoCandidata) => emocaoCandidata.codigo === emocao,
+      )
+    )
       throw new Error('emocao fora do catalogo');
     if (
       intensidade !== undefined &&
-      !CATALOGO.intensidades.some((x) => x.codigo === intensidade)
+      !CATALOGO.intensidades.some(
+        (intensidadeCandidata) => intensidadeCandidata.codigo === intensidade,
+      )
     )
       throw new Error('intensidade invalida');
     if (emocoesVistas.has(emocao)) throw new Error('emocoes: item repetido');
     emocoesVistas.add(emocao);
   }
-  if (e.tipo === 'escolha' && !e.prazo_retorno)
+  if (novoRegistro.tipo === 'escolha' && !novoRegistro.prazo_retorno)
     throw new Error('escolha sem prazo_retorno');
-  if (e.tipo === 'retorno' && !e.escolha_id)
+  if (novoRegistro.tipo === 'retorno' && !novoRegistro.escolha_id)
     throw new Error('retorno sem escolha_id');
 }
 
@@ -139,27 +157,30 @@ export class RepositorioDexie implements RepositorioDoDiario {
     this.banco.close();
   }
 
-  async guardarRegistro(e: NovoRegistro): Promise<RegistroCompleto> {
-    validar(e);
+  async guardarRegistro(novoRegistro: NovoRegistro): Promise<RegistroCompleto> {
+    validar(novoRegistro);
     const peso = pesoFinal(
-      e.emocoes.map((x) => ({ codigo: x.emocao, intensidade: x.intensidade })),
+      novoRegistro.emocoes.map((emocaoMarcada) => ({
+        codigo: emocaoMarcada.emocao,
+        intensidade: emocaoMarcada.intensidade,
+      })),
     );
     const agora = this.agora();
     const dia_local = diaLocalDe(agora);
-    const texto = e.texto ?? '';
+    const texto = novoRegistro.texto ?? '';
     const registro: Registro = {
       id: uuidV7(agora.getTime()),
       criado_em: agora.toISOString(),
       dia_local,
-      tipo: e.tipo,
+      tipo: novoRegistro.tipo,
       texto,
-      escolha_id: e.escolha_id ?? null,
-      prazo_retorno: e.prazo_retorno ?? null,
+      escolha_id: novoRegistro.escolha_id ?? null,
+      prazo_retorno: novoRegistro.prazo_retorno ?? null,
       data_retorno:
-        e.tipo === 'escolha' && e.prazo_retorno
-          ? dataDoRetorno(dia_local, e.prazo_retorno)
+        novoRegistro.tipo === 'escolha' && novoRegistro.prazo_retorno
+          ? dataDoRetorno(dia_local, novoRegistro.prazo_retorno)
           : null,
-      continuacao_de: e.continuacao_de ?? null,
+      continuacao_de: novoRegistro.continuacao_de ?? null,
       nota_emocoes: peso.nota_emocoes,
       nivel_ia: null,
       nota_ia: null,
@@ -170,36 +191,51 @@ export class RepositorioDexie implements RepositorioDoDiario {
       versao_catalogo: VERSAO_CATALOGO,
       versao_prompt: null,
     };
-    const pilares = ordenarPilares(e.pilares).map((p) => ({
-      registro_id: registro.id,
-      pilar: p.pilar,
-      parte: p.parte,
-    }));
-    const emocoes = ordenarEmocoes(e.emocoes).map((x) => ({
-      registro_id: registro.id,
-      emocao: x.emocao,
-      ...(x.intensidade ? { intensidade: x.intensidade } : {}),
-    }));
-    const b = this.banco;
-    await b.transaction(
+    const pilares = ordenarPilares(novoRegistro.pilares).map(
+      (pilarMarcado) => ({
+        registro_id: registro.id,
+        pilar: pilarMarcado.pilar,
+        parte: pilarMarcado.parte,
+      }),
+    );
+    const emocoes = ordenarEmocoes(novoRegistro.emocoes).map(
+      (emocaoMarcada) => ({
+        registro_id: registro.id,
+        emocao: emocaoMarcada.emocao,
+        ...(emocaoMarcada.intensidade
+          ? { intensidade: emocaoMarcada.intensidade }
+          : {}),
+      }),
+    );
+    const banco = this.banco;
+    await banco.transaction(
       'rw',
-      [b.registro, b.registro_pilar, b.registro_emocao, b.pedido_retorno],
+      [
+        banco.registro,
+        banco.registro_pilar,
+        banco.registro_emocao,
+        banco.pedido_retorno,
+      ],
       async () => {
-        if (e.tipo === 'retorno')
-          await this.conferirEscolha(e.escolha_id!, registro);
-        await b.registro.add(registro);
-        await b.registro_pilar.bulkAdd(pilares);
-        await b.registro_emocao.bulkAdd(emocoes);
+        if (novoRegistro.tipo === 'retorno')
+          await this.conferirEscolha(novoRegistro.escolha_id!, registro);
+        await banco.registro.add(registro);
+        await banco.registro_pilar.bulkAdd(pilares);
+        await banco.registro_emocao.bulkAdd(emocoes);
       },
     );
     return { registro, pilares, emocoes };
   }
 
-  async preencherCalculados(id: string, c: CamposCalculados): Promise<boolean> {
+  async preencherCalculados(
+    id: string,
+    camposRecebidos: CamposCalculados,
+  ): Promise<boolean> {
     // Copia só as chaves calculadas, mesmo que venha campo a mais em runtime.
     const campos: CamposCalculados = {};
-    for (const k of CHAVES_CALCULADAS)
-      if (Object.hasOwn(c, k)) Object.assign(campos, { [k]: c[k] });
+    for (const campo of CHAVES_CALCULADAS)
+      if (Object.hasOwn(camposRecebidos, campo))
+        Object.assign(campos, { [campo]: camposRecebidos[campo] });
     return (await this.banco.registro.update(id, campos)) === 1;
   }
 
@@ -213,28 +249,33 @@ export class RepositorioDexie implements RepositorioDoDiario {
       .orderBy('criado_em')
       .reverse()
       .toArray();
-    return Promise.all(registros.map((r) => this.completar(r)));
+    return Promise.all(registros.map((registro) => this.completar(registro)));
   }
 
   async apagarRegistro(id: string): Promise<string[]> {
-    const b = this.banco;
-    return b.transaction(
+    const banco = this.banco;
+    return banco.transaction(
       'rw',
-      [b.registro, b.registro_pilar, b.registro_emocao, b.pedido_retorno],
+      [
+        banco.registro,
+        banco.registro_pilar,
+        banco.registro_emocao,
+        banco.pedido_retorno,
+      ],
       async () => {
-        const registro = await b.registro.get(id);
+        const registro = await banco.registro.get(id);
         if (!registro) return [];
-        const retornos = await b.registro
+        const retornos = await banco.registro
           .where('escolha_id')
           .equals(id)
           .toArray();
         const ids = idsParaApagar(registro, [registro, ...retornos]);
-        await b.registro_pilar.where('registro_id').anyOf(ids).delete();
-        await b.registro_emocao.where('registro_id').anyOf(ids).delete();
-        await b.registro.bulkDelete(ids);
-        if (registro.tipo === 'escolha') await b.pedido_retorno.delete(id);
+        await banco.registro_pilar.where('registro_id').anyOf(ids).delete();
+        await banco.registro_emocao.where('registro_id').anyOf(ids).delete();
+        await banco.registro.bulkDelete(ids);
+        if (registro.tipo === 'escolha') await banco.pedido_retorno.delete(id);
         else if (registro.tipo === 'retorno' && registro.escolha_id) {
-          const marca = await b.pedido_retorno.get(registro.escolha_id);
+          const marca = await banco.pedido_retorno.get(registro.escolha_id);
           if (marca?.agora_nao)
             await this.gravarMarca({ ...marca, agora_nao: false });
         }
@@ -276,15 +317,15 @@ export class RepositorioDexie implements RepositorioDoDiario {
     escolhaId: string,
     retorno: Registro,
   ): Promise<void> {
-    const b = this.banco;
-    const escolha = await b.registro.get(escolhaId);
+    const banco = this.banco;
+    const escolha = await banco.registro.get(escolhaId);
     if (escolha?.tipo !== 'escolha')
       throw new Error('escolha_id: não é de escolha');
-    const retornos = await b.registro
+    const retornos = await banco.registro
       .where('escolha_id')
       .equals(escolhaId)
       .toArray();
-    const marcas = await b.pedido_retorno.toArray();
+    const marcas = await banco.pedido_retorno.toArray();
     const situacao = situacaoDaEscolha(
       escolha,
       [escolha, ...retornos],
@@ -297,26 +338,31 @@ export class RepositorioDexie implements RepositorioDoDiario {
 
   /** Linha só com `false` nos dois campos não guarda nada: some. */
   private async gravarMarca(marca: MarcaDaEscolha): Promise<void> {
-    const t = this.banco.pedido_retorno;
-    if (marca.agora_nao || marca.pedido_apagado) await t.put(marca);
-    else await t.delete(marca.escolha_id);
+    const tabelaDePedidos = this.banco.pedido_retorno;
+    if (marca.agora_nao || marca.pedido_apagado)
+      await tabelaDePedidos.put(marca);
+    else await tabelaDePedidos.delete(marca.escolha_id);
   }
 
   private async mudarMarca(
     escolhaId: string,
     campo: 'agora_nao' | 'pedido_apagado',
   ): Promise<void> {
-    const b = this.banco;
-    await b.transaction('rw', [b.registro, b.pedido_retorno], async () => {
-      if ((await b.registro.get(escolhaId))?.tipo !== 'escolha')
-        throw new Error('escolha_id: não é de escolha');
-      const marca = (await b.pedido_retorno.get(escolhaId)) ?? {
-        escolha_id: escolhaId,
-        agora_nao: false,
-        pedido_apagado: false,
-      };
-      await this.gravarMarca({ ...marca, [campo]: true });
-    });
+    const banco = this.banco;
+    await banco.transaction(
+      'rw',
+      [banco.registro, banco.pedido_retorno],
+      async () => {
+        if ((await banco.registro.get(escolhaId))?.tipo !== 'escolha')
+          throw new Error('escolha_id: não é de escolha');
+        const marca = (await banco.pedido_retorno.get(escolhaId)) ?? {
+          escolha_id: escolhaId,
+          agora_nao: false,
+          pedido_apagado: false,
+        };
+        await this.gravarMarca({ ...marca, [campo]: true });
+      },
+    );
   }
 
   marcarAgoraNao(escolhaId: string): Promise<void> {
@@ -349,14 +395,14 @@ export class RepositorioDexie implements RepositorioDoDiario {
     };
   }
 
-  async guardarAnalise(e: NovaAnalise): Promise<Analise> {
+  async guardarAnalise(novaAnalise: NovaAnalise): Promise<Analise> {
     const agora = this.agora();
     const analise: Analise = {
-      tipo: e.tipo,
-      periodo_inicio: e.periodo_inicio,
-      periodo_fim: e.periodo_fim,
-      texto: e.texto,
-      registros_considerados: [...e.registros_considerados],
+      tipo: novaAnalise.tipo,
+      periodo_inicio: novaAnalise.periodo_inicio,
+      periodo_fim: novaAnalise.periodo_fim,
+      texto: novaAnalise.texto,
+      registros_considerados: [...novaAnalise.registros_considerados],
       id: uuidV7(agora.getTime()),
       criado_em: agora.toISOString(),
     };
@@ -369,20 +415,20 @@ export class RepositorioDexie implements RepositorioDoDiario {
   }
 
   /** Só acrescenta: cada resposta é uma linha nova, nada é sobrescrito (exceto em `apagarDiario`). */
-  async registrarConsentimento(e: Consentimento): Promise<void> {
+  async registrarConsentimento(consentimento: Consentimento): Promise<void> {
     const tabela = this.banco.consentimento;
     await this.banco.transaction('rw', tabela, async () => {
-      const anterior = await this.vigente(e.tipo);
-      let ms = this.agora().getTime();
-      let id = uuidV7(ms);
+      const anterior = await this.vigente(consentimento.tipo);
+      let milissegundos = this.agora().getTime();
+      let id = uuidV7(milissegundos);
       // Mesmo milissegundo: o id novo tem de ser maior que o da última resposta.
-      while (anterior && id <= anterior.id) id = uuidV7(++ms);
+      while (anterior && id <= anterior.id) id = uuidV7(++milissegundos);
       await tabela.add({
         id,
-        tipo: e.tipo,
-        versao_texto: e.versao_texto,
-        aceito: e.aceito,
-        data: e.data,
+        tipo: consentimento.tipo,
+        versao_texto: consentimento.versao_texto,
+        aceito: consentimento.aceito,
+        data: consentimento.data,
       });
     });
   }
@@ -395,7 +441,8 @@ export class RepositorioDexie implements RepositorioDoDiario {
       .equals(tipo)
       .toArray();
     return linhas.reduce<ConsentimentoGravado | undefined>(
-      (a, l) => (!a || l.id > a.id ? l : a),
+      (maisRecente, linha) =>
+        !maisRecente || linha.id > maisRecente.id ? linha : maisRecente,
       undefined,
     );
   }
@@ -420,24 +467,24 @@ export class RepositorioDexie implements RepositorioDoDiario {
   }
 
   async lerDadosDoDiario(): Promise<DadosDoDiario> {
-    const b = this.banco;
-    return b.transaction(
+    const banco = this.banco;
+    return banco.transaction(
       'r',
       [
-        b.registro,
-        b.registro_pilar,
-        b.registro_emocao,
-        b.analise,
-        b.consentimento,
-        b.preferencia,
-        b.pedido_retorno,
+        banco.registro,
+        banco.registro_pilar,
+        banco.registro_emocao,
+        banco.analise,
+        banco.consentimento,
+        banco.preferencia,
+        banco.pedido_retorno,
       ],
       async () => ({
-        registros: await b.registro.orderBy('criado_em').toArray(),
-        registro_pilares: await b.registro_pilar.toArray(),
-        registro_emocoes: await b.registro_emocao.toArray(),
-        analises: await b.analise.orderBy('criado_em').toArray(),
-        consentimentos: (await b.consentimento.orderBy('id').toArray()).map(
+        registros: await banco.registro.orderBy('criado_em').toArray(),
+        registro_pilares: await banco.registro_pilar.toArray(),
+        registro_emocoes: await banco.registro_emocao.toArray(),
+        analises: await banco.analise.orderBy('criado_em').toArray(),
+        consentimentos: (await banco.consentimento.orderBy('id').toArray()).map(
           ({ tipo, versao_texto, aceito, data }) => ({
             tipo,
             versao_texto,
@@ -445,8 +492,8 @@ export class RepositorioDexie implements RepositorioDoDiario {
             data,
           }),
         ),
-        preferencias: await b.preferencia.toArray(),
-        pedidos_retorno: await b.pedido_retorno.toArray(),
+        preferencias: await banco.preferencia.toArray(),
+        pedidos_retorno: await banco.pedido_retorno.toArray(),
       }),
     );
   }

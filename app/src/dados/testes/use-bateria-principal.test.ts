@@ -25,24 +25,26 @@ function registroCom(peso_final: number) {
   } as unknown as RegistroCompleto;
 }
 
-type Ouvinte = (r: RegistroCompleto[]) => void;
+type Ouvinte = (registros: RegistroCompleto[]) => void;
 
 function fonteFalsa() {
   let ouvinte: Ouvinte = () => {};
-  let falhar: (e: unknown) => void = () => {};
+  let falhar: (erro: unknown) => void = () => {};
   const desmontar = jest.fn();
-  const observarRegistros = jest.fn((o: Ouvinte, f?: (e: unknown) => void) => {
-    ouvinte = o;
-    falhar = f ?? (() => {});
-    return desmontar;
-  });
+  const observarRegistros = jest.fn(
+    (novoOuvinte: Ouvinte, aoFalhar?: (erro: unknown) => void) => {
+      ouvinte = novoOuvinte;
+      falhar = aoFalhar ?? (() => {});
+      return desmontar;
+    },
+  );
   const fonte: FonteDeRegistros = { observarRegistros };
   return {
     fonte,
     observarRegistros,
     desmontar,
-    emitir: (r: RegistroCompleto[]) => ouvinte(r),
-    falhar: (e: unknown) => falhar(e),
+    emitir: (registros: RegistroCompleto[]) => ouvinte(registros),
+    falhar: (erro: unknown) => falhar(erro),
   };
 }
 
@@ -52,14 +54,15 @@ async function montar(fonte?: FonteDeRegistros) {
     ultimo.atual = useBateriaPrincipal(fonte);
     return null;
   };
-  let r!: ReturnType<typeof create>;
+  let renderizador!: ReturnType<typeof create>;
   await act(async () => {
-    r = create(createElement(Teste));
+    renderizador = create(createElement(Teste));
   });
   return {
     ultimo,
-    desmontar: () => act(async () => r.unmount()),
-    renderizar: () => act(async () => r.update(createElement(Teste))),
+    desmontar: () => act(async () => renderizador.unmount()),
+    renderizar: () =>
+      act(async () => renderizador.update(createElement(Teste))),
   };
 }
 
@@ -68,14 +71,15 @@ async function montar(fonte?: FonteDeRegistros) {
  * em console.error ao criar; só essa mensagem é ignorada na conferência.
  */
 function espiarConsole() {
-  const espioes = (['log', 'warn', 'error'] as const).map((m) =>
-    jest.spyOn(console, m).mockImplementation(() => {}),
+  const espioes = (['log', 'warn', 'error'] as const).map((metodo) =>
+    jest.spyOn(console, metodo).mockImplementation(() => {}),
   );
   return () =>
     espioes
-      .flatMap((e) => e.mock.calls)
+      .flatMap((espiao) => espiao.mock.calls)
       .filter(
-        (c) => !String(c[0]).includes('react-test-renderer is deprecated'),
+        (chamada) =>
+          !String(chamada[0]).includes('react-test-renderer is deprecated'),
       );
 }
 
@@ -83,17 +87,17 @@ describe('useBateriaPrincipal', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('carregando, depois valor sem registros', async () => {
-    const f = fonteFalsa();
-    const { ultimo } = await montar(f.fonte);
+    const fonteDeTeste = fonteFalsa();
+    const { ultimo } = await montar(fonteDeTeste.fonte);
     expect(ultimo.atual).toEqual({ estado: 'carregando' });
-    await act(async () => f.emitir([]));
+    await act(async () => fonteDeTeste.emitir([]));
     expect(ultimo.atual).toEqual({ estado: 'valor', valor: 'sem-valor' });
   });
 
   it('valor com leve e pesado', async () => {
-    const f = fonteFalsa();
-    const { ultimo } = await montar(f.fonte);
-    await act(async () => f.emitir([registroCom(50)]));
+    const fonteDeTeste = fonteFalsa();
+    const { ultimo } = await montar(fonteDeTeste.fonte);
+    await act(async () => fonteDeTeste.emitir([registroCom(50)]));
     expect(ultimo.atual).toEqual({
       estado: 'valor',
       valor: { leve: expect.any(Number), pesado: expect.any(Number) },
@@ -101,46 +105,46 @@ describe('useBateriaPrincipal', () => {
   });
 
   it('falha na fonte vira falha, sem console', async () => {
-    const f = fonteFalsa();
+    const fonteDeTeste = fonteFalsa();
     const chamadas = espiarConsole();
-    const { ultimo } = await montar(f.fonte);
-    await act(async () => f.falhar(new Error('texto fictício')));
+    const { ultimo } = await montar(fonteDeTeste.fonte);
+    await act(async () => fonteDeTeste.falhar(new Error('texto fictício')));
     expect(ultimo.atual).toEqual({ estado: 'falha' });
     expect(chamadas()).toEqual([]);
   });
 
   it('exceção no cálculo vira falha, sem console', async () => {
-    const f = fonteFalsa();
+    const fonteDeTeste = fonteFalsa();
     const chamadas = espiarConsole();
-    const { ultimo } = await montar(f.fonte);
-    await act(async () => f.emitir([registroCom(150)]));
+    const { ultimo } = await montar(fonteDeTeste.fonte);
+    await act(async () => fonteDeTeste.emitir([registroCom(150)]));
     expect(ultimo.atual).toEqual({ estado: 'falha' });
     expect(chamadas()).toEqual([]);
   });
 
   it('valor depois falha', async () => {
-    const f = fonteFalsa();
-    const { ultimo } = await montar(f.fonte);
-    await act(async () => f.emitir([]));
-    await act(async () => f.falhar(new Error('x')));
+    const fonteDeTeste = fonteFalsa();
+    const { ultimo } = await montar(fonteDeTeste.fonte);
+    await act(async () => fonteDeTeste.emitir([]));
+    await act(async () => fonteDeTeste.falhar(new Error('x')));
     expect(ultimo.atual).toEqual({ estado: 'falha' });
   });
 
   it('fonte estável não reinscreve a cada renderização', async () => {
-    const f = fonteFalsa();
-    const { renderizar } = await montar(f.fonte);
+    const fonteDeTeste = fonteFalsa();
+    const { renderizar } = await montar(fonteDeTeste.fonte);
     await renderizar();
-    await act(async () => f.emitir([]));
+    await act(async () => fonteDeTeste.emitir([]));
     await renderizar();
-    expect(f.observarRegistros).toHaveBeenCalledTimes(1);
+    expect(fonteDeTeste.observarRegistros).toHaveBeenCalledTimes(1);
   });
 
   it('cancela a inscrição ao desmontar', async () => {
-    const f = fonteFalsa();
-    const { desmontar } = await montar(f.fonte);
-    expect(f.desmontar).not.toHaveBeenCalled();
+    const fonteDeTeste = fonteFalsa();
+    const { desmontar } = await montar(fonteDeTeste.fonte);
+    expect(fonteDeTeste.desmontar).not.toHaveBeenCalled();
     await desmontar();
-    expect(f.desmontar).toHaveBeenCalledTimes(1);
+    expect(fonteDeTeste.desmontar).toHaveBeenCalledTimes(1);
   });
 
   it('sem argumento usa repositorioDoApp', async () => {

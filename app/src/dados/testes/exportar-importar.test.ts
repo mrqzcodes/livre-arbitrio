@@ -11,8 +11,10 @@ import type { NovoRegistro } from '../repositorio';
 
 const pilar = CATALOGO.pilares[0]!;
 const parte = pilar.partes[0]!.codigo;
-const leve = CATALOGO.emocoes.find((e) => e.grupo === 'leve')!.codigo;
-const pesada = CATALOGO.emocoes.find((e) => e.grupo === 'pesada')!.codigo;
+const leve = CATALOGO.emocoes.find((emocao) => emocao.grupo === 'leve')!.codigo;
+const pesada = CATALOGO.emocoes.find(
+  (emocao) => emocao.grupo === 'pesada',
+)!.codigo;
 const prazo = CATALOGO.prazos[0]!.codigo;
 
 const base: NovoRegistro = {
@@ -21,25 +23,28 @@ const base: NovoRegistro = {
   pilares: [{ pilar: pilar.codigo, parte }],
   emocoes: [{ emocao: leve, intensidade: 'alta' }, { emocao: pesada }],
 };
-const EM = '2026-02-01T12:00:00.000Z';
+const EXPORTADO_EM = '2026-02-01T12:00:00.000Z';
 
-let n = 0;
-let ms = Date.UTC(2026, 0, 10, 15);
+let contador = 0;
+let milissegundos = Date.UTC(2026, 0, 10, 15);
 const abertos: RepositorioDexie[] = [];
 const novo = (): RepositorioDexie => {
-  const r = new RepositorioDexie(`ei-${n++}`, () => new Date((ms += 1000)));
-  abertos.push(r);
-  return r;
+  const repositorio = new RepositorioDexie(
+    `ei-${contador++}`,
+    () => new Date((milissegundos += 1000)),
+  );
+  abertos.push(repositorio);
+  return repositorio;
 };
-const tabelas = (r: RepositorioDexie) =>
-  (r as unknown as { banco: Record<string, Table> }).banco;
-const pelaRede = (a: ArquivoExportado): ArquivoExportado => {
-  const v = validarArquivo(JSON.parse(JSON.stringify(a)));
-  if (!v.valido) throw new Error('arquivo de teste invalido');
-  return v.arquivo;
+const tabelas = (repositorio: RepositorioDexie) =>
+  (repositorio as unknown as { banco: Record<string, Table> }).banco;
+const pelaRede = (arquivo: ArquivoExportado): ArquivoExportado => {
+  const validacao = validarArquivo(JSON.parse(JSON.stringify(arquivo)));
+  if (!validacao.valido) throw new Error('arquivo de teste invalido');
+  return validacao.arquivo;
 };
-const semConsent = (a: ArquivoExportado) => ({
-  ...a.dados,
+const semConsent = (arquivo: ArquivoExportado) => ({
+  ...arquivo.dados,
   consentimentos: [],
 });
 
@@ -48,33 +53,33 @@ afterEach(() => {
   while (abertos.length) abertos.pop()!.fechar();
 });
 
-async function popular(r: RepositorioDexie) {
-  const escolha = await r.guardarRegistro({
+async function popular(repositorio: RepositorioDexie) {
+  const escolha = await repositorio.guardarRegistro({
     ...base,
     tipo: 'escolha',
     prazo_retorno: prazo,
   });
-  await r.guardarRegistro(base);
-  await r.guardarRegistro({
+  await repositorio.guardarRegistro(base);
+  await repositorio.guardarRegistro({
     ...base,
     tipo: 'retorno',
     escolha_id: escolha.registro.id,
   });
-  const solta = await r.guardarRegistro({
+  const solta = await repositorio.guardarRegistro({
     ...base,
     tipo: 'escolha',
     prazo_retorno: prazo,
   });
-  await r.marcarAgoraNao(solta.registro.id);
-  await r.guardarAnalise({
+  await repositorio.marcarAgoraNao(solta.registro.id);
+  await repositorio.guardarAnalise({
     tipo: 'dia',
     periodo_inicio: '2026-01-10',
     periodo_fim: '2026-01-10',
     texto: 'analise ficticia',
     registros_considerados: [escolha.registro.id],
   });
-  await r.gravarPreferencia('pilares_visiveis', [pilar.codigo]);
-  await r.registrarConsentimento({
+  await repositorio.gravarPreferencia('pilares_visiveis', [pilar.codigo]);
+  await repositorio.registrarConsentimento({
     tipo: 'ia',
     versao_texto: '1',
     aceito: true,
@@ -85,33 +90,35 @@ async function popular(r: RepositorioDexie) {
 
 describe('lerDadosDoDiario', () => {
   it('consentimentos saem na ordem do id (ordem de resposta)', async () => {
-    const r = novo();
-    await r.registrarConsentimento({
+    const repositorio = novo();
+    await repositorio.registrarConsentimento({
       tipo: 'ia',
       versao_texto: '1',
       aceito: true,
       data: '2026-01-01',
     });
-    await r.registrarConsentimento({
+    await repositorio.registrarConsentimento({
       tipo: 'notificacoes',
       versao_texto: '1',
       aceito: false,
       data: '2026-01-02',
     });
-    await r.registrarConsentimento({
+    await repositorio.registrarConsentimento({
       tipo: 'ia',
       versao_texto: '2',
       aceito: false,
       data: '2026-01-03',
     });
     expect(
-      (await r.lerDadosDoDiario()).consentimentos.map((c) => c.data),
+      (await repositorio.lerDadosDoDiario()).consentimentos.map(
+        (consentimento) => consentimento.data,
+      ),
     ).toEqual(['2026-01-01', '2026-01-02', '2026-01-03']);
   });
 
   it('banco vazio: tudo vazio', async () => {
-    const r = novo();
-    expect(await r.lerDadosDoDiario()).toEqual({
+    const repositorio = novo();
+    expect(await repositorio.lerDadosDoDiario()).toEqual({
       registros: [],
       registro_pilares: [],
       registro_emocoes: [],
@@ -120,71 +127,85 @@ describe('lerDadosDoDiario', () => {
       preferencias: [],
       pedidos_retorno: [],
     });
-    expect((await r.exportarDiario(EM)).exportado_em).toBe(EM);
+    expect((await repositorio.exportarDiario(EXPORTADO_EM)).exportado_em).toBe(
+      EXPORTADO_EM,
+    );
   });
 
   it('ordena por criado_em e traz consentimento sem id', async () => {
-    const r = novo();
-    await popular(r);
-    const d = await r.lerDadosDoDiario();
-    const datas = d.registros.map((x) => x.criado_em);
+    const repositorio = novo();
+    await popular(repositorio);
+    const dados = await repositorio.lerDadosDoDiario();
+    const datas = dados.registros.map((registro) => registro.criado_em);
     expect(datas).toEqual([...datas].sort());
-    expect(d.registros).toHaveLength(4);
-    expect(d.consentimentos).toEqual([
+    expect(dados.registros).toHaveLength(4);
+    expect(dados.consentimentos).toEqual([
       { tipo: 'ia', versao_texto: '1', aceito: true, data: '2026-01-10' },
     ]);
-    expect(d.pedidos_retorno).toHaveLength(1);
-    expect(d.preferencias).toHaveLength(1);
+    expect(dados.pedidos_retorno).toHaveLength(1);
+    expect(dados.preferencias).toHaveLength(1);
   });
 });
 
 describe('importarArquivo', () => {
   it('ida e volta por JSON, em banco vazio, sem consentimentos', async () => {
-    const a = novo();
-    await popular(a);
-    const arq = await a.exportarDiario(EM);
-    const b = novo();
-    const res = await b.importarArquivo(pelaRede(arq));
-    expect(res).toEqual({ entraram: 5, ja_existiam: 0, recusados: 0 });
-    const volta = await b.exportarDiario(EM);
-    expect(volta.dados).toEqual(semConsent(arq));
-    expect(await b.lerConsentimento('ia')).toBeUndefined();
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
+    const arquivo = await repositorioOrigem.exportarDiario(EXPORTADO_EM);
+    const repositorioDestino = novo();
+    const resultado = await repositorioDestino.importarArquivo(
+      pelaRede(arquivo),
+    );
+    expect(resultado).toEqual({ entraram: 5, ja_existiam: 0, recusados: 0 });
+    const volta = await repositorioDestino.exportarDiario(EXPORTADO_EM);
+    expect(volta.dados).toEqual(semConsent(arquivo));
+    expect(await repositorioDestino.lerConsentimento('ia')).toBeUndefined();
   });
 
   it('importar duas vezes não duplica', async () => {
-    const a = novo();
-    await popular(a);
-    const arq = pelaRede(await a.exportarDiario(EM));
-    const b = novo();
-    await b.importarArquivo(arq);
-    const antes = await b.lerDadosDoDiario();
-    expect(await b.importarArquivo(arq)).toEqual({
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
+    const arquivo = pelaRede(
+      await repositorioOrigem.exportarDiario(EXPORTADO_EM),
+    );
+    const repositorioDestino = novo();
+    await repositorioDestino.importarArquivo(arquivo);
+    const antes = await repositorioDestino.lerDadosDoDiario();
+    expect(await repositorioDestino.importarArquivo(arquivo)).toEqual({
       entraram: 0,
       ja_existiam: 5,
       recusados: 0,
     });
-    expect(await b.lerDadosDoDiario()).toEqual(antes);
+    expect(await repositorioDestino.lerDadosDoDiario()).toEqual(antes);
   });
 
   it('não altera o que já existe no aparelho', async () => {
-    const a = novo();
-    const { solta } = await popular(a);
-    const arq = pelaRede(await a.exportarDiario(EM));
+    const repositorioOrigem = novo();
+    const { solta } = await popular(repositorioOrigem);
+    const arquivo = pelaRede(
+      await repositorioOrigem.exportarDiario(EXPORTADO_EM),
+    );
     // mesmo id, conteúdo diferente no arquivo: o aparelho vence
-    arq.dados.registros[0] = { ...arq.dados.registros[0]!, texto: 'outro' };
-    arq.dados.analises[0] = { ...arq.dados.analises[0]!, texto: 'outra' };
-    arq.dados.preferencias = [{ chave: 'pilares_visiveis', valor: [] }];
-    arq.dados.pedidos_retorno = [
+    arquivo.dados.registros[0] = {
+      ...arquivo.dados.registros[0]!,
+      texto: 'outro',
+    };
+    arquivo.dados.analises[0] = {
+      ...arquivo.dados.analises[0]!,
+      texto: 'outra',
+    };
+    arquivo.dados.preferencias = [{ chave: 'pilares_visiveis', valor: [] }];
+    arquivo.dados.pedidos_retorno = [
       {
         escolha_id: solta.registro.id,
         agora_nao: false,
         pedido_apagado: true,
       },
     ];
-    const antes = await a.lerDadosDoDiario();
-    const res = await a.importarArquivo(arq);
-    expect(res.entraram).toBe(0);
-    expect(await a.lerDadosDoDiario()).toEqual(antes);
+    const antes = await repositorioOrigem.lerDadosDoDiario();
+    const resultado = await repositorioOrigem.importarArquivo(arquivo);
+    expect(resultado.entraram).toBe(0);
+    expect(await repositorioOrigem.lerDadosDoDiario()).toEqual(antes);
   });
 
   it('alerta_apoio não sai no arquivo e, vindo nele, não é gravado', async () => {
@@ -196,7 +217,7 @@ describe('importarArquivo', () => {
     expect(
       (await repositorioOrigem.lerDadosDoDiario()).registros[0]!.alerta_apoio,
     ).toBe(true);
-    const arquivo = await repositorioOrigem.exportarDiario(EM);
+    const arquivo = await repositorioOrigem.exportarDiario(EXPORTADO_EM);
     expect(JSON.stringify(arquivo)).not.toContain('alerta_apoio');
     arquivo.dados.registros[0] = {
       ...arquivo.dados.registros[0]!,
@@ -210,123 +231,157 @@ describe('importarArquivo', () => {
   });
 
   it('consentimentos do arquivo nunca entram', async () => {
-    const a = novo();
-    await popular(a);
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
     // sem validarArquivo (que já descarta): o arquivo cru traz o consentimento
-    const arq = await a.exportarDiario(EM);
-    expect(arq.dados.consentimentos).toHaveLength(1);
-    const b = novo();
-    await b.importarArquivo(arq);
-    expect((await b.lerDadosDoDiario()).consentimentos).toEqual([]);
+    const arquivo = await repositorioOrigem.exportarDiario(EXPORTADO_EM);
+    expect(arquivo.dados.consentimentos).toHaveLength(1);
+    const repositorioDestino = novo();
+    await repositorioDestino.importarArquivo(arquivo);
+    expect(
+      (await repositorioDestino.lerDadosDoDiario()).consentimentos,
+    ).toEqual([]);
   });
 
   it('falha no meio não deixa nada gravado e o erro não traz conteúdo', async () => {
-    const a = novo();
-    await popular(a);
-    const arq = pelaRede(await a.exportarDiario(EM));
-    const b = novo();
-    const t = tabelas(b);
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
+    const arquivo = pelaRede(
+      await repositorioOrigem.exportarDiario(EXPORTADO_EM),
+    );
+    const repositorioDestino = novo();
+    const tabelasDoDestino = tabelas(repositorioDestino);
     jest
-      .spyOn(t.analise!, 'bulkAdd')
+      .spyOn(tabelasDoDestino.analise!, 'bulkAdd')
       .mockRejectedValue(new Error('texto ficticio secreto'));
-    const erro = await b.importarArquivo(arq).catch((e: Error) => e);
+    const erro = await repositorioDestino
+      .importarArquivo(arquivo)
+      .catch((falha: Error) => falha);
     expect(erro).toBeInstanceOf(Error);
     expect((erro as Error).message).not.toContain('secreto');
     jest.restoreAllMocks();
-    expect(await b.lerDadosDoDiario()).toEqual(await novo().lerDadosDoDiario());
+    expect(await repositorioDestino.lerDadosDoDiario()).toEqual(
+      await novo().lerDadosDoDiario(),
+    );
   });
 
   it('erro real do Dexie (chave repetida) desfaz tudo', async () => {
-    const a = novo();
-    await popular(a);
-    const arq = pelaRede(await a.exportarDiario(EM));
-    arq.dados.analises.push(arq.dados.analises[0]!); // id repetido dentro do arquivo
-    const b = novo();
-    await expect(b.importarArquivo(arq)).rejects.toThrow(
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
+    const arquivo = pelaRede(
+      await repositorioOrigem.exportarDiario(EXPORTADO_EM),
+    );
+    arquivo.dados.analises.push(arquivo.dados.analises[0]!); // id repetido dentro do arquivo
+    const repositorioDestino = novo();
+    await expect(repositorioDestino.importarArquivo(arquivo)).rejects.toThrow(
       'importacao falhou: nada foi gravado',
     );
-    expect(await b.lerDadosDoDiario()).toEqual(await novo().lerDadosDoDiario());
+    expect(await repositorioDestino.lerDadosDoDiario()).toEqual(
+      await novo().lerDadosDoDiario(),
+    );
   });
 
   it('nunca chama put, bulkPut nem update', async () => {
-    const a = novo();
-    await popular(a);
-    const arq = pelaRede(await a.exportarDiario(EM));
-    const b = novo();
-    await popular(b);
-    const espioes = Object.values(tabelas(b))
-      .filter((t) => typeof t.put === 'function')
-      .flatMap((t) =>
-        ['put', 'bulkPut', 'update'].map((m) =>
-          jest.spyOn(t as unknown as Record<string, () => unknown>, m),
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
+    const arquivo = pelaRede(
+      await repositorioOrigem.exportarDiario(EXPORTADO_EM),
+    );
+    const repositorioDestino = novo();
+    await popular(repositorioDestino);
+    const espioes = Object.values(tabelas(repositorioDestino))
+      .filter((tabela) => typeof tabela.put === 'function')
+      .flatMap((tabela) =>
+        ['put', 'bulkPut', 'update'].map((metodo) =>
+          jest.spyOn(
+            tabela as unknown as Record<string, () => unknown>,
+            metodo,
+          ),
         ),
       );
     expect(espioes).toHaveLength(21);
-    await b.importarArquivo(arq);
-    await b.importarArquivo(arq);
-    for (const e of espioes) expect(e).not.toHaveBeenCalled();
+    await repositorioDestino.importarArquivo(arquivo);
+    await repositorioDestino.importarArquivo(arquivo);
+    for (const espiao of espioes) expect(espiao).not.toHaveBeenCalled();
   });
 
   it('escolha com prazo ruim é recusada e a lista da área segue funcionando', async () => {
-    const a = novo();
-    await popular(a);
-    const arq = pelaRede(await a.exportarDiario(EM));
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
+    const arquivo = pelaRede(
+      await repositorioOrigem.exportarDiario(EXPORTADO_EM),
+    );
     const ruim = {
-      ...arq.dados.registros[0]!,
+      ...arquivo.dados.registros[0]!,
       id: '019ba86c-0000-7000-8000-000000000001',
       prazo_retorno: 'abc',
     };
-    arq.dados.registros.push(ruim);
-    arq.dados.registro_pilares.push({
+    arquivo.dados.registros.push(ruim);
+    arquivo.dados.registro_pilares.push({
       registro_id: ruim.id,
       pilar: pilar.codigo,
       parte,
     });
-    arq.dados.registro_emocoes.push({ registro_id: ruim.id, emocao: leve });
-    const b = novo();
-    await b.guardarRegistro({ ...base, tipo: 'escolha', prazo_retorno: prazo });
-    const res = await b.importarArquivo(arq);
-    expect(res.recusados).toBe(1);
-    const regs = (await b.listarRegistros()).map((x) => x.registro);
-    expect(regs.some((x) => x.id === ruim.id)).toBe(false);
-    expect(() => listaDaArea(regs, [], '2026-02-01')).not.toThrow();
+    arquivo.dados.registro_emocoes.push({ registro_id: ruim.id, emocao: leve });
+    const repositorioDestino = novo();
+    await repositorioDestino.guardarRegistro({
+      ...base,
+      tipo: 'escolha',
+      prazo_retorno: prazo,
+    });
+    const resultado = await repositorioDestino.importarArquivo(arquivo);
+    expect(resultado.recusados).toBe(1);
+    const registros = (await repositorioDestino.listarRegistros()).map(
+      (item) => item.registro,
+    );
+    expect(registros.some((registro) => registro.id === ruim.id)).toBe(false);
+    expect(() => listaDaArea(registros, [], '2026-02-01')).not.toThrow();
   });
 
   describe('retorno', () => {
     const arquivoComRetorno = async () => {
-      const a = novo();
-      const { escolha } = await popular(a);
-      return { arq: pelaRede(await a.exportarDiario(EM)), escolha };
+      const repositorioOrigem = novo();
+      const { escolha } = await popular(repositorioOrigem);
+      return {
+        arq: pelaRede(await repositorioOrigem.exportarDiario(EXPORTADO_EM)),
+        escolha,
+      };
     };
 
     it('escolha no arquivo: entra', async () => {
-      const { arq } = await arquivoComRetorno();
-      const b = novo();
-      expect((await b.importarArquivo(arq)).recusados).toBe(0);
+      const { arq: arquivo } = await arquivoComRetorno();
+      const repositorioDestino = novo();
       expect(
-        (await b.lerDadosDoDiario()).registros.filter(
-          (x) => x.tipo === 'retorno',
+        (await repositorioDestino.importarArquivo(arquivo)).recusados,
+      ).toBe(0);
+      expect(
+        (await repositorioDestino.lerDadosDoDiario()).registros.filter(
+          (registro) => registro.tipo === 'retorno',
         ),
       ).toHaveLength(1);
     });
 
     it('escolha só no aparelho: entra', async () => {
-      const { arq, escolha } = await arquivoComRetorno();
-      const b = novo();
-      const e = arq.dados.registros.find((x) => x.id === escolha.registro.id)!;
-      await tabelas(b).registro!.add(e);
-      arq.dados.registros = arq.dados.registros.filter((x) => x.id !== e.id);
-      arq.dados.registro_pilares = arq.dados.registro_pilares.filter(
-        (x) => x.registro_id !== e.id,
+      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      const repositorioDestino = novo();
+      const escolhaDoArquivo = arquivo.dados.registros.find(
+        (registro) => registro.id === escolha.registro.id,
+      )!;
+      await tabelas(repositorioDestino).registro!.add(escolhaDoArquivo);
+      arquivo.dados.registros = arquivo.dados.registros.filter(
+        (registro) => registro.id !== escolhaDoArquivo.id,
       );
-      arq.dados.registro_emocoes = arq.dados.registro_emocoes.filter(
-        (x) => x.registro_id !== e.id,
+      arquivo.dados.registro_pilares = arquivo.dados.registro_pilares.filter(
+        (linha) => linha.registro_id !== escolhaDoArquivo.id,
       );
-      const res = await b.importarArquivo(arq);
-      expect(res.recusados).toBe(0);
+      arquivo.dados.registro_emocoes = arquivo.dados.registro_emocoes.filter(
+        (linha) => linha.registro_id !== escolhaDoArquivo.id,
+      );
+      const resultado = await repositorioDestino.importarArquivo(arquivo);
+      expect(resultado.recusados).toBe(0);
       expect(
-        (await b.lerDadosDoDiario()).registros.some(
-          (x) => x.tipo === 'retorno',
+        (await repositorioDestino.lerDadosDoDiario()).registros.some(
+          (registro) => registro.tipo === 'retorno',
         ),
       ).toBe(true);
     });
@@ -421,21 +476,23 @@ describe('importarArquivo', () => {
     });
 
     it('escolha em nenhum dos dois: recusado, sem gravar', async () => {
-      const { arq, escolha } = await arquivoComRetorno();
-      arq.dados.registros = arq.dados.registros.filter(
-        (x) => x.id !== escolha.registro.id,
+      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      arquivo.dados.registros = arquivo.dados.registros.filter(
+        (registro) => registro.id !== escolha.registro.id,
       );
-      arq.dados.registro_pilares = arq.dados.registro_pilares.filter(
-        (x) => x.registro_id !== escolha.registro.id,
+      arquivo.dados.registro_pilares = arquivo.dados.registro_pilares.filter(
+        (linha) => linha.registro_id !== escolha.registro.id,
       );
-      arq.dados.registro_emocoes = arq.dados.registro_emocoes.filter(
-        (x) => x.registro_id !== escolha.registro.id,
+      arquivo.dados.registro_emocoes = arquivo.dados.registro_emocoes.filter(
+        (linha) => linha.registro_id !== escolha.registro.id,
       );
-      const b = novo();
-      expect((await b.importarArquivo(arq)).recusados).toBe(1);
+      const repositorioDestino = novo();
       expect(
-        (await b.lerDadosDoDiario()).registros.some(
-          (x) => x.tipo === 'retorno',
+        (await repositorioDestino.importarArquivo(arquivo)).recusados,
+      ).toBe(1);
+      expect(
+        (await repositorioDestino.lerDadosDoDiario()).registros.some(
+          (registro) => registro.tipo === 'retorno',
         ),
       ).toBe(false);
     });
@@ -444,14 +501,18 @@ describe('importarArquivo', () => {
   it('reflete nas leituras do app (listas e marcas)', async () => {
     // observarRegistros é um liveQuery sobre listarRegistros; sem teste aqui:
     // o liveQuery mantém o Jest aberto neste ambiente.
-    const a = novo();
-    await popular(a);
-    const arq = pelaRede(await a.exportarDiario(EM));
-    const b = novo();
-    await b.importarArquivo(arq);
-    expect(await b.listarRegistros()).toHaveLength(4);
-    expect(await b.listarMarcas()).toHaveLength(1);
-    expect(await b.listarAnalises()).toHaveLength(1);
-    expect(await b.lerPreferencia('pilares_visiveis')).toEqual([pilar.codigo]);
+    const repositorioOrigem = novo();
+    await popular(repositorioOrigem);
+    const arquivo = pelaRede(
+      await repositorioOrigem.exportarDiario(EXPORTADO_EM),
+    );
+    const repositorioDestino = novo();
+    await repositorioDestino.importarArquivo(arquivo);
+    expect(await repositorioDestino.listarRegistros()).toHaveLength(4);
+    expect(await repositorioDestino.listarMarcas()).toHaveLength(1);
+    expect(await repositorioDestino.listarAnalises()).toHaveLength(1);
+    expect(await repositorioDestino.lerPreferencia('pilares_visiveis')).toEqual(
+      [pilar.codigo],
+    );
   });
 });

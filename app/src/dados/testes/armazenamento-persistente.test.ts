@@ -28,7 +28,7 @@ function espiarConsole() {
 }
 
 function semRegistroNoConsole(espioes: jest.SpyInstance[]) {
-  for (const e of espioes) expect(e).not.toHaveBeenCalled();
+  for (const espiao of espioes) expect(espiao).not.toHaveBeenCalled();
 }
 
 const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -39,26 +39,31 @@ afterEach(() => {
 });
 
 describe('pedirArmazenamentoPersistente', () => {
-  it.each([true, false])('grava o resultado %s do pedido', async (r) => {
-    const persist = jest.fn(async () => r);
-    usarNavigator({ storage: { persist } });
-    const repo = repositorioFalso();
-    await pedirArmazenamentoPersistente(repo as never);
-    expect(persist).toHaveBeenCalledTimes(1);
-    expect(repo.gravacoes).toEqual([['armazenamento_persistente', r]]);
-  });
+  it.each([true, false])(
+    'grava o resultado %s do pedido',
+    async (resultado) => {
+      const persist = jest.fn(async () => resultado);
+      usarNavigator({ storage: { persist } });
+      const repositorio = repositorioFalso();
+      await pedirArmazenamentoPersistente(repositorio as never);
+      expect(persist).toHaveBeenCalledTimes(1);
+      expect(repositorio.gravacoes).toEqual([
+        ['armazenamento_persistente', resultado],
+      ]);
+    },
+  );
 
   it.each([
     ['navigator indefinido', undefined],
     ['sem storage', {}],
     ['sem persist', { storage: {} }],
-  ])('sem a API (%s), não grava nem lança', async (_nome, nav) => {
-    usarNavigator(nav);
-    const repo = repositorioFalso();
+  ])('sem a API (%s), não grava nem lança', async (_nome, navegador) => {
+    usarNavigator(navegador);
+    const repositorio = repositorioFalso();
     await expect(
-      pedirArmazenamentoPersistente(repo as never),
+      pedirArmazenamentoPersistente(repositorio as never),
     ).resolves.toBeUndefined();
-    expect(repo.gravacoes).toEqual([]);
+    expect(repositorio.gravacoes).toEqual([]);
   });
 
   it('se o pedido falha, não grava, não lança e não registra no console', async () => {
@@ -70,11 +75,11 @@ describe('pedirArmazenamentoPersistente', () => {
         },
       },
     });
-    const repo = repositorioFalso();
+    const repositorio = repositorioFalso();
     await expect(
-      pedirArmazenamentoPersistente(repo as never),
+      pedirArmazenamentoPersistente(repositorio as never),
     ).resolves.toBeUndefined();
-    expect(repo.gravacoes).toEqual([]);
+    expect(repositorio.gravacoes).toEqual([]);
     semRegistroNoConsole(espioes);
   });
 

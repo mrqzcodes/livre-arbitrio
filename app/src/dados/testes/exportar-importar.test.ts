@@ -343,13 +343,13 @@ describe('importarArquivo', () => {
       const repositorioOrigem = novo();
       const { escolha } = await popular(repositorioOrigem);
       return {
-        arq: pelaRede(await repositorioOrigem.exportarDiario(EXPORTADO_EM)),
+        arquivo: pelaRede(await repositorioOrigem.exportarDiario(EXPORTADO_EM)),
         escolha,
       };
     };
 
     it('escolha no arquivo: entra', async () => {
-      const { arq: arquivo } = await arquivoComRetorno();
+      const { arquivo } = await arquivoComRetorno();
       const repositorioDestino = novo();
       expect(
         (await repositorioDestino.importarArquivo(arquivo)).recusados,
@@ -362,7 +362,7 @@ describe('importarArquivo', () => {
     });
 
     it('escolha só no aparelho: entra', async () => {
-      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      const { arquivo, escolha } = await arquivoComRetorno();
       const repositorioDestino = novo();
       const escolhaDoArquivo = arquivo.dados.registros.find(
         (registro) => registro.id === escolha.registro.id,
@@ -387,7 +387,7 @@ describe('importarArquivo', () => {
     });
 
     it('escolha do aparelho que já tem retorno: o do arquivo é recusado', async () => {
-      const { arq: arquivo } = await arquivoComRetorno();
+      const { arquivo } = await arquivoComRetorno();
       const repositorio = novo();
       await repositorio.importarArquivo(arquivo);
       const retornoDoArquivo = arquivo.dados.registros.find(
@@ -417,7 +417,7 @@ describe('importarArquivo', () => {
     });
 
     it('pedido apagado no aparelho não impede o retorno, que fica Com retorno', async () => {
-      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      const { arquivo, escolha } = await arquivoComRetorno();
       const repositorio = novo();
       const escolhaDoArquivo = arquivo.dados.registros.find(
         (registro) => registro.id === escolha.registro.id,
@@ -457,7 +457,7 @@ describe('importarArquivo', () => {
     });
 
     it('marca do arquivo não muda escolha que já está no aparelho', async () => {
-      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      const { arquivo, escolha } = await arquivoComRetorno();
       const repositorio = novo();
       await tabelas(repositorio).registro!.add(
         arquivo.dados.registros.find(
@@ -476,7 +476,7 @@ describe('importarArquivo', () => {
     });
 
     it('escolha em nenhum dos dois: recusado, sem gravar', async () => {
-      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      const { arquivo, escolha } = await arquivoComRetorno();
       arquivo.dados.registros = arquivo.dados.registros.filter(
         (registro) => registro.id !== escolha.registro.id,
       );

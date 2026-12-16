@@ -81,7 +81,7 @@ describe('observarBateriaPrincipal', () => {
     const registros = await repositorio.listarRegistros();
     const esperado = percentuaisExibidos(
       bateriaPrincipal(
-        registros.map(({ registro: registro }) => ({
+        registros.map(({ registro }) => ({
           dia_local: registro.dia_local,
           peso_final: registro.peso_final!,
           pilares: [],

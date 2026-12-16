@@ -23,7 +23,7 @@ export function calcularBateriaPrincipal(
   registros: readonly RegistroCompleto[],
   hoje: string,
 ): BateriaPrincipal {
-  const validos = registros.flatMap(({ registro: registro }) =>
+  const validos = registros.flatMap(({ registro }) =>
     typeof registro.peso_final === 'number'
       ? [
           {

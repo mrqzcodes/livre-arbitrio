@@ -18,19 +18,28 @@ const registro = (id: string, extra: Partial<RegistroExportado> = {}) => ({
 });
 
 const completo = (): DadosDoDiario => ({
-  registros: [registro('r1'), registro('r2', { tipo: 'escolha' })],
-  registro_pilares: [
-    { registro_id: 'r1', pilar: 'saude', parte: 'saude.corpo' },
+  registros: [
+    registro('00000000-0000-7000-8000-000000000001'),
+    registro('00000000-0000-7000-8000-000000000002', { tipo: 'escolha' }),
   ],
-  registro_emocoes: [{ registro_id: 'r1', emocao: 'calma' }],
+  registro_pilares: [
+    {
+      registro_id: '00000000-0000-7000-8000-000000000001',
+      pilar: 'saude',
+      parte: 'saude.corpo',
+    },
+  ],
+  registro_emocoes: [
+    { registro_id: '00000000-0000-7000-8000-000000000001', emocao: 'calma' },
+  ],
   analises: [
     {
-      id: 'a1',
+      id: '00000000-0000-7000-8000-0000000000a1',
       tipo: 'dia',
       periodo_inicio: '2026-11-20',
       periodo_fim: '2026-11-20',
       texto: 'análise fictícia',
-      registros_considerados: ['r1'],
+      registros_considerados: ['00000000-0000-7000-8000-000000000001'],
       criado_em: '2026-11-20T23:00:00Z',
     },
   ],
@@ -150,7 +159,9 @@ describe('chaves de protótipo e cópias', () => {
   it('limita a quantidade de erros', () => {
     const dados = completo();
     dados.registros = Array.from({ length: 200 }, (_ignorado, posicao) =>
-      registro(`x${posicao}`, { tipo: 'invalido' as never }),
+      registro(`00000000-0000-7000-8000-${String(posicao).padStart(12, '0')}`, {
+        tipo: 'invalido' as never,
+      }),
     );
     const validacao = validarArquivo(arquivo(dados));
     expect(validacao.valido).toBe(false);
@@ -161,12 +172,17 @@ describe('chaves de protótipo e cópias', () => {
 describe('regras extras do plano', () => {
   it('retorno ligado a uma vivência guardada é recusado', () => {
     const dados = completo();
-    dados.registros = [registro('r3', { tipo: 'retorno', escolha_id: 'r1' })];
+    dados.registros = [
+      registro('00000000-0000-7000-8000-000000000003', {
+        tipo: 'retorno',
+        escolha_id: '00000000-0000-7000-8000-000000000001',
+      }),
+    ];
     dados.registro_pilares = [];
     dados.registro_emocoes = [];
     dados.analises = [];
     const plano = planejarImportacao(arquivo(dados), {
-      registros: ['r1'],
+      registros: ['00000000-0000-7000-8000-000000000001'],
       analises: [],
       escolhas: [],
       preferencias: [],
@@ -188,7 +204,9 @@ describe('regras extras do plano', () => {
     ['nivel_ia', 2.5],
   ])('recusa %s = %p', (campo, valor) => {
     const dados = completo();
-    dados.registros = [registro('r1', { [campo]: valor })];
+    dados.registros = [
+      registro('00000000-0000-7000-8000-000000000001', { [campo]: valor }),
+    ];
     dados.registro_pilares = [];
     dados.registro_emocoes = [];
     expect(planejarImportacao(arquivo(dados), nenhum).contagem).toEqual({
@@ -201,7 +219,7 @@ describe('regras extras do plano', () => {
   it('aceita limites e null', () => {
     const dados = completo();
     dados.registros = [
-      registro('r1', {
+      registro('00000000-0000-7000-8000-000000000001', {
         peso_final: 100,
         nota_emocoes: 0,
         nota_ia: null,
@@ -213,5 +231,71 @@ describe('regras extras do plano', () => {
     expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
       0,
     );
+  });
+
+  it('id fora do formato do app recusa o arquivo sem citar o valor', () => {
+    const textoNoId = 'texto-fictício-no-id';
+    const campos: ((dados: DadosDoDiario) => void)[] = [
+      (dados) => (dados.registros[0]!.id = textoNoId),
+      (dados) => (dados.registros[1]!.continuacao_de = textoNoId),
+      (dados) => (dados.registro_pilares[0]!.registro_id = textoNoId),
+      (dados) => (dados.registro_emocoes[0]!.registro_id = textoNoId),
+      (dados) => (dados.analises[0]!.id = textoNoId),
+      (dados) => (dados.analises[0]!.registros_considerados = [textoNoId]),
+      (dados) => {
+        dados.registros[1]!.tipo = 'retorno';
+        dados.registros[1]!.escolha_id = textoNoId;
+      },
+    ];
+    for (const alterar of campos) {
+      const dados = completo();
+      alterar(dados);
+      const validacao = validarArquivo(arquivo(dados));
+      expect(validacao.valido).toBe(false);
+      expect(JSON.stringify(validacao)).not.toContain(textoNoId);
+    }
+  });
+
+  it('id com marcação, espaço ou tamanho errado não passa; UUID de qualquer versão passa', () => {
+    const dados = completo();
+    for (const ruim of [
+      '',
+      ' ',
+      '../x',
+      '00000000-0000-7000-8000-00000000000z',
+      '00000000-0000-7000-8000-0000000000011',
+      '00000000000070008000000000000001',
+    ]) {
+      dados.registros[0]!.id = ruim;
+      expect(validarArquivo(arquivo(dados)).valido).toBe(false);
+    }
+    const dadosValidos = completo();
+    dadosValidos.registros[1]!.id = '123e4567-e89b-42d3-a456-426614174000';
+    expect(validarArquivo(arquivo(dadosValidos)).valido).toBe(true);
+  });
+
+  it('muitas marcas são validadas em passada única, sem busca por marca', () => {
+    const total = 100_000;
+    const arquivoBruto = JSON.parse(JSON.stringify(arquivo(completo())));
+    const marcas = Array.from({ length: total }, (_ignorado, posicao) => ({
+      escolha_id: `00000000-0000-7000-8000-${String(posicao).padStart(12, '0')}`,
+      agora_nao: true,
+      pedido_apagado: false,
+    }));
+    // Marca repetida: só a primeira vale.
+    marcas.push({ ...marcas[0]!, agora_nao: false });
+    arquivoBruto.dados.pedidos_retorno = marcas;
+    const inicio = Date.now();
+    const validacao = validarArquivo(arquivoBruto);
+    const duracao = Date.now() - inicio;
+    expect(
+      validacao.valido && validacao.arquivo.dados.pedidos_retorno,
+    ).toHaveLength(total);
+    expect(
+      validacao.valido &&
+        validacao.arquivo.dados.pedidos_retorno?.[0]?.agora_nao,
+    ).toBe(true);
+    // Busca quadrática levaria minutos aqui (1e10 comparações); linear, milissegundos.
+    expect(duracao).toBeLessThan(10_000);
   });
 });

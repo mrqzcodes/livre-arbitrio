@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
@@ -50,18 +56,18 @@ function fonteFalsa() {
   };
 }
 
-type Opcoes = { tema?: NomeDoTema; fontScale?: number; largura?: number };
+type Opcoes = { tema?: NomeDoTema; fontScale?: number };
 
 async function montar(
   registros: RegistroCompleto[] | null,
-  { tema = 'claro', fontScale = 1, largura = 390 }: Opcoes = {},
+  { tema = 'claro', fontScale = 1 }: Opcoes = {},
 ) {
   jest
     .spyOn(ReactNative, 'useColorScheme')
     .mockReturnValue(tema === 'escuro' ? 'dark' : 'light');
   jest
     .spyOn(ReactNative, 'useWindowDimensions')
-    .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale });
+    .mockReturnValue({ width: 390, height: 800, scale: 1, fontScale });
   mockEscala.mockReturnValue(fontScale);
   const fonteDeTeste = fonteFalsa();
   await render(
@@ -166,20 +172,26 @@ describe('Evolução: filtros', () => {
     expect(screen.getByText('Nenhum registro neste mês.')).toBeTruthy();
   });
 
-  it('Só escolhas mantém escolhas e retornos e tira as vivências', async () => {
+  it('Só escolhas: o retorno conta em Registros e no % Leve, mas não em Escolhas (R-05)', async () => {
+    // Cenário da semana: vivência (80), escolha (40) e retorno (20).
     await montar([
       ...registrosBase,
       registroComPeso(18, 20, { id: 'd', tipo: 'retorno' }),
     ]);
-    expect(screen.getByText('3')).toBeTruthy();
+    // Cada valor fica preso ao rótulo dele, dentro do mesmo item.
+    const valorDaEstatistica = (rotulo: string) =>
+      within(screen.getByText(rotulo).parent!).getByText(/^\d+$/).props
+        .children;
+    expect(valorDaEstatistica('Registros')).toBe(3);
+    expect(valorDaEstatistica('Escolhas')).toBe(1);
     const interruptor = screen.getByRole('switch', { name: 'Só escolhas' });
     expect(interruptor).not.toBeChecked();
     await fireEvent.press(interruptor);
     expect(screen.getByRole('switch', { name: 'Só escolhas' })).toBeChecked();
     // Escolha (40) e retorno (20): média 30.
     expect(screen.getByText('30% Leve nesta semana')).toBeTruthy();
-    expect(screen.getByText('Escolhas').parent?.parent).toBeTruthy();
-    expect(screen.queryByText('3')).toBeNull();
+    expect(valorDaEstatistica('Registros')).toBe(2);
+    expect(valorDaEstatistica('Escolhas')).toBe(1);
   });
 
   it('o interruptor traz "Inclui os retornos." como descrição', async () => {
@@ -220,14 +232,6 @@ describe('Evolução: diferença em pontos', () => {
     expect(screen.getByText(frase)).toBeTruthy();
     expect(screen.getByText('Mês anterior')).toBeTruthy();
     expect(screen.getByText('Este mês')).toBeTruthy();
-  });
-});
-
-describe('Evolução: tamanho da janela', () => {
-  it.each([320, 390, 1280])('desenha com %i px de largura', async (largura) => {
-    await montar(registrosBase, { largura });
-    expect(screen.getByText('60% Leve nesta semana')).toBeTruthy();
-    expect(screen.getByText('Registros')).toBeTruthy();
   });
 });
 

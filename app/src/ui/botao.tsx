@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Icone, type NomeDoIcone } from './icone';
 import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
@@ -86,14 +87,29 @@ export function Botao({
 }: PropsDoBotao) {
   const visual = useVisual(variante);
   const { focado, pressionado, eventos } = useInteracao(demonstracao);
+  const referencia = useRef<ComponentRef<typeof Pressable>>(null);
+  // Na web o Pressable do react-native-web sobrescreve `aria-disabled` com o
+  // seu `disabled` (e aria-disabled="true" num <button> vira o atributo
+  // `disabled`). Então o aria-disabled do ocupado vai direto no elemento.
+  useEffect(() => {
+    const elemento = referencia.current as unknown as HTMLElement | null;
+    if (!elemento || typeof elemento.setAttribute !== 'function') return;
+    if (ocupado && !desabilitado)
+      elemento.setAttribute('aria-disabled', 'true');
+    else if (!desabilitado) elemento.removeAttribute('aria-disabled');
+  }, [ocupado, desabilitado]);
   return (
     <Pressable
       role="button"
       accessibilityLabel={rotulo}
       aria-disabled={desabilitado || ocupado}
       accessibilityState={{ disabled: desabilitado || ocupado }}
+      ref={referencia}
       disabled={desabilitado ? true : undefined}
-      onPress={aoPressionar}
+      // Ocupado não passa `disabled`: o react-native-web o transformaria no
+      // atributo HTML `disabled`, que tira o foco. O toque, Enter e Espaço
+      // são ignorados por aqui.
+      onPress={ocupado ? undefined : aoPressionar}
       {...eventos}
       style={[
         {

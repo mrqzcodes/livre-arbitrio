@@ -9,4 +9,5 @@ export * from './preferencias';
 export * from './calendario';
 export * from './evolucao';
 export { avisaApoio, VERSAO_APOIO_TERMOS } from './apoio-termos';
+export { marcaDeApoio } from './marca-de-apoio';
 export * from './ordem-do-catalogo';

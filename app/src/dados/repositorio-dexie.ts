@@ -17,6 +17,7 @@ import {
   ordenarEmocoes,
   ordenarPilares,
   pesoFinal,
+  marcaDeApoio,
   montarArquivo,
   planejarImportacao,
   type ArquivoExportado,
@@ -267,7 +268,7 @@ export class RepositorioDexie implements RepositorioDoDiario {
       peso_final: peso.peso_final,
       descricao_ia: null,
       status_ia: texto.trim() === '' ? 'sem_texto' : 'pendente',
-      alerta_apoio: false,
+      alerta_apoio: marcaDeApoio(texto),
       versao_catalogo: VERSAO_CATALOGO,
       versao_prompt: null,
     };

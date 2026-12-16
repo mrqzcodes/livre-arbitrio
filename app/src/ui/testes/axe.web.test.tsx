@@ -68,6 +68,17 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     expect(raiz.querySelectorAll('[role="checkbox"]').length).toBeGreaterThan(
       0,
     );
+    // Itens da VF-10: bateria cartão, 0%, 1% e 100%, botão ocupado, erro.
+    const texto = raiz.textContent ?? '';
+    ['Leve 0%', 'Leve 1%', 'Leve 100%', 'Pesado 100%'].forEach((nome) =>
+      expect(texto).toContain(nome),
+    );
+    expect(
+      raiz.querySelectorAll('[role="button"][aria-disabled="true"]').length,
+    ).toBeGreaterThan(0);
+    expect(
+      raiz.querySelector('[id="mensagem-de-erro-de-demonstracao"]'),
+    ).not.toBeNull();
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });

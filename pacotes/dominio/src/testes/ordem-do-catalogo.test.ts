@@ -6,29 +6,33 @@ import {
   pilarDoIcone,
 } from '../ordem-do-catalogo';
 
-const partes = CATALOGO.pilares.flatMap((p) =>
-  p.partes.map((x) => ({ pilar: p.codigo, parte: x.codigo })),
+const partes = CATALOGO.pilares.flatMap((pilar) =>
+  pilar.partes.map((parte) => ({ pilar: pilar.codigo, parte: parte.codigo })),
 );
-const emocoes = CATALOGO.emocoes.map((e) => ({ emocao: e.codigo }));
-const inverso = <T>(l: T[]) => [...l].reverse();
+const emocoes = CATALOGO.emocoes.map((emocao) => ({ emocao: emocao.codigo }));
+const inverso = <T>(lista: T[]) => [...lista].reverse();
 
 describe('ordenarPilares', () => {
   it('põe partes de vários pilares na ordem do catálogo', () => {
     expect(ordenarPilares(inverso(partes))).toEqual(partes);
   });
   it('ordena várias partes do mesmo pilar pela ordem da parte, não do código', () => {
-    const p = CATALOGO.pilares[1]!; // trabalho: carreira, expectativas, salario
-    const marcadas = [p.partes[2]!, p.partes[0]!, p.partes[1]!].map((x) => ({
-      pilar: p.codigo,
-      parte: x.codigo,
+    const pilarTrabalho = CATALOGO.pilares[1]!; // trabalho: carreira, expectativas, salario
+    const marcadas = [
+      pilarTrabalho.partes[2]!,
+      pilarTrabalho.partes[0]!,
+      pilarTrabalho.partes[1]!,
+    ].map((parteMarcada) => ({
+      pilar: pilarTrabalho.codigo,
+      parte: parteMarcada.codigo,
     }));
-    expect(ordenarPilares(marcadas).map((x) => x.parte)).toEqual(
-      p.partes.map((x) => x.codigo),
+    expect(ordenarPilares(marcadas).map((item) => item.parte)).toEqual(
+      pilarTrabalho.partes.map((parte) => parte.codigo),
     );
   });
   it('o último pilar do catálogo (Fé) fica por último', () => {
-    const r = ordenarPilares([partes.at(-1)!, partes[0]!]);
-    expect(r.at(-1)!.pilar).toBe('fe');
+    const ordenadas = ordenarPilares([partes.at(-1)!, partes[0]!]);
+    expect(ordenadas.at(-1)!.pilar).toBe('fe');
   });
   it('não altera a entrada, mantém campos extras e aceita vazio', () => {
     const entrada = [
@@ -36,7 +40,7 @@ describe('ordenarPilares', () => {
       { ...partes[0]!, extra: 2 },
     ];
     const copia = [...entrada];
-    expect(ordenarPilares(entrada).map((x) => x.extra)).toEqual([2, 1]);
+    expect(ordenarPilares(entrada).map((item) => item.extra)).toEqual([2, 1]);
     expect(entrada).toEqual(copia);
     expect(ordenarPilares([])).toEqual([]);
   });
@@ -45,8 +49,8 @@ describe('ordenarPilares', () => {
 describe('ordenarEmocoes', () => {
   it('ordena emoções dos três grupos gravadas fora de ordem', () => {
     const neutro = emocoes.at(-1)!;
-    const pesada = emocoes.find((e) => e.emocao === 'raiva')!;
-    const leve = emocoes.find((e) => e.emocao === 'calma')!;
+    const pesada = emocoes.find((emocao) => emocao.emocao === 'raiva')!;
+    const leve = emocoes.find((emocao) => emocao.emocao === 'calma')!;
     expect(ordenarEmocoes([neutro, pesada, leve])).toEqual([
       leve,
       pesada,

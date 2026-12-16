@@ -94,25 +94,72 @@ Risco registrado para a revisão jurídica: sem conta, não há verificação de
 - Apagar um registro apaga só o registro (e, se for uma escolha, o retorno ligado a ela e o lembrete no servidor). As análises guardam a lista dos registros que usaram (`registros_considerados`), que pode conter IDs de registros já apagados; é por essa lista que o app sabe quando mostrar o aviso ao apagar.
 - Catálogo (pilares, partes, emoções, régua, limites) num arquivo versionado compartilhado entre app e API.
 
-## Estrutura do repositório (proposta)
+## Estrutura do repositório
+
+Marcado "(previsto)": ainda não existe no repositório.
 
 ```
 livre-arbitrio/
-├─ compartilhado/catalogo.json   # pilares, emoções, régua, limites (versionado)
-├─ pacotes/dominio/              # regras puras em TypeScript, com testes
+├─ compartilhado/                # catálogo e lista do aviso de apoio (JSON versionado), fora dos workspaces
+├─ pacotes/dominio/              # regras puras em TypeScript
+│  └─ src/testes/                # testes do domínio
 ├─ app/                          # Expo (TypeScript)
 │  ├─ src/app/                   # rotas (Expo Router)
-│  ├─ src/dados/                 # repositórios: web (Dexie) e nativo (expo-sqlite, depois)
-│  ├─ src/ia/                    # cliente da API, fila de recálculo
-│  ├─ src/telas/                 # telas, fluxos e componentes de cada área
-│  └─ src/ui/                    # design system acessível (tokens, componentes)
+│  ├─ src/dados/                 # repositório: Dexie na web (expo-sqlite no nativo: previsto)
+│  ├─ src/ia/                    # (previsto) cliente da API, fila de recálculo
+│  ├─ src/telas/<área>/          # telas, fluxos e componentes de cada área
+│  ├─ src/ui/                    # design system (tokens, componentes, navegação)
+│  ├─ src/testes/                # testes que atravessam áreas (rotas, navegação, regra de cor)
+│  └─ e2e/                       # verificação em navegador real, rodada à mão
 ├─ api/                          # FastAPI (Python) para Vercel Functions
-│  ├─ app/rotas/                 # /v1/peso, /v1/retorno, /v1/analise-dia, /v1/resumo, /v1/padroes, /v1/lembretes
-│  ├─ app/ia/                    # provedores, validação, detector de conselho
-│  └─ app/limites/               # contadores e teto de gasto (Supabase)
-├─ prompts/                      # prompts versionados (vindos do kit de teste)
+│  ├─ index.py                   # função da Vercel
+│  ├─ _app/rotas/                # hoje só /v1/saude; previstas: /v1/peso, /v1/retorno, /v1/analise-dia, /v1/resumo, /v1/padroes, /v1/lembretes
+│  ├─ _app/ia/                   # (previsto) provedores, validação, detector de conselho
+│  ├─ _app/limites/              # (previsto) contadores e teto de gasto (Supabase)
+│  └─ _testes/                   # testes da API (pytest)
+├─ prompts/                      # (previsto) prompts versionados; hoje só `.gitkeep`
+├─ scripts/                      # scripts do build e da publicação, com os testes ao lado
 └─ docs/
 ```
+
+## Padrões das pastas
+
+**Papel de cada pasta**
+
+- Raiz, `pacotes/*` e `app`: monorepo com npm workspaces (`workspaces` do `package.json` da raiz). Um `npm install` na raiz instala tudo e os scripts da raiz (`lint`, `typecheck`, `test`, `check`) rodam em todos os workspaces.
+- `pacotes/dominio`: camada de domínio isolada. Regras em TypeScript puro, sem tela nem banco. Entrada única: `src/index.ts`, publicada como `@livre-arbitrio/dominio`.
+- `app/src/dados`: padrão Repository. `repositorio.ts` define a interface (`RepositorioDoDiario`); `repositorio-dexie.ts` a implementa sobre IndexedDB; `repositorio-do-app.ts` cria a instância usada pelo app.
+- `app/src/telas/<área>`: pastas por funcionalidade (hoje `boas-vindas`, `calendario`, `diario`, `escolhas-e-retornos`, `privacidade-e-dados`, `registro`, `registro-aberto`, `retorno`). Cada área guarda suas telas, seus ganchos e seus componentes.
+- `app/src/app`: rotas do Expo Router. Cada rota só monta a tela que vem de `telas/`.
+- `app/src/ui`: componentes compartilhados, tema (tokens) e estrutura de navegação.
+- `api/`: FastAPI para a Vercel. `index.py` é a função; o código fica em `_app/`. Hoje só existe a rota de saúde.
+- `prompts/`: reservada para a 1b; hoje só tem `.gitkeep`.
+- `scripts/`: scripts Node do build e da publicação (`gerar-sw.mjs` gera o service worker; `verificar-dist.mjs` confere a CSP e o bundle).
+
+**Quem pode importar quem**
+
+Só o que o `eslint.config.js` impõe (o `npm run lint` não aceita avisos):
+
+- `pacotes/dominio` não importa React, React Native, Expo nem Dexie, e não usa import dinâmico.
+- No `app`, o domínio só entra por `@livre-arbitrio/dominio`: caminho até `pacotes/dominio` ou subcaminho do pacote dá erro.
+- No `app`, só `app/src/dados` importa Dexie.
+- `app/src/ui` não importa `app/src/telas`.
+- No `app`, cor literal (hex, `rgb()`, `hsl()`) dá erro; a cor vem dos tokens de `app/src/ui/tokens.ts`.
+- `console` dá erro em todo o repositório.
+
+É costume, sem regra no lint: `telas` e `ui` leem dados pelos módulos de `app/src/dados`; `dados` não importa `telas`; as rotas de `app/src/app` só montam telas. Hoje `app/src/ui` também importa `app/src/dados` (`faixa-ligada.tsx`, `iniciar-pwa.ts`); o lint não proíbe.
+
+**Por que `compartilhado/` fica fora dos workspaces**
+
+O catálogo (`catalogo.json`) e a lista do aviso de apoio (`apoio-termos.json`) são dados, não pacote com código. Hoje o domínio os lê por caminho relativo (`../../../compartilhado/...`), e o app recebe o catálogo pelo domínio. A API (1b) vai ler os mesmos arquivos em Python, que não usa npm: por isso a pasta fica na raiz, sem `package.json`, em vez de dentro de um workspace.
+
+**Onde ficam os testes**
+
+Em pastas `testes/` ao lado do código que testam: `pacotes/dominio/src/testes/`, `app/src/dados/testes/`, `app/src/ui/testes/`, `app/src/telas/<área>/testes/` e `app/src/testes/` (testes que atravessam áreas). Exceções:
+
+- `scripts/*.test.mjs`: ao lado do script, rodados por `npm run test:scripts` (parte do `npm run check`).
+- `api/_testes/`: pytest, no job `api` do CI; não entram no `npm run check`. O prefixo `_` segue o de `_app/`.
+- `app/e2e/bateria.e2e.mjs`: verificação em navegador real, rodada à mão; nenhum script do `package.json` nem o CI a chama.
 
 ## Etapas
 

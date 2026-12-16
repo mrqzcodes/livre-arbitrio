@@ -17,7 +17,7 @@ export type PesoFinal = {
  */
 export function notaDaIaPeloNivel(nivel: number): number {
   const item = Number.isInteger(nivel)
-    ? CATALOGO.regua.find((n) => n.nivel === nivel)
+    ? CATALOGO.regua.find((nivelDaRegua) => nivelDaRegua.nivel === nivel)
     : undefined;
   if (!item) throw new Error('nivel da ia invalido');
   return item.percentual_leve;

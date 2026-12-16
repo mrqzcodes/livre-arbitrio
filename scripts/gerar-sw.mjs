@@ -25,9 +25,9 @@ const raiz = resolve(fileURLToPath(import.meta.url), '..', '..');
 export const PREFIXO_DO_CACHE = 'la-';
 
 function arquivos(pasta) {
-  return readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
-    const caminho = join(pasta, e.name);
-    return e.isDirectory() ? arquivos(caminho) : [caminho];
+  return readdirSync(pasta, { withFileTypes: true }).flatMap((entrada) => {
+    const caminho = join(pasta, entrada.name);
+    return entrada.isDirectory() ? arquivos(caminho) : [caminho];
   });
 }
 
@@ -50,24 +50,26 @@ export function listaDoDist(dist) {
   const hash = createHash('sha256');
   const caminhos = [];
   const ordenados = arquivos(dist)
-    .map((a) => relative(dist, a))
+    .map((caminhoAbsoluto) => relative(dist, caminhoAbsoluto))
     .filter(
-      (r) =>
-        r !== 'sw.js' &&
-        !r.endsWith('.map') &&
+      (caminhoRelativo) =>
+        caminhoRelativo !== 'sw.js' &&
+        !caminhoRelativo.endsWith('.map') &&
         // Secundários: a instalação não pode travar por eles (a página 404 e
         // o mapa de rotas do Expo não são necessários para abrir offline).
-        r !== '+not-found.html' &&
-        basename(r) !== '.routes.json' &&
-        !r.startsWith(
+        caminhoRelativo !== '+not-found.html' &&
+        basename(caminhoRelativo) !== '.routes.json' &&
+        !caminhoRelativo.startsWith(
           '(',
         ) /* grupo de rotas do Expo Router: cópia sem URL própria */,
     )
     .sort();
-  for (const r of ordenados) {
-    const publico = caminhoPublico(r);
+  for (const caminhoRelativo of ordenados) {
+    const publico = caminhoPublico(caminhoRelativo);
     caminhos.push(publico);
-    hash.update(`${publico}\n`).update(readFileSync(join(dist, r)));
+    hash
+      .update(`${publico}\n`)
+      .update(readFileSync(join(dist, caminhoRelativo)));
   }
   return { caminhos, versao: hash.digest('hex').slice(0, 16) };
 }
@@ -113,8 +115,8 @@ self.addEventListener('activate', (evento) => {
       .then((nomes) =>
         Promise.all(
           nomes
-            .filter((n) => n.startsWith(PREFIXO) && n !== CACHE)
-            .map((n) => caches.delete(n)),
+            .filter((nome) => nome.startsWith(PREFIXO) && nome !== CACHE)
+            .map((nome) => caches.delete(nome)),
         ),
       ),
   );
@@ -134,7 +136,7 @@ self.addEventListener('fetch', (evento) => {
   if (url.origin !== self.location.origin) return;
   const caminho = caminhoDe(url);
   if (caminho.split('/')[1] === 'api') return;
-  const doCache = (chave) => caches.open(CACHE).then((c) => c.match(chave));
+  const doCache = (chave) => caches.open(CACHE).then((cache) => cache.match(chave));
   if (GUARDADOS.has(caminho)) {
     evento.respondWith(
       doCache(caminho).then((achado) => achado || fetch(pedido)),

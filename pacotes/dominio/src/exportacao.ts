@@ -113,38 +113,40 @@ export type ResultadoValidacao =
   | { valido: false; erros: string[] };
 
 type Objeto = Record<string, unknown>;
-type Regra = (v: unknown) => boolean;
+type Regra = (valor: unknown) => boolean;
 
-const ehObjeto = (v: unknown): v is Objeto =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const texto: Regra = (v) => typeof v === 'string';
-const idValido: Regra = (v) => typeof v === 'string' && v.trim() !== '';
-const numero: Regra = (v) => typeof v === 'number' && Number.isFinite(v);
-const booleano: Regra = (v) => typeof v === 'boolean';
+const ehObjeto = (valor: unknown): valor is Objeto =>
+  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+const texto: Regra = (valor) => typeof valor === 'string';
+const idValido: Regra = (valor) =>
+  typeof valor === 'string' && valor.trim() !== '';
+const numero: Regra = (valor) =>
+  typeof valor === 'number' && Number.isFinite(valor);
+const booleano: Regra = (valor) => typeof valor === 'boolean';
 const opcional =
-  (r: Regra): Regra =>
-  (v) =>
-    v === undefined || v === null || r(v);
-const em =
-  (...ops: string[]): Regra =>
-  (v) =>
-    typeof v === 'string' && ops.includes(v);
+  (regra: Regra): Regra =>
+  (valor) =>
+    valor === undefined || valor === null || regra(valor);
+const umDe =
+  (...valoresPermitidos: string[]): Regra =>
+  (valor) =>
+    typeof valor === 'string' && valoresPermitidos.includes(valor);
 
 const MAX_ERROS = 50;
 
 /** Lê só chave própria: `__proto__`, `constructor` etc. nunca vêm do protótipo. */
-const ler = (o: Objeto, k: string): unknown =>
-  Object.hasOwn(o, k) ? o[k] : undefined;
+const ler = (objeto: Objeto, chave: string): unknown =>
+  Object.hasOwn(objeto, chave) ? objeto[chave] : undefined;
 
 /** Registra um erro por chave própria fora da lista (sem citar a chave). */
 function chavesPermitidas(
-  o: Objeto,
+  objeto: Objeto,
   permitidas: readonly string[],
   onde: string,
   erros: string[],
 ): void {
-  for (const k of Object.keys(o))
-    if (!permitidas.includes(k)) erros.push(`${onde}: campo não permitido`);
+  for (const chave of Object.keys(objeto))
+    if (!permitidas.includes(chave)) erros.push(`${onde}: campo não permitido`);
 }
 
 /**
@@ -162,15 +164,16 @@ function checarLinhas(
     return [];
   }
   const linhas: Objeto[] = [];
-  valor.forEach((l, i) => {
-    const o = `${onde}[${i}]`;
-    if (!ehObjeto(l)) return void erros.push(`${o}: não é objeto`);
-    chavesPermitidas(l, Object.keys(campos), o, erros);
+  valor.forEach((linha, posicao) => {
+    const ondeDaLinha = `${onde}[${posicao}]`;
+    if (!ehObjeto(linha))
+      return void erros.push(`${ondeDaLinha}: não é objeto`);
+    chavesPermitidas(linha, Object.keys(campos), ondeDaLinha, erros);
     const copia: Objeto = {};
-    for (const [k, regra] of Object.entries(campos)) {
-      const v = ler(l, k);
-      if (!regra(v)) erros.push(`${o}.${k}: inválido`);
-      if (v !== undefined) copia[k] = v;
+    for (const [campo, regra] of Object.entries(campos)) {
+      const valorDoCampo = ler(linha, campo);
+      if (!regra(valorDoCampo)) erros.push(`${ondeDaLinha}.${campo}: inválido`);
+      if (valorDoCampo !== undefined) copia[campo] = valorDoCampo;
     }
     linhas.push(copia);
   });
@@ -183,8 +186,8 @@ function idsUnicos(
   erros: string[],
 ): Set<string> {
   const ids = new Set<string>();
-  for (const l of linhas) {
-    const id = String(l.id);
+  for (const linha of linhas) {
+    const id = String(linha.id);
     if (ids.has(id)) erros.push(`${onde}: id repetido`);
     ids.add(id);
   }
@@ -195,7 +198,7 @@ const CAMPOS_REGISTRO: Record<string, Regra> = {
   id: idValido,
   criado_em: idValido,
   dia_local: texto,
-  tipo: em('vivencia', 'escolha', 'retorno'),
+  tipo: umDe('vivencia', 'escolha', 'retorno'),
   texto: opcional(texto),
   escolha_id: opcional(idValido),
   prazo_retorno: opcional(texto),
@@ -207,11 +210,11 @@ const CAMPOS_REGISTRO: Record<string, Regra> = {
   peso_final: opcional(numero),
   descricao_ia: opcional(texto),
   status_ia: opcional(
-    em('pendente', 'ok', 'sem_texto', 'sem_consentimento', 'falhou'),
+    umDe('pendente', 'ok', 'sem_texto', 'sem_consentimento', 'falhou'),
   ),
   alerta_apoio: opcional(booleano),
-  versao_catalogo: opcional((v) => Number.isInteger(v)),
-  versao_prompt: opcional((v) => texto(v) || numero(v)),
+  versao_catalogo: opcional((valor) => Number.isInteger(valor)),
+  versao_prompt: opcional((valor) => texto(valor) || numero(valor)),
 };
 
 const CHAVES_DO_ARQUIVO = [
@@ -264,8 +267,8 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     erros,
   );
   const idsRegistros = idsUnicos(registros, 'dados.registros', erros);
-  for (const r of registros)
-    if (r.tipo === 'retorno' && !idValido(r.escolha_id))
+  for (const registro of registros)
+    if (registro.tipo === 'retorno' && !idValido(registro.escolha_id))
       erros.push('dados.registros: retorno sem escolha_id');
 
   const pilares = checarLinhas(
@@ -280,8 +283,8 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     { registro_id: idValido, emocao: texto, intensidade: opcional(texto) },
     erros,
   );
-  for (const l of [...pilares, ...emocoes])
-    if (!idsRegistros.has(String(l.registro_id)))
+  for (const linha of [...pilares, ...emocoes])
+    if (!idsRegistros.has(String(linha.registro_id)))
       erros.push('dados: pilar ou emoção sem registro no arquivo');
 
   const analises = checarLinhas(
@@ -289,11 +292,12 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     'dados.analises',
     {
       id: idValido,
-      tipo: em('dia', 'resumo', 'padroes'),
+      tipo: umDe('dia', 'resumo', 'padroes'),
       periodo_inicio: texto,
       periodo_fim: texto,
       texto,
-      registros_considerados: (v) => Array.isArray(v) && v.every(idValido),
+      registros_considerados: (ids) =>
+        Array.isArray(ids) && ids.every(idValido),
       criado_em: idValido,
     },
     erros,
@@ -308,10 +312,10 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
   const preferencias: PreferenciaExportada[] = [];
   if (!Array.isArray(brutas)) erros.push('dados.preferencias: esperado lista');
   else
-    for (const l of brutas) {
-      if (!ehObjeto(l)) continue;
-      const chave = ler(l, 'chave');
-      const valor = ler(l, 'valor');
+    for (const linhaBruta of brutas) {
+      if (!ehObjeto(linhaBruta)) continue;
+      const chave = ler(linhaBruta, 'chave');
+      const valor = ler(linhaBruta, 'valor');
       if (erroDePreferencia(chave, valor) === undefined)
         preferencias.push({
           chave: chave as string,
@@ -326,19 +330,19 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
   if (marcasBrutas != null && !Array.isArray(marcasBrutas))
     erros.push('dados.pedidos_retorno: esperado lista');
   else
-    for (const l of marcasBrutas ?? []) {
-      if (!ehObjeto(l)) continue;
+    for (const linhaBruta of marcasBrutas ?? []) {
+      if (!ehObjeto(linhaBruta)) continue;
       const [id, agoraNao, apagado] = [
-        ler(l, 'escolha_id'),
-        ler(l, 'agora_nao'),
-        ler(l, 'pedido_apagado'),
+        ler(linhaBruta, 'escolha_id'),
+        ler(linhaBruta, 'agora_nao'),
+        ler(linhaBruta, 'pedido_apagado'),
       ];
       if (
         typeof id === 'string' &&
         idValido(id) &&
         typeof agoraNao === 'boolean' &&
         typeof apagado === 'boolean' &&
-        !pedidos_retorno.some((m) => m.escolha_id === id)
+        !pedidos_retorno.some((marca) => marca.escolha_id === id)
       )
         pedidos_retorno.push({
           escolha_id: id,
@@ -394,8 +398,11 @@ export type IdsGuardados = {
   marcas?: Iterable<string>;
 };
 
-const entre = (v: number | null | undefined, min: number, max: number) =>
-  v == null || (v >= min && v <= max);
+const entre = (
+  valor: number | null | undefined,
+  minimo: number,
+  maximo: number,
+) => valor == null || (valor >= minimo && valor <= maximo);
 
 function diaValido(dia: string): boolean {
   try {
@@ -408,53 +415,66 @@ function diaValido(dia: string): boolean {
 
 const INSTANTE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
-const instanteValido = (v: string): boolean =>
-  INSTANTE.test(v) && diaValido(v.slice(0, 10)) && !Number.isNaN(Date.parse(v));
+const instanteValido = (valor: string): boolean =>
+  INSTANTE.test(valor) &&
+  diaValido(valor.slice(0, 10)) &&
+  !Number.isNaN(Date.parse(valor));
 
 /** Conteúdo do registro cabe no catálogo atual e no calendário. */
 function conteudoValido(
-  r: RegistroExportado,
+  registro: RegistroExportado,
   pilares: RegistroPilarExportado[],
   emocoes: RegistroEmocaoExportado[],
 ): boolean {
-  if (!diaValido(r.dia_local)) return false;
-  if (!instanteValido(r.criado_em)) return false;
+  if (!diaValido(registro.dia_local)) return false;
+  if (!instanteValido(registro.criado_em)) return false;
   // Prazo e data de retorno ruins derrubariam a lista da área (R-07b).
-  if (r.tipo === 'escolha' && r.prazo_retorno == null) return false;
+  if (registro.tipo === 'escolha' && registro.prazo_retorno == null)
+    return false;
   if (
-    r.prazo_retorno != null &&
-    !CATALOGO.prazos.some((p) => p.codigo === r.prazo_retorno)
+    registro.prazo_retorno != null &&
+    !CATALOGO.prazos.some((prazo) => prazo.codigo === registro.prazo_retorno)
   )
     return false;
-  if (r.data_retorno != null && !diaValido(r.data_retorno)) return false;
+  if (registro.data_retorno != null && !diaValido(registro.data_retorno))
+    return false;
   // Linha repetida bateria na chave composta e derrubaria a importação toda.
   if (
-    new Set(pilares.map((p) => `${p.pilar}\u0000${p.parte}`)).size !==
-      pilares.length ||
-    new Set(emocoes.map((e) => e.emocao)).size !== emocoes.length
+    new Set(pilares.map((pilar) => `${pilar.pilar}\u0000${pilar.parte}`))
+      .size !== pilares.length ||
+    new Set(emocoes.map((emocao) => emocao.emocao)).size !== emocoes.length
   )
     return false;
   // Texto acima do limite é recusado com o registro, nunca cortado.
-  if (typeof r.texto === 'string' && !dentroDoLimite(r.texto)) return false;
+  if (typeof registro.texto === 'string' && !dentroDoLimite(registro.texto))
+    return false;
   if (
-    !entre(r.peso_final, 0, 100) ||
-    !entre(r.nota_emocoes, 0, 100) ||
-    !entre(r.nota_ia, 0, 100) ||
-    !entre(r.nivel_ia, 1, 5) ||
-    (r.nivel_ia != null && !Number.isInteger(r.nivel_ia))
+    !entre(registro.peso_final, 0, 100) ||
+    !entre(registro.nota_emocoes, 0, 100) ||
+    !entre(registro.nota_ia, 0, 100) ||
+    !entre(registro.nivel_ia, 1, 5) ||
+    (registro.nivel_ia != null && !Number.isInteger(registro.nivel_ia))
   )
     return false;
-  const pilaresOk = pilares.every((p) =>
+  const pilaresOk = pilares.every((pilar) =>
     CATALOGO.pilares.some(
-      (c) =>
-        c.codigo === p.pilar && c.partes.some((pt) => pt.codigo === p.parte),
+      (pilarDoCatalogo) =>
+        pilarDoCatalogo.codigo === pilar.pilar &&
+        pilarDoCatalogo.partes.some(
+          (parteDoCatalogo) => parteDoCatalogo.codigo === pilar.parte,
+        ),
     ),
   );
   const emocoesOk = emocoes.every(
-    (e) =>
-      CATALOGO.emocoes.some((c) => c.codigo === e.emocao) &&
-      (e.intensidade == null ||
-        CATALOGO.intensidades.some((i) => i.codigo === e.intensidade)),
+    (emocao) =>
+      CATALOGO.emocoes.some(
+        (emocaoDoCatalogo) => emocaoDoCatalogo.codigo === emocao.emocao,
+      ) &&
+      (emocao.intensidade == null ||
+        CATALOGO.intensidades.some(
+          (intensidadeDoCatalogo) =>
+            intensidadeDoCatalogo.codigo === emocao.intensidade,
+        )),
   );
   return pilaresOk && emocoesOk;
 }

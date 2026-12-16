@@ -7,16 +7,16 @@ import {
   rascunhoDeContinuacao,
 } from '../limite-de-texto';
 
-const TOM = '👍🏽';
+const TOM_DE_PELE = '👍🏽';
 const FAMILIA = '👨‍👩‍👧';
 const BANDEIRA = '🇧🇷';
 
 describe('contarCaracteres', () => {
   it('conta emojis compostos como 1', () => {
-    expect(contarCaracteres(TOM)).toBe(1);
+    expect(contarCaracteres(TOM_DE_PELE)).toBe(1);
     expect(contarCaracteres(FAMILIA)).toBe(1);
     expect(contarCaracteres(BANDEIRA)).toBe(1);
-    expect(contarCaracteres(TOM + FAMILIA + BANDEIRA)).toBe(3);
+    expect(contarCaracteres(TOM_DE_PELE + FAMILIA + BANDEIRA)).toBe(3);
   });
   it('conta acento composto e decomposto como 1', () => {
     expect(contarCaracteres('ação'.normalize('NFC'))).toBe(4);
@@ -34,8 +34,8 @@ describe('limite', () => {
     expect(dentroDoLimite(FAMILIA.repeat(5001))).toBe(false);
   });
   it('não corta o que já cabe', () => {
-    const t = 'a'.repeat(5000);
-    expect(cortarNoLimite(t)).toBe(t);
+    const textoNoLimite = 'a'.repeat(5000);
+    expect(cortarNoLimite(textoNoLimite)).toBe(textoNoLimite);
   });
   it('corta em 5.000 grafemas', () => {
     expect(contarCaracteres(cortarNoLimite('a'.repeat(6000)))).toBe(5000);
@@ -45,8 +45,8 @@ describe('limite', () => {
     const corte = cortarNoLimite(texto);
     expect(corte).toBe('a'.repeat(4999) + FAMILIA);
     expect(contarCaracteres(corte)).toBe(5000);
-    expect(cortarNoLimite('a'.repeat(4999) + TOM + 'b')).toBe(
-      'a'.repeat(4999) + TOM,
+    expect(cortarNoLimite('a'.repeat(4999) + TOM_DE_PELE + 'b')).toBe(
+      'a'.repeat(4999) + TOM_DE_PELE,
     );
   });
 });
@@ -59,17 +59,17 @@ describe('rascunhoDeContinuacao', () => {
     emocoes: [{ emocao: 'e', intensidade: 'i' }],
   };
   it('liga ao anterior, com texto vazio e seleção copiada', () => {
-    const r = rascunhoDeContinuacao(anterior);
-    expect(r.continuacao_de).toBe('r1');
-    expect(r.texto).toBe('');
-    expect(r.pilares).toEqual(anterior.pilares);
-    expect(r.emocoes).toEqual(anterior.emocoes);
+    const rascunho = rascunhoDeContinuacao(anterior);
+    expect(rascunho.continuacao_de).toBe('r1');
+    expect(rascunho.texto).toBe('');
+    expect(rascunho.pilares).toEqual(anterior.pilares);
+    expect(rascunho.emocoes).toEqual(anterior.emocoes);
   });
   it('não compartilha referência', () => {
-    const r = rascunhoDeContinuacao(anterior);
-    expect(r.pilares).not.toBe(anterior.pilares);
-    expect(r.pilares[0]).not.toBe(anterior.pilares[0]);
-    expect(r.emocoes).not.toBe(anterior.emocoes);
-    expect(r.emocoes[0]).not.toBe(anterior.emocoes[0]);
+    const rascunho = rascunhoDeContinuacao(anterior);
+    expect(rascunho.pilares).not.toBe(anterior.pilares);
+    expect(rascunho.pilares[0]).not.toBe(anterior.pilares[0]);
+    expect(rascunho.emocoes).not.toBe(anterior.emocoes);
+    expect(rascunho.emocoes[0]).not.toBe(anterior.emocoes[0]);
   });
 });

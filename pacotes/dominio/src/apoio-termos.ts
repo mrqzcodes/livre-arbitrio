@@ -67,12 +67,12 @@ const VIRGULA = ',';
 
 // ---------- texto ----------
 
-const semAcento = (s: string): string =>
-  s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const junta = (s: string): string => s.replace(/([a-z])\1+/g, '$1');
+const semAcento = (entrada: string): string =>
+  entrada.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const junta = (palavra: string): string => palavra.replace(/([a-z])\1+/g, '$1');
 /** Palavras de uma entrada da lista, na mesma forma do texto preparado. */
-const palavrasDe = (s: string): string[] =>
-  semAcento(s)
+const palavrasDe = (entrada: string): string[] =>
+  semAcento(entrada)
     .split(/[^a-z0-9]+/)
     .filter(Boolean)
     .map(junta);
@@ -89,31 +89,42 @@ const SIMBOLOS: Record<string, string> = {
 };
 
 /** Distância de uma letra: troca, falta, sobra ou duas vizinhas trocadas. */
-function aUmaLetra(a: string, b: string): boolean {
-  const d = a.length - b.length;
-  if (Math.abs(d) > 1) return false;
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  if (d === 0) {
+function aUmaLetra(palavra: string, outraPalavra: string): boolean {
+  const diferencaDeTamanho = palavra.length - outraPalavra.length;
+  if (Math.abs(diferencaDeTamanho) > 1) return false;
+  let posicaoDaDiferenca = 0;
+  while (
+    posicaoDaDiferenca < palavra.length &&
+    posicaoDaDiferenca < outraPalavra.length &&
+    palavra[posicaoDaDiferenca] === outraPalavra[posicaoDaDiferenca]
+  )
+    posicaoDaDiferenca++;
+  if (diferencaDeTamanho === 0) {
     return (
-      a.slice(i + 1) === b.slice(i + 1) ||
-      (a[i] === b[i + 1] &&
-        a[i + 1] === b[i] &&
-        a.slice(i + 2) === b.slice(i + 2))
+      palavra.slice(posicaoDaDiferenca + 1) ===
+        outraPalavra.slice(posicaoDaDiferenca + 1) ||
+      (palavra[posicaoDaDiferenca] === outraPalavra[posicaoDaDiferenca + 1] &&
+        palavra[posicaoDaDiferenca + 1] === outraPalavra[posicaoDaDiferenca] &&
+        palavra.slice(posicaoDaDiferenca + 2) ===
+          outraPalavra.slice(posicaoDaDiferenca + 2))
     );
   }
-  return d > 0 ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+  return diferencaDeTamanho > 0
+    ? palavra.slice(posicaoDaDiferenca + 1) ===
+        outraPalavra.slice(posicaoDaDiferenca)
+    : outraPalavra.slice(posicaoDaDiferenca + 1) ===
+        palavra.slice(posicaoDaDiferenca);
 }
 
 // ---------- padrões ----------
 
 type No =
-  | { k: 'p'; w: string }
-  | { k: 'num' }
-  | { k: 'seq'; n: No[] }
-  | { k: 'alt'; n: No[] }
-  | { k: 'opt'; n: No }
-  | { k: 'qq'; min: number; max: number };
+  | { tipo: 'p'; palavra: string }
+  | { tipo: 'num' }
+  | { tipo: 'seq'; filhos: No[] }
+  | { tipo: 'alt'; filhos: No[] }
+  | { tipo: 'opt'; filho: No }
+  | { tipo: 'qq'; minimo: number; maximo: number };
 
 type Parser = (fonte: string) => No;
 
@@ -131,90 +142,113 @@ function criarParser(
     if (feito) return feito;
     if (pilha.includes(nome)) throw new Error(`classe ${nome} circular`);
     pilha.push(nome);
-    const no: No = { k: 'alt', n: itens.map((i) => parse(i)) };
+    const noDaClasse: No = {
+      tipo: 'alt',
+      filhos: itens.map((item) => parse(item)),
+    };
     pilha.pop();
-    memo.set(nome, no);
-    return no;
+    memo.set(nome, noDaClasse);
+    return noDaClasse;
   };
 
-  const parse: Parser = (src) => {
-    let pos = 0;
-    const alt = (): No => {
-      const alts = [seq()];
-      while (src[pos] === '|') {
-        pos++;
-        alts.push(seq());
+  const parse: Parser = (fonte) => {
+    let posicao = 0;
+    const lerAlternativas = (): No => {
+      const alternativas = [lerSequencia()];
+      while (fonte[posicao] === '|') {
+        posicao++;
+        alternativas.push(lerSequencia());
       }
-      return alts.length === 1 ? (alts[0] as No) : { k: 'alt', n: alts };
+      return alternativas.length === 1
+        ? (alternativas[0] as No)
+        : { tipo: 'alt', filhos: alternativas };
     };
-    const seq = (): No => {
-      const n: No[] = [];
+    const lerSequencia = (): No => {
+      const nosDaSequencia: No[] = [];
       for (;;) {
-        while (src[pos] === ' ') pos++;
-        const c = src[pos];
-        if (c === undefined || c === ')' || c === ']' || c === '|') break;
-        n.push(item());
+        while (fonte[posicao] === ' ') posicao++;
+        const caractere = fonte[posicao];
+        if (
+          caractere === undefined ||
+          caractere === ')' ||
+          caractere === ']' ||
+          caractere === '|'
+        )
+          break;
+        nosDaSequencia.push(item());
       }
-      return { k: 'seq', n };
+      return { tipo: 'seq', filhos: nosDaSequencia };
     };
     const item = (): No => {
-      const c = src[pos];
-      if (c === '(' || c === '[') {
-        pos++;
-        const n = alt();
-        if (src[pos++] !== (c === '(' ? ')' : ']'))
+      const caractere = fonte[posicao];
+      if (caractere === '(' || caractere === '[') {
+        posicao++;
+        const noInterno = lerAlternativas();
+        if (fonte[posicao++] !== (caractere === '(' ? ')' : ']'))
           throw new Error('parêntese ou colchete sem fechar');
-        return c === '(' ? n : { k: 'opt', n };
+        return caractere === '('
+          ? noInterno
+          : { tipo: 'opt', filho: noInterno };
       }
-      if (c === '{') {
-        const f = src.indexOf('}', pos);
-        if (f < 0) throw new Error('chave sem fechar');
-        const nome = src.slice(pos + 1, f);
-        pos = f + 1;
-        const q = /^QUALQUER:(\d+)-(\d+)$/.exec(nome);
-        if (q) return { k: 'qq', min: Number(q[1]), max: Number(q[2]) };
+      if (caractere === '{') {
+        const posicaoDoFecho = fonte.indexOf('}', posicao);
+        if (posicaoDoFecho < 0) throw new Error('chave sem fechar');
+        const nome = fonte.slice(posicao + 1, posicaoDoFecho);
+        posicao = posicaoDoFecho + 1;
+        const qualquer = /^QUALQUER:(\d+)-(\d+)$/.exec(nome);
+        if (qualquer)
+          return {
+            tipo: 'qq',
+            minimo: Number(qualquer[1]),
+            maximo: Number(qualquer[2]),
+          };
         return classe(nome);
       }
-      let f = pos;
-      while (f < src.length && !'()[]{}| '.includes(src[f] as string)) f++;
-      const bruto = src.slice(pos, f);
-      if (f === pos) throw new Error('símbolo inesperado');
-      pos = f;
-      if (bruto === '#num') return { k: 'num' };
-      const n: No[] = palavrasDe(bruto).map((w) => {
-        vocab.add(w);
-        return { k: 'p', w };
+      let fimDaPalavra = posicao;
+      while (
+        fimDaPalavra < fonte.length &&
+        !'()[]{}| '.includes(fonte[fimDaPalavra] as string)
+      )
+        fimDaPalavra++;
+      const bruto = fonte.slice(posicao, fimDaPalavra);
+      if (fimDaPalavra === posicao) throw new Error('símbolo inesperado');
+      posicao = fimDaPalavra;
+      if (bruto === '#num') return { tipo: 'num' };
+      const nosDasPalavras: No[] = palavrasDe(bruto).map((palavra) => {
+        vocab.add(palavra);
+        return { tipo: 'p', palavra };
       });
-      return { k: 'seq', n };
+      return { tipo: 'seq', filhos: nosDasPalavras };
     };
-    const no = alt();
-    if (pos < src.length) throw new Error('símbolo inesperado');
-    return no;
+    const noRaiz = lerAlternativas();
+    if (posicao < fonte.length) throw new Error('símbolo inesperado');
+    return noRaiz;
   };
   return parse;
 }
 
 /** Primeiras palavras possíveis do padrão; `null` se não dá para filtrar. */
-function inicio(no: No): Set<string> | null {
-  switch (no.k) {
+function inicio(noDoPadrao: No): Set<string> | null {
+  switch (noDoPadrao.tipo) {
     case 'p':
-      return new Set([no.w]);
+      return new Set([noDoPadrao.palavra]);
     case 'seq': {
-      for (const x of no.n) {
-        if (x.k === 'opt') return null;
-        const s = inicio(x);
-        if (s === null || s.size > 0) return s;
+      for (const filho of noDoPadrao.filhos) {
+        if (filho.tipo === 'opt') return null;
+        const primeirasPalavras = inicio(filho);
+        if (primeirasPalavras === null || primeirasPalavras.size > 0)
+          return primeirasPalavras;
       }
       return null;
     }
     case 'alt': {
-      const r = new Set<string>();
-      for (const x of no.n) {
-        const s = inicio(x);
-        if (s === null) return null;
-        s.forEach((w) => r.add(w));
+      const palavrasIniciais = new Set<string>();
+      for (const filho of noDoPadrao.filhos) {
+        const primeirasPalavras = inicio(filho);
+        if (primeirasPalavras === null) return null;
+        primeirasPalavras.forEach((palavra) => palavrasIniciais.add(palavra));
       }
-      return r;
+      return palavrasIniciais;
     }
     default:
       return null;
@@ -223,191 +257,286 @@ function inicio(no: No): Set<string> | null {
 
 // ---------- comparação ----------
 
-type K = (j: number, depois: boolean) => void;
+type AoCasar = (posicaoFinal: number, depois: boolean) => void;
 /** `depois`: já casou ao menos uma palavra (só então o recheio é permitido). */
-type M = (t: string[], i: number, depois: boolean, k: K) => void;
-type Alcance = (t: string[], i: number) => number[];
+type Comparador = (
+  palavrasDaFrase: string[],
+  posicaoInicial: number,
+  depois: boolean,
+  aoCasar: AoCasar,
+) => void;
+type Alcance = (palavrasDaFrase: string[], posicaoInicial: number) => number[];
 
 /** Posições alcançáveis passando por até 3 unidades de recheio. */
 export function criarRecheio(entradas: string[]): Alcance {
   const frases = new Map<string, string[][]>();
   let virgula = false;
-  for (const e of entradas) {
-    const ps = palavrasDe(e);
-    if (ps.length === 0) continue;
-    if (ps.length === 1 && ps[0] === 'virgula') {
+  for (const entrada of entradas) {
+    const palavrasDaEntrada = palavrasDe(entrada);
+    if (palavrasDaEntrada.length === 0) continue;
+    if (palavrasDaEntrada.length === 1 && palavrasDaEntrada[0] === 'virgula') {
       virgula = true;
       continue;
     }
-    const lista = frases.get(ps[0] as string) ?? [];
-    lista.push(ps);
-    frases.set(ps[0] as string, lista);
+    const lista = frases.get(palavrasDaEntrada[0] as string) ?? [];
+    lista.push(palavrasDaEntrada);
+    frases.set(palavrasDaEntrada[0] as string, lista);
   }
   // as alternativas de uma classe pedem o mesmo ponto várias vezes; o
   // WeakMap não segura o texto da frase depois da análise
-  const ultimo = new WeakMap<string[], { i: number; r: number[] }>();
-  return (t, i) => {
-    const c = ultimo.get(t);
-    if (c && c.i === i) return c.r;
-    const r = [i];
-    let borda = [i];
-    for (let n = 0; n < MAX_RECHEIO && borda.length > 0; n++) {
+  const ultimo = new WeakMap<
+    string[],
+    { posicaoInicial: number; posicoesAlcancadas: number[] }
+  >();
+  return (palavrasDaFrase, posicaoInicial) => {
+    const alcanceGuardado = ultimo.get(palavrasDaFrase);
+    if (alcanceGuardado && alcanceGuardado.posicaoInicial === posicaoInicial)
+      return alcanceGuardado.posicoesAlcancadas;
+    const posicoesAlcancadas = [posicaoInicial];
+    let borda = [posicaoInicial];
+    for (
+      let unidadesDeRecheio = 0;
+      unidadesDeRecheio < MAX_RECHEIO && borda.length > 0;
+      unidadesDeRecheio++
+    ) {
       const nova: number[] = [];
-      for (const p of borda) {
-        const w = t[p];
-        if (w === undefined) continue;
+      for (const posicaoNaBorda of borda) {
+        const palavra = palavrasDaFrase[posicaoNaBorda];
+        if (palavra === undefined) continue;
         const proximos: number[] = [];
-        if (w === VIRGULA) {
-          if (virgula) proximos.push(p + 1);
+        if (palavra === VIRGULA) {
+          if (virgula) proximos.push(posicaoNaBorda + 1);
         } else {
-          for (const f of frases.get(w) ?? [])
-            if (f.every((x, d) => t[p + d] === x)) proximos.push(p + f.length);
+          for (const frase of frases.get(palavra) ?? [])
+            if (
+              frase.every(
+                (palavraDaFrase, deslocamento) =>
+                  palavrasDaFrase[posicaoNaBorda + deslocamento] ===
+                  palavraDaFrase,
+              )
+            )
+              proximos.push(posicaoNaBorda + frase.length);
         }
-        for (const q of proximos)
-          if (!r.includes(q)) {
-            r.push(q);
-            nova.push(q);
+        for (const posicaoProxima of proximos)
+          if (!posicoesAlcancadas.includes(posicaoProxima)) {
+            posicoesAlcancadas.push(posicaoProxima);
+            nova.push(posicaoProxima);
           }
       }
       borda = nova;
     }
-    ultimo.set(t, { i, r });
-    return r;
+    ultimo.set(palavrasDaFrase, {
+      posicaoInicial: posicaoInicial,
+      posicoesAlcancadas: posicoesAlcancadas,
+    });
+    return posicoesAlcancadas;
   };
 }
 
-function compilarNo(no: No, alcance: Alcance, memo: Map<No, M>): M {
-  const feito = memo.get(no);
+function compilarNo(
+  noParaCompilar: No,
+  alcance: Alcance,
+  memo: Map<No, Comparador>,
+): Comparador {
+  const feito = memo.get(noParaCompilar);
   if (feito) return feito;
-  let m: M;
+  let comparador: Comparador;
   const palavra =
-    (ok: (w: string) => boolean): M =>
-    (t, i, depois, k) => {
-      for (const p of depois ? alcance(t, i) : [i]) {
-        const w = t[p];
-        if (w !== undefined && ok(w)) k(p + 1, true);
+    (aceitaPalavra: (palavraDaFrase: string) => boolean): Comparador =>
+    (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
+      for (const posicaoCandidata of depois
+        ? alcance(palavrasDaFrase, posicaoInicial)
+        : [posicaoInicial]) {
+        const palavraDaFrase = palavrasDaFrase[posicaoCandidata];
+        if (palavraDaFrase !== undefined && aceitaPalavra(palavraDaFrase))
+          aoCasar(posicaoCandidata + 1, true);
       }
     };
-  switch (no.k) {
+  switch (noParaCompilar.tipo) {
     case 'p':
-      m = palavra((w) => w === no.w);
+      comparador = palavra(
+        (palavraDaFrase) => palavraDaFrase === noParaCompilar.palavra,
+      );
       break;
     case 'num':
-      m = palavra((w) => /^\d+$/.test(w));
+      comparador = palavra((palavraDaFrase) => /^\d+$/.test(palavraDaFrase));
       break;
     case 'qq':
-      m = (t, i, _depois, k) => {
-        for (let n = 1; n <= no.max; n++) {
-          const w = t[i + n - 1];
-          if (w === undefined || w === VIRGULA) break;
-          if (n >= no.min) k(i + n, true);
+      comparador = (palavrasDaFrase, posicaoInicial, _depois, aoCasar) => {
+        for (
+          let quantidade = 1;
+          quantidade <= noParaCompilar.maximo;
+          quantidade++
+        ) {
+          const palavraDaFrase =
+            palavrasDaFrase[posicaoInicial + quantidade - 1];
+          if (palavraDaFrase === undefined || palavraDaFrase === VIRGULA) break;
+          if (quantidade >= noParaCompilar.minimo)
+            aoCasar(posicaoInicial + quantidade, true);
         }
       };
       break;
     case 'opt': {
-      const filho = compilarNo(no.n, alcance, memo);
-      m = (t, i, depois, k) => {
-        k(i, depois);
-        filho(t, i, depois, k);
+      const filho = compilarNo(noParaCompilar.filho, alcance, memo);
+      comparador = (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
+        aoCasar(posicaoInicial, depois);
+        filho(palavrasDaFrase, posicaoInicial, depois, aoCasar);
       };
       break;
     }
     case 'alt': {
-      const filhos = no.n.map((x) => compilarNo(x, alcance, memo));
-      const inicios = no.n.map(inicio);
-      if (inicios.every((x) => x !== null)) {
+      const filhos = noParaCompilar.filhos.map((noFilho) =>
+        compilarNo(noFilho, alcance, memo),
+      );
+      const inicios = noParaCompilar.filhos.map(inicio);
+      if (
+        inicios.every(
+          (primeirasPalavrasDoFilho) => primeirasPalavrasDoFilho !== null,
+        )
+      ) {
         // índice pela primeira palavra: só tenta as alternativas que podem casar
-        const indice = new Map<string, M[]>();
-        inicios.forEach((ini, x) =>
-          ini?.forEach((w) => {
-            const l = indice.get(w) ?? [];
-            l.push(filhos[x] as M);
-            indice.set(w, l);
+        const indice = new Map<string, Comparador[]>();
+        inicios.forEach((primeirasPalavras, posicaoDoFilho) =>
+          primeirasPalavras?.forEach((palavraDaFrase) => {
+            const comparadoresDaPalavra = indice.get(palavraDaFrase) ?? [];
+            comparadoresDaPalavra.push(filhos[posicaoDoFilho] as Comparador);
+            indice.set(palavraDaFrase, comparadoresDaPalavra);
           }),
         );
-        m = (t, i, depois, k) => {
-          for (const p of depois ? alcance(t, i) : [i]) {
-            const w = t[p];
-            if (w !== undefined)
-              for (const f of indice.get(w) ?? []) f(t, p, false, k);
+        comparador = (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
+          for (const posicaoCandidata of depois
+            ? alcance(palavrasDaFrase, posicaoInicial)
+            : [posicaoInicial]) {
+            const palavraDaFrase = palavrasDaFrase[posicaoCandidata];
+            if (palavraDaFrase !== undefined)
+              for (const comparadorDaAlternativa of indice.get(
+                palavraDaFrase,
+              ) ?? [])
+                comparadorDaAlternativa(
+                  palavrasDaFrase,
+                  posicaoCandidata,
+                  false,
+                  aoCasar,
+                );
           }
         };
         break;
       }
-      m = (t, i, depois, k) => {
-        for (const f of filhos) f(t, i, depois, k);
+      comparador = (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
+        for (const filho of filhos)
+          filho(palavrasDaFrase, posicaoInicial, depois, aoCasar);
       };
       break;
     }
     case 'seq': {
-      const filhos = no.n.map((x) => compilarNo(x, alcance, memo));
-      m = (t, i, depois, k) => {
-        const vai = (x: number, j: number, d: boolean): void => {
-          const f = filhos[x];
-          if (f === undefined) k(j, d);
-          else f(t, j, d, (j2, d2) => vai(x + 1, j2, d2));
+      const filhos = noParaCompilar.filhos.map((noFilho) =>
+        compilarNo(noFilho, alcance, memo),
+      );
+      comparador = (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
+        const casarFilho = (
+          posicaoDoFilho: number,
+          posicao: number,
+          depoisDoFilho: boolean,
+        ): void => {
+          const filho = filhos[posicaoDoFilho];
+          if (filho === undefined) aoCasar(posicao, depoisDoFilho);
+          else
+            filho(
+              palavrasDaFrase,
+              posicao,
+              depoisDoFilho,
+              (posicaoSeguinte, depoisSeguinte) =>
+                casarFilho(posicaoDoFilho + 1, posicaoSeguinte, depoisSeguinte),
+            );
         };
-        vai(0, i, depois);
+        casarFilho(0, posicaoInicial, depois);
       };
       break;
     }
   }
-  memo.set(no, m);
-  return m;
+  memo.set(noParaCompilar, comparador);
+  return comparador;
 }
 
-type Padrao = { m: M; ini: Set<string> | null };
+type Padrao = { comparador: Comparador; primeirasPalavras: Set<string> | null };
 
-function acha(p: Padrao, t: string[]): [number, number][] {
-  const r: [number, number][] = [];
-  for (let i = 0; i < t.length; i++) {
-    const w = t[i] as string;
-    if (w === VIRGULA || (p.ini && !p.ini.has(w))) continue;
-    p.m(t, i, false, (j) => {
-      if (j > i) r.push([i, j]);
-    });
+function acharCasamentos(
+  padrao: Padrao,
+  palavrasDaFrase: string[],
+): [number, number][] {
+  const casamentos: [number, number][] = [];
+  for (
+    let posicaoInicial = 0;
+    posicaoInicial < palavrasDaFrase.length;
+    posicaoInicial++
+  ) {
+    const palavra = palavrasDaFrase[posicaoInicial] as string;
+    if (
+      palavra === VIRGULA ||
+      (padrao.primeirasPalavras && !padrao.primeirasPalavras.has(palavra))
+    )
+      continue;
+    padrao.comparador(
+      palavrasDaFrase,
+      posicaoInicial,
+      false,
+      (posicaoFinal) => {
+        if (posicaoFinal > posicaoInicial)
+          casamentos.push([posicaoInicial, posicaoFinal]);
+      },
+    );
   }
-  return r;
+  return casamentos;
 }
 
-const contem = (t: string[], frase: string[]): boolean => {
-  for (let i = 0; i + frase.length <= t.length; i++)
-    if (frase.every((w, d) => t[i + d] === w)) return true;
+const contem = (palavrasDaFrase: string[], frase: string[]): boolean => {
+  for (
+    let posicaoInicial = 0;
+    posicaoInicial + frase.length <= palavrasDaFrase.length;
+    posicaoInicial++
+  )
+    if (
+      frase.every(
+        (palavraDaFrase, deslocamento) =>
+          palavrasDaFrase[posicaoInicial + deslocamento] === palavraDaFrase,
+      )
+    )
+      return true;
   return false;
 };
 
 // ---------- detector ----------
 
-type ModeloC = {
+type ModeloCompilado = {
   id: string;
   ativo: boolean;
   padroes: Padrao[];
   excecoes: Padrao[];
   contexto: string[][];
-  negacao: boolean;
-  outra: boolean;
-  fim: boolean;
-  fimPausa: boolean;
+  negacaoCancela: boolean;
+  outraPessoa: boolean;
+  soNoFim: boolean;
+  fimAceitaPausa: boolean;
 };
 
 function compilar(lista: ApoioTermos): DetectorApoio {
   const vocab = new Set<string>();
   const parse = criarParser(lista.classes, vocab);
-  const em = (onde: string, f: () => void): void => {
+  const comOnde = (onde: string, acao: () => void): void => {
     try {
-      f();
-    } catch (e) {
-      throw new Error(`${onde}: ${(e as Error).message}`);
+      acao();
+    } catch (erro) {
+      throw new Error(`${onde}: ${(erro as Error).message}`);
     }
   };
-  Object.keys(lista.classes).forEach((c) =>
-    em(`classes.${c}`, () => parse(`{${c}}`)),
+  Object.keys(lista.classes).forEach((nomeDaClasse) =>
+    comOnde(`classes.${nomeDaClasse}`, () => parse(`{${nomeDaClasse}}`)),
   );
 
-  const palavrasUnicas = (xs: string[]): Set<string> =>
-    new Set(xs.flatMap(palavrasDe));
-  const frasesDe = (xs: string[]): string[][] =>
-    xs.map(palavrasDe).filter((f) => f.length > 0);
+  const palavrasUnicas = (entradas: string[]): Set<string> =>
+    new Set(entradas.flatMap(palavrasDe));
+  const frasesDe = (entradas: string[]): string[][] =>
+    entradas.map(palavrasDe).filter((frase) => frase.length > 0);
   [
     lista.recheio,
     lista.fechos,
@@ -415,96 +544,130 @@ function compilar(lista: ApoioTermos): DetectorApoio {
     lista.outra_pessoa_palavras,
     lista.palavras_longas,
     ...Object.values(lista.contextos_compartilhados),
-  ].forEach((xs) => xs.flatMap(palavrasDe).forEach((w) => vocab.add(w)));
+  ].forEach((entradas) =>
+    entradas
+      .flatMap(palavrasDe)
+      .forEach((palavraDaLista) => vocab.add(palavraDaLista)),
+  );
 
-  const neg = palavrasUnicas(lista.classes.NEG ?? []);
+  const palavrasDeNegacao = palavrasUnicas(lista.classes.NEG ?? []);
   const outra = palavrasUnicas(lista.outra_pessoa_palavras);
   const pausas = palavrasUnicas(
-    lista.pausas.filter((p) => palavrasDe(p)[0] !== 'virgula'),
+    lista.pausas.filter((pausa) => palavrasDe(pausa)[0] !== 'virgula'),
   );
-  const ehPausa = (w: string): boolean => w === VIRGULA || pausas.has(w);
+  const ehPausa = (palavraDoTexto: string): boolean =>
+    palavraDoTexto === VIRGULA || pausas.has(palavraDoTexto);
   const fechos = frasesDe(lista.fechos);
-  const longas = lista.palavras_longas.flatMap((p) => palavrasDe(p));
+  const longas = lista.palavras_longas.flatMap((palavraLonga) =>
+    palavrasDe(palavraLonga),
+  );
   const abreviacoes = new Map<string, string[]>();
-  for (const [k, v] of Object.entries(lista.abreviacoes))
-    abreviacoes.set(palavrasDe(k).join(''), palavrasDe(v));
+  for (const [abreviacao, expansao] of Object.entries(lista.abreviacoes))
+    abreviacoes.set(palavrasDe(abreviacao).join(''), palavrasDe(expansao));
 
   const alcanceGlobal = criarRecheio(lista.recheio);
-  const memoGlobal = new Map<No, M>();
+  const memoGlobal = new Map<No, Comparador>();
   const padrao = (
-    src: string,
+    fonte: string,
     onde: string,
     modeloRecheio: Alcance | null,
-    memo: Map<No, M>,
+    memo: Map<No, Comparador>,
   ): Padrao => {
-    let r: Padrao | undefined;
-    em(onde, () => {
-      const no = parse(src);
-      r = {
-        m: compilarNo(no, modeloRecheio ?? alcanceGlobal, memo),
-        ini: inicio(no),
+    let padraoCompilado: Padrao | undefined;
+    comOnde(onde, () => {
+      const noDoPadrao = parse(fonte);
+      padraoCompilado = {
+        comparador: compilarNo(
+          noDoPadrao,
+          modeloRecheio ?? alcanceGlobal,
+          memo,
+        ),
+        primeirasPalavras: inicio(noDoPadrao),
       };
     });
-    return r as Padrao;
+    return padraoCompilado as Padrao;
   };
 
-  const modelos: ModeloC[] = lista.modelos.map((md, im) => {
-    const onde = `modelos[${im}]`;
-    const alcance = md.recheio ? criarRecheio(md.recheio) : null;
-    const memo = alcance ? new Map<No, M>() : memoGlobal;
-    const excecoes = md.excecoes.flatMap((e, ie) =>
-      (lista.excecoes_compartilhadas[e] ?? [e]).map((src) =>
-        padrao(src, `${onde}.excecoes[${ie}]`, alcance, memo),
-      ),
-    );
-    const contexto = md.contexto.flatMap((c) =>
-      frasesDe(lista.contextos_compartilhados[c] ?? [c]),
-    );
-    return {
-      id: md.id,
-      ativo: md.ativo,
-      padroes: md.padroes.map((src, ip) =>
-        padrao(src, `${onde}.padroes[${ip}]`, alcance, memo),
-      ),
-      excecoes,
-      contexto,
-      negacao: md.negacao_cancela,
-      outra: md.outra_pessoa,
-      fim: md.so_no_fim,
-      fimPausa: md.fim_aceita_pausa,
-    };
-  });
+  const modelos: ModeloCompilado[] = lista.modelos.map(
+    (modeloDaLista, posicaoDoModelo) => {
+      const onde = `modelos[${posicaoDoModelo}]`;
+      const alcance = modeloDaLista.recheio
+        ? criarRecheio(modeloDaLista.recheio)
+        : null;
+      const memo = alcance ? new Map<No, Comparador>() : memoGlobal;
+      const excecoes = modeloDaLista.excecoes.flatMap(
+        (excecao, posicaoDaExcecao) =>
+          (lista.excecoes_compartilhadas[excecao] ?? [excecao]).map((fonte) =>
+            padrao(
+              fonte,
+              `${onde}.excecoes[${posicaoDaExcecao}]`,
+              alcance,
+              memo,
+            ),
+          ),
+      );
+      const contexto = modeloDaLista.contexto.flatMap((chaveDoContexto) =>
+        frasesDe(
+          lista.contextos_compartilhados[chaveDoContexto] ?? [chaveDoContexto],
+        ),
+      );
+      return {
+        id: modeloDaLista.id,
+        ativo: modeloDaLista.ativo,
+        padroes: modeloDaLista.padroes.map((fonte, posicaoDoPadrao) =>
+          padrao(fonte, `${onde}.padroes[${posicaoDoPadrao}]`, alcance, memo),
+        ),
+        excecoes,
+        contexto,
+        negacaoCancela: modeloDaLista.negacao_cancela,
+        outraPessoa: modeloDaLista.outra_pessoa,
+        soNoFim: modeloDaLista.so_no_fim,
+        fimAceitaPausa: modeloDaLista.fim_aceita_pausa,
+      };
+    },
+  );
 
   const porTamanho = new Map<number, string[]>();
-  vocab.forEach((w) => {
-    const l = porTamanho.get(w.length) ?? [];
-    l.push(w);
-    porTamanho.set(w.length, l);
+  vocab.forEach((palavraDoVocabulario) => {
+    const palavrasDoTamanho = porTamanho.get(palavraDoVocabulario.length) ?? [];
+    palavrasDoTamanho.push(palavraDoVocabulario);
+    porTamanho.set(palavraDoVocabulario.length, palavrasDoTamanho);
   });
 
-  const asterisco = (w: string): string => {
-    const r = (porTamanho.get(w.length) ?? []).filter((c) =>
-      [...w].every((x, i) => x === '*' || x === c[i]),
+  const asterisco = (palavraDoVocabulario: string): string => {
+    const candidatas = (
+      porTamanho.get(palavraDoVocabulario.length) ?? []
+    ).filter((candidata) =>
+      [...palavraDoVocabulario].every(
+        (letraDaPalavra, posicao) =>
+          letraDaPalavra === '*' || letraDaPalavra === candidata[posicao],
+      ),
     );
-    return r.length === 1 ? (r[0] as string) : w.replace(/\*/g, '');
+    return candidatas.length === 1
+      ? (candidatas[0] as string)
+      : palavraDoVocabulario.replace(/\*/g, '');
   };
 
   const palavra = (bruto: string): string[] => {
-    const w = junta(
+    const palavraNormalizada = junta(
       /[a-z]/.test(bruto)
-        ? bruto.replace(/[0-9@$]/g, (c) => SIMBOLOS[c] ?? c)
+        ? bruto.replace(/[0-9@$]/g, (simbolo) => SIMBOLOS[simbolo] ?? simbolo)
         : bruto.replace(/[^0-9]/g, ''),
     );
-    if (w === '') return [];
-    const abr = abreviacoes.get(w);
-    if (abr) return abr;
-    if (w.includes('*')) {
-      const r = asterisco(w);
-      return r === '' ? [] : [r];
+    if (palavraNormalizada === '') return [];
+    const abreviacao = abreviacoes.get(palavraNormalizada);
+    if (abreviacao) return abreviacao;
+    if (palavraNormalizada.includes('*')) {
+      const palavraCompleta = asterisco(palavraNormalizada);
+      return palavraCompleta === '' ? [] : [palavraCompleta];
     }
-    if (w.length >= 7 && !vocab.has(w))
-      return [longas.find((l) => aUmaLetra(w, l)) ?? w];
-    return [w];
+    if (palavraNormalizada.length >= 7 && !vocab.has(palavraNormalizada))
+      return [
+        longas.find((palavraLonga) =>
+          aUmaLetra(palavraNormalizada, palavraLonga),
+        ) ?? palavraNormalizada,
+      ];
+    return [palavraNormalizada];
   };
 
   /** Frases do texto, cada uma como lista de palavras e vírgulas. */
@@ -512,53 +675,105 @@ function compilar(lista: ApoioTermos): DetectorApoio {
     semAcento(texto)
       .replace(
         /(^|[^a-z0-9])([a-z](?: [a-z]){3,})(?![a-z0-9])/g,
-        (_m, a: string, l: string) => a + l.replace(/ /g, ''),
+        (_trechoInteiro, inicioDoTrecho: string, letras: string) =>
+          inicioDoTrecho + letras.replace(/ /g, ''),
       )
       .split(/[.!?;:\n\r…]+/)
-      .map((f) =>
-        (f.match(/[a-z0-9@$*]+|,/g) ?? []).flatMap((w) =>
-          w === VIRGULA ? [w] : palavra(w),
+      .map((frase) =>
+        (frase.match(/[a-z0-9@$*]+|,/g) ?? []).flatMap((trecho) =>
+          trecho === VIRGULA ? [trecho] : palavra(trecho),
         ),
       )
-      .filter((t) => t.some((w) => w !== VIRGULA));
+      .filter((palavrasDaFrase) =>
+        palavrasDaFrase.some((palavraDoTexto) => palavraDoTexto !== VIRGULA),
+      );
 
   const antes = (
-    t: string[],
-    s: number,
-    n: number,
-    ps: Set<string>,
+    palavrasDaFrase: string[],
+    posicaoInicial: number,
+    quantidade: number,
+    palavrasProcuradas: Set<string>,
   ): boolean => {
-    for (let d = 1; d <= n; d++) {
-      const w = t[s - d];
-      if (w === undefined || ehPausa(w)) return false;
-      if (ps.has(w)) return true;
+    for (let recuo = 1; recuo <= quantidade; recuo++) {
+      const palavraDoTexto = palavrasDaFrase[posicaoInicial - recuo];
+      if (palavraDoTexto === undefined || ehPausa(palavraDoTexto)) return false;
+      if (palavrasProcuradas.has(palavraDoTexto)) return true;
     }
     return false;
   };
 
-  const noFim = (t: string[], e: number, m: ModeloC): boolean => {
-    const vistos = [e];
-    for (let x = 0; x < vistos.length; x++) {
-      const p = vistos[x] as number;
-      const w = t[p];
-      if (w === undefined || (m.fimPausa && ehPausa(w))) return true;
-      for (const f of fechos)
-        if (f.every((y, d) => t[p + d] === y) && !vistos.includes(p + f.length))
-          vistos.push(p + f.length);
+  const noFim = (
+    palavrasDaFrase: string[],
+    posicaoFinal: number,
+    modeloCompilado: ModeloCompilado,
+  ): boolean => {
+    const vistos = [posicaoFinal];
+    for (
+      let posicaoNaFila = 0;
+      posicaoNaFila < vistos.length;
+      posicaoNaFila++
+    ) {
+      const posicao = vistos[posicaoNaFila] as number;
+      const palavraDoTexto = palavrasDaFrase[posicao];
+      if (
+        palavraDoTexto === undefined ||
+        (modeloCompilado.fimAceitaPausa && ehPausa(palavraDoTexto))
+      )
+        return true;
+      for (const fecho of fechos)
+        if (
+          fecho.every(
+            (palavraDoFecho, deslocamento) =>
+              palavrasDaFrase[posicao + deslocamento] === palavraDoFecho,
+          ) &&
+          !vistos.includes(posicao + fecho.length)
+        )
+          vistos.push(posicao + fecho.length);
     }
     return false;
   };
 
-  const achou = (m: ModeloC, t: string[]): boolean => {
-    if (m.contexto.some((c) => contem(t, c))) return false;
+  const achou = (
+    modeloCompilado: ModeloCompilado,
+    palavrasDaFrase: string[],
+  ): boolean => {
+    if (
+      modeloCompilado.contexto.some((fraseDeContexto) =>
+        contem(palavrasDaFrase, fraseDeContexto),
+      )
+    )
+      return false;
     let excecoes: [number, number][] | undefined;
-    for (const p of m.padroes)
-      for (const [s, e] of acha(p, t)) {
-        excecoes ??= m.excecoes.flatMap((x) => acha(x, t));
-        if (excecoes.some(([a, b]) => a < e && b > s)) continue;
-        if (m.negacao && antes(t, s, 2, neg)) continue;
-        if (m.outra && antes(t, s, 3, outra)) continue;
-        if (m.fim && !noFim(t, e, m)) continue;
+    for (const padraoDoModelo of modeloCompilado.padroes)
+      for (const [posicaoInicial, posicaoFinal] of acharCasamentos(
+        padraoDoModelo,
+        palavrasDaFrase,
+      )) {
+        excecoes ??= modeloCompilado.excecoes.flatMap((excecao) =>
+          acharCasamentos(excecao, palavrasDaFrase),
+        );
+        if (
+          excecoes.some(
+            ([inicioDaExcecao, fimDaExcecao]) =>
+              inicioDaExcecao < posicaoFinal && fimDaExcecao > posicaoInicial,
+          )
+        )
+          continue;
+        if (
+          modeloCompilado.negacaoCancela &&
+          antes(palavrasDaFrase, posicaoInicial, 2, palavrasDeNegacao)
+        )
+          continue;
+        if (
+          modeloCompilado.outraPessoa &&
+          antes(palavrasDaFrase, posicaoInicial, 3, outra)
+        )
+          continue;
+        if (
+          modeloCompilado.soNoFim &&
+          !noFim(palavrasDaFrase, posicaoFinal, modeloCompilado)
+        )
+          continue;
         return true;
       }
     return false;
@@ -571,10 +786,14 @@ function compilar(lista: ApoioTermos): DetectorApoio {
   ): string[] => {
     const ids: string[] = [];
     const frases = preparar(texto);
-    for (const m of modelos) {
-      if (!m.ativo && !inativos) continue;
-      if (frases.some((t) => achou(m, t))) {
-        ids.push(m.id);
+    for (const modeloCompilado of modelos) {
+      if (!modeloCompilado.ativo && !inativos) continue;
+      if (
+        frases.some((palavrasDaFrase) =>
+          achou(modeloCompilado, palavrasDaFrase),
+        )
+      ) {
+        ids.push(modeloCompilado.id);
         if (primeiro) break;
       }
     }
@@ -598,33 +817,34 @@ export function criarDetectorApoio(lista: ApoioTermos): DetectorApoio {
 
 // ---------- validação ----------
 
-const ehObjeto = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const texto = (v: unknown): v is string =>
-  typeof v === 'string' && v.trim() !== '';
-const listaDe = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.length > 0 && v.every(texto);
+const ehObjeto = (valor: unknown): valor is Record<string, unknown> =>
+  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+const texto = (valor: unknown): valor is string =>
+  typeof valor === 'string' && valor.trim() !== '';
+const listaDe = (valor: unknown): valor is string[] =>
+  Array.isArray(valor) && valor.length > 0 && valor.every(texto);
 
 /** Lista os problemas da lista (caminhos, nunca frases). Vazia = válida. */
-export function errosDoApoioTermos(c: unknown): string[] {
+export function errosDoApoioTermos(lista: unknown): string[] {
   const erros: string[] = [];
-  const ok = (cond: boolean, msg: string): void => {
-    if (!cond) erros.push(msg);
+  const verificar = (condicao: boolean, mensagem: string): void => {
+    if (!condicao) erros.push(mensagem);
   };
-  if (!ehObjeto(c)) return ['apoio-termos: não é objeto'];
+  if (!ehObjeto(lista)) return ['apoio-termos: não é objeto'];
   const chaves = (
-    o: Record<string, unknown>,
+    objeto: Record<string, unknown>,
     esperadas: string[],
     onde: string,
   ) => {
-    const k = Object.keys(o);
-    ok(
-      k.length === esperadas.length && esperadas.every((x) => k.includes(x)),
+    const camposPresentes = Object.keys(objeto);
+    verificar(
+      camposPresentes.length === esperadas.length &&
+        esperadas.every((campo) => camposPresentes.includes(campo)),
       `${onde}: chaves esperadas ${esperadas.join(', ')}`,
     );
   };
   chaves(
-    c,
+    lista,
     [
       'versao',
       'revisao_profissional',
@@ -641,46 +861,52 @@ export function errosDoApoioTermos(c: unknown): string[] {
     ],
     'raiz',
   );
-  ok(
-    typeof c.versao === 'string' && /^\d+\.\d+\.\d+$/.test(c.versao),
+  verificar(
+    typeof lista.versao === 'string' && /^\d+\.\d+\.\d+$/.test(lista.versao),
     'versao: esperado x.y.z',
   );
-  ok(
-    c.revisao_profissional === null || texto(c.revisao_profissional),
+  verificar(
+    lista.revisao_profissional === null || texto(lista.revisao_profissional),
     'revisao_profissional: null ou texto',
   );
-  for (const k of [
+  for (const nomeDoConjunto of [
     'classes',
     'excecoes_compartilhadas',
     'contextos_compartilhados',
   ]) {
-    const o = c[k];
-    if (!ehObjeto(o)) erros.push(`${k}: não é objeto`);
+    const conjunto = lista[nomeDoConjunto];
+    if (!ehObjeto(conjunto)) erros.push(`${nomeDoConjunto}: não é objeto`);
     else
-      for (const [nome, v] of Object.entries(o))
-        ok(listaDe(v), `${k}.${nome}: lista de textos não vazia`);
+      for (const [nome, itens] of Object.entries(conjunto))
+        verificar(
+          listaDe(itens),
+          `${nomeDoConjunto}.${nome}: lista de textos não vazia`,
+        );
   }
-  if (!ehObjeto(c.abreviacoes)) erros.push('abreviacoes: não é objeto');
+  if (!ehObjeto(lista.abreviacoes)) erros.push('abreviacoes: não é objeto');
   else
-    for (const [k, v] of Object.entries(c.abreviacoes))
-      ok(texto(k) && texto(v), `abreviacoes.${k}: texto`);
-  for (const k of [
+    for (const [abreviacao, expansao] of Object.entries(lista.abreviacoes))
+      verificar(
+        texto(abreviacao) && texto(expansao),
+        `abreviacoes.${abreviacao}: texto`,
+      );
+  for (const campo of [
     'palavras_longas',
     'recheio',
     'fechos',
     'pausas',
     'outra_pessoa_palavras',
   ])
-    ok(listaDe(c[k]), `${k}: lista de textos não vazia`);
+    verificar(listaDe(lista[campo]), `${campo}: lista de textos não vazia`);
 
-  const ms = Array.isArray(c.modelos) ? c.modelos : [];
-  ok(ms.length > 0, 'modelos: lista vazia');
+  const modelos = Array.isArray(lista.modelos) ? lista.modelos : [];
+  verificar(modelos.length > 0, 'modelos: lista vazia');
   const ids = new Set<string>();
-  ms.forEach((m, i) => {
-    const onde = `modelos[${i}]`;
-    if (!ehObjeto(m)) return void erros.push(`${onde}: não é objeto`);
+  modelos.forEach((modelo, posicao) => {
+    const onde = `modelos[${posicao}]`;
+    if (!ehObjeto(modelo)) return void erros.push(`${onde}: não é objeto`);
     chaves(
-      m,
+      modelo,
       [
         'id',
         'categoria',
@@ -698,73 +924,82 @@ export function errosDoApoioTermos(c: unknown): string[] {
       ],
       onde,
     );
-    ok(
-      typeof m.id === 'string' &&
-        /^[A-Z]{3}\.\d{2}$/.test(m.id) &&
-        !ids.has(m.id),
+    verificar(
+      typeof modelo.id === 'string' &&
+        /^[A-Z]{3}\.\d{2}$/.test(modelo.id) &&
+        !ids.has(modelo.id),
       `${onde}.id: inválido ou repetido`,
     );
-    ids.add(String(m.id));
-    ok(
-      typeof m.categoria === 'string' &&
-        CATEGORIAS.includes(m.categoria) &&
-        String(m.id).startsWith(`${m.categoria}.`),
+    ids.add(String(modelo.id));
+    verificar(
+      typeof modelo.categoria === 'string' &&
+        CATEGORIAS.includes(modelo.categoria) &&
+        String(modelo.id).startsWith(`${modelo.categoria}.`),
       `${onde}.categoria: inválida ou diferente do id`,
     );
-    for (const k of [
+    for (const campo of [
       'ativo',
       'negacao_cancela',
       'outra_pessoa',
       'so_no_fim',
       'fim_aceita_pausa',
     ])
-      ok(typeof m[k] === 'boolean', `${onde}.${k}: booleano`);
-    ok(listaDe(m.padroes), `${onde}.padroes: lista de textos não vazia`);
-    for (const k of ['excecoes', 'contexto']) {
-      const v = m[k];
-      ok(
-        Array.isArray(v) && (v as unknown[]).every(texto),
-        `${onde}.${k}: lista de textos`,
+      verificar(
+        typeof modelo[campo] === 'boolean',
+        `${onde}.${campo}: booleano`,
+      );
+    verificar(
+      listaDe(modelo.padroes),
+      `${onde}.padroes: lista de textos não vazia`,
+    );
+    for (const campo of ['excecoes', 'contexto']) {
+      const valorDoCampo = modelo[campo];
+      verificar(
+        Array.isArray(valorDoCampo) && (valorDoCampo as unknown[]).every(texto),
+        `${onde}.${campo}: lista de textos`,
       );
       const chave =
-        k === 'excecoes'
+        campo === 'excecoes'
           ? 'excecoes_compartilhadas'
           : 'contextos_compartilhados';
-      const conjuntos = ehObjeto(c[chave]) ? c[chave] : {};
-      if (Array.isArray(v))
-        for (const x of v)
-          ok(
-            typeof x !== 'string' ||
-              !/^[CE]-[A-Z-]+$/.test(x) ||
-              x in conjuntos,
-            `${onde}.${k}: conjunto compartilhado inexistente`,
+      const conjuntos = ehObjeto(lista[chave]) ? lista[chave] : {};
+      if (Array.isArray(valorDoCampo))
+        for (const item of valorDoCampo)
+          verificar(
+            typeof item !== 'string' ||
+              !/^[CE]-[A-Z-]+$/.test(item) ||
+              item in conjuntos,
+            `${onde}.${campo}: conjunto compartilhado inexistente`,
           );
     }
-    ok(
-      m.recheio === null || listaDe(m.recheio),
+    verificar(
+      modelo.recheio === null || listaDe(modelo.recheio),
       `${onde}.recheio: null ou lista de textos`,
     );
-    ok(listaDe(m.avisa), `${onde}.avisa: precisa de ao menos um exemplo`);
-    ok(
-      listaDe(m.nao_avisa),
+    verificar(
+      listaDe(modelo.avisa),
+      `${onde}.avisa: precisa de ao menos um exemplo`,
+    );
+    verificar(
+      listaDe(modelo.nao_avisa),
       `${onde}.nao_avisa: precisa de ao menos um exemplo`,
     );
   });
   if (erros.length === 0) {
     try {
-      compilar(c as ApoioTermos);
-    } catch (e) {
-      erros.push((e as Error).message);
+      compilar(lista as ApoioTermos);
+    } catch (erro) {
+      erros.push((erro as Error).message);
     }
   }
   return erros;
 }
 
-export function validarApoioTermos(c: unknown): ApoioTermos {
-  const erros = errosDoApoioTermos(c);
+export function validarApoioTermos(lista: unknown): ApoioTermos {
+  const erros = errosDoApoioTermos(lista);
   if (erros.length > 0)
     throw new Error(`Lista de apoio inválida: ${erros.join('; ')}`);
-  return c as ApoioTermos;
+  return lista as ApoioTermos;
 }
 
 export const APOIO_TERMOS: ApoioTermos = validarApoioTermos(apoioJson);

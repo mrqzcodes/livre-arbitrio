@@ -23,9 +23,15 @@ export function calcularBateriaPrincipal(
   registros: readonly RegistroCompleto[],
   hoje: string,
 ): BateriaPrincipal {
-  const validos = registros.flatMap(({ registro: r }) =>
-    typeof r.peso_final === 'number'
-      ? [{ dia_local: r.dia_local, peso_final: r.peso_final, pilares: [] }]
+  const validos = registros.flatMap(({ registro }) =>
+    typeof registro.peso_final === 'number'
+      ? [
+          {
+            dia_local: registro.dia_local,
+            peso_final: registro.peso_final,
+            pilares: [],
+          },
+        ]
       : [],
   );
   return percentuaisExibidos(bateriaPrincipal(validos, hoje)) ?? SEM_VALOR;

@@ -24,6 +24,7 @@ import {
   type DadosDoDiario,
 } from '@livre-arbitrio/dominio';
 import { diaLocalDe } from './dia-local';
+import { idsComMarcaDeApoio } from './marcas-de-apoio';
 import type {
   Analise,
   CamposCalculados,
@@ -585,9 +586,17 @@ export class RepositorioDexie implements RepositorioDoDiario {
 
   async importarArquivo(
     arquivo: ArquivoExportado,
+    // Só para testes: devolver a vez e medir o tempo sem relógio real.
+    opcoes?: { pausa?: () => Promise<void>; agora?: () => number },
   ): Promise<{ entraram: number; ja_existiam: number; recusados: number }> {
     const banco = this.banco;
     try {
+      // Antes da transação: esperar dentro dela a encerraria no IndexedDB.
+      const idsMarcados = await idsComMarcaDeApoio(
+        arquivo.dados.registros,
+        opcoes?.pausa,
+        opcoes?.agora,
+      );
       return await banco.transaction(
         'rw',
         [
@@ -599,27 +608,31 @@ export class RepositorioDexie implements RepositorioDoDiario {
           banco.pedido_retorno,
         ],
         async () => {
-          const plano = planejarImportacao(arquivo, {
-            registros: (await banco.registro
-              .toCollection()
-              .primaryKeys()) as string[],
-            analises: (await banco.analise
-              .toCollection()
-              .primaryKeys()) as string[],
-            escolhas: (await banco.registro
-              .where('tipo')
-              .equals('escolha')
-              .primaryKeys()) as string[],
-            preferencias: (await banco.preferencia
-              .toCollection()
-              .primaryKeys()) as string[],
-            retornados: (
-              await banco.registro.where('tipo').equals('retorno').toArray()
-            ).map((retorno) => retorno.escolha_id ?? ''),
-            marcas: (await banco.pedido_retorno
-              .toCollection()
-              .primaryKeys()) as string[],
-          });
+          const plano = planejarImportacao(
+            arquivo,
+            {
+              registros: (await banco.registro
+                .toCollection()
+                .primaryKeys()) as string[],
+              analises: (await banco.analise
+                .toCollection()
+                .primaryKeys()) as string[],
+              escolhas: (await banco.registro
+                .where('tipo')
+                .equals('escolha')
+                .primaryKeys()) as string[],
+              preferencias: (await banco.preferencia
+                .toCollection()
+                .primaryKeys()) as string[],
+              retornados: (
+                await banco.registro.where('tipo').equals('retorno').toArray()
+              ).map((retorno) => retorno.escolha_id ?? ''),
+              marcas: (await banco.pedido_retorno
+                .toCollection()
+                .primaryKeys()) as string[],
+            },
+            idsMarcados,
+          );
           await banco.registro.bulkAdd(plano.registros);
           await banco.registro_pilar.bulkAdd(plano.registro_pilares);
           await banco.registro_emocao.bulkAdd(plano.registro_emocoes);

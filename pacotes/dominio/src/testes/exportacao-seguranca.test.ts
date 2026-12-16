@@ -181,12 +181,16 @@ describe('regras extras do plano', () => {
     dados.registro_pilares = [];
     dados.registro_emocoes = [];
     dados.analises = [];
-    const plano = planejarImportacao(arquivo(dados), {
-      registros: ['00000000-0000-7000-8000-000000000001'],
-      analises: [],
-      escolhas: [],
-      preferencias: [],
-    });
+    const plano = planejarImportacao(
+      arquivo(dados),
+      {
+        registros: ['00000000-0000-7000-8000-000000000001'],
+        analises: [],
+        escolhas: [],
+        preferencias: [],
+      },
+      new Set<string>(),
+    );
     expect(plano.contagem).toEqual({
       entraram: 0,
       ja_existiam: 0,
@@ -209,7 +213,9 @@ describe('regras extras do plano', () => {
     ];
     dados.registro_pilares = [];
     dados.registro_emocoes = [];
-    expect(planejarImportacao(arquivo(dados), nenhum).contagem).toEqual({
+    expect(
+      planejarImportacao(arquivo(dados), nenhum, new Set<string>()).contagem,
+    ).toEqual({
       entraram: 1,
       ja_existiam: 0,
       recusados: 1,
@@ -228,9 +234,10 @@ describe('regras extras do plano', () => {
     ];
     dados.registro_pilares = [];
     dados.registro_emocoes = [];
-    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
-      0,
-    );
+    expect(
+      planejarImportacao(arquivo(dados), nenhum, new Set<string>()).contagem
+        .recusados,
+    ).toBe(0);
   });
 
   it('id fora do formato do app recusa o arquivo sem citar o valor', () => {

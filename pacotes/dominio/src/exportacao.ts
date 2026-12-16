@@ -4,7 +4,6 @@ import {
   type MarcaDaEscolha,
   type TipoRegistro,
 } from './escolhas-e-retornos';
-import { marcaDeApoio } from './marca-de-apoio';
 import { dentroDoLimite } from './limite-de-texto';
 import { copiaDoValor, erroDePreferencia } from './preferencias';
 
@@ -523,6 +522,7 @@ function conteudoValido(
 export function planejarImportacao(
   arquivo: ArquivoExportado,
   guardados: IdsGuardados,
+  idsMarcadosDeApoio: ReadonlySet<string>,
 ): PlanoDeImportacao {
   const { dados } = arquivo;
   const idsRegistros = new Set(guardados.registros);
@@ -602,10 +602,10 @@ export function planejarImportacao(
       continue;
     }
     contagem.entraram++;
-    // Decisão do Eli: o aviso do arquivo é ignorado; o texto é analisado de novo.
+    // Decisão do Eli: o aviso do arquivo é ignorado; quem chama analisa o texto de novo.
     plano.registros.push({
       ...registro,
-      alerta_apoio: marcaDeApoio(registro.texto),
+      alerta_apoio: idsMarcadosDeApoio.has(registro.id),
     });
     plano.registro_pilares.push(...(pilares.get(registro.id) ?? []));
     plano.registro_emocoes.push(...(emocoes.get(registro.id) ?? []));

@@ -84,7 +84,7 @@ const comMarcas = (marcas: unknown, versao = 2) => {
 const plano = (marcas: unknown, guardados: IdsGuardados = nenhum) => {
   const validacao = comMarcas(marcas);
   if (!validacao.valido) throw new Error('arquivo inválido');
-  return planejarImportacao(validacao.arquivo, guardados);
+  return planejarImportacao(validacao.arquivo, guardados, new Set<string>());
 };
 
 describe('marcas do pedido de retorno (DA-06)', () => {
@@ -123,7 +123,11 @@ describe('marcas do pedido de retorno (DA-06)', () => {
     delete arquivoDaVersao1.dados.pedidos_retorno;
     const validacao = validarArquivo(arquivoDaVersao1);
     if (!validacao.valido) throw new Error('arquivo inválido');
-    const planoDaImportacao = planejarImportacao(validacao.arquivo, nenhum);
+    const planoDaImportacao = planejarImportacao(
+      validacao.arquivo,
+      nenhum,
+      new Set<string>(),
+    );
     expect(planoDaImportacao.contagem).toEqual({
       entraram: 3,
       ja_existiam: 0,
@@ -206,7 +210,11 @@ describe('marcas do pedido de retorno (DA-06)', () => {
     ]);
     if (!validacao.valido) throw new Error('arquivo inválido');
     validacao.arquivo.dados.registros[0]!.dia_local = '2026-02-30';
-    const planoDaImportacao = planejarImportacao(validacao.arquivo, nenhum);
+    const planoDaImportacao = planejarImportacao(
+      validacao.arquivo,
+      nenhum,
+      new Set<string>(),
+    );
     expect(planoDaImportacao.pedidos_retorno).toEqual([]);
     expect(planoDaImportacao.contagem.recusados).toBeGreaterThan(0);
   });
@@ -219,7 +227,11 @@ describe('marcas do pedido de retorno (DA-06)', () => {
     validacao.arquivo.dados.preferencias = [
       { chave: 'boas_vindas_vista', valor: true },
     ];
-    const planoDaImportacao = planejarImportacao(validacao.arquivo, nenhum);
+    const planoDaImportacao = planejarImportacao(
+      validacao.arquivo,
+      nenhum,
+      new Set<string>(),
+    );
     expect(planoDaImportacao.preferencias).toHaveLength(1);
     expect(planoDaImportacao.pedidos_retorno).toHaveLength(1);
     expect(planoDaImportacao.contagem).toEqual({

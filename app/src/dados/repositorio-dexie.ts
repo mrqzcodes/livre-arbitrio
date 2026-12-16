@@ -209,6 +209,18 @@ function validar(novoRegistro: NovoRegistro): void {
     throw new Error('retorno sem escolha_id');
 }
 
+function agruparPorRegistro<Linha extends { registro_id: string }>(
+  linhas: readonly Linha[],
+): Map<string, Linha[]> {
+  const porRegistro = new Map<string, Linha[]>();
+  for (const linha of linhas) {
+    const grupo = porRegistro.get(linha.registro_id);
+    if (grupo) grupo.push(linha);
+    else porRegistro.set(linha.registro_id, [linha]);
+  }
+  return porRegistro;
+}
+
 export class RepositorioDexie implements RepositorioDoDiario {
   private readonly banco: Banco;
   private readonly agora: () => Date;
@@ -327,11 +339,26 @@ export class RepositorioDexie implements RepositorioDoDiario {
   }
 
   async listarRegistros(): Promise<RegistroCompleto[]> {
-    const registros = await this.banco.registro
-      .orderBy('criado_em')
-      .reverse()
-      .toArray();
-    return Promise.all(registros.map((registro) => this.completar(registro)));
+    const banco = this.banco;
+    // Uma transação de leitura: três buscas de um mesmo momento do banco,
+    // sem busca por registro.
+    const [registros, pilares, emocoes] = await banco.transaction(
+      'r',
+      [banco.registro, banco.registro_pilar, banco.registro_emocao],
+      () =>
+        Promise.all([
+          banco.registro.orderBy('criado_em').reverse().toArray(),
+          banco.registro_pilar.toArray(),
+          banco.registro_emocao.toArray(),
+        ]),
+    );
+    const pilaresPorRegistro = agruparPorRegistro(pilares);
+    const emocoesPorRegistro = agruparPorRegistro(emocoes);
+    return registros.map((registro) => ({
+      registro,
+      pilares: ordenarPilares(pilaresPorRegistro.get(registro.id) ?? []),
+      emocoes: ordenarEmocoes(emocoesPorRegistro.get(registro.id) ?? []),
+    }));
   }
 
   async apagarRegistro(id: string): Promise<string[]> {

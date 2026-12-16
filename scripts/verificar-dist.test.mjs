@@ -25,8 +25,8 @@ import {
   verificar,
 } from './verificar-dist.mjs';
 
-const hash = (t) =>
-  `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
+const hash = (texto) =>
+  `'sha256-${createHash('sha256').update(texto).digest('base64')}'`;
 
 const bundle =
   '<script src="/_expo/static/js/web/entry-abc123.js" defer></script>';
@@ -38,10 +38,10 @@ const html =
   '<style id="r">p{margin:0}</style><style>b{top:0}</style></head><body></body></html>';
 
 test('extrai só os scripts e estilos inline', () => {
-  const t = textosInline(html);
-  assert.deepEqual(t.scripts, ['var a=1;']);
-  assert.deepEqual(t.estilos, ['p{margin:0}', 'b{top:0}']);
-  assert.deepEqual(t.atributosInline, []);
+  const textos = textosInline(html);
+  assert.deepEqual(textos.scripts, ['var a=1;']);
+  assert.deepEqual(textos.estilos, ['p{margin:0}', 'b{top:0}']);
+  assert.deepEqual(textos.atributosInline, []);
 });
 
 test('detecta style e on* inline', () => {
@@ -68,17 +68,20 @@ test('mudar um texto inline muda a CSP (o build falharia)', () => {
 });
 
 test('textos repetidos em várias páginas geram um hash só', () => {
-  const t = textosInline(html);
+  const textos = textosInline(html);
   const csp = montarCsp({
-    scripts: [...t.scripts, ...t.scripts],
-    estilos: t.estilos,
+    scripts: [...textos.scripts, ...textos.scripts],
+    estilos: textos.estilos,
   });
   assert.equal(csp.split(hash('var a=1;')).length, 2);
 });
 
 test('acha o cabeçalho de CSP no vercel.json', () => {
-  const h = { key: 'Content-Security-Policy', value: 'x' };
-  assert.equal(cspDeVercelJson({ headers: [{ headers: [h] }] }), h);
+  const cabecalho = { key: 'Content-Security-Policy', value: 'x' };
+  assert.equal(
+    cspDeVercelJson({ headers: [{ headers: [cabecalho] }] }),
+    cabecalho,
+  );
   assert.equal(cspDeVercelJson({ headers: [] }), undefined);
 });
 
@@ -148,12 +151,12 @@ test('hash tem vetor fixo e normaliza \\r\\n e \\r para \\n', () => {
 });
 
 test('script vazio, multilinha, maiúsculo e com src', () => {
-  const t = textosInline(
+  const textos = textosInline(
     '<script></script><SCRIPT>a;\nb;</SCRIPT><script defer src="/x.js"></script>' +
       '<STYLE>p{}</STYLE>',
   );
-  assert.deepEqual(t.scripts, ['', 'a;\nb;']);
-  assert.deepEqual(t.estilos, ['p{}']);
+  assert.deepEqual(textos.scripts, ['', 'a;\nb;']);
+  assert.deepEqual(textos.estilos, ['p{}']);
 });
 
 test('URLs parecidas com as conhecidas, mas de outro dono, são apontadas', () => {
@@ -360,7 +363,7 @@ test('verificar: sw.js ausente falha', () => {
 });
 
 test('vercel.json sem Cache-Control: no-cache para /sw.js falha', () => {
-  const ok = {
+  const jsonValido = {
     headers: [
       {
         source: '/sw.js',
@@ -368,7 +371,7 @@ test('vercel.json sem Cache-Control: no-cache para /sw.js falha', () => {
       },
     ],
   };
-  assert.equal(erroDeCacheDoSw(ok), undefined);
+  assert.equal(erroDeCacheDoSw(jsonValido), undefined);
   const ruins = [
     {},
     { headers: [] },
@@ -396,7 +399,7 @@ test('vercel.json sem Cache-Control: no-cache para /sw.js falha', () => {
 test('verificar: vercel.json sem o cabeçalho do /sw.js falha', () => {
   const { dist, caminhoJson } = criarDist();
   const json = JSON.parse(readFileSync(caminhoJson, 'utf8'));
-  json.headers = json.headers.filter((r) => r.source !== '/sw.js');
+  json.headers = json.headers.filter((regra) => regra.source !== '/sw.js');
   writeFileSync(caminhoJson, JSON.stringify(json));
   verificar(dist, caminhoJson, true);
   assert.deepEqual(verificar(dist, caminhoJson), [

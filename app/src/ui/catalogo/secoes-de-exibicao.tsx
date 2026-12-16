@@ -6,6 +6,7 @@ import { Botao } from '../botao';
 import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
 import { Etiqueta } from '../etiqueta';
 import { Icone, nomesDosIcones } from '../icone';
+import { MensagemDeErro } from '../mensagem-de-erro';
 import { Painel } from '../painel';
 import { useTema } from '../tema';
 import { espaco, familiaDeFonte, tamanhoDeTexto } from '../tokens';
@@ -16,6 +17,12 @@ export function SecaoDeEtiqueta() {
     <Secao titulo="Etiqueta">
       <Etiqueta rotulo="Etiqueta de demonstração" />
       <Etiqueta rotulo="Etiqueta com ícone" icone="sol" />
+      <View style={{ maxWidth: 240 }}>
+        <Etiqueta
+          rotulo="Etiqueta de demonstração com um texto bem longo para conferir a quebra de linha"
+          icone="sol"
+        />
+      </View>
     </Secao>
   );
 }
@@ -96,6 +103,48 @@ export function SecaoDeBateria() {
           <Bateria tipo="pesado" percentual={15} tamanho="medio" />
         </View>
       </Linha>
+      <Linha legenda="cartão, onda contínua">
+        <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
+          <Bateria tipo="leve" percentual={62} tamanho="cartao" />
+          <Bateria tipo="pesado" percentual={38} tamanho="cartao" />
+        </View>
+      </Linha>
+      <Linha legenda="vitrine (grande), 0%, 1% e 100%">
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p32 }}
+        >
+          <Bateria tipo="leve" percentual={0} tamanho="grande" />
+          <Bateria tipo="pesado" percentual={100} tamanho="grande" />
+          <Bateria tipo="leve" percentual={1} tamanho="grande" />
+          <Bateria tipo="pesado" percentual={99} tamanho="grande" />
+          <Bateria tipo="leve" percentual={100} tamanho="grande" />
+          <Bateria tipo="pesado" percentual={0} tamanho="grande" />
+        </View>
+      </Linha>
+      <Linha legenda="cartão, 0%, 1% e 100%">
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p32 }}
+        >
+          <Bateria tipo="leve" percentual={0} tamanho="cartao" />
+          <Bateria tipo="pesado" percentual={100} tamanho="cartao" />
+          <Bateria tipo="leve" percentual={1} tamanho="cartao" />
+          <Bateria tipo="pesado" percentual={99} tamanho="cartao" />
+          <Bateria tipo="leve" percentual={100} tamanho="cartao" />
+          <Bateria tipo="pesado" percentual={0} tamanho="cartao" />
+        </View>
+      </Linha>
+      <Linha legenda="médio, sem valor (percentual null)">
+        <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
+          <Bateria tipo="leve" percentual={null} tamanho="medio" />
+          <Bateria tipo="pesado" percentual={null} tamanho="medio" />
+        </View>
+      </Linha>
+      <Linha legenda="cartão, sem valor (percentual null)">
+        <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
+          <Bateria tipo="leve" percentual={null} tamanho="cartao" />
+          <Bateria tipo="pesado" percentual={null} tamanho="cartao" />
+        </View>
+      </Linha>
       <Linha legenda="compacto, onda contínua">
         <View style={{ flexDirection: 'row', gap: espaco.p16 }}>
           <Bateria tipo="leve" percentual={62} tamanho="compacto" />
@@ -126,6 +175,22 @@ export function SecaoDeBateria() {
           />
         </View>
       </Linha>
+    </Secao>
+  );
+}
+
+export function SecaoDeMensagemDeErro() {
+  return (
+    <Secao titulo="Mensagem de erro">
+      <MensagemDeErro
+        id="mensagem-de-erro-de-demonstracao"
+        texto="Mensagem de erro de demonstração."
+      />
+      <MensagemDeErro
+        id="alerta-de-demonstracao"
+        texto="Alerta de demonstração, fora de um campo."
+        alerta
+      />
     </Secao>
   );
 }

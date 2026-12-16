@@ -15,6 +15,7 @@ import {
   SecaoDeDialogo,
   SecaoDeEtiqueta,
   SecaoDeIcones,
+  SecaoDeMensagemDeErro,
   SecaoDePainel,
 } from './catalogo/secoes-de-exibicao';
 import {
@@ -43,6 +44,7 @@ function Componentes() {
       <SecaoDeSeletorDePilarEParte />
       <SecaoDeSeletorDeEmocoes />
       <SecaoDeInterruptor />
+      <SecaoDeMensagemDeErro />
       <SecaoDeEtiqueta />
       <SecaoDePainel />
       <SecaoDeAviso />

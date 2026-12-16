@@ -30,7 +30,7 @@ const prazo = CATALOGO.prazos[0]!.codigo;
 let contador = 0;
 let milissegundos = Date.UTC(2026, 0, 10, 15);
 const abertos: RepositorioDexie[] = [];
-const novo = (): RepositorioDexie => {
+const abrirRepositorioNovo = (): RepositorioDexie => {
   const repositorio = new RepositorioDexie(
     `apoio-${contador++}`,
     () => new Date((milissegundos += 1000)),
@@ -49,16 +49,16 @@ afterEach(() => {
 
 describe('guardar grava a marca de apoio (DA-11)', () => {
   it('termo da lista marca; sem termo não marca', async () => {
-    const repositorio = novo();
-    const com = await repositorio.guardarRegistro({
+    const repositorio = abrirRepositorioNovo();
+    const registroComTermo = await repositorio.guardarRegistro({
       ...base,
       texto: COM_TERMO,
     });
-    const sem = await repositorio.guardarRegistro(base);
-    expect(com.registro.alerta_apoio).toBe(true);
-    expect(sem.registro.alerta_apoio).toBe(false);
+    const registroSemTermo = await repositorio.guardarRegistro(base);
+    expect(registroComTermo.registro.alerta_apoio).toBe(true);
+    expect(registroSemTermo.registro.alerta_apoio).toBe(false);
     expect(
-      (await repositorio.buscarRegistro(com.registro.id))?.registro
+      (await repositorio.buscarRegistro(registroComTermo.registro.id))?.registro
         .alerta_apoio,
     ).toBe(true);
   });
@@ -66,7 +66,10 @@ describe('guardar grava a marca de apoio (DA-11)', () => {
   it.each([[''], ['   '], ['\n \t']])(
     'texto vazio ou só com espaços (%p) fica sem a marca',
     async (texto) => {
-      const guardado = await novo().guardarRegistro({ ...base, texto });
+      const guardado = await abrirRepositorioNovo().guardarRegistro({
+        ...base,
+        texto,
+      });
       expect(guardado.registro.alerta_apoio).toBe(false);
     },
   );
@@ -74,12 +77,12 @@ describe('guardar grava a marca de apoio (DA-11)', () => {
   it('sem texto fica sem a marca', async () => {
     const semTexto: NovoRegistro = { ...base };
     delete semTexto.texto;
-    const guardado = await novo().guardarRegistro(semTexto);
+    const guardado = await abrirRepositorioNovo().guardarRegistro(semTexto);
     expect(guardado.registro.alerta_apoio).toBe(false);
   });
 
   it('marca escolha, vivência, retorno e continuação com termo', async () => {
-    const repositorio = novo();
+    const repositorio = abrirRepositorioNovo();
     const escolha = await repositorio.guardarRegistro({
       ...base,
       tipo: 'escolha',
@@ -106,15 +109,15 @@ describe('guardar grava a marca de apoio (DA-11)', () => {
   });
 
   it('a marca não muda o peso nem a bateria', async () => {
-    const repositorio = novo();
-    const com = (
+    const repositorio = abrirRepositorioNovo();
+    const registroComTermo = (
       await repositorio.guardarRegistro({ ...base, texto: COM_TERMO })
     ).registro;
-    const sem = (await repositorio.guardarRegistro(base)).registro;
-    expect(com.peso_final).toBe(sem.peso_final);
-    expect(com.nota_emocoes).toBe(sem.nota_emocoes);
-    expect(com.peso_final).not.toBeNull();
-    const bateria = (registro: typeof com) =>
+    const registroSemTermo = (await repositorio.guardarRegistro(base)).registro;
+    expect(registroComTermo.peso_final).toBe(registroSemTermo.peso_final);
+    expect(registroComTermo.nota_emocoes).toBe(registroSemTermo.nota_emocoes);
+    expect(registroComTermo.peso_final).not.toBeNull();
+    const bateria = (registro: typeof registroComTermo) =>
       bateriaPrincipal(
         [
           {
@@ -125,20 +128,20 @@ describe('guardar grava a marca de apoio (DA-11)', () => {
         ],
         registro.dia_local,
       );
-    expect(bateria(com)).toEqual(bateria(sem));
+    expect(bateria(registroComTermo)).toEqual(bateria(registroSemTermo));
   });
 });
 
 describe('importar analisa o texto de novo (DA-11)', () => {
   it('marca com termo; sem termo ou sem texto não; o arquivo não leva a marca', async () => {
-    const origem = novo();
+    const origem = abrirRepositorioNovo();
     await origem.guardarRegistro({ ...base, texto: COM_TERMO });
     await origem.guardarRegistro(base);
     await origem.guardarRegistro({ ...base, texto: '  ' });
     const arquivo = await origem.exportarDiario('2026-02-01T12:00:00.000Z');
     expect(JSON.stringify(arquivo)).not.toContain('alerta_apoio');
 
-    const destino = novo();
+    const destino = abrirRepositorioNovo();
     await destino.importarArquivo(pelaRede(arquivo));
     const marcas = new Map(
       (await destino.lerDadosDoDiario()).registros.map((registro) => [

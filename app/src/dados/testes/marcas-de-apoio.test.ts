@@ -1,5 +1,10 @@
 import 'fake-indexeddb/auto';
-import { CATALOGO, avisaApoio, validarArquivo } from '@livre-arbitrio/dominio';
+import {
+  CATALOGO,
+  LIMITE_DE_CARACTERES,
+  avisaApoio,
+  validarArquivo,
+} from '@livre-arbitrio/dominio';
 import { idsComMarcaDeApoio, ORCAMENTO_SEM_PAUSA_MS } from '../marcas-de-apoio';
 import { RepositorioDexie } from '../repositorio-dexie';
 
@@ -16,6 +21,14 @@ const registros = FRASES.map((texto, posicao) => ({
   id: `registro-${posicao}`,
   texto,
 }));
+
+const pilar = CATALOGO.pilares[0]!;
+const registroParaGuardar = {
+  tipo: 'vivencia' as const,
+  texto: FRASES[0],
+  pilares: [{ pilar: pilar.codigo, parte: pilar.partes[0]!.codigo }],
+  emocoes: [{ emocao: CATALOGO.emocoes[0]!.codigo }],
+};
 
 describe('idsComMarcaDeApoio (DA-11)', () => {
   it('as marcas são as do detector rodado direto em cada texto', async () => {
@@ -41,8 +54,36 @@ describe('idsComMarcaDeApoio (DA-11)', () => {
       agora,
     );
     expect(ORCAMENTO_SEM_PAUSA_MS).toBe(30);
-    expect(pausas).toBeGreaterThanOrEqual(2);
+    // 6 registros, relógio de 10 em 10 ms: pausa nos registros 3 e 6.
+    expect(pausas).toBe(2);
     expect(marcados.has('registro-0')).toBe(true);
+  });
+
+  it('com a pausa padrão e tempo simulado, devolve a vez pelo temporizador', async () => {
+    jest.useFakeTimers();
+    try {
+      let relogioSimulado = 0;
+      const marcados = idsComMarcaDeApoio(
+        registros,
+        undefined,
+        () => (relogioSimulado += 10),
+      );
+      await jest.runAllTimersAsync();
+      expect((await marcados).has('registro-0')).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('texto acima do limite não é analisado nem marcado', async () => {
+    const textoLongoComTermo = `${FRASES[0]} ${'a '.repeat(LIMITE_DE_CARACTERES)}`;
+    expect(avisaApoio(textoLongoComTermo)).toBe(true);
+    const marcados = await idsComMarcaDeApoio([
+      { id: 'registro-longo', texto: textoLongoComTermo },
+      { id: 'registro-no-limite', texto: FRASES[0] },
+    ]);
+    expect([...marcados]).toEqual(['registro-no-limite']);
   });
 
   it('com relógio parado não devolve a vez', async () => {
@@ -60,14 +101,8 @@ describe('idsComMarcaDeApoio (DA-11)', () => {
 
 describe('importarArquivo: análise antes da transação (DA-11)', () => {
   it('a transação só começa depois da análise e das pausas', async () => {
-    const pilar = CATALOGO.pilares[0]!;
     const origem = new RepositorioDexie('marcas-ordem-origem');
-    await origem.guardarRegistro({
-      tipo: 'vivencia',
-      texto: FRASES[0],
-      pilares: [{ pilar: pilar.codigo, parte: pilar.partes[0]!.codigo }],
-      emocoes: [{ emocao: CATALOGO.emocoes[0]!.codigo }],
-    });
+    await origem.guardarRegistro(registroParaGuardar);
     const arquivo = await origem.exportarDiario('2026-02-01T12:00:00.000Z');
     const validacao = validarArquivo(JSON.parse(JSON.stringify(arquivo)));
     if (!validacao.valido) throw new Error('arquivo de teste invalido');
@@ -93,6 +128,49 @@ describe('importarArquivo: análise antes da transação (DA-11)', () => {
     });
     expect(eventos).toEqual(['pausa', 'transacao']);
     expect((await destino.lerDadosDoDiario()).registros).toHaveLength(1);
+    origem.fechar();
+    destino.fechar();
+  });
+
+  it('pausa que falha: rejeita com a mensagem fixa e não grava nada', async () => {
+    const origem = new RepositorioDexie('marcas-interrompe-origem');
+    await origem.guardarRegistro(registroParaGuardar);
+    const arquivo = await origem.exportarDiario('2026-02-01T12:00:00.000Z');
+    const validacao = validarArquivo(JSON.parse(JSON.stringify(arquivo)));
+    if (!validacao.valido) throw new Error('arquivo de teste invalido');
+
+    const destino = new RepositorioDexie('marcas-interrompe-destino');
+    let leituras = 0;
+    const erro = await destino
+      .importarArquivo(validacao.arquivo, {
+        pausa: async () => {
+          throw new Error(`falha-ficticia ${FRASES[0]}`);
+        },
+        agora: () => (leituras += 100),
+      })
+      .catch((falha: Error) => falha);
+    expect((erro as Error).message).toBe('importacao falhou: nada foi gravado');
+    expect((erro as Error).message).not.toContain('falha-ficticia');
+    const dados = await destino.lerDadosDoDiario();
+    expect(dados.registros).toHaveLength(0);
+    expect(dados.registro_pilares).toHaveLength(0);
+    origem.fechar();
+    destino.fechar();
+  });
+
+  it('registro sem o campo texto entra com a marca false', async () => {
+    const origem = new RepositorioDexie('marcas-sem-texto-origem');
+    await origem.guardarRegistro(registroParaGuardar);
+    const arquivo = await origem.exportarDiario('2026-02-01T12:00:00.000Z');
+    delete arquivo.dados.registros[0]!.texto;
+    const validacao = validarArquivo(JSON.parse(JSON.stringify(arquivo)));
+    if (!validacao.valido) throw new Error('arquivo de teste invalido');
+    const destino = new RepositorioDexie('marcas-sem-texto-destino');
+    const resultado = await destino.importarArquivo(validacao.arquivo);
+    expect(resultado.entraram).toBe(1);
+    expect((await destino.lerDadosDoDiario()).registros[0]!.alerta_apoio).toBe(
+      false,
+    );
     origem.fechar();
     destino.fechar();
   });

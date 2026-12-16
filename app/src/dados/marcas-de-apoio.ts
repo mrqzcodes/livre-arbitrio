@@ -1,4 +1,4 @@
-import { marcaDeApoio } from '@livre-arbitrio/dominio';
+import { dentroDoLimite, marcaDeApoio } from '@livre-arbitrio/dominio';
 
 /** Tempo máximo seguido de análise antes de devolver a vez à tela. */
 export const ORCAMENTO_SEM_PAUSA_MS = 30;
@@ -19,7 +19,9 @@ export async function idsComMarcaDeApoio(
   const marcados = new Set<string>();
   let inicioDoTrecho = agora();
   for (const registro of registros) {
-    if (marcaDeApoio(registro.texto)) marcados.add(registro.id);
+    // Texto acima do limite é recusado no plano: não vale analisar.
+    const texto = registro.texto ?? '';
+    if (dentroDoLimite(texto) && marcaDeApoio(texto)) marcados.add(registro.id);
     if (agora() - inicioDoTrecho >= ORCAMENTO_SEM_PAUSA_MS) {
       await pausa();
       inicioDoTrecho = agora();

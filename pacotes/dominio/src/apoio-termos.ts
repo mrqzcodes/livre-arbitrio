@@ -67,8 +67,14 @@ const VIRGULA = ',';
 
 // ---------- texto ----------
 
+// Tira as marcas antes do `normalize`: muitas marcas combinantes alternadas
+// fazem a reordenação do NFD crescer ao quadrado.
 const semAcento = (entrada: string): string =>
-  entrada.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  entrada
+    .replace(/\p{M}+/gu, '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
 const junta = (palavra: string): string => palavra.replace(/([a-z])\1+/g, '$1');
 /** Palavras de uma entrada da lista, na mesma forma do texto preparado. */
 const palavrasDe = (entrada: string): string[] =>

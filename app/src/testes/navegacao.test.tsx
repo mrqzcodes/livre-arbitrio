@@ -319,7 +319,7 @@ describe.each([390, 1280])(
 
     it.each([
       ['/pilares', 'Pilares'],
-      ['/meu-diario/calendario', 'Calendário'],
+      ['/meu-diario/calendario', 'Meu diário'],
     ])('em %s o ScrollView da estrutura continua', async (rota, nome) => {
       await renderRouter(pastaDasRotas, { initialUrl: rota });
       const titulo = await screen.findByRole('heading', { name: nome });

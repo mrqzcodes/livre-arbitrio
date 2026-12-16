@@ -19,7 +19,12 @@ export function contarCaracteres(texto: string): number {
 
 /** Diz se o texto cabe no limite. */
 export function dentroDoLimite(texto: string): boolean {
-  return contarCaracteres(texto) <= LIMITE_DE_CARACTERES;
+  // Para no primeiro grafema além do limite: texto enorme não é percorrido inteiro.
+  let contagem = 0;
+  const grafemasDoTexto = segmentador.segment(texto)[Symbol.iterator]();
+  while (!grafemasDoTexto.next().done)
+    if (++contagem > LIMITE_DE_CARACTERES) return false;
+  return true;
 }
 
 /** Corta o texto no limite sem quebrar um grafema. */

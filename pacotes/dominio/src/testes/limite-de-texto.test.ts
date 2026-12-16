@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import {
   LIMITE_DE_CARACTERES,
   contarCaracteres,
@@ -71,5 +71,39 @@ describe('rascunhoDeContinuacao', () => {
     expect(rascunho.pilares[0]).not.toBe(anterior.pilares[0]);
     expect(rascunho.emocoes).not.toBe(anterior.emocoes);
     expect(rascunho.emocoes[0]).not.toBe(anterior.emocoes[0]);
+  });
+});
+
+describe('dentroDoLimite: para ao passar do limite', () => {
+  it('não percorre o texto inteiro depois do limite', () => {
+    const segmentarOriginal = Intl.Segmenter.prototype.segment;
+    let grafemasLidos = 0;
+    const espiao = jest
+      .spyOn(Intl.Segmenter.prototype, 'segment')
+      .mockImplementation(function (this: Intl.Segmenter, texto: string) {
+        const segmentos = segmentarOriginal.call(this, texto);
+        return {
+          containing: segmentos.containing.bind(segmentos),
+          *[Symbol.iterator](): Generator<Intl.SegmentData, undefined> {
+            for (const segmento of segmentos) {
+              grafemasLidos++;
+              yield segmento;
+            }
+            return undefined;
+          },
+        };
+      });
+    const resultado = dentroDoLimite('a'.repeat(100000));
+    espiao.mockRestore();
+    expect(resultado).toBe(false);
+    expect(grafemasLidos).toBe(LIMITE_DE_CARACTERES + 1);
+  });
+  it('mesmo resultado com acentos decompostos e emojis, no limite e acima', () => {
+    const acentoDecomposto = 'é'.normalize('NFD');
+    for (const grafema of [acentoDecomposto, TOM_DE_PELE, BANDEIRA]) {
+      expect(dentroDoLimite(grafema.repeat(5000))).toBe(true);
+      expect(dentroDoLimite(grafema.repeat(5001))).toBe(false);
+    }
+    expect(dentroDoLimite('')).toBe(true);
   });
 });

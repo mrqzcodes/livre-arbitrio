@@ -333,6 +333,9 @@ describe('importarArquivo', () => {
         { registro_id: outro.id, pilar: pilar.codigo, parte },
       ];
       arq.dados.registro_emocoes = [{ registro_id: outro.id, emocao: leve }];
+      arq.dados.analises = [];
+      arq.dados.consentimentos = [];
+      arq.dados.preferencias = [];
       const antes = await b.lerDadosDoDiario();
       expect(await b.importarArquivo(arq)).toEqual({
         entraram: 0,
@@ -357,6 +360,9 @@ describe('importarArquivo', () => {
       arq.dados.registro_emocoes = arq.dados.registro_emocoes.filter((x) =>
         arq.dados.registros.some((r) => r.id === x.registro_id),
       );
+      arq.dados.analises = [];
+      arq.dados.consentimentos = [];
+      arq.dados.preferencias = [];
       expect((await b.importarArquivo(arq)).entraram).toBe(1);
       const regs = (await b.listarRegistros()).map((x) => x.registro);
       const lista = listaDaArea(regs, await b.listarMarcas(), '2026-02-01');

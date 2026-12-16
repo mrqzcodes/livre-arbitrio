@@ -119,12 +119,12 @@ function aUmaLetra(palavra: string, outraPalavra: string): boolean {
 // ---------- padrões ----------
 
 type No =
-  | { k: 'p'; w: string }
-  | { k: 'num' }
-  | { k: 'seq'; n: No[] }
-  | { k: 'alt'; n: No[] }
-  | { k: 'opt'; n: No }
-  | { k: 'qq'; min: number; max: number };
+  | { tipo: 'p'; palavra: string }
+  | { tipo: 'num' }
+  | { tipo: 'seq'; filhos: No[] }
+  | { tipo: 'alt'; filhos: No[] }
+  | { tipo: 'opt'; filho: No }
+  | { tipo: 'qq'; minimo: number; maximo: number };
 
 type Parser = (fonte: string) => No;
 
@@ -142,7 +142,10 @@ function criarParser(
     if (feito) return feito;
     if (pilha.includes(nome)) throw new Error(`classe ${nome} circular`);
     pilha.push(nome);
-    const noDaClasse: No = { k: 'alt', n: itens.map((item) => parse(item)) };
+    const noDaClasse: No = {
+      tipo: 'alt',
+      filhos: itens.map((item) => parse(item)),
+    };
     pilha.pop();
     memo.set(nome, noDaClasse);
     return noDaClasse;
@@ -158,7 +161,7 @@ function criarParser(
       }
       return alternativas.length === 1
         ? (alternativas[0] as No)
-        : { k: 'alt', n: alternativas };
+        : { tipo: 'alt', filhos: alternativas };
     };
     const lerSequencia = (): No => {
       const nosDaSequencia: No[] = [];
@@ -174,7 +177,7 @@ function criarParser(
           break;
         nosDaSequencia.push(item());
       }
-      return { k: 'seq', n: nosDaSequencia };
+      return { tipo: 'seq', filhos: nosDaSequencia };
     };
     const item = (): No => {
       const caractere = fonte[posicao];
@@ -183,7 +186,9 @@ function criarParser(
         const noInterno = lerAlternativas();
         if (fonte[posicao++] !== (caractere === '(' ? ')' : ']'))
           throw new Error('parêntese ou colchete sem fechar');
-        return caractere === '(' ? noInterno : { k: 'opt', n: noInterno };
+        return caractere === '('
+          ? noInterno
+          : { tipo: 'opt', filho: noInterno };
       }
       if (caractere === '{') {
         const posicaoDoFecho = fonte.indexOf('}', posicao);
@@ -193,9 +198,9 @@ function criarParser(
         const qualquer = /^QUALQUER:(\d+)-(\d+)$/.exec(nome);
         if (qualquer)
           return {
-            k: 'qq',
-            min: Number(qualquer[1]),
-            max: Number(qualquer[2]),
+            tipo: 'qq',
+            minimo: Number(qualquer[1]),
+            maximo: Number(qualquer[2]),
           };
         return classe(nome);
       }
@@ -208,12 +213,12 @@ function criarParser(
       const bruto = fonte.slice(posicao, fimDaPalavra);
       if (fimDaPalavra === posicao) throw new Error('símbolo inesperado');
       posicao = fimDaPalavra;
-      if (bruto === '#num') return { k: 'num' };
+      if (bruto === '#num') return { tipo: 'num' };
       const nosDasPalavras: No[] = palavrasDe(bruto).map((palavra) => {
         vocab.add(palavra);
-        return { k: 'p', w: palavra };
+        return { tipo: 'p', palavra };
       });
-      return { k: 'seq', n: nosDasPalavras };
+      return { tipo: 'seq', filhos: nosDasPalavras };
     };
     const noRaiz = lerAlternativas();
     if (posicao < fonte.length) throw new Error('símbolo inesperado');
@@ -224,12 +229,12 @@ function criarParser(
 
 /** Primeiras palavras possíveis do padrão; `null` se não dá para filtrar. */
 function inicio(noDoPadrao: No): Set<string> | null {
-  switch (noDoPadrao.k) {
+  switch (noDoPadrao.tipo) {
     case 'p':
-      return new Set([noDoPadrao.w]);
+      return new Set([noDoPadrao.palavra]);
     case 'seq': {
-      for (const filho of noDoPadrao.n) {
-        if (filho.k === 'opt') return null;
+      for (const filho of noDoPadrao.filhos) {
+        if (filho.tipo === 'opt') return null;
         const primeirasPalavras = inicio(filho);
         if (primeirasPalavras === null || primeirasPalavras.size > 0)
           return primeirasPalavras;
@@ -238,7 +243,7 @@ function inicio(noDoPadrao: No): Set<string> | null {
     }
     case 'alt': {
       const palavrasIniciais = new Set<string>();
-      for (const filho of noDoPadrao.n) {
+      for (const filho of noDoPadrao.filhos) {
         const primeirasPalavras = inicio(filho);
         if (primeirasPalavras === null) return null;
         primeirasPalavras.forEach((palavra) => palavrasIniciais.add(palavra));
@@ -252,13 +257,13 @@ function inicio(noDoPadrao: No): Set<string> | null {
 
 // ---------- comparação ----------
 
-type K = (posicaoFinal: number, depois: boolean) => void;
+type AoCasar = (posicaoFinal: number, depois: boolean) => void;
 /** `depois`: já casou ao menos uma palavra (só então o recheio é permitido). */
-type M = (
+type Comparador = (
   palavrasDaFrase: string[],
   posicaoInicial: number,
   depois: boolean,
-  aoCasar: K,
+  aoCasar: AoCasar,
 ) => void;
 type Alcance = (palavrasDaFrase: string[], posicaoInicial: number) => number[];
 
@@ -279,11 +284,14 @@ export function criarRecheio(entradas: string[]): Alcance {
   }
   // as alternativas de uma classe pedem o mesmo ponto várias vezes; o
   // WeakMap não segura o texto da frase depois da análise
-  const ultimo = new WeakMap<string[], { i: number; r: number[] }>();
+  const ultimo = new WeakMap<
+    string[],
+    { posicaoInicial: number; posicoesAlcancadas: number[] }
+  >();
   return (palavrasDaFrase, posicaoInicial) => {
     const alcanceGuardado = ultimo.get(palavrasDaFrase);
-    if (alcanceGuardado && alcanceGuardado.i === posicaoInicial)
-      return alcanceGuardado.r;
+    if (alcanceGuardado && alcanceGuardado.posicaoInicial === posicaoInicial)
+      return alcanceGuardado.posicoesAlcancadas;
     const posicoesAlcancadas = [posicaoInicial];
     let borda = [posicaoInicial];
     for (
@@ -317,17 +325,24 @@ export function criarRecheio(entradas: string[]): Alcance {
       }
       borda = nova;
     }
-    ultimo.set(palavrasDaFrase, { i: posicaoInicial, r: posicoesAlcancadas });
+    ultimo.set(palavrasDaFrase, {
+      posicaoInicial: posicaoInicial,
+      posicoesAlcancadas: posicoesAlcancadas,
+    });
     return posicoesAlcancadas;
   };
 }
 
-function compilarNo(noParaCompilar: No, alcance: Alcance, memo: Map<No, M>): M {
+function compilarNo(
+  noParaCompilar: No,
+  alcance: Alcance,
+  memo: Map<No, Comparador>,
+): Comparador {
   const feito = memo.get(noParaCompilar);
   if (feito) return feito;
-  let comparador: M;
+  let comparador: Comparador;
   const palavra =
-    (aceitaPalavra: (palavraDaFrase: string) => boolean): M =>
+    (aceitaPalavra: (palavraDaFrase: string) => boolean): Comparador =>
     (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
       for (const posicaoCandidata of depois
         ? alcance(palavrasDaFrase, posicaoInicial)
@@ -337,10 +352,10 @@ function compilarNo(noParaCompilar: No, alcance: Alcance, memo: Map<No, M>): M {
           aoCasar(posicaoCandidata + 1, true);
       }
     };
-  switch (noParaCompilar.k) {
+  switch (noParaCompilar.tipo) {
     case 'p':
       comparador = palavra(
-        (palavraDaFrase) => palavraDaFrase === noParaCompilar.w,
+        (palavraDaFrase) => palavraDaFrase === noParaCompilar.palavra,
       );
       break;
     case 'num':
@@ -350,19 +365,19 @@ function compilarNo(noParaCompilar: No, alcance: Alcance, memo: Map<No, M>): M {
       comparador = (palavrasDaFrase, posicaoInicial, _depois, aoCasar) => {
         for (
           let quantidade = 1;
-          quantidade <= noParaCompilar.max;
+          quantidade <= noParaCompilar.maximo;
           quantidade++
         ) {
           const palavraDaFrase =
             palavrasDaFrase[posicaoInicial + quantidade - 1];
           if (palavraDaFrase === undefined || palavraDaFrase === VIRGULA) break;
-          if (quantidade >= noParaCompilar.min)
+          if (quantidade >= noParaCompilar.minimo)
             aoCasar(posicaoInicial + quantidade, true);
         }
       };
       break;
     case 'opt': {
-      const filho = compilarNo(noParaCompilar.n, alcance, memo);
+      const filho = compilarNo(noParaCompilar.filho, alcance, memo);
       comparador = (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
         aoCasar(posicaoInicial, depois);
         filho(palavrasDaFrase, posicaoInicial, depois, aoCasar);
@@ -370,21 +385,21 @@ function compilarNo(noParaCompilar: No, alcance: Alcance, memo: Map<No, M>): M {
       break;
     }
     case 'alt': {
-      const filhos = noParaCompilar.n.map((noFilho) =>
+      const filhos = noParaCompilar.filhos.map((noFilho) =>
         compilarNo(noFilho, alcance, memo),
       );
-      const inicios = noParaCompilar.n.map(inicio);
+      const inicios = noParaCompilar.filhos.map(inicio);
       if (
         inicios.every(
           (primeirasPalavrasDoFilho) => primeirasPalavrasDoFilho !== null,
         )
       ) {
         // índice pela primeira palavra: só tenta as alternativas que podem casar
-        const indice = new Map<string, M[]>();
+        const indice = new Map<string, Comparador[]>();
         inicios.forEach((primeirasPalavras, posicaoDoFilho) =>
           primeirasPalavras?.forEach((palavraDaFrase) => {
             const comparadoresDaPalavra = indice.get(palavraDaFrase) ?? [];
-            comparadoresDaPalavra.push(filhos[posicaoDoFilho] as M);
+            comparadoresDaPalavra.push(filhos[posicaoDoFilho] as Comparador);
             indice.set(palavraDaFrase, comparadoresDaPalavra);
           }),
         );
@@ -414,7 +429,7 @@ function compilarNo(noParaCompilar: No, alcance: Alcance, memo: Map<No, M>): M {
       break;
     }
     case 'seq': {
-      const filhos = noParaCompilar.n.map((noFilho) =>
+      const filhos = noParaCompilar.filhos.map((noFilho) =>
         compilarNo(noFilho, alcance, memo),
       );
       comparador = (palavrasDaFrase, posicaoInicial, depois, aoCasar) => {
@@ -443,7 +458,7 @@ function compilarNo(noParaCompilar: No, alcance: Alcance, memo: Map<No, M>): M {
   return comparador;
 }
 
-type Padrao = { m: M; ini: Set<string> | null };
+type Padrao = { comparador: Comparador; primeirasPalavras: Set<string> | null };
 
 function acharCasamentos(
   padrao: Padrao,
@@ -456,12 +471,20 @@ function acharCasamentos(
     posicaoInicial++
   ) {
     const palavra = palavrasDaFrase[posicaoInicial] as string;
-    if (palavra === VIRGULA || (padrao.ini && !padrao.ini.has(palavra)))
+    if (
+      palavra === VIRGULA ||
+      (padrao.primeirasPalavras && !padrao.primeirasPalavras.has(palavra))
+    )
       continue;
-    padrao.m(palavrasDaFrase, posicaoInicial, false, (posicaoFinal) => {
-      if (posicaoFinal > posicaoInicial)
-        casamentos.push([posicaoInicial, posicaoFinal]);
-    });
+    padrao.comparador(
+      palavrasDaFrase,
+      posicaoInicial,
+      false,
+      (posicaoFinal) => {
+        if (posicaoFinal > posicaoInicial)
+          casamentos.push([posicaoInicial, posicaoFinal]);
+      },
+    );
   }
   return casamentos;
 }
@@ -484,16 +507,16 @@ const contem = (palavrasDaFrase: string[], frase: string[]): boolean => {
 
 // ---------- detector ----------
 
-type ModeloC = {
+type ModeloCompilado = {
   id: string;
   ativo: boolean;
   padroes: Padrao[];
   excecoes: Padrao[];
   contexto: string[][];
-  negacao: boolean;
-  outra: boolean;
-  fim: boolean;
-  fimPausa: boolean;
+  negacaoCancela: boolean;
+  outraPessoa: boolean;
+  soNoFim: boolean;
+  fimAceitaPausa: boolean;
 };
 
 function compilar(lista: ApoioTermos): DetectorApoio {
@@ -543,31 +566,35 @@ function compilar(lista: ApoioTermos): DetectorApoio {
     abreviacoes.set(palavrasDe(abreviacao).join(''), palavrasDe(expansao));
 
   const alcanceGlobal = criarRecheio(lista.recheio);
-  const memoGlobal = new Map<No, M>();
+  const memoGlobal = new Map<No, Comparador>();
   const padrao = (
     fonte: string,
     onde: string,
     modeloRecheio: Alcance | null,
-    memo: Map<No, M>,
+    memo: Map<No, Comparador>,
   ): Padrao => {
     let padraoCompilado: Padrao | undefined;
     comOnde(onde, () => {
       const noDoPadrao = parse(fonte);
       padraoCompilado = {
-        m: compilarNo(noDoPadrao, modeloRecheio ?? alcanceGlobal, memo),
-        ini: inicio(noDoPadrao),
+        comparador: compilarNo(
+          noDoPadrao,
+          modeloRecheio ?? alcanceGlobal,
+          memo,
+        ),
+        primeirasPalavras: inicio(noDoPadrao),
       };
     });
     return padraoCompilado as Padrao;
   };
 
-  const modelos: ModeloC[] = lista.modelos.map(
+  const modelos: ModeloCompilado[] = lista.modelos.map(
     (modeloDaLista, posicaoDoModelo) => {
       const onde = `modelos[${posicaoDoModelo}]`;
       const alcance = modeloDaLista.recheio
         ? criarRecheio(modeloDaLista.recheio)
         : null;
-      const memo = alcance ? new Map<No, M>() : memoGlobal;
+      const memo = alcance ? new Map<No, Comparador>() : memoGlobal;
       const excecoes = modeloDaLista.excecoes.flatMap(
         (excecao, posicaoDaExcecao) =>
           (lista.excecoes_compartilhadas[excecao] ?? [excecao]).map((fonte) =>
@@ -592,10 +619,10 @@ function compilar(lista: ApoioTermos): DetectorApoio {
         ),
         excecoes,
         contexto,
-        negacao: modeloDaLista.negacao_cancela,
-        outra: modeloDaLista.outra_pessoa,
-        fim: modeloDaLista.so_no_fim,
-        fimPausa: modeloDaLista.fim_aceita_pausa,
+        negacaoCancela: modeloDaLista.negacao_cancela,
+        outraPessoa: modeloDaLista.outra_pessoa,
+        soNoFim: modeloDaLista.so_no_fim,
+        fimAceitaPausa: modeloDaLista.fim_aceita_pausa,
       };
     },
   );
@@ -678,7 +705,7 @@ function compilar(lista: ApoioTermos): DetectorApoio {
   const noFim = (
     palavrasDaFrase: string[],
     posicaoFinal: number,
-    modeloCompilado: ModeloC,
+    modeloCompilado: ModeloCompilado,
   ): boolean => {
     const vistos = [posicaoFinal];
     for (
@@ -690,7 +717,7 @@ function compilar(lista: ApoioTermos): DetectorApoio {
       const palavraDoTexto = palavrasDaFrase[posicao];
       if (
         palavraDoTexto === undefined ||
-        (modeloCompilado.fimPausa && ehPausa(palavraDoTexto))
+        (modeloCompilado.fimAceitaPausa && ehPausa(palavraDoTexto))
       )
         return true;
       for (const fecho of fechos)
@@ -707,7 +734,7 @@ function compilar(lista: ApoioTermos): DetectorApoio {
   };
 
   const achou = (
-    modeloCompilado: ModeloC,
+    modeloCompilado: ModeloCompilado,
     palavrasDaFrase: string[],
   ): boolean => {
     if (
@@ -733,17 +760,17 @@ function compilar(lista: ApoioTermos): DetectorApoio {
         )
           continue;
         if (
-          modeloCompilado.negacao &&
+          modeloCompilado.negacaoCancela &&
           antes(palavrasDaFrase, posicaoInicial, 2, palavrasDeNegacao)
         )
           continue;
         if (
-          modeloCompilado.outra &&
+          modeloCompilado.outraPessoa &&
           antes(palavrasDaFrase, posicaoInicial, 3, outra)
         )
           continue;
         if (
-          modeloCompilado.fim &&
+          modeloCompilado.soNoFim &&
           !noFim(palavrasDaFrase, posicaoFinal, modeloCompilado)
         )
           continue;

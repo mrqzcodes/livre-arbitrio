@@ -27,6 +27,8 @@ export const textos = {
   rotuloDoCampo: 'Para confirmar, digite APAGAR',
   palavraDeConfirmacao: 'APAGAR',
   erroDoCampo: 'Digite APAGAR para confirmar.',
+  // Aprovado pelo Eli em 15/12/2026 (D-06).
+  erroAoApagar: 'Não foi possível apagar o diário. Tente novamente.',
   cancelar: 'Cancelar',
   apagarDiario: 'Apagar o diário',
   textoDeExportar:

@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -241,5 +242,65 @@ describe.each(['light', 'dark'] as const)(
       expect(await violacoes(raiz)).toEqual([]);
       await desmontar();
     });
+  },
+);
+
+const textoDoErroAoApagarRegistro =
+  'Não foi possível apagar o registro. Tente novamente.';
+const textoDoErroAoApagarPedido =
+  'Não foi possível apagar o pedido de retorno. Tente novamente.';
+
+const botaoPorNome = (raiz: Element, nome: string) =>
+  Array.from(raiz.querySelectorAll('[role="button"]')).find(
+    (elemento) => elemento.textContent === nome,
+  ) as HTMLElement;
+
+describe.each(['light', 'dark'] as const)(
+  'falha ao apagar, no tema %s',
+  (esquema) => {
+    beforeEach(() => simularEsquema(esquema));
+
+    it.each([
+      ['registro', 'Apagar escolha', textoDoErroAoApagarRegistro],
+      ['pedido', 'Apagar pedido', textoDoErroAoApagarPedido],
+    ] as const)(
+      '%s: alerta, foco no botão, sem violações e nova falha anunciada de novo',
+      async (tela, nomeDoBotao, texto) => {
+        const repositorioQueFalha = repositorioFalso([escolha]);
+        repositorioQueFalha.apagarRegistro.mockRejectedValue(new Error('x'));
+        repositorioQueFalha.apagarPedidoDeRetorno.mockRejectedValue(
+          new Error('x'),
+        );
+        const { raiz, desmontar } = await montar(
+          tela === 'registro' ? (
+            <TelaApagarRegistro
+              id="e"
+              origem="/meu-diario"
+              repositorio={repositorioQueFalha}
+            />
+          ) : (
+            <TelaApagarPedido
+              id="e"
+              origem="/meu-diario"
+              repositorio={repositorioQueFalha}
+            />
+          ),
+        );
+        const botao = botaoPorNome(raiz, nomeDoBotao);
+        botao.focus();
+        await act(async () => userEvent.click(botao));
+        const primeiro = raiz.querySelector('[role="alert"]');
+        expect(primeiro?.textContent).toBe(texto);
+        expect(document.activeElement).toBe(botao);
+        expect(await violacoes(raiz)).toEqual([]);
+        await act(async () => userEvent.click(botao));
+        const segundo = raiz.querySelector('[role="alert"]');
+        expect(segundo?.textContent).toBe(texto);
+        expect(segundo).not.toBe(primeiro);
+        expect(raiz.querySelectorAll('[role="alert"]')).toHaveLength(1);
+        expect(document.activeElement).toBe(botao);
+        await desmontar();
+      },
+    );
   },
 );

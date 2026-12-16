@@ -287,7 +287,7 @@ describe('Confirmação, ações', () => {
     expect(definirAvisoDeApagado).toHaveBeenCalledTimes(1);
   });
 
-  it('se apagar falha: aria-disabled na espera, botão de volta depois, sem aviso e sem navegar', async () => {
+  it('se apagar falha: aria-disabled na espera, botão de volta depois, com a mensagem aprovada, sem aviso e sem navegar', async () => {
     const repositorio = repositorioFalso([vivencia]);
     let rejeitar: (e: Error) => void = () => {};
     repositorio.apagarRegistro.mockReturnValueOnce(
@@ -303,10 +303,60 @@ describe('Confirmação, ações', () => {
     await waitFor(() => expect(ariaDesabilitado()).toBeFalsy());
     expect(mockRoteador.replace).not.toHaveBeenCalled();
     expect(definirAvisoDeApagado).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Não foi possível apagar o registro. Tente novamente.'),
+    ).toBeTruthy();
     // Um segundo toque tenta de novo.
     fireEvent.press(screen.getByRole('button', { name: 'Apagar registro' }));
     await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
     expect(repositorio.apagarRegistro).toHaveBeenCalledTimes(2);
+    expect(
+      screen.queryByText(
+        'Não foi possível apagar o registro. Tente novamente.',
+      ),
+    ).toBeNull();
+  });
+
+  it('tentar de novo tira a mensagem e uma segunda falha volta a mostrá-la, sem log', async () => {
+    const espioes = (['log', 'warn', 'error'] as const).map((metodo) =>
+      jest.spyOn(console, metodo).mockImplementation(() => {}),
+    );
+    const repositorio = repositorioFalso([vivencia]);
+    let rejeitar: (e: Error) => void = () => {};
+    repositorio.apagarRegistro
+      .mockRejectedValueOnce(new Error('texto do registro'))
+      .mockReturnValueOnce(
+        new Promise<string[]>((_, r) => {
+          rejeitar = r;
+        }),
+      );
+    await abrir(repositorio, 'v');
+    const botao = () => screen.getByRole('button', { name: 'Apagar registro' });
+    fireEvent.press(botao());
+    await screen.findByText(
+      'Não foi possível apagar o registro. Tente novamente.',
+    );
+    fireEvent.press(botao());
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          'Não foi possível apagar o registro. Tente novamente.',
+        ),
+      ).toBeNull(),
+    );
+    await act(async () => rejeitar(new Error('texto do registro')));
+    expect(
+      await screen.findByText(
+        'Não foi possível apagar o registro. Tente novamente.',
+      ),
+    ).toBeTruthy();
+    expect(mockRoteador.replace).not.toHaveBeenCalled();
+    // Avisos do próprio ambiente de teste (act) podem aparecer; o erro não.
+    espioes.forEach((espiao) =>
+      expect(JSON.stringify(espiao.mock.calls)).not.toContain(
+        'texto do registro',
+      ),
+    );
   });
 
   it('não leva texto de registro à rota', async () => {

@@ -202,7 +202,7 @@ describe('Apagar o pedido, ações', () => {
     screen.getByRole('button', { name: 'Apagar pedido' }).props
       .accessibilityState.disabled;
 
-  it('se falha: botão ocupado na espera, liberado depois, sem mensagem, sem aviso, sem navegar e sem log', async () => {
+  it('se falha: botão ocupado na espera, liberado depois, com a mensagem aprovada, sem aviso, sem navegar e sem log', async () => {
     const espioes = (['log', 'warn', 'error'] as const).map((m) =>
       jest.spyOn(console, m).mockImplementation(() => {}),
     );
@@ -214,7 +214,6 @@ describe('Apagar o pedido, ações', () => {
       }),
     );
     await abrir(repositorio, 'a');
-    const quantosTextos = screen.getAllByText(/./).length;
     // Sem `await`: a gravação fica pendente até o teste rejeitá-la.
     void fireEvent.press(screen.getByRole('button', { name: 'Apagar pedido' }));
     await waitFor(() => expect(ariaDesabilitado()).toBe(true));
@@ -223,13 +222,55 @@ describe('Apagar o pedido, ações', () => {
     expect(mockRoteador.replace).not.toHaveBeenCalled();
     expect(mockRoteador.back).not.toHaveBeenCalled();
     expect(definirAvisoDeApagado).not.toHaveBeenCalled();
-    expect(screen.getAllByText(/./).length).toBe(quantosTextos);
+    expect(
+      screen.getByText(
+        'Não foi possível apagar o pedido de retorno. Tente novamente.',
+      ),
+    ).toBeTruthy();
     espioes.forEach((e) => expect(e).not.toHaveBeenCalled());
     await fireEvent.press(
       screen.getByRole('button', { name: 'Apagar pedido' }),
     );
     await waitFor(() => expect(mockRoteador.back).toHaveBeenCalled());
     expect(repositorio.apagarPedidoDeRetorno).toHaveBeenCalledTimes(2);
+    expect(
+      screen.queryByText(
+        'Não foi possível apagar o pedido de retorno. Tente novamente.',
+      ),
+    ).toBeNull();
+  });
+
+  it('tentar de novo tira a mensagem e uma segunda falha volta a mostrá-la', async () => {
+    const repositorio = repositorioFalso([aguardando]);
+    let rejeitar: (e: Error) => void = () => {};
+    repositorio.apagarPedidoDeRetorno
+      .mockRejectedValueOnce(new Error('falha'))
+      .mockReturnValueOnce(
+        new Promise<void>((_, r) => {
+          rejeitar = r;
+        }),
+      );
+    await abrir(repositorio, 'a');
+    const botao = () => screen.getByRole('button', { name: 'Apagar pedido' });
+    await fireEvent.press(botao());
+    await screen.findByText(
+      'Não foi possível apagar o pedido de retorno. Tente novamente.',
+    );
+    void fireEvent.press(botao());
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          'Não foi possível apagar o pedido de retorno. Tente novamente.',
+        ),
+      ).toBeNull(),
+    );
+    await act(async () => rejeitar(new Error('falha')));
+    expect(
+      await screen.findByText(
+        'Não foi possível apagar o pedido de retorno. Tente novamente.',
+      ),
+    ).toBeTruthy();
+    expect(mockRoteador.back).not.toHaveBeenCalled();
   });
 
   it('escolha que já não pede retorno volta à escolha, sem mostrar a confirmação', async () => {

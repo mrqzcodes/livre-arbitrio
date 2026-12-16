@@ -168,9 +168,41 @@ describe('Apagar o diário inteiro', () => {
     expect(haAvisoDeApagado()).toBe(false);
     expect(lerFase()).toBe('lendo');
     expect(campo().props.value).toBe('APAGAR');
+    expect(screen.getByText(textos.erroAoApagar)).toBeTruthy();
+    expect(screen.queryByText(textos.erroDoCampo)).toBeNull();
     await fireEvent.press(botao());
     await waitFor(() => expect(haAvisoDeApagado()).toBe(true));
     expect(apagarDiario).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(textos.erroAoApagar)).toBeNull();
+  });
+
+  it('segunda falha: a mensagem sai ao tentar e volta, sem log', async () => {
+    const espioes = (['log', 'warn', 'error'] as const).map((metodo) =>
+      jest.spyOn(console, metodo).mockImplementation(() => {}),
+    );
+    let rejeitar: (e: Error) => void = () => {};
+    const apagarDiario = jest
+      .fn<Promise<void>, []>()
+      .mockRejectedValueOnce(new Error('falha'))
+      .mockReturnValueOnce(
+        new Promise<void>((_, r) => {
+          rejeitar = r;
+        }),
+      );
+    await montar(apagarDiario);
+    await screen.findByText(textos.tituloDaConfirmacao);
+    await fireEvent.changeText(campo(), 'apagar');
+    await fireEvent.press(botao());
+    await screen.findByText(textos.erroAoApagar);
+    void fireEvent.press(botao());
+    await waitFor(() =>
+      expect(screen.queryByText(textos.erroAoApagar)).toBeNull(),
+    );
+    await act(async () => rejeitar(new Error('falha')));
+    expect(await screen.findByText(textos.erroAoApagar)).toBeTruthy();
+    expect(campo().props.value).toBe('apagar');
+    expect(haAvisoDeApagado()).toBe(false);
+    espioes.forEach((espiao) => expect(espiao).not.toHaveBeenCalled());
   });
 
   it('"exporte o diário" abre Exportar diário', async () => {

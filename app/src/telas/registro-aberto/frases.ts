@@ -49,3 +49,7 @@ export function textoDoApagado(tipo: TipoRegistro, quantos: number): string {
   if (tipo === 'retorno') return 'Retorno apagado.';
   return quantos > 1 ? 'Escolha e retorno apagados.' : 'Escolha apagada.';
 }
+
+// Aprovado pelo Eli em 15/12/2026 (D-03).
+export const erroAoApagarRegistro =
+  'Não foi possível apagar o registro. Tente novamente.';

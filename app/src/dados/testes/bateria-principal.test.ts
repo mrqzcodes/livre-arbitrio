@@ -20,14 +20,16 @@ async function waitFor(verifica: () => void): Promise<void> {
       return;
     } catch (erro) {
       if (Date.now() > limite) throw erro;
-      await new Promise((r) => setTimeout(r, 10));
+      await new Promise((resolver) => setTimeout(resolver, 10));
     }
   }
 }
 
 const pilar = CATALOGO.pilares[0]!;
-const leve = CATALOGO.emocoes.find((e) => e.grupo === 'leve')!.codigo;
-const pesada = CATALOGO.emocoes.find((e) => e.grupo === 'pesada')!.codigo;
+const leve = CATALOGO.emocoes.find((emocao) => emocao.grupo === 'leve')!.codigo;
+const pesada = CATALOGO.emocoes.find(
+  (emocao) => emocao.grupo === 'pesada',
+)!.codigo;
 
 const novo = (emocao: string): NovoRegistro => ({
   tipo: 'vivencia',
@@ -37,23 +39,27 @@ const novo = (emocao: string): NovoRegistro => ({
 });
 
 let relogio = new Date(2026, 0, 31, 12);
-let repo: RepositorioDexie;
-let n = 0;
+let repositorio: RepositorioDexie;
+let contador = 0;
 beforeEach(() => {
   relogio = new Date(2026, 0, 31, 12);
-  repo = new RepositorioDexie(`bateria-${n++}`, () => relogio);
+  repositorio = new RepositorioDexie(`bateria-${contador++}`, () => relogio);
 });
 const cancelamentos: Array<() => void> = [];
 afterEach(() => {
-  cancelamentos.splice(0).forEach((c) => c());
-  repo.fechar();
+  cancelamentos.splice(0).forEach((cancelar) => cancelar());
+  repositorio.fechar();
 });
 
 const agora = () => relogio;
 
 function observar() {
   const valores: BateriaPrincipal[] = [];
-  const parar = observarBateriaPrincipal(repo, (v) => valores.push(v), agora);
+  const parar = observarBateriaPrincipal(
+    repositorio,
+    (percentuais) => valores.push(percentuais),
+    agora,
+  );
   cancelamentos.push(parar);
   return { valores, parar };
 }
@@ -62,20 +68,22 @@ describe('observarBateriaPrincipal', () => {
   it('sem registros devolve sem-valor, distinto de 0%', async () => {
     const { valores } = observar();
     await waitFor(() => expect(valores.length).toBeGreaterThan(0));
-    expect(valores.every((v) => v === SEM_VALOR)).toBe(true);
+    expect(valores.every((percentuais) => percentuais === SEM_VALOR)).toBe(
+      true,
+    );
     expect(valores.at(-1)).not.toEqual({ leve: 0, pesado: 100 });
   });
 
   it('mesmos percentuais das regras da R-04', async () => {
-    await repo.guardarRegistro(novo(leve));
+    await repositorio.guardarRegistro(novo(leve));
     relogio = new Date(2026, 0, 31, 13);
-    await repo.guardarRegistro(novo(pesada));
-    const registros = await repo.listarRegistros();
+    await repositorio.guardarRegistro(novo(pesada));
+    const registros = await repositorio.listarRegistros();
     const esperado = percentuaisExibidos(
       bateriaPrincipal(
-        registros.map(({ registro: r }) => ({
-          dia_local: r.dia_local,
-          peso_final: r.peso_final!,
+        registros.map(({ registro }) => ({
+          dia_local: registro.dia_local,
+          peso_final: registro.peso_final!,
           pilares: [],
         })),
         '2026-01-31',
@@ -85,8 +93,8 @@ describe('observarBateriaPrincipal', () => {
     await waitFor(() => expect(valores.length).toBeGreaterThan(0));
     expect(esperado).not.toBeNull();
     expect(valores.at(-1)).toEqual(esperado);
-    const v = valores.at(-1) as { leve: number; pesado: number };
-    expect(v.leve + v.pesado).toBe(100);
+    const ultimoValor = valores.at(-1) as { leve: number; pesado: number };
+    expect(ultimoValor.leve + ultimoValor.pesado).toBe(100);
   });
 
   it('atualiza ao guardar e ao apagar', async () => {
@@ -94,11 +102,13 @@ describe('observarBateriaPrincipal', () => {
     await waitFor(() => expect(valores.length).toBeGreaterThan(0));
     expect(valores.at(-1)).toBe(SEM_VALOR);
 
-    const g = await repo.guardarRegistro(novo(leve));
+    const guardado = await repositorio.guardarRegistro(novo(leve));
     await waitFor(() => expect(valores.at(-1)).not.toBe(SEM_VALOR));
-    expect(valores.at(-1)).toEqual(percentuaisExibidos(g.registro.peso_final!));
+    expect(valores.at(-1)).toEqual(
+      percentuaisExibidos(guardado.registro.peso_final!),
+    );
 
-    await repo.apagarRegistro(g.registro.id);
+    await repositorio.apagarRegistro(guardado.registro.id);
     await waitFor(() => expect(valores.at(-1)).toBe(SEM_VALOR));
   });
 
@@ -107,8 +117,8 @@ describe('observarBateriaPrincipal', () => {
     await waitFor(() => expect(valores.length).toBeGreaterThan(0));
     parar();
     const antes = valores.length;
-    await repo.guardarRegistro(novo(leve));
-    await new Promise((r) => setTimeout(r, 50));
+    await repositorio.guardarRegistro(novo(leve));
+    await new Promise((resolver) => setTimeout(resolver, 50));
     expect(valores).toHaveLength(antes);
   });
 });

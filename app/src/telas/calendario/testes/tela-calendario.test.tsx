@@ -322,3 +322,23 @@ describe('escolher a data (MD-05)', () => {
     expect(screen.getByText('Peso do dia')).toBeTruthy();
   });
 });
+
+describe.each(['claro', 'escuro'] as const)(
+  'dia sem registros no tema %s (D-08)',
+  (tema) => {
+    it.each([390, 1200])(
+      'largura %i: sem peso, sem dados no nome do dia e com o texto aprovado',
+      async (largura) => {
+        await montar(registrosDoDia20, tema, largura);
+        await fireEvent.press(
+          screen.getByRole('button', { name: '19 de novembro' }),
+        );
+        expect(screen.getByText('Nenhum registro neste dia.')).toBeTruthy();
+        expect(screen.queryByText('Peso do dia')).toBeNull();
+        expect(
+          screen.getByRole('button', { name: '19 de novembro' }),
+        ).toBeTruthy();
+      },
+    );
+  },
+);

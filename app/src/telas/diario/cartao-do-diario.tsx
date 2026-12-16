@@ -18,6 +18,9 @@ import {
 // (identidade visual, "Movimento das baterias"). Depois disso, para.
 export const duracaoDoMovimento = 5000;
 
+// Texto aprovado do D-08 (C-04).
+const nenhumRegistroGuardado = 'Nenhum registro guardado ainda.';
+
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     cartao: {
@@ -57,6 +60,14 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     fraseNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
+    // Baterias e, sem registros, a frase embaixo delas (D-08).
+    bateriasEFrase: { gap: espaco.p16 },
+    semRegistros: {
+      textAlign: 'center',
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.serifada,
+      fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+    },
     baterias: {
       flexDirection: 'row',
       justifyContent: 'center',
@@ -89,22 +100,27 @@ function BateriasDoCartao({ fonte }: { fonte?: FonteDeRegistros }) {
     valor === undefined ? null : `${leve}/${pesado}`,
   );
   // Carregando ou falha: as baterias não aparecem (decisões de 03 e 04/12).
-  // Sem registros: baterias sem valor (D-08), sem texto novo.
+  // Sem registros: baterias sem valor e a frase do D-08.
   if (valor === undefined) return null;
   return (
-    <View style={estilos.baterias}>
-      <Bateria
-        tipo="leve"
-        percentual={leve}
-        tamanho="cartao"
-        emMovimento={emMovimento}
-      />
-      <Bateria
-        tipo="pesado"
-        percentual={pesado}
-        tamanho="cartao"
-        emMovimento={emMovimento}
-      />
+    <View style={estilos.bateriasEFrase}>
+      <View style={estilos.baterias}>
+        <Bateria
+          tipo="leve"
+          percentual={leve}
+          tamanho="cartao"
+          emMovimento={emMovimento}
+        />
+        <Bateria
+          tipo="pesado"
+          percentual={pesado}
+          tamanho="cartao"
+          emMovimento={emMovimento}
+        />
+      </View>
+      {valor === 'sem-valor' && (
+        <Text style={estilos.semRegistros}>{nenhumRegistroGuardado}</Text>
+      )}
     </View>
   );
 }

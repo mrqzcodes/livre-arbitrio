@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { CATALOGO } from './catalogo';
-import { PESO_POR_INTENSIDADE, notaDasEmocoes } from './nota-das-emocoes';
+import { CATALOGO } from '../catalogo';
+import { PESO_POR_INTENSIDADE, notaDasEmocoes } from '../nota-das-emocoes';
 
 describe('notaDasEmocoes', () => {
   it('pesos cobrem exatamente as intensidades do catálogo', () => {

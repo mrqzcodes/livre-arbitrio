@@ -3,7 +3,7 @@ import {
   diaDoCalendario,
   mesDoCalendario,
   type RegistroDoCalendario,
-} from './calendario';
+} from '../calendario';
 
 const reg = (
   dia_local: string,

@@ -4,7 +4,7 @@ import {
   copiaDoValor,
   ehChaveDePreferencia,
   erroDePreferencia,
-} from './preferencias';
+} from '../preferencias';
 
 describe('preferencias', () => {
   it('a lista é congelada', () => {

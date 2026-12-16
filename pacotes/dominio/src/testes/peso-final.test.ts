@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { CATALOGO } from './catalogo';
-import { notaDasEmocoes } from './nota-das-emocoes';
-import { notaDaIaPeloNivel, pesoFinal } from './peso-final';
+import { CATALOGO } from '../catalogo';
+import { notaDasEmocoes } from '../nota-das-emocoes';
+import { notaDaIaPeloNivel, pesoFinal } from '../peso-final';
 
 // alegria (leve) alta + tristeza (pesada) alta = 50 exato.
 const EMOCOES_50 = [

@@ -6,7 +6,7 @@ import {
   type ArquivoExportado,
   type DadosDoDiario,
   type RegistroExportado,
-} from './exportacao';
+} from '../exportacao';
 
 const registro = (id: string, extra: Partial<RegistroExportado> = {}) => ({
   id,

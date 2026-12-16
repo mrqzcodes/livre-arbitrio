@@ -188,16 +188,25 @@ describe('importarArquivo', () => {
   });
 
   it('alerta_apoio não sai no arquivo e, vindo nele, não é gravado', async () => {
-    const a = novo();
-    const r = await a.guardarRegistro(base);
-    await a.preencherCalculados(r.registro.id, { alerta_apoio: true });
-    expect((await a.lerDadosDoDiario()).registros[0]!.alerta_apoio).toBe(true);
-    const arq = await a.exportarDiario(EM);
-    expect(JSON.stringify(arq)).not.toContain('alerta_apoio');
-    arq.dados.registros[0] = { ...arq.dados.registros[0]!, alerta_apoio: true };
-    const b = novo();
-    await b.importarArquivo(pelaRede(arq));
-    expect((await b.lerDadosDoDiario()).registros[0]!.alerta_apoio).toBe(false);
+    const repositorioOrigem = novo();
+    const guardado = await repositorioOrigem.guardarRegistro(base);
+    await repositorioOrigem.preencherCalculados(guardado.registro.id, {
+      alerta_apoio: true,
+    });
+    expect(
+      (await repositorioOrigem.lerDadosDoDiario()).registros[0]!.alerta_apoio,
+    ).toBe(true);
+    const arquivo = await repositorioOrigem.exportarDiario(EM);
+    expect(JSON.stringify(arquivo)).not.toContain('alerta_apoio');
+    arquivo.dados.registros[0] = {
+      ...arquivo.dados.registros[0]!,
+      alerta_apoio: true,
+    };
+    const repositorioDestino = novo();
+    await repositorioDestino.importarArquivo(pelaRede(arquivo));
+    expect(
+      (await repositorioDestino.lerDadosDoDiario()).registros[0]!.alerta_apoio,
+    ).toBe(false);
   });
 
   it('consentimentos do arquivo nunca entram', async () => {
@@ -323,67 +332,92 @@ describe('importarArquivo', () => {
     });
 
     it('escolha do aparelho que já tem retorno: o do arquivo é recusado', async () => {
-      const { arq } = await arquivoComRetorno();
-      const b = novo();
-      await b.importarArquivo(arq);
-      const r = arq.dados.registros.find((x) => x.tipo === 'retorno')!;
-      const outro = { ...r, id: '019ba86c-0000-7000-8000-000000000002' };
-      arq.dados.registros = [outro];
-      arq.dados.registro_pilares = [
+      const { arq: arquivo } = await arquivoComRetorno();
+      const repositorio = novo();
+      await repositorio.importarArquivo(arquivo);
+      const retornoDoArquivo = arquivo.dados.registros.find(
+        (registro) => registro.tipo === 'retorno',
+      )!;
+      const outro = {
+        ...retornoDoArquivo,
+        id: '019ba86c-0000-7000-8000-000000000002',
+      };
+      arquivo.dados.registros = [outro];
+      arquivo.dados.registro_pilares = [
         { registro_id: outro.id, pilar: pilar.codigo, parte },
       ];
-      arq.dados.registro_emocoes = [{ registro_id: outro.id, emocao: leve }];
-      arq.dados.analises = [];
-      arq.dados.consentimentos = [];
-      arq.dados.preferencias = [];
-      const antes = await b.lerDadosDoDiario();
-      expect(await b.importarArquivo(arq)).toEqual({
+      arquivo.dados.registro_emocoes = [
+        { registro_id: outro.id, emocao: leve },
+      ];
+      arquivo.dados.analises = [];
+      arquivo.dados.consentimentos = [];
+      arquivo.dados.preferencias = [];
+      const antes = await repositorio.lerDadosDoDiario();
+      expect(await repositorio.importarArquivo(arquivo)).toEqual({
         entraram: 0,
         ja_existiam: 0,
         recusados: 1,
       });
-      expect(await b.lerDadosDoDiario()).toEqual(antes);
+      expect(await repositorio.lerDadosDoDiario()).toEqual(antes);
     });
 
     it('pedido apagado no aparelho não impede o retorno, que fica Com retorno', async () => {
-      const { arq, escolha } = await arquivoComRetorno();
-      const b = novo();
-      const e = arq.dados.registros.find((x) => x.id === escolha.registro.id)!;
-      await tabelas(b).registro!.add(e);
-      await b.apagarPedidoDeRetorno(e.id);
-      arq.dados.registros = arq.dados.registros.filter(
-        (x) => x.tipo === 'retorno',
+      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      const repositorio = novo();
+      const escolhaDoArquivo = arquivo.dados.registros.find(
+        (registro) => registro.id === escolha.registro.id,
+      )!;
+      await tabelas(repositorio).registro!.add(escolhaDoArquivo);
+      await repositorio.apagarPedidoDeRetorno(escolhaDoArquivo.id);
+      arquivo.dados.registros = arquivo.dados.registros.filter(
+        (registro) => registro.tipo === 'retorno',
       );
-      arq.dados.registro_pilares = arq.dados.registro_pilares.filter((x) =>
-        arq.dados.registros.some((r) => r.id === x.registro_id),
+      arquivo.dados.registro_pilares = arquivo.dados.registro_pilares.filter(
+        (linha) =>
+          arquivo.dados.registros.some(
+            (registro) => registro.id === linha.registro_id,
+          ),
       );
-      arq.dados.registro_emocoes = arq.dados.registro_emocoes.filter((x) =>
-        arq.dados.registros.some((r) => r.id === x.registro_id),
+      arquivo.dados.registro_emocoes = arquivo.dados.registro_emocoes.filter(
+        (linha) =>
+          arquivo.dados.registros.some(
+            (registro) => registro.id === linha.registro_id,
+          ),
       );
-      arq.dados.analises = [];
-      arq.dados.consentimentos = [];
-      arq.dados.preferencias = [];
-      expect((await b.importarArquivo(arq)).entraram).toBe(1);
-      const regs = (await b.listarRegistros()).map((x) => x.registro);
-      const lista = listaDaArea(regs, await b.listarMarcas(), '2026-02-01');
-      expect(lista.com_retorno.map((x) => x.id)).toEqual([e.id]);
+      arquivo.dados.analises = [];
+      arquivo.dados.consentimentos = [];
+      arquivo.dados.preferencias = [];
+      expect((await repositorio.importarArquivo(arquivo)).entraram).toBe(1);
+      const registros = (await repositorio.listarRegistros()).map(
+        (item) => item.registro,
+      );
+      const lista = listaDaArea(
+        registros,
+        await repositorio.listarMarcas(),
+        '2026-02-01',
+      );
+      expect(lista.com_retorno.map((item) => item.id)).toEqual([
+        escolhaDoArquivo.id,
+      ]);
     });
 
     it('marca do arquivo não muda escolha que já está no aparelho', async () => {
-      const { arq, escolha } = await arquivoComRetorno();
-      const b = novo();
-      await tabelas(b).registro!.add(
-        arq.dados.registros.find((x) => x.id === escolha.registro.id)!,
+      const { arq: arquivo, escolha } = await arquivoComRetorno();
+      const repositorio = novo();
+      await tabelas(repositorio).registro!.add(
+        arquivo.dados.registros.find(
+          (registro) => registro.id === escolha.registro.id,
+        )!,
       );
-      arq.dados.pedidos_retorno = [
+      arquivo.dados.pedidos_retorno = [
         {
           escolha_id: escolha.registro.id,
           agora_nao: true,
           pedido_apagado: true,
         },
       ];
-      await b.importarArquivo(arq);
-      expect(await b.listarMarcas()).toEqual([]);
+      await repositorio.importarArquivo(arquivo);
+      expect(await repositorio.listarMarcas()).toEqual([]);
     });
 
     it('escolha em nenhum dos dois: recusado, sem gravar', async () => {

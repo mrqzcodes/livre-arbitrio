@@ -283,7 +283,10 @@ describe('planejarImportacao', () => {
       recusados: 0,
     });
     expect(plano.registros).toEqual(
-      d.registros.map((r) => ({ ...r, alerta_apoio: false })),
+      d.registros.map((registroDoDiario) => ({
+        ...registroDoDiario,
+        alerta_apoio: false,
+      })),
     );
     expect(plano.registro_pilares).toEqual(d.registro_pilares);
     expect(plano.registro_emocoes).toEqual(d.registro_emocoes);

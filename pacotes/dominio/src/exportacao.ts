@@ -99,10 +99,10 @@ export function montarArquivo(
     // Decisão do Eli: `alerta_apoio` fica no aparelho e nunca sai no arquivo.
     dados: {
       ...dados,
-      registros: dados.registros.map((r) => {
-        const sem = { ...r };
-        delete sem.alerta_apoio;
-        return sem;
+      registros: dados.registros.map((registro) => {
+        const semAlertaDeApoio = { ...registro };
+        delete semAlertaDeApoio.alerta_apoio;
+        return semAlertaDeApoio;
       }),
     },
   };
@@ -487,67 +487,77 @@ export function planejarImportacao(
     linhas: T[],
   ): Map<string, T[]> => {
     const mapa = new Map<string, T[]>();
-    for (const l of linhas) {
-      const lista = mapa.get(l.registro_id);
-      if (lista) lista.push(l);
-      else mapa.set(l.registro_id, [l]);
+    for (const linha of linhas) {
+      const lista = mapa.get(linha.registro_id);
+      if (lista) lista.push(linha);
+      else mapa.set(linha.registro_id, [linha]);
     }
     return mapa;
   };
   const pilares = porRegistro(dados.registro_pilares);
   const emocoes = porRegistro(dados.registro_emocoes);
 
-  const novos = dados.registros.filter((r) => !idsRegistros.has(r.id));
+  const novos = dados.registros.filter(
+    (registro) => !idsRegistros.has(registro.id),
+  );
   contagem.ja_existiam += dados.registros.length - novos.length;
   const conteudoOk = new Set(
     novos
-      .filter((r) =>
-        conteudoValido(r, pilares.get(r.id) ?? [], emocoes.get(r.id) ?? []),
+      .filter((registro) =>
+        conteudoValido(
+          registro,
+          pilares.get(registro.id) ?? [],
+          emocoes.get(registro.id) ?? [],
+        ),
       )
-      .map((r) => r.id),
+      .map((registro) => registro.id),
   );
-  const noArquivo = new Map(dados.registros.map((r) => [r.id, r]));
+  const noArquivo = new Map(
+    dados.registros.map((registro) => [registro.id, registro]),
+  );
   // Uma escolha, um retorno. Entre os do arquivo, vence o de `criado_em` mais
   // antigo (empate: menor id), qualquer que seja a ordem no arquivo.
   const retornados = new Set(guardados.retornados);
   const vencedor = new Map<string, RegistroExportado>();
-  const instante = (r: RegistroExportado) => Date.parse(r.criado_em);
-  for (const r of novos) {
-    const escolha = r.escolha_id ?? '';
+  const instante = (registro: RegistroExportado) =>
+    Date.parse(registro.criado_em);
+  for (const registro of novos) {
+    const escolha = registro.escolha_id ?? '';
     const atual = vencedor.get(escolha);
     if (
-      r.tipo === 'retorno' &&
-      conteudoOk.has(r.id) &&
+      registro.tipo === 'retorno' &&
+      conteudoOk.has(registro.id) &&
       !retornados.has(escolha) &&
       (idsEscolhas.has(escolha) ||
         (noArquivo.get(escolha)?.tipo === 'escolha' &&
           conteudoOk.has(escolha))) &&
       (!atual ||
-        instante(r) < instante(atual) ||
-        (instante(r) === instante(atual) && r.id < atual.id))
+        instante(registro) < instante(atual) ||
+        (instante(registro) === instante(atual) && registro.id < atual.id))
     )
-      vencedor.set(escolha, r);
+      vencedor.set(escolha, registro);
   }
-  for (const r of novos) {
+  for (const registro of novos) {
     const retornoOk =
-      r.tipo !== 'retorno' || vencedor.get(r.escolha_id ?? '')?.id === r.id;
-    if (!conteudoOk.has(r.id) || !retornoOk) {
+      registro.tipo !== 'retorno' ||
+      vencedor.get(registro.escolha_id ?? '')?.id === registro.id;
+    if (!conteudoOk.has(registro.id) || !retornoOk) {
       contagem.recusados++;
       continue;
     }
     contagem.entraram++;
     // Decisão do Eli: o aviso do arquivo é ignorado; entra o valor inicial.
-    plano.registros.push({ ...r, alerta_apoio: false });
-    plano.registro_pilares.push(...(pilares.get(r.id) ?? []));
-    plano.registro_emocoes.push(...(emocoes.get(r.id) ?? []));
+    plano.registros.push({ ...registro, alerta_apoio: false });
+    plano.registro_pilares.push(...(pilares.get(registro.id) ?? []));
+    plano.registro_emocoes.push(...(emocoes.get(registro.id) ?? []));
   }
 
   // Análises entram por id; `registros_considerados` pode citar ids apagados.
-  for (const a of dados.analises) {
-    if (idsAnalises.has(a.id)) contagem.ja_existiam++;
+  for (const analise of dados.analises) {
+    if (idsAnalises.has(analise.id)) contagem.ja_existiam++;
     else {
       contagem.entraram++;
-      plano.analises.push(a);
+      plano.analises.push(analise);
     }
   }
 
@@ -556,24 +566,28 @@ export function planejarImportacao(
   // entram por chave, só se a chave não existe no aparelho; nunca substituem e
   // também não entram nas contagens.
   const chavesPreferencias = new Set(guardados.preferencias);
-  for (const p of dados.preferencias) {
-    if (erroDePreferencia(p.chave, p.valor) !== undefined) continue;
-    if (chavesPreferencias.has(p.chave)) continue;
-    chavesPreferencias.add(p.chave);
-    plano.preferencias.push(p);
+  for (const preferencia of dados.preferencias) {
+    if (erroDePreferencia(preferencia.chave, preferencia.valor) !== undefined)
+      continue;
+    if (chavesPreferencias.has(preferencia.chave)) continue;
+    chavesPreferencias.add(preferencia.chave);
+    plano.preferencias.push(preferencia);
   }
 
   // Marcas não entram nas contagens. Entram só para escolha que entra agora
   // (a que já está no aparelho não muda) e sem marca; as outras somem em silêncio.
   const escolhasPossiveis = new Set<string>();
-  for (const r of plano.registros)
-    if (r.tipo === 'escolha') escolhasPossiveis.add(r.id);
+  for (const registro of plano.registros)
+    if (registro.tipo === 'escolha') escolhasPossiveis.add(registro.id);
   const comMarca = new Set(guardados.marcas ?? []);
-  for (const m of dados.pedidos_retorno ?? []) {
-    if (!escolhasPossiveis.has(m.escolha_id) || comMarca.has(m.escolha_id))
+  for (const marca of dados.pedidos_retorno ?? []) {
+    if (
+      !escolhasPossiveis.has(marca.escolha_id) ||
+      comMarca.has(marca.escolha_id)
+    )
       continue;
-    comMarca.add(m.escolha_id);
-    plano.pedidos_retorno.push(m);
+    comMarca.add(marca.escolha_id);
+    plano.pedidos_retorno.push(marca);
   }
   return plano;
 }

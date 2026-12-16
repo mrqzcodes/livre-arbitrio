@@ -8,7 +8,7 @@ import {
   type RegistroExportado,
 } from './exportacao';
 
-const reg = (
+const registro = (
   id: string,
   tipo: 'vivencia' | 'escolha' | 'retorno',
   extra: Partial<RegistroExportado> = {},
@@ -20,19 +20,20 @@ const reg = (
   texto: 'texto fictício',
   ...extra,
 });
-const escolha = (id = 'e1') => reg(id, 'escolha', { prazo_retorno: '7_dias' });
+const escolha = (id = 'e1') =>
+  registro(id, 'escolha', { prazo_retorno: '7_dias' });
 const retorno = (id: string, criado_em: string, escolha_id = 'e1') =>
-  reg(id, 'retorno', { criado_em, escolha_id });
+  registro(id, 'retorno', { criado_em, escolha_id });
 
 const diario = (registros: RegistroExportado[]): DadosDoDiario => ({
   registros,
-  registro_pilares: registros.map((r) => ({
-    registro_id: r.id,
+  registro_pilares: registros.map((item) => ({
+    registro_id: item.id,
     pilar: 'saude',
     parte: 'saude.corpo',
   })),
-  registro_emocoes: registros.map((r) => ({
-    registro_id: r.id,
+  registro_emocoes: registros.map((item) => ({
+    registro_id: item.id,
     emocao: 'calma',
   })),
   analises: [],
@@ -47,69 +48,82 @@ const nenhum: IdsGuardados = {
   escolhas: [],
   preferencias: [],
 };
-const planejar = (d: DadosDoDiario, g: IdsGuardados = nenhum) => {
-  const r = validarArquivo(
-    JSON.parse(JSON.stringify(montarArquivo(d, '2026-11-28T12:00:00Z'))),
+const planejar = (
+  dados: DadosDoDiario,
+  idsGuardados: IdsGuardados = nenhum,
+) => {
+  const validacao = validarArquivo(
+    JSON.parse(JSON.stringify(montarArquivo(dados, '2026-11-28T12:00:00Z'))),
   );
-  if (!r.valido) throw new Error('arquivo inválido');
-  return planejarImportacao(r.arquivo, g);
+  if (!validacao.valido) throw new Error('arquivo inválido');
+  return planejarImportacao(validacao.arquivo, idsGuardados);
 };
-const ids = (p: { registros: RegistroExportado[] }) =>
-  p.registros.map((r) => r.id);
+const idsDosRegistros = (plano: { registros: RegistroExportado[] }) =>
+  plano.registros.map((item) => item.id);
 
 describe('um retorno por escolha (DA-07)', () => {
   it('escolha do aparelho que já tem retorno: o do arquivo é recusado', () => {
-    const p = planejar(diario([retorno('r9', '2026-11-27T10:00:00Z')]), {
+    const plano = planejar(diario([retorno('r9', '2026-11-27T10:00:00Z')]), {
       ...nenhum,
       registros: ['e1', 'r1'],
       escolhas: ['e1'],
       retornados: ['e1'],
     });
-    expect(p.registros).toEqual([]);
-    expect(p.contagem).toEqual({ entraram: 0, ja_existiam: 0, recusados: 1 });
+    expect(plano.registros).toEqual([]);
+    expect(plano.contagem).toEqual({
+      entraram: 0,
+      ja_existiam: 0,
+      recusados: 1,
+    });
   });
 
   it('escolha do aparelho sem retorno: o retorno entra', () => {
-    const p = planejar(diario([retorno('r9', '2026-11-27T10:00:00Z')]), {
+    const plano = planejar(diario([retorno('r9', '2026-11-27T10:00:00Z')]), {
       ...nenhum,
       registros: ['e1'],
       escolhas: ['e1'],
       retornados: [],
     });
-    expect(ids(p)).toEqual(['r9']);
+    expect(idsDosRegistros(plano)).toEqual(['r9']);
   });
 
   it('dois retornos da mesma escolha no arquivo: entra só o mais antigo', () => {
-    const d = diario([
+    const dados = diario([
       escolha(),
       retorno('r2', '2026-11-28T10:00:00Z'),
       retorno('r1', '2026-11-27T10:00:00Z'),
     ]);
-    const p = planejar(d);
-    expect(ids(p)).toEqual(['e1', 'r1']);
-    expect(p.contagem).toEqual({ entraram: 2, ja_existiam: 0, recusados: 1 });
+    const plano = planejar(dados);
+    expect(idsDosRegistros(plano)).toEqual(['e1', 'r1']);
+    expect(plano.contagem).toEqual({
+      entraram: 2,
+      ja_existiam: 0,
+      recusados: 1,
+    });
     // a ordem no arquivo não muda o vencedor
-    d.registros.reverse();
-    expect(ids(planejar(d)).sort()).toEqual(['e1', 'r1']);
+    dados.registros.reverse();
+    expect(idsDosRegistros(planejar(dados)).sort()).toEqual(['e1', 'r1']);
   });
 
   it('mesmo criado_em: entra o de menor id', () => {
-    const t = '2026-11-27T10:00:00Z';
-    const p = planejar(diario([escolha(), retorno('rb', t), retorno('ra', t)]));
-    expect(ids(p)).toEqual(['e1', 'ra']);
+    const instante = '2026-11-27T10:00:00Z';
+    const plano = planejar(
+      diario([escolha(), retorno('rb', instante), retorno('ra', instante)]),
+    );
+    expect(idsDosRegistros(plano)).toEqual(['e1', 'ra']);
   });
 
   it('retorno inválido não tira a vez do outro', () => {
     const ruim = { ...retorno('r1', '2026-11-26T10:00:00Z'), dia_local: 'x' };
-    const p = planejar(
+    const plano = planejar(
       diario([escolha(), ruim, retorno('r2', '2026-11-27T10:00:00Z')]),
     );
-    expect(ids(p)).toEqual(['e1', 'r2']);
-    expect(p.contagem.recusados).toBe(1);
+    expect(idsDosRegistros(plano)).toEqual(['e1', 'r2']);
+    expect(plano.contagem.recusados).toBe(1);
   });
 
   it('reimportar: o retorno que já existe com o mesmo id não é recusado', () => {
-    const p = planejar(
+    const plano = planejar(
       diario([escolha(), retorno('r1', '2026-11-27T10:00:00Z')]),
       {
         ...nenhum,
@@ -118,39 +132,43 @@ describe('um retorno por escolha (DA-07)', () => {
         retornados: ['e1'],
       },
     );
-    expect(p.contagem).toEqual({ entraram: 0, ja_existiam: 2, recusados: 0 });
+    expect(plano.contagem).toEqual({
+      entraram: 0,
+      ja_existiam: 2,
+      recusados: 0,
+    });
   });
 
   it('pedido apagado no arquivo não impede o retorno de entrar', () => {
-    const d = diario([escolha(), retorno('r1', '2026-11-27T10:00:00Z')]);
-    d.pedidos_retorno = [
+    const dados = diario([escolha(), retorno('r1', '2026-11-27T10:00:00Z')]);
+    dados.pedidos_retorno = [
       { escolha_id: 'e1', agora_nao: false, pedido_apagado: true },
     ];
-    const p = planejar(d);
-    expect(ids(p)).toEqual(['e1', 'r1']);
-    expect(p.pedidos_retorno).toHaveLength(1);
+    const plano = planejar(dados);
+    expect(idsDosRegistros(plano)).toEqual(['e1', 'r1']);
+    expect(plano.pedidos_retorno).toHaveLength(1);
   });
 });
 
 describe('alerta_apoio fora do arquivo (DA-07)', () => {
   it('exportar não leva o campo, mesmo verdadeiro', () => {
-    const d = diario([reg('v1', 'vivencia', { alerta_apoio: true })]);
-    const a = montarArquivo(d, '2026-11-28T12:00:00Z');
-    expect('alerta_apoio' in a.dados.registros[0]!).toBe(false);
-    expect(JSON.stringify(a)).not.toContain('alerta_apoio');
-    expect(d.registros[0]!.alerta_apoio).toBe(true);
+    const dados = diario([registro('v1', 'vivencia', { alerta_apoio: true })]);
+    const arquivo = montarArquivo(dados, '2026-11-28T12:00:00Z');
+    expect('alerta_apoio' in arquivo.dados.registros[0]!).toBe(false);
+    expect(JSON.stringify(arquivo)).not.toContain('alerta_apoio');
+    expect(dados.registros[0]!.alerta_apoio).toBe(true);
   });
 
   it('arquivo com o campo verdadeiro é válido e a marca não é gravada', () => {
-    const d = diario([reg('v1', 'vivencia', { alerta_apoio: true })]);
-    const r = validarArquivo({
+    const dados = diario([registro('v1', 'vivencia', { alerta_apoio: true })]);
+    const validacao = validarArquivo({
       ...JSON.parse(JSON.stringify(montarArquivo(diario([]), 'x'))),
       exportado_em: '2026-11-28T12:00:00Z',
-      dados: JSON.parse(JSON.stringify(d)),
+      dados: JSON.parse(JSON.stringify(dados)),
     });
-    expect(r.valido).toBe(true);
-    if (!r.valido) return;
-    const p = planejarImportacao(r.arquivo, nenhum);
-    expect(p.registros[0]!.alerta_apoio).toBe(false);
+    expect(validacao.valido).toBe(true);
+    if (!validacao.valido) return;
+    const plano = planejarImportacao(validacao.arquivo, nenhum);
+    expect(plano.registros[0]!.alerta_apoio).toBe(false);
   });
 });

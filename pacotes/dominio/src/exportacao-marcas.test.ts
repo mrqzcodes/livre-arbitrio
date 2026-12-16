@@ -116,8 +116,8 @@ describe('marcas do pedido de retorno (DA-06)', () => {
   });
 
   it('marca de escolha que já está no aparelho não entra (DA-07)', () => {
-    const g = { ...nenhum, registros: ['r1'], escolhas: ['r1'] };
-    expect(plano([marca('r1')], g).pedidos_retorno).toEqual([]);
+    const idsGuardados = { ...nenhum, registros: ['r1'], escolhas: ['r1'] };
+    expect(plano([marca('r1')], idsGuardados).pedidos_retorno).toEqual([]);
   });
 
   it('marca de escolha nova com marca órfã no aparelho não entra', () => {

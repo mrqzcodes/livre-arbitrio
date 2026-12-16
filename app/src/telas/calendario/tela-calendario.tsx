@@ -4,7 +4,7 @@ import {
   type RegistroDoCalendario,
 } from '@livre-arbitrio/dominio';
 import { usePathname } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
@@ -40,6 +40,7 @@ import {
   rotuloDoMes,
   type MesVisivel,
 } from './mes';
+import { useSeletorDeData } from './escolher-data';
 import { textos } from './textos';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
@@ -78,6 +79,13 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       height: alvoMinimo,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    botaoDoMes: {
+      minHeight: alvoMinimo,
+      paddingHorizontal: espaco.p8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: raio.media,
     },
     mes: {
       color: paleta.texto,
@@ -208,6 +216,40 @@ function Seta({
   );
 }
 
+function BotaoDoMes({
+  mes,
+  diaAberto,
+  diaDeHoje,
+  aoEscolher,
+}: {
+  mes: MesVisivel;
+  diaAberto: string | null;
+  diaDeHoje: string;
+  aoEscolher: (dia: string) => void;
+}) {
+  const estilos = useEstilos();
+  const { cores } = useTema();
+  const { focado, eventos } = useInteracao();
+  const referencia = useRef<ComponentRef<typeof Pressable>>(null);
+  const abrir = useSeletorDeData(
+    referencia,
+    diaDeHoje,
+    rotuloDoMes(mes),
+    aoEscolher,
+  );
+  return (
+    <Pressable
+      ref={referencia}
+      role="button"
+      onPress={() => abrir(diaAberto ?? '')}
+      {...eventos}
+      style={[estilos.botaoDoMes, estiloDeFoco(cores, focado)]}
+    >
+      <Text style={estilos.mes}>{rotuloDoMes(mes)}</Text>
+    </Pressable>
+  );
+}
+
 type PropsDoDia = {
   numero: number;
   dados: DiaDoCalendario;
@@ -280,6 +322,7 @@ function Grade({
   diaDeHoje,
   aoSelecionar,
   aoMudarDeMes,
+  aoEscolherDia,
 }: {
   mes: MesVisivel;
   dias: DiaDoCalendario[];
@@ -287,6 +330,7 @@ function Grade({
   diaDeHoje: string;
   aoSelecionar: (dia: string) => void;
   aoMudarDeMes: (passo: 1 | -1) => void;
+  aoEscolherDia: (dia: string) => void;
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
@@ -305,9 +349,14 @@ function Grade({
           rotulo={textos.mesAnterior}
           aoPressionar={() => aoMudarDeMes(-1)}
         />
-        <Text role="heading" aria-level={3} style={estilos.mes}>
-          {rotuloDoMes(mes)}
-        </Text>
+        <View role="heading" aria-level={3}>
+          <BotaoDoMes
+            mes={mes}
+            diaAberto={selecionado}
+            diaDeHoje={diaDeHoje}
+            aoEscolher={aoEscolherDia}
+          />
+        </View>
         <Seta
           icone="setaParaDireita"
           rotulo={textos.mesSeguinte}
@@ -499,6 +548,10 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
     definirMes(mesVizinho(mes, passo));
     definirSelecionado(null);
   };
+  const escolherDia = (dia: string) => {
+    definirMes(mesDoDia(dia));
+    definirSelecionado(dia);
+  };
   const diaAberto =
     dias.find((diaDoMesAtual) => diaDoMesAtual.dia === selecionado) ?? null;
   return (
@@ -527,6 +580,7 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
               diaDeHoje={diaDeHoje}
               aoSelecionar={definirSelecionado}
               aoMudarDeMes={mudarDeMes}
+              aoEscolherDia={escolherDia}
             />
           </View>
           <View

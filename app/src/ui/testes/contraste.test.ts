@@ -81,11 +81,29 @@ describe('borda da pílula: o #D3C8B6 do desenho não chega a 3:1 no claro', () 
   });
 });
 
-describe('botão do interruptor sobre a trilha (guia, p. 6)', () => {
-  it.each(['claro', 'escuro'] as const)('%s', (tema) => {
+describe('trilha do interruptor: a borda de 2 px dá o 3:1 (VF-06)', () => {
+  it.each([
+    ['claro', 'fundo'],
+    ['claro', 'painel'],
+    ['escuro', 'fundo'],
+    ['escuro', 'painel'],
+  ] as const)('borda no %s sobre %s', (tema, superficie) => {
     const c = cores[tema];
-    expect(razaoDeContraste(c.liquidoLeve, c.painel)).toBeGreaterThanOrEqual(3);
+    expect(
+      razaoDeContraste(c.bordaDoInterruptor, c[superficie]),
+    ).toBeGreaterThanOrEqual(3);
   });
+
+  it.each(['claro', 'escuro'] as const)(
+    'ligado e desligado diferem pela cor da trilha no %s',
+    (tema) => {
+      const c = cores[tema];
+      expect(c.selecionada).not.toBe(c.trilhaDoInterruptorDesligado);
+      expect(
+        razaoDeContraste(c.selecionada, c.trilhaDoInterruptorDesligado),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
 });
 
 describe('botão de apagar de contorno (texto, ícone e borda em erro)', () => {

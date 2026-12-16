@@ -39,6 +39,11 @@ export type Cores = {
   fundoDoCampo: string;
   bordaDoCampo: string;
   bordaDaOpcao: string;
+  // Interruptor (VF-06): trilha desligada do guia (p. 17), borda de 2 px que
+  // cumpre o 3:1 e botão branco nos dois estados.
+  trilhaDoInterruptorDesligado: string;
+  bordaDoInterruptor: string;
+  botaoDoInterruptor: string;
   // Linha decorativa que une a escolha ao retorno (D-04); não é controle nem
   // texto, então não entra nos pares de contraste.
   linhaDeLigacao: string;
@@ -57,6 +62,9 @@ const bordaDoCampo = '#6A756E';
 // claro (1,58:1 sobre o fundo e 1,40:1 sobre o painel, abaixo de 3:1, WCAG
 // 1.4.11); vale #6A756E nos dois temas, como na borda do campo (VF-03, #160).
 const bordaDaOpcao = '#6A756E';
+// Trilha desligada do interruptor: #D3D0CB do guia, p. 17 (1,47:1 sobre o fundo
+// escuro; por isso o 3:1 vem da borda, decisão de Eli em 15/12/2026, #163).
+const trilhaDoInterruptorDesligado = '#D3D0CB';
 const terracotaPesado = '#C56F5D';
 // Crista da onda (identidade visual, Movimento das baterias): igual nos dois temas.
 const cristaLeve = '#4A6C57';
@@ -96,6 +104,9 @@ export const cores: Record<NomeDoTema, Cores> = {
     fundoDoCampo: branco,
     bordaDoCampo,
     bordaDaOpcao,
+    trilhaDoInterruptorDesligado,
+    bordaDoInterruptor: bordaDoCampo,
+    botaoDoInterruptor: branco,
     linhaDeLigacao: verdeLeve,
   },
   escuro: {
@@ -131,6 +142,9 @@ export const cores: Record<NomeDoTema, Cores> = {
     fundoDoCampo: '#121715',
     bordaDoCampo,
     bordaDaOpcao,
+    trilhaDoInterruptorDesligado,
+    bordaDoInterruptor: bordaDoCampo,
+    botaoDoInterruptor: branco,
     linhaDeLigacao: '#6F8F72',
   },
 };

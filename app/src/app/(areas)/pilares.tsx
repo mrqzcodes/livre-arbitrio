@@ -1,5 +1,5 @@
-import { TituloDaArea } from '../../ui/titulo-da-area';
+import { TelaPilares } from '../../telas/pilares/tela-pilares';
 
 export default function Pilares() {
-  return <TituloDaArea titulo="Pilares" />;
+  return <TelaPilares />;
 }

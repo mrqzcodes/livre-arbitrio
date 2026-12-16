@@ -30,12 +30,12 @@ export function textosInline(html) {
   ];
   const estilos = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)];
   return {
-    scripts: scripts.map((m) => m[1]),
-    estilos: estilos.map((m) => m[1]),
+    scripts: scripts.map((correspondencia) => correspondencia[1]),
+    estilos: estilos.map((correspondencia) => correspondencia[1]),
     // style="..." e onclick="..." não cabem em hash: a CSP os bloquearia.
     atributosInline: [
       ...html.matchAll(/<[a-z][^>]*\s(?:style|on[a-z]+)=[^>]*>/gi),
-    ].map((m) => m[0].slice(0, 80)),
+    ].map((correspondencia) => correspondencia[0].slice(0, 80)),
   };
 }
 
@@ -144,9 +144,9 @@ export function montarCsp({ scripts, estilos }) {
 }
 
 function arquivos(pasta, extensao) {
-  return readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
-    const caminho = join(pasta, e.name);
-    if (e.isDirectory()) return arquivos(caminho, extensao);
+  return readdirSync(pasta, { withFileTypes: true }).flatMap((entrada) => {
+    const caminho = join(pasta, entrada.name);
+    if (entrada.isDirectory()) return arquivos(caminho, extensao);
     return caminho.endsWith(extensao) ? [caminho] : [];
   });
 }
@@ -166,10 +166,10 @@ export function cspDoDist(dist) {
     if (semConteudo) erros.push(`${arquivo}: ${semConteudo}`);
     const semBundle = erroDeBundle(conteudo);
     if (semBundle) erros.push(`${arquivo}: ${semBundle}`);
-    const t = textosInline(conteudo);
-    todos.scripts.push(...t.scripts);
-    todos.estilos.push(...t.estilos);
-    for (const trecho of t.atributosInline) {
+    const textos = textosInline(conteudo);
+    todos.scripts.push(...textos.scripts);
+    todos.estilos.push(...textos.estilos);
+    for (const trecho of textos.atributosInline) {
       erros.push(`${arquivo}: atributo style ou on* inline: ${trecho}`);
     }
   }
@@ -178,8 +178,10 @@ export function cspDoDist(dist) {
 
 export function cspDeVercelJson(json) {
   for (const regra of json.headers ?? []) {
-    const h = regra.headers.find((x) => x.key === 'Content-Security-Policy');
-    if (h) return h;
+    const cabecalho = regra.headers.find(
+      (candidato) => candidato.key === 'Content-Security-Policy',
+    );
+    if (cabecalho) return cabecalho;
   }
   return undefined;
 }
@@ -205,13 +207,16 @@ export function urlsDoDist(dist) {
   const achadas = new Set();
   for (const arquivo of arquivos(dist, '')) {
     const texto = readFileSync(arquivo).toString('latin1');
-    for (const m of texto.matchAll(padraoUrl)) achadas.add(m[0]);
+    for (const correspondencia of texto.matchAll(padraoUrl))
+      achadas.add(correspondencia[0]);
   }
   return [...achadas].sort();
 }
 
 export function urlsDesconhecidas(urls) {
-  return urls.filter((u) => !urlsConhecidas.some((r) => r.test(u)));
+  return urls.filter(
+    (url) => !urlsConhecidas.some((padrao) => padrao.test(url)),
+  );
 }
 
 // O service worker (F0-09) precisa existir e não pode citar /api/ nem URL
@@ -234,9 +239,13 @@ export function errosDoSw(dist) {
 // O vercel.json precisa mandar Cache-Control: no-cache para /sw.js; sem isso o
 // navegador pode ficar com um service worker velho (F0-09b).
 export function erroDeCacheDoSw(json) {
-  const regra = (json.headers ?? []).find((r) => r.source === '/sw.js');
-  const h = regra?.headers.find((x) => x.key === 'Cache-Control');
-  return h?.value === 'no-cache'
+  const regra = (json.headers ?? []).find(
+    (candidata) => candidata.source === '/sw.js',
+  );
+  const cabecalho = regra?.headers.find(
+    (candidato) => candidato.key === 'Cache-Control',
+  );
+  return cabecalho?.value === 'no-cache'
     ? undefined
     : 'vercel.json sem Cache-Control: no-cache para /sw.js';
 }
@@ -256,8 +265,8 @@ export function verificar(dist, caminhoJson, escrever = false) {
       'CSP de vercel.json não bate com os textos inline do build. Rode: node scripts/verificar-dist.mjs --escrever',
     );
   }
-  for (const u of urlsDesconhecidas(urlsDoDist(dist))) {
-    erros.push(`URL externa no dist: ${u}`);
+  for (const url of urlsDesconhecidas(urlsDoDist(dist))) {
+    erros.push(`URL externa no dist: ${url}`);
   }
   erros.push(...errosDoSw(dist));
   const semCache = erroDeCacheDoSw(json);

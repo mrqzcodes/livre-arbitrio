@@ -261,6 +261,29 @@ describe('identificador do diário', () => {
     ).rejects.toBeInstanceOf(DiarioApagadoErro);
   });
 
+  it('com o relógio parado, os identificadores diferem e não levam o instante', async () => {
+    const instante = new Date(2026, 0, 10, 12, 0);
+    const comRelogioParado = new RepositorioDexie(
+      `identificador-${contador++}`,
+      () => instante,
+    );
+    await comRelogioParado.apagarDiario();
+    const primeiro = await comRelogioParado.lerIdentificadorDoDiario();
+    await comRelogioParado.apagarDiario();
+    const segundo = await comRelogioParado.lerIdentificadorDoDiario();
+    expect(segundo).not.toBe(primeiro);
+    const milissegundosEmHexadecimal = instante
+      .getTime()
+      .toString(16)
+      .padStart(12, '0');
+    for (const identificador of [primeiro!, segundo!]) {
+      expect(identificador.replaceAll('-', '')).not.toContain(
+        milissegundosEmHexadecimal,
+      );
+      expect(identificador.startsWith('00000000-0000-7')).toBe(true);
+    }
+  });
+
   it('apagamento que falha mantém o identificador', async () => {
     await repositorio.apagarDiario();
     const antes = await repositorio.lerIdentificadorDoDiario();

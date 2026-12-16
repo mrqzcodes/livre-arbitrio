@@ -436,9 +436,10 @@ export class RepositorioDexie implements RepositorioDoDiario {
           'pilares_visiveis',
         ]);
         // Depois de apagar o resto: quem tinha rascunho aberto não grava mais.
+        // Instante 0: só bits aleatórios, o aparelho não guarda quando apagou.
         await banco.preferencia.put({
           chave: CHAVE_DO_DIARIO,
-          valor: uuidV7(this.agora().getTime()),
+          valor: uuidV7(0),
         });
       },
     );

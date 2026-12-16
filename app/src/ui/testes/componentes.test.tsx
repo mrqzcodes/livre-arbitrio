@@ -1,3 +1,4 @@
+import type { ReactTestInstance } from 'react-test-renderer';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { focoDeveMostrarAnel } from '../interacao';
 import { useState } from 'react';
@@ -860,6 +861,39 @@ describe.each(temas)('seleção no tema %s', (tema) => {
 });
 
 describe.each(temas)('interruptor no tema %s', (tema) => {
+  it.each([true, false])(
+    'trilha com borda de 2 px, botão branco, ligado=%s',
+    async (ligado) => {
+      await noTema(
+        tema,
+        <Interruptor
+          rotulo="Lembrete"
+          ligado={ligado}
+          aoAlternar={jest.fn()}
+        />,
+      );
+      const chave = screen.getByRole('switch', { name: 'Lembrete' });
+      const elementoDaTrilha = chave
+        .children[1] as unknown as ReactTestInstance;
+      const trilha = StyleSheet.flatten(elementoDaTrilha.props.style);
+      expect(trilha).toMatchObject({
+        width: 52,
+        height: 32,
+        borderWidth: 2,
+        borderColor: cores[tema].bordaDoInterruptor,
+        backgroundColor: ligado
+          ? cores[tema].selecionada
+          : cores[tema].trilhaDoInterruptorDesligado,
+      });
+      const botao = StyleSheet.flatten(
+        (elementoDaTrilha.children[0] as ReactTestInstance).props.style,
+      );
+      expect(botao).toMatchObject({
+        backgroundColor: cores[tema].botaoDoInterruptor,
+      });
+    },
+  );
+
   it('alterna e anuncia o estado', async () => {
     const aoAlternar = jest.fn();
     await noTema(

@@ -29,6 +29,7 @@ type Props = {
 const larguraDaTrilha = 52;
 const alturaDaTrilha = 32;
 const botao = 20;
+const bordaDaTrilha = 2;
 
 export function Interruptor({
   rotulo,
@@ -102,11 +103,16 @@ export function Interruptor({
           width: larguraDaTrilha,
           height: alturaDaTrilha,
           borderRadius: raio.pilula,
-          // Guia, p. 6: trilha Sálvia clara com botão verde; o estado vem da
-          // posição do botão e é anunciado por aria-checked.
-          backgroundColor: cores.painel,
+          // Guia, p. 15 e 17: ligado em Verde de seleção, desligado na trilha
+          // neutra, botão branco. A borda de 2 px dá o 3:1 contra a tela nos
+          // dois estados (VF-06); o estado também é anunciado por aria-checked.
+          backgroundColor: ligado
+            ? cores.selecionada
+            : cores.trilhaDoInterruptorDesligado,
+          borderWidth: bordaDaTrilha,
+          borderColor: cores.bordaDoInterruptor,
           justifyContent: 'center',
-          paddingHorizontal: 4,
+          paddingHorizontal: 2,
           alignItems: ligado ? 'flex-end' : 'flex-start',
         }}
       >
@@ -115,7 +121,7 @@ export function Interruptor({
             width: botao,
             height: botao,
             borderRadius: raio.pilula,
-            backgroundColor: cores.liquidoLeve,
+            backgroundColor: cores.botaoDoInterruptor,
           }}
         />
       </View>

@@ -20,8 +20,8 @@ describe('preferencias', () => {
   it.each([
     ['lista vazia', []],
     ['lista válida', ['saude', 'fe']],
-  ])('pilares_visiveis aceita %s', (_n, v) => {
-    expect(erroDePreferencia('pilares_visiveis', v)).toBeUndefined();
+  ])('pilares_visiveis aceita %s', (_nome, valor) => {
+    expect(erroDePreferencia('pilares_visiveis', valor)).toBeUndefined();
   });
 
   it.each([
@@ -35,8 +35,8 @@ describe('preferencias', () => {
     ['símbolo', Object.assign(['saude'], { [Symbol('s')]: 1 })],
     ['fora do catálogo', ['inexistente']],
     ['repetida', ['saude', 'saude']],
-  ])('pilares_visiveis recusa %s', (_n, v) => {
-    expect(erroDePreferencia('pilares_visiveis', v)).toBe(
+  ])('pilares_visiveis recusa %s', (_nome, valor) => {
+    expect(erroDePreferencia('pilares_visiveis', valor)).toBe(
       'preferência: valor fora do tipo',
     );
   });
@@ -46,8 +46,8 @@ describe('preferencias', () => {
     ['um', 1],
     ['null', null],
     ['lista', []],
-  ])('armazenamento_persistente recusa %s', (_n, v) => {
-    expect(erroDePreferencia('armazenamento_persistente', v)).toBeDefined();
+  ])('armazenamento_persistente recusa %s', (_nome, valor) => {
+    expect(erroDePreferencia('armazenamento_persistente', valor)).toBeDefined();
   });
 
   it('o erro não repete a chave recusada', () => {
@@ -56,8 +56,8 @@ describe('preferencias', () => {
   });
 
   it('copiaDoValor devolve outra lista', () => {
-    const v = ['saude'];
-    expect(copiaDoValor(v)).toEqual(v);
-    expect(copiaDoValor(v)).not.toBe(v);
+    const lista = ['saude'];
+    expect(copiaDoValor(lista)).toEqual(lista);
+    expect(copiaDoValor(lista)).not.toBe(lista);
   });
 });

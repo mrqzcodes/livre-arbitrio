@@ -61,48 +61,58 @@ const marca = (
 });
 
 const comMarcas = (marcas: unknown, versao = 2) => {
-  const a = JSON.parse(
+  const arquivoBruto = JSON.parse(
     JSON.stringify(montarArquivo(dados(), '2026-11-28T12:00:00Z')),
   );
-  a.versao_formato = versao;
-  a.dados.pedidos_retorno = marcas;
-  return validarArquivo(a);
+  arquivoBruto.versao_formato = versao;
+  arquivoBruto.dados.pedidos_retorno = marcas;
+  return validarArquivo(arquivoBruto);
 };
 
 const plano = (marcas: unknown, guardados: IdsGuardados = nenhum) => {
-  const v = comMarcas(marcas);
-  if (!v.valido) throw new Error('arquivo inválido');
-  return planejarImportacao(v.arquivo, guardados);
+  const validacao = comMarcas(marcas);
+  if (!validacao.valido) throw new Error('arquivo inválido');
+  return planejarImportacao(validacao.arquivo, guardados);
 };
 
 describe('marcas do pedido de retorno (DA-06)', () => {
   it('o arquivo montado traz as marcas, na versão 2', () => {
-    const d = { ...dados(), pedidos_retorno: [marca('r1')] };
-    const a = montarArquivo(d, '2026-11-28T12:00:00Z');
-    expect(a.versao_formato).toBe(2);
-    expect(a.dados.pedidos_retorno).toEqual([marca('r1')]);
+    const dadosComMarca = { ...dados(), pedidos_retorno: [marca('r1')] };
+    const arquivo = montarArquivo(dadosComMarca, '2026-11-28T12:00:00Z');
+    expect(arquivo.versao_formato).toBe(2);
+    expect(arquivo.dados.pedidos_retorno).toEqual([marca('r1')]);
   });
 
   it('aceita versão 1 sem a tabela e versão 2; recusa outras', () => {
-    const v1 = JSON.parse(JSON.stringify(montarArquivo(dados(), 'x')));
-    v1.versao_formato = 1;
-    delete v1.dados.pedidos_retorno;
-    const r = validarArquivo(v1);
-    expect(r.valido && r.arquivo.dados.pedidos_retorno).toEqual([]);
+    const arquivoDaVersao1 = JSON.parse(
+      JSON.stringify(montarArquivo(dados(), 'x')),
+    );
+    arquivoDaVersao1.versao_formato = 1;
+    delete arquivoDaVersao1.dados.pedidos_retorno;
+    const validacao = validarArquivo(arquivoDaVersao1);
+    expect(validacao.valido && validacao.arquivo.dados.pedidos_retorno).toEqual(
+      [],
+    );
     expect(comMarcas([], 2).valido).toBe(true);
     expect(comMarcas([], 3).valido).toBe(false);
     expect(comMarcas([], 0).valido).toBe(false);
   });
 
   it('versão 1 importa registros e análises como antes', () => {
-    const v1 = JSON.parse(JSON.stringify(montarArquivo(dados(), 'x')));
-    v1.versao_formato = 1;
-    delete v1.dados.pedidos_retorno;
-    const r = validarArquivo(v1);
-    if (!r.valido) throw new Error('arquivo inválido');
-    const p = planejarImportacao(r.arquivo, nenhum);
-    expect(p.contagem).toEqual({ entraram: 3, ja_existiam: 0, recusados: 0 });
-    expect(p.pedidos_retorno).toEqual([]);
+    const arquivoDaVersao1 = JSON.parse(
+      JSON.stringify(montarArquivo(dados(), 'x')),
+    );
+    arquivoDaVersao1.versao_formato = 1;
+    delete arquivoDaVersao1.dados.pedidos_retorno;
+    const validacao = validarArquivo(arquivoDaVersao1);
+    if (!validacao.valido) throw new Error('arquivo inválido');
+    const planoDaImportacao = planejarImportacao(validacao.arquivo, nenhum);
+    expect(planoDaImportacao.contagem).toEqual({
+      entraram: 3,
+      ja_existiam: 0,
+      recusados: 0,
+    });
+    expect(planoDaImportacao.pedidos_retorno).toEqual([]);
   });
 
   it('tabela que não é lista invalida o arquivo', () => {
@@ -110,9 +120,15 @@ describe('marcas do pedido de retorno (DA-06)', () => {
   });
 
   it('marca da escolha do mesmo arquivo entra; fora das contagens', () => {
-    const p = plano([marca('r1', true, true)]);
-    expect(p.pedidos_retorno).toEqual([marca('r1', true, true)]);
-    expect(p.contagem).toEqual({ entraram: 3, ja_existiam: 0, recusados: 0 });
+    const planoDaImportacao = plano([marca('r1', true, true)]);
+    expect(planoDaImportacao.pedidos_retorno).toEqual([
+      marca('r1', true, true),
+    ]);
+    expect(planoDaImportacao.contagem).toEqual({
+      entraram: 3,
+      ja_existiam: 0,
+      recusados: 0,
+    });
   });
 
   it('marca de escolha que já está no aparelho não entra (DA-07)', () => {
@@ -127,12 +143,17 @@ describe('marcas do pedido de retorno (DA-06)', () => {
   });
 
   it('marca repetida no arquivo: só a primeira', () => {
-    const p = plano([marca('r1', true, false), marca('r1', false, true)]);
-    expect(p.pedidos_retorno).toEqual([marca('r1', true, false)]);
+    const planoDaImportacao = plano([
+      marca('r1', true, false),
+      marca('r1', false, true),
+    ]);
+    expect(planoDaImportacao.pedidos_retorno).toEqual([
+      marca('r1', true, false),
+    ]);
   });
 
   it('marca inválida ou sem escolha é ignorada em silêncio', () => {
-    const p = plano([
+    const planoDaImportacao = plano([
       marca('r2'),
       marca('r3'),
       marca('nao-existe'),
@@ -142,28 +163,32 @@ describe('marcas do pedido de retorno (DA-06)', () => {
       'texto',
       null,
     ]);
-    expect(p.pedidos_retorno).toEqual([]);
-    expect(p.contagem.recusados).toBe(0);
+    expect(planoDaImportacao.pedidos_retorno).toEqual([]);
+    expect(planoDaImportacao.contagem.recusados).toBe(0);
   });
 
   it('marca de escolha recusada na importação não entra', () => {
-    const v = comMarcas([marca('r1')]);
-    if (!v.valido) throw new Error('arquivo inválido');
-    v.arquivo.dados.registros[0]!.dia_local = '2026-02-30';
-    const p = planejarImportacao(v.arquivo, nenhum);
-    expect(p.pedidos_retorno).toEqual([]);
-    expect(p.contagem.recusados).toBeGreaterThan(0);
+    const validacao = comMarcas([marca('r1')]);
+    if (!validacao.valido) throw new Error('arquivo inválido');
+    validacao.arquivo.dados.registros[0]!.dia_local = '2026-02-30';
+    const planoDaImportacao = planejarImportacao(validacao.arquivo, nenhum);
+    expect(planoDaImportacao.pedidos_retorno).toEqual([]);
+    expect(planoDaImportacao.contagem.recusados).toBeGreaterThan(0);
   });
 
   it('preferências, consentimentos e marcas não entram nas contagens', () => {
-    const v = comMarcas([marca('r1')]);
-    if (!v.valido) throw new Error('arquivo inválido');
-    v.arquivo.dados.preferencias = [
+    const validacao = comMarcas([marca('r1')]);
+    if (!validacao.valido) throw new Error('arquivo inválido');
+    validacao.arquivo.dados.preferencias = [
       { chave: 'boas_vindas_vista', valor: true },
     ];
-    const p = planejarImportacao(v.arquivo, nenhum);
-    expect(p.preferencias).toHaveLength(1);
-    expect(p.pedidos_retorno).toHaveLength(1);
-    expect(p.contagem).toEqual({ entraram: 3, ja_existiam: 0, recusados: 0 });
+    const planoDaImportacao = planejarImportacao(validacao.arquivo, nenhum);
+    expect(planoDaImportacao.preferencias).toHaveLength(1);
+    expect(planoDaImportacao.pedidos_retorno).toHaveLength(1);
+    expect(planoDaImportacao.contagem).toEqual({
+      entraram: 3,
+      ja_existiam: 0,
+      recusados: 0,
+    });
   });
 });

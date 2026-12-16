@@ -31,11 +31,20 @@ const formatar = (ano: number, mes: number, dia: number): string =>
   `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 
 export function lerDia(dia: string): [number, number, number] {
-  const m = FORMATO.exec(dia);
-  if (m) {
-    const [ano, mes, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    if (mes >= 1 && mes <= 12 && d >= 1 && d <= diasNoMes(ano, mes)) {
-      return [ano, mes, d];
+  const correspondencia = FORMATO.exec(dia);
+  if (correspondencia) {
+    const [ano, mes, diaDoMes] = [
+      Number(correspondencia[1]),
+      Number(correspondencia[2]),
+      Number(correspondencia[3]),
+    ];
+    if (
+      mes >= 1 &&
+      mes <= 12 &&
+      diaDoMes >= 1 &&
+      diaDoMes <= diasNoMes(ano, mes)
+    ) {
+      return [ano, mes, diaDoMes];
     }
   }
   throw new Error('dia_local inválido: esperado AAAA-MM-DD');
@@ -44,11 +53,17 @@ export function lerDia(dia: string): [number, number, number] {
 /** Data do retorno (AAAA-MM-DD) a partir do `dia_local` e do código do prazo. */
 export function dataDoRetorno(diaLocal: string, codigoPrazo: string): string {
   const [ano, mes, dia] = lerDia(diaLocal);
-  const prazo = CATALOGO.prazos.find((p) => p.codigo === codigoPrazo);
+  const prazo = CATALOGO.prazos.find(
+    (prazoDoCatalogo) => prazoDoCatalogo.codigo === codigoPrazo,
+  );
   if (!prazo) throw new Error('prazo inválido');
   if (prazo.unidade === 'dia') {
-    const d = new Date(Date.UTC(ano, mes - 1, dia + prazo.quantidade));
-    return formatar(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    const dataSomada = new Date(Date.UTC(ano, mes - 1, dia + prazo.quantidade));
+    return formatar(
+      dataSomada.getUTCFullYear(),
+      dataSomada.getUTCMonth() + 1,
+      dataSomada.getUTCDate(),
+    );
   }
   const total = ano * 12 + (mes - 1) + prazo.quantidade;
   const anoFinal = Math.floor(total / 12);
@@ -80,11 +95,18 @@ export function situacaoDaEscolha(
   if (escolha.tipo !== 'escolha') throw new Error('registro não é escolha');
   lerDia(hoje);
   if (
-    registros.some((r) => r.tipo === 'retorno' && r.escolha_id === escolha.id)
+    registros.some(
+      (registro) =>
+        registro.tipo === 'retorno' && registro.escolha_id === escolha.id,
+    )
   ) {
     return 'com_retorno';
   }
-  if (marcas.some((m) => m.escolha_id === escolha.id && m.pedido_apagado)) {
+  if (
+    marcas.some(
+      (marca) => marca.escolha_id === escolha.id && marca.pedido_apagado,
+    )
+  ) {
     return 'sem_retorno';
   }
   if (!escolha.prazo_retorno) throw new Error('escolha sem prazo_retorno');
@@ -100,7 +122,7 @@ export function podeReceberRetorno(situacao: SituacaoDaEscolha): boolean {
 
 export type ListaDaArea = Record<SituacaoDaEscolha, RegistroMinimo[]>;
 
-const criadoEm = (r: RegistroMinimo): string => r.criado_em ?? '';
+const criadoEm = (registro: RegistroMinimo): string => registro.criado_em ?? '';
 
 /** Escolhas da área por situação. Prazo mais próximo primeiro em aguardando e antes_do_prazo; mais recente primeiro nas outras. Empate por `criado_em`. */
 export function listaDaArea(
@@ -114,23 +136,31 @@ export function listaDaArea(
     com_retorno: [],
     sem_retorno: [],
   };
-  for (const r of registros) {
-    if (r.tipo !== 'escolha') continue;
+  for (const escolha of registros) {
+    if (escolha.tipo !== 'escolha') continue;
     const retornoLigado = registros.some(
-      (x) => x.tipo === 'retorno' && x.escolha_id === r.id,
+      (registro) =>
+        registro.tipo === 'retorno' && registro.escolha_id === escolha.id,
     );
     // Escolha sem prazo e sem retorno não entra, nem com pedido_apagado; hoje esse caso não é gravado.
-    if (!r.prazo_retorno && !retornoLigado) continue;
-    lista[situacaoDaEscolha(r, registros, marcas, hoje)].push(r);
+    if (!escolha.prazo_retorno && !retornoLigado) continue;
+    lista[situacaoDaEscolha(escolha, registros, marcas, hoje)].push(escolha);
   }
   // Só aguardando e antes_do_prazo chegam aqui, e as duas têm prazo_retorno.
-  const prazo = (r: RegistroMinimo): string =>
-    dataDoRetorno(r.dia_local, r.prazo_retorno!);
-  const porPrazo = (a: RegistroMinimo, b: RegistroMinimo): number =>
-    prazo(a).localeCompare(prazo(b)) || criadoEm(a).localeCompare(criadoEm(b));
-  const maisRecente = (a: RegistroMinimo, b: RegistroMinimo): number =>
-    b.dia_local.localeCompare(a.dia_local) ||
-    criadoEm(b).localeCompare(criadoEm(a));
+  const prazo = (registro: RegistroMinimo): string =>
+    dataDoRetorno(registro.dia_local, registro.prazo_retorno!);
+  const porPrazo = (
+    primeiro: RegistroMinimo,
+    segundo: RegistroMinimo,
+  ): number =>
+    prazo(primeiro).localeCompare(prazo(segundo)) ||
+    criadoEm(primeiro).localeCompare(criadoEm(segundo));
+  const maisRecente = (
+    primeiro: RegistroMinimo,
+    segundo: RegistroMinimo,
+  ): number =>
+    segundo.dia_local.localeCompare(primeiro.dia_local) ||
+    criadoEm(segundo).localeCompare(criadoEm(primeiro));
   lista.aguardando.sort(porPrazo);
   lista.antes_do_prazo.sort(porPrazo);
   lista.com_retorno.sort(maisRecente);
@@ -152,7 +182,10 @@ export function pedidoDeMeuDiario(
 ): PedidoDeMeuDiario | null {
   const aguardando = listaDaArea(registros, marcas, hoje).aguardando;
   const escolha = aguardando.find(
-    (e) => !marcas.some((m) => m.escolha_id === e.id && m.agora_nao),
+    (escolhaAguardando) =>
+      !marcas.some(
+        (marca) => marca.escolha_id === escolhaAguardando.id && marca.agora_nao,
+      ),
   );
   return escolha ? { escolha, outras: aguardando.length - 1 } : null;
 }
@@ -162,8 +195,8 @@ export function selecaoInicialDoRetorno(
   escolha: SelecaoDoRegistro,
 ): SelecaoDoRegistro {
   return {
-    pilares: ordenarPilares(escolha.pilares).map((p) => ({ ...p })),
-    emocoes: ordenarEmocoes(escolha.emocoes).map((e) => ({ ...e })),
+    pilares: ordenarPilares(escolha.pilares).map((pilar) => ({ ...pilar })),
+    emocoes: ordenarEmocoes(escolha.emocoes).map((emocao) => ({ ...emocao })),
   };
 }
 
@@ -174,7 +207,11 @@ export function idsParaApagar(
 ): string[] {
   if (registro.tipo !== 'escolha') return [registro.id];
   const retornos = registros
-    .filter((r) => r.tipo === 'retorno' && r.escolha_id === registro.id)
-    .map((r) => r.id);
+    .filter(
+      (outroRegistro) =>
+        outroRegistro.tipo === 'retorno' &&
+        outroRegistro.escolha_id === registro.id,
+    )
+    .map((outroRegistro) => outroRegistro.id);
   return [registro.id, ...retornos];
 }

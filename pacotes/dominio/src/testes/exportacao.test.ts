@@ -73,18 +73,21 @@ const diario = (): DadosDoDiario => ({
   pedidos_retorno: [],
 });
 
-const reg = (d: DadosDoDiario, i: number): RegistroExportado => {
-  const r = d.registros[i];
-  if (!r) throw new Error('sem registro');
-  return r;
+const registroNaPosicao = (
+  dados: DadosDoDiario,
+  posicao: number,
+): RegistroExportado => {
+  const registro = dados.registros[posicao];
+  if (!registro) throw new Error('sem registro');
+  return registro;
 };
 
 const arquivo = (dados = diario()): ArquivoExportado =>
   montarArquivo(dados, '2026-11-28T12:00:00Z');
-const valido = (v: unknown): ArquivoExportado => {
-  const r = validarArquivo(v);
-  if (!r.valido) throw new Error('esperado válido');
-  return r.arquivo;
+const valido = (valor: unknown): ArquivoExportado => {
+  const validacao = validarArquivo(valor);
+  if (!validacao.valido) throw new Error('esperado válido');
+  return validacao.arquivo;
 };
 const nenhum = {
   registros: [],
@@ -95,14 +98,14 @@ const nenhum = {
 
 describe('montarArquivo', () => {
   it('traz identificação, versões, data e dados', () => {
-    const a = arquivo();
-    expect(a).toMatchObject({
+    const arquivoMontado = arquivo();
+    expect(arquivoMontado).toMatchObject({
       formato: 'livre-arbitrio-diario',
       versao_formato: 2,
       versao_catalogo: VERSAO_CATALOGO,
       exportado_em: '2026-11-28T12:00:00Z',
     });
-    expect(a.dados).toEqual(diario());
+    expect(arquivoMontado.dados).toEqual(diario());
   });
 });
 
@@ -115,32 +118,45 @@ describe('validarArquivo', () => {
   });
 
   describe('consentimentos (decisão do #19)', () => {
-    const mudar = (f: (dados: Record<string, unknown>) => void) => {
-      const a = JSON.parse(JSON.stringify(arquivo()));
-      f(a.dados);
-      return validarArquivo(a);
+    const mudar = (alterar: (dados: Record<string, unknown>) => void) => {
+      const arquivoBruto = JSON.parse(JSON.stringify(arquivo()));
+      alterar(arquivoBruto.dados);
+      return validarArquivo(arquivoBruto);
     };
     it.each([
       [
         'linha malformada',
-        (d: Record<string, unknown>) =>
-          (d.consentimentos = [{ aceito: 'sim', x: 1 }]),
+        (dados: Record<string, unknown>) =>
+          (dados.consentimentos = [{ aceito: 'sim', x: 1 }]),
       ],
-      ['não é lista', (d: Record<string, unknown>) => (d.consentimentos = 'x')],
-      ['null', (d: Record<string, unknown>) => (d.consentimentos = null)],
+      [
+        'não é lista',
+        (dados: Record<string, unknown>) => (dados.consentimentos = 'x'),
+      ],
+      [
+        'null',
+        (dados: Record<string, unknown>) => (dados.consentimentos = null),
+      ],
       [
         'chave ausente',
-        (d: Record<string, unknown>) => delete d.consentimentos,
+        (dados: Record<string, unknown>) => delete dados.consentimentos,
       ],
-    ])('%s não invalida o arquivo', (_n, f) => {
-      expect(mudar(f).valido).toBe(true);
+    ])('%s não invalida o arquivo', (_nome, alteracao) => {
+      expect(mudar(alteracao).valido).toBe(true);
     });
 
     it('a cópia validada traz consentimentos vazio', () => {
-      const r = mudar(() => undefined);
-      expect(r.valido && r.arquivo.dados.consentimentos).toEqual([]);
-      const r2 = mudar((d) => (d.consentimentos = [{ aceito: 'sim' }]));
-      expect(r2.valido && r2.arquivo.dados.consentimentos).toEqual([]);
+      const validacao = mudar(() => undefined);
+      expect(
+        validacao.valido && validacao.arquivo.dados.consentimentos,
+      ).toEqual([]);
+      const validacaoComConsentimento = mudar(
+        (dados) => (dados.consentimentos = [{ aceito: 'sim' }]),
+      );
+      expect(
+        validacaoComConsentimento.valido &&
+          validacaoComConsentimento.arquivo.dados.consentimentos,
+      ).toEqual([]);
     });
   });
 
@@ -157,103 +173,140 @@ describe('validarArquivo', () => {
     expect(validarArquivo(arquivo(vazio)).valido).toBe(true);
   });
 
-  const erros = (v: unknown): string[] => {
-    const r = validarArquivo(v);
-    return r.valido ? [] : r.erros;
+  const erros = (valor: unknown): string[] => {
+    const validacao = validarArquivo(valor);
+    return validacao.valido ? [] : validacao.erros;
   };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mexe no JSON à mão
-  const mexer = (f: (a: Record<string, any>) => void): unknown => {
-    const a = JSON.parse(JSON.stringify(arquivo()));
-    f(a);
-    return a;
+  const mexer = (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mexe no JSON à mão
+    alterar: (arquivoAlterado: Record<string, any>) => void,
+  ): unknown => {
+    const arquivoCopiado = JSON.parse(JSON.stringify(arquivo()));
+    alterar(arquivoCopiado);
+    return arquivoCopiado;
   };
 
   it.each([
     ['null', null, /^arquivo: não é objeto$/],
     ['lista', [], /^arquivo: não é objeto$/],
     ['texto', 'x', /^arquivo: não é objeto$/],
-  ])('recusa %s', (_n, v, re) => {
-    expect(erros(v)).toEqual([expect.stringMatching(re)]);
+  ])('recusa %s', (_nome, valor, padrao) => {
+    expect(erros(valor)).toEqual([expect.stringMatching(padrao)]);
   });
 
   it('recusa formato e versão do formato desconhecidos', () => {
-    expect(erros(mexer((a) => (a.formato = 'outro')))).toEqual([
-      'formato: inválido',
-    ]);
-    expect(erros(mexer((a) => (a.versao_formato = 3)))).toEqual([
-      'versao_formato: versão desconhecida',
-    ]);
-    expect(erros(mexer((a) => (a.versao_formato = '1')))).toEqual([
-      'versao_formato: versão desconhecida',
-    ]);
+    expect(
+      erros(mexer((arquivoAlterado) => (arquivoAlterado.formato = 'outro'))),
+    ).toEqual(['formato: inválido']);
+    expect(
+      erros(mexer((arquivoAlterado) => (arquivoAlterado.versao_formato = 3))),
+    ).toEqual(['versao_formato: versão desconhecida']);
+    expect(
+      erros(mexer((arquivoAlterado) => (arquivoAlterado.versao_formato = '1'))),
+    ).toEqual(['versao_formato: versão desconhecida']);
   });
 
   it('recusa campos extras sem citar o nome', () => {
-    expect(erros(mexer((a) => (a.segredo = 1)))).toEqual([
-      'arquivo: campo não permitido',
-    ]);
-    expect(erros(mexer((a) => (a.dados.extra = []))).join()).toMatch(
-      /^dados: campo não permitido$/,
-    );
-    expect(erros(mexer((a) => (a.dados.registros[1].extra = 1)))).toEqual([
-      'dados.registros[1]: campo não permitido',
-    ]);
+    expect(
+      erros(mexer((arquivoAlterado) => (arquivoAlterado.segredo = 1))),
+    ).toEqual(['arquivo: campo não permitido']);
+    expect(
+      erros(
+        mexer((arquivoAlterado) => (arquivoAlterado.dados.extra = [])),
+      ).join(),
+    ).toMatch(/^dados: campo não permitido$/);
+    expect(
+      erros(
+        mexer(
+          (arquivoAlterado) => (arquivoAlterado.dados.registros[1].extra = 1),
+        ),
+      ),
+    ).toEqual(['dados.registros[1]: campo não permitido']);
   });
 
   it('recusa tipos errados e traz só o caminho', () => {
-    expect(erros(mexer((a) => (a.dados.registros[0].texto = 5)))).toEqual([
-      'dados.registros[0].texto: inválido',
-    ]);
     expect(
-      erros(mexer((a) => (a.dados.registros[0].tipo = 'opiniao'))),
+      erros(
+        mexer(
+          (arquivoAlterado) => (arquivoAlterado.dados.registros[0].texto = 5),
+        ),
+      ),
+    ).toEqual(['dados.registros[0].texto: inválido']);
+    expect(
+      erros(
+        mexer(
+          (arquivoAlterado) =>
+            (arquivoAlterado.dados.registros[0].tipo = 'opiniao'),
+        ),
+      ),
     ).toEqual(['dados.registros[0].tipo: inválido']);
-    expect(erros(mexer((a) => (a.dados.registros[0].id = '')))).toContain(
-      'dados.registros[0].id: inválido',
-    );
-    expect(erros(mexer((a) => (a.dados.analises = {})))).toEqual([
-      'dados.analises: esperado lista',
-    ]);
-    expect(erros(mexer((a) => (a.dados.registros[0] = 7)))).toContain(
-      'dados.registros[0]: não é objeto',
-    );
-    expect(erros(mexer((a) => (a.dados = null)))).toEqual([
-      'dados: não é objeto',
-    ]);
+    expect(
+      erros(
+        mexer(
+          (arquivoAlterado) => (arquivoAlterado.dados.registros[0].id = ''),
+        ),
+      ),
+    ).toContain('dados.registros[0].id: inválido');
+    expect(
+      erros(mexer((arquivoAlterado) => (arquivoAlterado.dados.analises = {}))),
+    ).toEqual(['dados.analises: esperado lista']);
+    expect(
+      erros(
+        mexer((arquivoAlterado) => (arquivoAlterado.dados.registros[0] = 7)),
+      ),
+    ).toContain('dados.registros[0]: não é objeto');
+    expect(
+      erros(mexer((arquivoAlterado) => (arquivoAlterado.dados = null))),
+    ).toEqual(['dados: não é objeto']);
   });
 
   it('não vaza valores nas mensagens', () => {
-    const e = erros(
-      mexer((a) => {
-        a.dados.registros[0].texto = 123456;
-        a.dados.registros[0].id = 'segredo-id';
-        a.dados.registros[1].id = 'segredo-id';
+    const mensagens = erros(
+      mexer((arquivoAlterado) => {
+        arquivoAlterado.dados.registros[0].texto = 123456;
+        arquivoAlterado.dados.registros[0].id = 'segredo-id';
+        arquivoAlterado.dados.registros[1].id = 'segredo-id';
       }),
     );
-    expect(e.length).toBeGreaterThan(0);
-    expect(e.join('|')).not.toMatch(/segredo|123456|fictício/);
+    expect(mensagens.length).toBeGreaterThan(0);
+    expect(mensagens.join('|')).not.toMatch(/segredo|123456|fictício/);
   });
 
   it('recusa id repetido, retorno sem escolha e linhas órfãs', () => {
-    expect(erros(mexer((a) => (a.dados.registros[1].id = 'r1')))).toContain(
-      'dados.registros: id repetido',
-    );
     expect(
-      erros(mexer((a) => delete a.dados.registros[2].escolha_id)),
+      erros(
+        mexer(
+          (arquivoAlterado) => (arquivoAlterado.dados.registros[1].id = 'r1'),
+        ),
+      ),
+    ).toContain('dados.registros: id repetido');
+    expect(
+      erros(
+        mexer(
+          (arquivoAlterado) =>
+            delete arquivoAlterado.dados.registros[2].escolha_id,
+        ),
+      ),
     ).toContain('dados.registros: retorno sem escolha_id');
     expect(
-      erros(mexer((a) => (a.dados.registro_emocoes[0].registro_id = 'zzz'))),
+      erros(
+        mexer(
+          (arquivoAlterado) =>
+            (arquivoAlterado.dados.registro_emocoes[0].registro_id = 'zzz'),
+        ),
+      ),
     ).toEqual(['dados: pilar ou emoção sem registro no arquivo']);
   });
 });
 
 describe('planejarImportacao', () => {
   it('exportar e importar no mesmo aparelho não muda nada', () => {
-    const d = diario();
+    const dados = diario();
     const plano = planejarImportacao(
-      valido(JSON.parse(JSON.stringify(arquivo(d)))),
+      valido(JSON.parse(JSON.stringify(arquivo(dados)))),
       {
-        registros: d.registros.map((r) => r.id),
-        analises: d.analises.map((a) => a.id),
+        registros: dados.registros.map((registro) => registro.id),
+        analises: dados.analises.map((analise) => analise.id),
         escolhas: ['r1'],
         preferencias: ['pilares_visiveis'],
       },
@@ -271,10 +324,13 @@ describe('planejarImportacao', () => {
   });
 
   it('item novo entra com pilares e emoções; análise entra por id', () => {
-    const d = diario();
-    d.registros[1] = { ...reg(d, 1), texto: 'ação 😀 coração' };
+    const dados = diario();
+    dados.registros[1] = {
+      ...registroNaPosicao(dados, 1),
+      texto: 'ação 😀 coração',
+    };
     const plano = planejarImportacao(
-      valido(JSON.parse(JSON.stringify(arquivo(d)))),
+      valido(JSON.parse(JSON.stringify(arquivo(dados)))),
       nenhum,
     );
     expect(plano.contagem).toEqual({
@@ -283,24 +339,27 @@ describe('planejarImportacao', () => {
       recusados: 0,
     });
     expect(plano.registros).toEqual(
-      d.registros.map((registroDoDiario) => ({
+      dados.registros.map((registroDoDiario) => ({
         ...registroDoDiario,
         alerta_apoio: false,
       })),
     );
-    expect(plano.registro_pilares).toEqual(d.registro_pilares);
-    expect(plano.registro_emocoes).toEqual(d.registro_emocoes);
-    expect(plano.analises).toEqual(d.analises);
+    expect(plano.registro_pilares).toEqual(dados.registro_pilares);
+    expect(plano.registro_emocoes).toEqual(dados.registro_emocoes);
+    expect(plano.analises).toEqual(dados.analises);
   });
 
   it('arquivo alterado à mão não muda registro existente', () => {
-    const d = diario();
-    d.registros[1] = { ...reg(d, 1), texto: 'texto trocado' };
-    d.registro_pilares = [
+    const dados = diario();
+    dados.registros[1] = {
+      ...registroNaPosicao(dados, 1),
+      texto: 'texto trocado',
+    };
+    dados.registro_pilares = [
       { registro_id: 'r2', pilar: 'saude', parte: 'saude.corpo' },
     ];
-    d.registro_emocoes = [{ registro_id: 'r2', emocao: 'amor' }];
-    const plano = planejarImportacao(arquivo(d), {
+    dados.registro_emocoes = [{ registro_id: 'r2', emocao: 'amor' }];
+    const plano = planejarImportacao(arquivo(dados), {
       registros: ['r2'],
       analises: ['a1'],
       escolhas: [],
@@ -311,58 +370,67 @@ describe('planejarImportacao', () => {
       ja_existiam: 2,
       recusados: 0,
     });
-    expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
+    expect(plano.registros.map((registro) => registro.id)).toEqual([
+      'r1',
+      'r3',
+    ]);
     expect(plano.registro_pilares).toEqual([]);
     expect(plano.registro_emocoes).toEqual([]);
   });
 
   it('recusa emoção, pilar, parte e intensidade fora do catálogo; filhos não entram', () => {
     for (const mexer of [
-      (d: DadosDoDiario) =>
-        (d.registro_emocoes[1] = { registro_id: 'r2', emocao: 'inexistente' }),
-      (d: DadosDoDiario) =>
-        (d.registro_emocoes[1] = {
+      (dados: DadosDoDiario) =>
+        (dados.registro_emocoes[1] = {
+          registro_id: 'r2',
+          emocao: 'inexistente',
+        }),
+      (dados: DadosDoDiario) =>
+        (dados.registro_emocoes[1] = {
           registro_id: 'r2',
           emocao: 'calma',
           intensidade: 'enorme',
         }),
-      (d: DadosDoDiario) =>
-        (d.registro_pilares[1] = {
+      (dados: DadosDoDiario) =>
+        (dados.registro_pilares[1] = {
           registro_id: 'r2',
           pilar: 'x',
           parte: 'x.y',
         }),
-      (d: DadosDoDiario) =>
-        (d.registro_pilares[1] = {
+      (dados: DadosDoDiario) =>
+        (dados.registro_pilares[1] = {
           registro_id: 'r2',
           pilar: 'relacionamento',
           parte: 'saude.corpo',
         }),
     ]) {
-      const d = diario();
-      mexer(d);
-      const plano = planejarImportacao(arquivo(d), nenhum);
+      const dados = diario();
+      mexer(dados);
+      const plano = planejarImportacao(arquivo(dados), nenhum);
       expect(plano.contagem).toEqual({
         entraram: 3,
         ja_existiam: 0,
         recusados: 1,
       });
-      expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
-      expect(plano.registro_pilares.every((p) => p.registro_id !== 'r2')).toBe(
-        true,
-      );
-      expect(plano.registro_emocoes.every((e) => e.registro_id !== 'r2')).toBe(
-        true,
-      );
+      expect(plano.registros.map((registro) => registro.id)).toEqual([
+        'r1',
+        'r3',
+      ]);
+      expect(
+        plano.registro_pilares.every((pilar) => pilar.registro_id !== 'r2'),
+      ).toBe(true);
+      expect(
+        plano.registro_emocoes.every((emocao) => emocao.registro_id !== 'r2'),
+      ).toBe(true);
     }
   });
 
   it.each(['2026-02-30', '2026-13-01', '20-11-2026', ''])(
     'recusa dia_local inválido %p',
     (dia) => {
-      const d = diario();
-      d.registros[1] = { ...reg(d, 1), dia_local: dia };
-      expect(planejarImportacao(arquivo(d), nenhum).contagem).toEqual({
+      const dados = diario();
+      dados.registros[1] = { ...registroNaPosicao(dados, 1), dia_local: dia };
+      expect(planejarImportacao(arquivo(dados), nenhum).contagem).toEqual({
         entraram: 3,
         ja_existiam: 0,
         recusados: 1,
@@ -374,63 +442,85 @@ describe('planejarImportacao', () => {
     ['prazo fora do catálogo', { prazo_retorno: 'abc' }],
     ['escolha sem prazo', { prazo_retorno: null }],
     ['data_retorno inválida', { data_retorno: '2026-02-30' }],
-  ])('recusa só a escolha com %s e o retorno ligado a ela', (_n, mudanca) => {
-    const d = diario();
-    d.registros[0] = { ...reg(d, 0), ...mudanca };
-    const plano = planejarImportacao(arquivo(d), nenhum);
-    expect(plano.contagem).toEqual({
-      entraram: 2,
-      ja_existiam: 0,
-      recusados: 2,
-    });
-    expect(plano.registros.map((r) => r.id)).toEqual(['r2']);
-  });
+  ])(
+    'recusa só a escolha com %s e o retorno ligado a ela',
+    (_nome, mudanca) => {
+      const dados = diario();
+      dados.registros[0] = { ...registroNaPosicao(dados, 0), ...mudanca };
+      const plano = planejarImportacao(arquivo(dados), nenhum);
+      expect(plano.contagem).toEqual({
+        entraram: 2,
+        ja_existiam: 0,
+        recusados: 2,
+      });
+      expect(plano.registros.map((registro) => registro.id)).toEqual(['r2']);
+    },
+  );
 
   it('aceita data_retorno válida diferente do cálculo', () => {
-    const d = diario();
-    d.registros[0] = { ...reg(d, 0), data_retorno: '2030-01-01' };
-    expect(planejarImportacao(arquivo(d), nenhum).contagem.recusados).toBe(0);
+    const dados = diario();
+    dados.registros[0] = {
+      ...registroNaPosicao(dados, 0),
+      data_retorno: '2030-01-01',
+    };
+    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
+      0,
+    );
   });
 
   it('recusa só o registro com pilar e parte repetidos', () => {
-    const d = diario();
-    d.registro_pilares.push({ ...d.registro_pilares[1]! });
-    const plano = planejarImportacao(arquivo(d), nenhum);
+    const dados = diario();
+    dados.registro_pilares.push({ ...dados.registro_pilares[1]! });
+    const plano = planejarImportacao(arquivo(dados), nenhum);
     expect(plano.contagem.recusados).toBe(1);
-    expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
+    expect(plano.registros.map((registro) => registro.id)).toEqual([
+      'r1',
+      'r3',
+    ]);
   });
 
   it('recusa só o registro com emoção repetida', () => {
-    const d = diario();
-    d.registro_emocoes.push({ ...d.registro_emocoes[0]! });
-    const plano = planejarImportacao(arquivo(d), nenhum);
+    const dados = diario();
+    dados.registro_emocoes.push({ ...dados.registro_emocoes[0]! });
+    const plano = planejarImportacao(arquivo(dados), nenhum);
     expect(plano.contagem.recusados).toBe(2); // r1 e o retorno r3
-    expect(plano.registros.map((r) => r.id)).toEqual(['r2']);
+    expect(plano.registros.map((registro) => registro.id)).toEqual(['r2']);
   });
 
   it.each(['ontem', '2026-02-30T10:00:00Z', '2026-11-20', ''])(
     'recusa só o registro com criado_em inválido %p',
     (criado) => {
-      const d = diario();
-      d.registros[1] = { ...reg(d, 1), criado_em: criado };
-      const plano = planejarImportacao(arquivo(d), nenhum);
+      const dados = diario();
+      dados.registros[1] = {
+        ...registroNaPosicao(dados, 1),
+        criado_em: criado,
+      };
+      const plano = planejarImportacao(arquivo(dados), nenhum);
       expect(plano.contagem.recusados).toBe(1);
-      expect(plano.registros.map((r) => r.id)).toEqual(['r1', 'r3']);
+      expect(plano.registros.map((registro) => registro.id)).toEqual([
+        'r1',
+        'r3',
+      ]);
     },
   );
 
   it('aceita 29/02 de ano bissexto', () => {
-    const d = diario();
-    d.registros[1] = { ...reg(d, 1), dia_local: '2028-02-29' };
-    expect(planejarImportacao(arquivo(d), nenhum).contagem.recusados).toBe(0);
+    const dados = diario();
+    dados.registros[1] = {
+      ...registroNaPosicao(dados, 1),
+      dia_local: '2028-02-29',
+    };
+    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
+      0,
+    );
   });
 
   it('retorno aponta para escolha que não existe no arquivo nem no aparelho: recusado', () => {
-    const d = diario();
-    d.registros = [reg(d, 2)];
-    d.registro_pilares = [];
-    d.registro_emocoes = [];
-    expect(planejarImportacao(arquivo(d), nenhum).contagem).toEqual({
+    const dados = diario();
+    dados.registros = [registroNaPosicao(dados, 2)];
+    dados.registro_pilares = [];
+    dados.registro_emocoes = [];
+    expect(planejarImportacao(arquivo(dados), nenhum).contagem).toEqual({
       entraram: 1,
       ja_existiam: 0,
       recusados: 1,
@@ -438,12 +528,12 @@ describe('planejarImportacao', () => {
   });
 
   it('retorno cuja escolha já está no aparelho entra', () => {
-    const d = diario();
-    d.registros = [reg(d, 2)];
-    d.registro_pilares = [];
-    d.registro_emocoes = [];
-    d.analises = [];
-    const plano = planejarImportacao(arquivo(d), {
+    const dados = diario();
+    dados.registros = [registroNaPosicao(dados, 2)];
+    dados.registro_pilares = [];
+    dados.registro_emocoes = [];
+    dados.analises = [];
+    const plano = planejarImportacao(arquivo(dados), {
       registros: ['r1'],
       analises: [],
       escolhas: ['r1'],
@@ -457,27 +547,31 @@ describe('planejarImportacao', () => {
   });
 
   it('retorno cuja escolha do arquivo foi recusada também é recusado', () => {
-    const d = diario();
-    d.registros[0] = { ...reg(d, 0), dia_local: 'ruim' };
-    const plano = planejarImportacao(arquivo(d), nenhum);
+    const dados = diario();
+    dados.registros[0] = { ...registroNaPosicao(dados, 0), dia_local: 'ruim' };
+    const plano = planejarImportacao(arquivo(dados), nenhum);
     expect(plano.contagem).toEqual({
       entraram: 2,
       ja_existiam: 0,
       recusados: 2,
     });
-    expect(plano.registros.map((r) => r.id)).toEqual(['r2']);
+    expect(plano.registros.map((registro) => registro.id)).toEqual(['r2']);
   });
 
   it('retorno cujo escolha_id aponta para vivência do arquivo é recusado', () => {
-    const d = diario();
-    d.registros[2] = { ...reg(d, 2), escolha_id: 'r2' };
-    expect(planejarImportacao(arquivo(d), nenhum).contagem.recusados).toBe(1);
+    const dados = diario();
+    dados.registros[2] = { ...registroNaPosicao(dados, 2), escolha_id: 'r2' };
+    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
+      1,
+    );
   });
 
   it('versão de catálogo diferente: aceita se os códigos existem', () => {
-    const a = arquivo();
-    a.versao_catalogo = VERSAO_CATALOGO + 5;
-    expect(planejarImportacao(valido(a), nenhum).contagem.entraram).toBe(4);
+    const arquivoMontado = arquivo();
+    arquivoMontado.versao_catalogo = VERSAO_CATALOGO + 5;
+    expect(
+      planejarImportacao(valido(arquivoMontado), nenhum).contagem.entraram,
+    ).toBe(4);
   });
 
   // Regra do Eli (#19): consentimentos nunca são importados.
@@ -519,12 +613,12 @@ describe('planejarImportacao', () => {
   });
 
   it('chave repetida no arquivo e já existente no aparelho: nada entra', () => {
-    const d = diario();
-    d.preferencias = [
+    const dados = diario();
+    dados.preferencias = [
       { chave: 'armazenamento_persistente', valor: true },
       { chave: 'armazenamento_persistente', valor: false },
     ];
-    const plano = planejarImportacao(arquivo(d), {
+    const plano = planejarImportacao(arquivo(dados), {
       ...nenhum,
       preferencias: ['armazenamento_persistente'],
     });
@@ -532,12 +626,12 @@ describe('planejarImportacao', () => {
   });
 
   it('chave de preferência repetida no arquivo entra uma vez só', () => {
-    const d = diario();
-    d.preferencias = [
+    const dados = diario();
+    dados.preferencias = [
       { chave: 'armazenamento_persistente', valor: true },
       { chave: 'armazenamento_persistente', valor: false },
     ];
-    expect(planejarImportacao(arquivo(d), nenhum).preferencias).toEqual([
+    expect(planejarImportacao(arquivo(dados), nenhum).preferencias).toEqual([
       { chave: 'armazenamento_persistente', valor: true },
     ]);
   });
@@ -561,26 +655,30 @@ describe('planejarImportacao', () => {
     ];
     it.each(casos)(
       '%s: arquivo válido, preferência ignorada',
-      (_n, chave, valor) => {
-        const d = diario();
-        d.preferencias = [{ chave, valor } as never];
-        const r = validarArquivo(arquivo(d));
-        expect(r.valido).toBe(true);
-        if (r.valido) expect(r.arquivo.dados.preferencias).toEqual([]);
+      (_nome, chave, valor) => {
+        const dados = diario();
+        dados.preferencias = [{ chave, valor } as never];
+        const validacao = validarArquivo(arquivo(dados));
+        expect(validacao.valido).toBe(true);
+        if (validacao.valido)
+          expect(validacao.arquivo.dados.preferencias).toEqual([]);
       },
     );
 
-    it.each(casos)('%s: fora do plano e das contagens', (_n, chave, valor) => {
-      const d = diario();
-      d.preferencias = [{ chave, valor } as never];
-      const plano = planejarImportacao(arquivo(d), nenhum);
-      expect(plano.preferencias).toEqual([]);
-      expect(plano.contagem.entraram).toBe(4);
-    });
+    it.each(casos)(
+      '%s: fora do plano e das contagens',
+      (_nome, chave, valor) => {
+        const dados = diario();
+        dados.preferencias = [{ chave, valor } as never];
+        const plano = planejarImportacao(arquivo(dados), nenhum);
+        expect(plano.preferencias).toEqual([]);
+        expect(plano.contagem.entraram).toBe(4);
+      },
+    );
 
     it('linha malformada é ignorada; campo extra é descartado e a linha entra', () => {
-      const d = diario();
-      d.preferencias = [
+      const dados = diario();
+      dados.preferencias = [
         { valor: true } as never,
         'x' as never,
         { chave: 'armazenamento_persistente' } as never,
@@ -590,52 +688,54 @@ describe('planejarImportacao', () => {
           extra: 'x',
         } as never,
       ];
-      const r = validarArquivo(arquivo(d));
-      expect(r.valido).toBe(true);
-      if (r.valido)
-        expect(r.arquivo.dados.preferencias).toEqual([
+      const validacao = validarArquivo(arquivo(dados));
+      expect(validacao.valido).toBe(true);
+      if (validacao.valido)
+        expect(validacao.arquivo.dados.preferencias).toEqual([
           { chave: 'armazenamento_persistente', valor: true },
         ]);
     });
 
     it('tabela que não é lista invalida o arquivo', () => {
-      const a = arquivo();
-      const r = validarArquivo({
-        ...a,
-        dados: { ...a.dados, preferencias: 'x' },
+      const arquivoMontado = arquivo();
+      const validacao = validarArquivo({
+        ...arquivoMontado,
+        dados: { ...arquivoMontado.dados, preferencias: 'x' },
       });
-      expect(r.valido).toBe(false);
+      expect(validacao.valido).toBe(false);
     });
 
     it('pilares_visiveis válido entra', () => {
-      const d = diario();
-      d.preferencias = [{ chave: 'pilares_visiveis', valor: ['saude', 'fe'] }];
-      expect(planejarImportacao(arquivo(d), nenhum).preferencias).toEqual(
-        d.preferencias,
+      const dados = diario();
+      dados.preferencias = [
+        { chave: 'pilares_visiveis', valor: ['saude', 'fe'] },
+      ];
+      expect(planejarImportacao(arquivo(dados), nenhum).preferencias).toEqual(
+        dados.preferencias,
       );
     });
   });
 
   describe('limite de texto', () => {
     const comTexto = (texto: string) => {
-      const d = diario();
-      d.registros = [{ ...reg(d, 1), texto }];
-      d.registro_pilares = [];
-      d.registro_emocoes = [];
-      d.analises = [];
-      return planejarImportacao(arquivo(d), nenhum);
+      const dados = diario();
+      dados.registros = [{ ...registroNaPosicao(dados, 1), texto }];
+      dados.registro_pilares = [];
+      dados.registro_emocoes = [];
+      dados.analises = [];
+      return planejarImportacao(arquivo(dados), nenhum);
     };
     const familia = '👨‍👩‍👧‍👦'; // 1 grafema, 7 code points
 
     it('5000 grafemas: aceito, sem cortar', () => {
-      const t = 'a'.repeat(5000);
-      const plano = comTexto(t);
+      const texto = 'a'.repeat(5000);
+      const plano = comTexto(texto);
       expect(plano.contagem).toEqual({
         entraram: 1,
         ja_existiam: 0,
         recusados: 0,
       });
-      expect(plano.registros[0]?.texto).toBe(t);
+      expect(plano.registros[0]?.texto).toBe(texto);
     });
 
     it('5001 grafemas: recusado', () => {
@@ -649,9 +749,13 @@ describe('planejarImportacao', () => {
     });
 
     it('grafema combinado (e + U+0301) conta como 1', () => {
-      const e = 'é';
-      expect(comTexto(e.repeat(5000)).contagem.recusados).toBe(0);
-      expect(comTexto(e.repeat(5001)).contagem.recusados).toBe(1);
+      const grafemaCombinado = 'é';
+      expect(comTexto(grafemaCombinado.repeat(5000)).contagem.recusados).toBe(
+        0,
+      );
+      expect(comTexto(grafemaCombinado.repeat(5001)).contagem.recusados).toBe(
+        1,
+      );
     });
 
     it('emoji de vários code points conta como 1 grafema no limite', () => {

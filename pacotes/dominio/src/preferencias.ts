@@ -6,29 +6,37 @@ import { CATALOGO } from './catalogo';
  * `localStorage` (`la-tema`) e não entra aqui.
  */
 /** Sem buraco e sem propriedade própria fora dos índices (nem símbolo). */
-const ehListaPura = (v: unknown[]): boolean => {
-  const chaves = Reflect.ownKeys(v).filter((k) => k !== 'length');
-  return chaves.length === v.length && chaves.every((k, i) => k === String(i));
+const ehListaPura = (lista: unknown[]): boolean => {
+  const chaves = Reflect.ownKeys(lista).filter((chave) => chave !== 'length');
+  return (
+    chaves.length === lista.length &&
+    chaves.every((chave, posicao) => chave === String(posicao))
+  );
 };
 
 export const PREFERENCIAS = Object.freeze({
   /** Resultado do pedido de armazenamento persistente (F0-09). */
-  armazenamento_persistente: (v: unknown): v is boolean =>
-    typeof v === 'boolean',
+  armazenamento_persistente: (valor: unknown): valor is boolean =>
+    typeof valor === 'boolean',
   /** As boas-vindas já foram vistas (D-07). `apagarDiario` apaga esta chave. */
-  boas_vindas_vista: (v: unknown): v is boolean => typeof v === 'boolean',
+  boas_vindas_vista: (valor: unknown): valor is boolean =>
+    typeof valor === 'boolean',
   /** Pilares visíveis nas mini baterias: códigos do catálogo, sem repetição. */
-  pilares_visiveis: (v: unknown): v is string[] =>
-    Array.isArray(v) &&
-    ehListaPura(v) &&
-    v.every((c) => CATALOGO.pilares.some((p) => p.codigo === c)) &&
-    new Set(v).size === v.length,
+  pilares_visiveis: (valor: unknown): valor is string[] =>
+    Array.isArray(valor) &&
+    ehListaPura(valor) &&
+    valor.every((codigo) =>
+      CATALOGO.pilares.some((pilar) => pilar.codigo === codigo),
+    ) &&
+    new Set(valor).size === valor.length,
 });
 
 export type ChaveDePreferencia = keyof typeof PREFERENCIAS;
 
-export const ehChaveDePreferencia = (c: unknown): c is ChaveDePreferencia =>
-  typeof c === 'string' && Object.hasOwn(PREFERENCIAS, c);
+export const ehChaveDePreferencia = (
+  chave: unknown,
+): chave is ChaveDePreferencia =>
+  typeof chave === 'string' && Object.hasOwn(PREFERENCIAS, chave);
 
 /** Motivo da recusa (nunca o valor), ou `undefined` se chave e valor valem. */
 export function erroDePreferencia(

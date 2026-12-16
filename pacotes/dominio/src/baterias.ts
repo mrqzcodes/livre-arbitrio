@@ -22,9 +22,12 @@ export function validarPeso(valor: number): number {
 
 /** Dias inteiros de `dia` até `hoje` (AAAA-MM-DD), sem fuso. Futuro vale 0. */
 function idadeEmDias(dia: string, hoje: string): number {
-  const [a, m, d] = lerDia(dia);
-  const [ha, hm, hd] = lerDia(hoje);
-  const dias = (Date.UTC(ha, hm - 1, hd) - Date.UTC(a, m - 1, d)) / MS_POR_DIA;
+  const [ano, mes, diaDoMes] = lerDia(dia);
+  const [anoDeHoje, mesDeHoje, diaDeHoje] = lerDia(hoje);
+  const dias =
+    (Date.UTC(anoDeHoje, mesDeHoje - 1, diaDeHoje) -
+      Date.UTC(ano, mes - 1, diaDoMes)) /
+    MS_POR_DIA;
   return Math.max(0, dias);
 }
 
@@ -38,9 +41,10 @@ export function bateriaPrincipal(
 ): number | null {
   let soma = 0;
   let pesos = 0;
-  for (const r of registros) {
-    const peso = 0.5 ** (idadeEmDias(r.dia_local, hoje) / MEIA_VIDA_DIAS);
-    soma += peso * validarPeso(r.peso_final);
+  for (const registro of registros) {
+    const peso =
+      0.5 ** (idadeEmDias(registro.dia_local, hoje) / MEIA_VIDA_DIAS);
+    soma += peso * validarPeso(registro.peso_final);
     pesos += peso;
   }
   return pesos === 0 ? null : soma / pesos;
@@ -53,7 +57,11 @@ export function bateriaDoPilar(
   hoje: string,
 ): number | null {
   return bateriaPrincipal(
-    registros.filter((r) => r.pilares.some((p) => p.pilar === pilar)),
+    registros.filter((registro) =>
+      registro.pilares.some(
+        (pilarDoRegistro) => pilarDoRegistro.pilar === pilar,
+      ),
+    ),
     hoje,
   );
 }
@@ -64,13 +72,18 @@ export function bateriaDoDia(
   dia: string,
 ): number | null {
   lerDia(dia);
-  for (const r of registros) {
-    lerDia(r.dia_local);
-    validarPeso(r.peso_final);
+  for (const registro of registros) {
+    lerDia(registro.dia_local);
+    validarPeso(registro.peso_final);
   }
-  const doDia = registros.filter((r) => r.dia_local === dia);
+  const doDia = registros.filter((registro) => registro.dia_local === dia);
   if (doDia.length === 0) return null;
-  return doDia.reduce((s, r) => s + r.peso_final, 0) / doDia.length;
+  return (
+    doDia.reduce(
+      (somaParcial, registro) => somaParcial + registro.peso_final,
+      0,
+    ) / doDia.length
+  );
 }
 
 /** Exibição: Leve inteiro e Pesado = 100 − Leve. null sem valor. */

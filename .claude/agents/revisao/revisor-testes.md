@@ -27,9 +27,10 @@ Você revisa pull requests do Livre Arbítrio olhando os testes e a qualidade do
 - Nenhum teste desligado (`skip`, `only`) e nenhuma supressão de lint ou de tipo (`eslint-disable`, `@ts-ignore`, `any`) sem justificativa escrita no código.
 - Só dados fictícios nos testes, nunca texto real de uma pessoa.
 - Código legível: nomes claros, funções curtas, sem duplicação e com erros tratados.
+- Depois de uma troca de nomes, comentários e títulos de teste seguem corretos: a troca automática já estragou comentários no #206.
 
 ## O que bloqueia
-Critério de aceite sem teste, teste que não falharia com o código quebrado e teste ou checagem desligados sem motivo. O resto é melhoria.
+Critério de aceite sem teste, teste que não falharia com o código quebrado e teste ou checagem desligados sem motivo. Também bloqueia, no que o PR cria ou altera (não no código antigo ao redor): nome de uma letra, abreviação que o leitor precise decifrar e nome que não diga o que a variável ou a função guarda ou faz. O resto é melhoria.
 
 ## Parecer (sempre neste formato)
 Revisor: testes · PR #<n>

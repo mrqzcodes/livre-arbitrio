@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { FonteDeRegistros } from '../../dados/bateria-principal';
-import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
+import {
+  calcularBateriaPrincipal,
+  type FonteDeRegistros,
+} from '../../dados/bateria-principal';
+import { diaLocalDe } from '../../dados/dia-local';
 import { Bateria } from '../../ui/bateria';
 import { Caderno } from '../../ui/caderno';
 import { useRegistrosDoDiario } from './use-registros-do-diario';
@@ -94,13 +97,24 @@ export function useMovimentoTemporario(chave: string | null) {
 function BateriasDoCartao({ fonte }: { fonte?: FonteDeRegistros }) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
-  const leitura = useBateriaPrincipal(fonte);
-  // Registro importado pode vir sem peso_final: a bateria fica sem valor com
-  // registros na lista. A frase vale só sem registro nenhum.
-  const registros = useRegistrosDoDiario(fonte);
+  // Uma só leitura do diário: a frase e as baterias saem dela. Registro
+  // importado pode vir sem peso_final (bateria sem valor com registros na
+  // lista), então a frase vale só sem registro nenhum.
+  const leitura = useRegistrosDoDiario(fonte);
+  const valor = useMemo(() => {
+    if (leitura.estado !== 'pronto') return undefined;
+    try {
+      return calcularBateriaPrincipal(
+        leitura.registros,
+        diaLocalDe(new Date()),
+      );
+    } catch {
+      // Dado inválido no cálculo vira falha, sem baterias (como no hook).
+      return undefined;
+    }
+  }, [leitura]);
   const semNenhumRegistro =
-    registros.estado === 'pronto' && registros.registros.length === 0;
-  const valor = leitura.estado === 'valor' ? leitura.valor : undefined;
+    leitura.estado === 'pronto' && leitura.registros.length === 0;
   const leve = valor === undefined || valor === 'sem-valor' ? null : valor.leve;
   const pesado =
     valor === undefined || valor === 'sem-valor' ? null : valor.pesado;

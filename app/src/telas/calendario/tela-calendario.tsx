@@ -108,7 +108,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       borderWidth: 2,
       borderColor: 'transparent',
     },
-    diaSelecionado: { borderColor: paleta.selecionada },
+    diaSelecionado: { borderColor: paleta.anelDoDiaSelecionado },
     numero: {
       color: paleta.texto,
       fontFamily: familiaDeFonte.serifada,

@@ -144,5 +144,38 @@ describe.each(['light', 'dark'] as const)(
         await desmontar();
       },
     );
+
+    it.each(telas)(
+      '%s: o aviso vem logo depois da anotação',
+      async (_nome, tela) => {
+        const { raiz, desmontar } = await montar(tela());
+        const anotacao = Array.from(raiz.querySelectorAll('div')).find(
+          (no) =>
+            no.textContent === 'Hoje foi muito pesado.' &&
+            no.children.length === 0,
+        );
+        // A anotação fica numa caixa; o aviso é o irmão seguinte da caixa.
+        expect(anotacao?.parentElement?.nextElementSibling?.tagName).toBe(
+          'ASIDE',
+        );
+        await desmontar();
+      },
+    );
+
+    it.each([
+      ['só espaços', '   '],
+      ['espaços e quebra de linha', '  \n \t\n  '],
+    ])('sem aviso com anotação de %s', async (_nome, texto) => {
+      const vazio = registro({ id: 'v', texto, alerta_apoio: true });
+      const { raiz, desmontar } = await montar(
+        <TelaRegistroAberto
+          id="v"
+          origem="/meu-diario"
+          repositorio={repositorioFalso([vazio])}
+        />,
+      );
+      expect(raiz.querySelector('aside')).toBeNull();
+      await desmontar();
+    });
   },
 );

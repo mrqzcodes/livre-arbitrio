@@ -95,31 +95,28 @@ describe.each(['light', 'dark'] as const)(
   (esquema) => {
     beforeEach(() => simularEsquema(esquema));
 
-    it('links: 188 liga, o site abre em outra aba sem referência nem dados', async () => {
+    it('sem violações do axe e com os pontos entre os itens ocultos', async () => {
       const { raiz, desmontar } = await montar(<AvisoDeApoio />);
       expect(await violacoes(raiz)).toEqual([]);
-      const ligar = raiz.querySelector<HTMLAnchorElement>(
-        'a[aria-label="Ligar para o CVV, 188"]',
-      );
-      const site = raiz.querySelector<HTMLAnchorElement>(
-        'a[aria-label="Site do CVV, cvv.org.br, abre em outra aba"]',
-      );
-      expect(ligar?.getAttribute('href')).toBe('tel:188');
-      expect(ligar?.getAttribute('target')).toBeNull();
-      expect(site?.getAttribute('href')).toBe('https://cvv.org.br');
-      expect(site?.getAttribute('target')).toBe('_blank');
-      expect(site?.getAttribute('rel')).toBe('noopener');
-      expect(site?.getAttribute('href')).not.toMatch(/[?#]/);
       // Os pontos entre os itens não são lidos.
       const pontos = Array.from(
         raiz.querySelectorAll('[aria-hidden="true"]'),
       ).filter((no) => no.textContent === '·');
       expect(pontos).toHaveLength(2);
+      // Textos do D-09, escritos aqui e não importados do componente.
+      expect(raiz.querySelector('h2')?.textContent).toBe('Apoio emocional');
+      expect(raiz.textContent).toContain(
+        'Se quiser conversar com alguém agora, o CVV atende de graça e a qualquer hora.',
+      );
+      expect(raiz.textContent).toContain(
+        'Para acompanhamento, procure um psicólogo ou a unidade de saúde mais próxima.',
+      );
+      expect(raiz.textContent).toContain('CVV·188·cvv.org.br');
       await desmontar();
     });
 
     it('teclado: Tab passa pelo 188 e pelo site, nessa ordem', async () => {
-      const { raiz, desmontar } = await montar(<AvisoDeApoio />);
+      const { desmontar } = await montar(<AvisoDeApoio />);
       const usuario = userEvent.setup();
       await usuario.tab();
       expect(document.activeElement?.getAttribute('aria-label')).toBe(
@@ -130,7 +127,6 @@ describe.each(['light', 'dark'] as const)(
         'Site do CVV, cvv.org.br, abre em outra aba',
       );
       await desmontar();
-      void raiz;
     });
   },
 );

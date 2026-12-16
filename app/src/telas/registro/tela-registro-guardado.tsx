@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { percentuaisExibidos } from '@livre-arbitrio/dominio';
 import type { RegistroCompleto } from '../../dados/repositorio';
-import { AvisoDeApoio } from '../../ui/aviso-de-apoio';
+import { AvisoDeApoio, deveMostrarAvisoDeApoio } from '../../ui/aviso-de-apoio';
 import { Botao } from '../../ui/botao';
 import {
   diaPorExtenso,
@@ -86,7 +86,7 @@ export function TelaRegistroGuardado({
         </Text>
       </View>
 
-      {r.alerta_apoio === true && temTexto ? <AvisoDeApoio /> : null}
+      {deveMostrarAvisoDeApoio(r) ? <AvisoDeApoio /> : null}
 
       <View style={{ gap: espaco.p8 }}>
         {pilares.map(({ pilar, parte }) => (

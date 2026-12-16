@@ -168,9 +168,60 @@ describe('Aviso de apoio no registro aberto (D-09)', () => {
   });
 
   it.each([
+    [
+      'retorno cuja escolha de origem tem a marca',
+      registro({
+        id: 'r',
+        tipo: 'retorno',
+        escolha_id: 'e',
+        texto: 'Caminhei.',
+      }),
+    ],
+    [
+      'continuação de um registro que tem a marca',
+      registro({ id: 'c', continuacao_de: 'e', texto: 'Continuei.' }),
+    ],
+  ])('sem aviso: %s, só a outra ponta tem a marca', async (_nome, aberto) => {
+    const origem = registro({
+      id: 'e',
+      tipo: 'escolha',
+      texto: 'Hoje foi muito pesado.',
+      prazo_retorno: '7_dias',
+      data_retorno: '2026-12-20',
+      alerta_apoio: true,
+    });
+    await abrir(repositorioFalso([origem, aberto]), aberto.registro.id);
+    expect(screen.queryByText('Apoio emocional')).toBeNull();
+  });
+
+  it('só o registro mostrado tem a marca: um aviso só, mesmo com registro ligado', async () => {
+    const origem = registro({
+      id: 'e',
+      tipo: 'escolha',
+      texto: 'Decidi caminhar.',
+      prazo_retorno: '7_dias',
+      data_retorno: '2026-12-20',
+    });
+    const comMarca = registro({
+      id: 'r',
+      tipo: 'retorno',
+      escolha_id: 'e',
+      texto: 'Hoje foi muito pesado.',
+      alerta_apoio: true,
+    });
+    await abrir(repositorioFalso([origem, comMarca]), 'r');
+    expect(screen.getAllByText('Apoio emocional')).toHaveLength(1);
+  });
+
+  it.each([
     ['alerta_apoio falso', { alerta_apoio: false }],
     ['marca ausente', {}],
     ['sem anotação', { alerta_apoio: true, texto: null }],
+    ['anotação só com espaços', { alerta_apoio: true, texto: '   ' }],
+    [
+      'anotação só com espaços e quebra de linha',
+      { alerta_apoio: true, texto: '  \n \t\n  ' },
+    ],
   ])('sem aviso: %s', async (_nome, extras) => {
     await abrir(
       repositorioFalso([registro({ id: 'b', texto: 'Texto.', ...extras })]),

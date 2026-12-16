@@ -15,7 +15,8 @@ type PropsDoLink = {
   texto: string;
   nome: string;
   href: string;
-  // Só o site abre em outra aba. noopener: a página aberta não controla esta.
+  // Só o site abre em outra aba. noopener: a página aberta não controla esta;
+  // noreferrer: nenhuma referência da página de origem (a rota leva o id).
   foraDoApp?: boolean;
 };
 
@@ -27,7 +28,7 @@ function LinkDoCvv({ texto, nome, href, foraDoApp = false }: PropsDoLink) {
       href={href as never}
       role="link"
       aria-label={nome}
-      {...(foraDoApp ? { target: '_blank', rel: 'noopener' } : {})}
+      {...(foraDoApp ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       {...eventos}
       style={[
         {
@@ -52,6 +53,15 @@ const textoDaLinha = {
   fontFamily: familiaDeFonte.semSerifa,
   fontSize: avisoDeApoio.tamanhoDaLinha,
 } as const;
+
+// Quando mostrar (D-09): marca gravada e anotação não vazia. Única regra das
+// duas telas.
+export function deveMostrarAvisoDeApoio(registro: {
+  alerta_apoio?: boolean | null;
+  texto?: string | null;
+}): boolean {
+  return registro.alerta_apoio === true && (registro.texto ?? '').trim() !== '';
+}
 
 // Aviso de apoio (D-09). Só mostra; quem decide quando aparece é a marca
 // `alerta_apoio` do registro, gravada pelo repositório. Textos aprovados por Eli

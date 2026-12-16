@@ -116,6 +116,7 @@ test('aceita só o endereço exato do CVV (D-09), sem caminho, parâmetro, subdo
   const recusadas = [
     'https://cvv.org.br/pagina',
     'https://cvv.org.br?registro=1',
+    'https://www.cvv.org.br',
     'https://cvv.org.br.exemplo.com',
     'http://cvv.org.br',
   ];

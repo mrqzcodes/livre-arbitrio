@@ -111,6 +111,11 @@ describe('conteúdo', () => {
     ['alerta_apoio falso', { alerta_apoio: false }],
     ['marca ausente', {}],
     ['sem anotação', { alerta_apoio: true, texto: '' }],
+    ['anotação só com espaços', { alerta_apoio: true, texto: '   ' }],
+    [
+      'anotação só com espaços e quebra de linha',
+      { alerta_apoio: true, texto: '  \n \t\n  ' },
+    ],
   ])('sem aviso: %s', async (_nome, extras) => {
     await montar(registro(extras));
     expect(screen.queryByText('Apoio emocional')).toBeNull();

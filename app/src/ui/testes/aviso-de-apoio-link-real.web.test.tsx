@@ -27,7 +27,10 @@ it('com o Link real, os dois links saem com href, target e rel certos', async ()
   expect(ligar?.getAttribute('target')).toBeNull();
   expect(site?.getAttribute('href')).toBe('https://cvv.org.br');
   expect(site?.getAttribute('target')).toBe('_blank');
-  expect(site?.getAttribute('rel')).toBe('noopener');
+  expect(site?.getAttribute('rel')).toBe('noopener noreferrer');
+  // Nada do registro vai junto: sem parâmetro nem fragmento.
+  expect(ligar?.getAttribute('href')).not.toMatch(/[?#]/);
+  expect(site?.getAttribute('href')).not.toMatch(/[?#]/);
   await act(async () => react.unmount());
   raiz.remove();
 });

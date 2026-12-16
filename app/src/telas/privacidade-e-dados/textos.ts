@@ -39,4 +39,23 @@ export const textos = {
   procure: (nome: string) => `Procure ${nome} nos downloads do aparelho.`,
   arquivoNaoGerado: 'O arquivo não foi gerado',
   nadaMudou: 'Nada mudou no diário. Tente de novo.',
+  textoDeImportar:
+    'Escolha um arquivo baixado em Exportar diário. Entram só os registros que ainda não estão neste aparelho; os que já estão não mudam.',
+  escolherArquivo: 'Escolher arquivo',
+  escolherOutroArquivo: 'Escolher outro arquivo',
+  conferindoOArquivo: 'Conferindo o arquivo…',
+  importacaoConcluida: 'Importação concluída',
+  entraram: 'Entraram',
+  jaEstavam: 'Já estavam no diário',
+  recusados: 'Recusados',
+  explicacaoDosRecusados:
+    'Recusados são itens com dados que o app não reconhece ou retornos de uma escolha que já tem retorno; eles ficaram de fora.',
+  nadaDoQueEstavaMudou: 'Nada do que já estava no diário mudou.',
+  arquivoNaoReconhecido: 'Arquivo não reconhecido',
+  precisaSerDiarioExportado:
+    'O arquivo precisa ser um diário baixado em Exportar diário, sem alterações. Nada mudou no diário.',
+  // PENDENTE (Eli): texto de quando o arquivo é válido, mas a leitura ou a
+  // gravação falha. A D-06 não o traz; este é o provisório recomendado pelo
+  // techlead, no padrão do exportar. Troque aqui quando o Eli responder.
+  diarioNaoImportado: 'O diário não foi importado',
 } as const;

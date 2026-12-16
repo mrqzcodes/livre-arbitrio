@@ -299,7 +299,7 @@ describe('importarArquivo', () => {
           ),
         ),
       );
-    expect(espioes).toHaveLength(21);
+    expect(espioes).toHaveLength(24);
     await repositorioDestino.importarArquivo(arquivo);
     await repositorioDestino.importarArquivo(arquivo);
     for (const espiao of espioes) expect(espiao).not.toHaveBeenCalled();

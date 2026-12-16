@@ -176,17 +176,49 @@ describe('Apagar o diário inteiro', () => {
     expect(screen.queryByText(textos.erroAoApagar)).toBeNull();
   });
 
+  it('falha, depois palavra errada: só o erro do campo aparece', async () => {
+    const apagarDiario = jest
+      .fn<Promise<void>, []>()
+      .mockRejectedValueOnce(new Error('falha'));
+    await montar(apagarDiario);
+    await screen.findByText(textos.tituloDaConfirmacao);
+    await fireEvent.changeText(campo(), 'APAGAR');
+    await fireEvent.press(botao());
+    await screen.findByText(textos.erroAoApagar);
+    await fireEvent.changeText(campo(), 'APAGA');
+    await fireEvent.press(botao());
+    expect(await screen.findByText(textos.erroDoCampo)).toBeTruthy();
+    expect(screen.queryByText(textos.erroAoApagar)).toBeNull();
+    expect(apagarDiario).toHaveBeenCalledTimes(1);
+  });
+
+  it('palavra errada, depois palavra certa com falha: só a falha aparece', async () => {
+    const apagarDiario = jest
+      .fn<Promise<void>, []>()
+      .mockRejectedValueOnce(new Error('falha'));
+    await montar(apagarDiario);
+    await screen.findByText(textos.tituloDaConfirmacao);
+    await fireEvent.changeText(campo(), 'APAGA');
+    await fireEvent.press(botao());
+    await screen.findByText(textos.erroDoCampo);
+    await fireEvent.changeText(campo(), 'APAGAR');
+    await fireEvent.press(botao());
+    expect(await screen.findByText(textos.erroAoApagar)).toBeTruthy();
+    expect(screen.queryByText(textos.erroDoCampo)).toBeNull();
+    expect(campo().props['aria-invalid']).toBeFalsy();
+  });
+
   it('segunda falha: a mensagem sai ao tentar e volta, sem log', async () => {
     const espioes = (['log', 'warn', 'error'] as const).map((metodo) =>
       jest.spyOn(console, metodo).mockImplementation(() => {}),
     );
-    let rejeitar: (e: Error) => void = () => {};
+    let rejeitar: (erro: Error) => void = () => {};
     const apagarDiario = jest
       .fn<Promise<void>, []>()
       .mockRejectedValueOnce(new Error('falha'))
       .mockReturnValueOnce(
-        new Promise<void>((_, r) => {
-          rejeitar = r;
+        new Promise<void>((_resolver, rejeitarPromessa) => {
+          rejeitar = rejeitarPromessa;
         }),
       );
     await montar(apagarDiario);

@@ -207,10 +207,10 @@ describe('Apagar o pedido, ações', () => {
       jest.spyOn(console, m).mockImplementation(() => {}),
     );
     const repositorio = repositorioFalso([aguardando]);
-    let rejeitar: (e: Error) => void = () => {};
+    let rejeitar: (erro: Error) => void = () => {};
     repositorio.apagarPedidoDeRetorno.mockReturnValueOnce(
-      new Promise<void>((_, r) => {
-        rejeitar = r;
+      new Promise<void>((_resolver, rejeitarPromessa) => {
+        rejeitar = rejeitarPromessa;
       }),
     );
     await abrir(repositorio, 'a');
@@ -242,12 +242,12 @@ describe('Apagar o pedido, ações', () => {
 
   it('tentar de novo tira a mensagem e uma segunda falha volta a mostrá-la', async () => {
     const repositorio = repositorioFalso([aguardando]);
-    let rejeitar: (e: Error) => void = () => {};
+    let rejeitar: (erro: Error) => void = () => {};
     repositorio.apagarPedidoDeRetorno
       .mockRejectedValueOnce(new Error('falha'))
       .mockReturnValueOnce(
-        new Promise<void>((_, r) => {
-          rejeitar = r;
+        new Promise<void>((_resolver, rejeitarPromessa) => {
+          rejeitar = rejeitarPromessa;
         }),
       );
     await abrir(repositorio, 'a');

@@ -289,10 +289,10 @@ describe('Confirmação, ações', () => {
 
   it('se apagar falha: aria-disabled na espera, botão de volta depois, com a mensagem aprovada, sem aviso e sem navegar', async () => {
     const repositorio = repositorioFalso([vivencia]);
-    let rejeitar: (e: Error) => void = () => {};
+    let rejeitar: (erro: Error) => void = () => {};
     repositorio.apagarRegistro.mockReturnValueOnce(
-      new Promise<string[]>((_, r) => {
-        rejeitar = r;
+      new Promise<string[]>((_resolver, rejeitarPromessa) => {
+        rejeitar = rejeitarPromessa;
       }),
     );
     await abrir(repositorio, 'v');
@@ -322,21 +322,26 @@ describe('Confirmação, ações', () => {
       jest.spyOn(console, metodo).mockImplementation(() => {}),
     );
     const repositorio = repositorioFalso([vivencia]);
-    let rejeitar: (e: Error) => void = () => {};
+    let rejeitar: (erro: Error) => void = () => {};
     repositorio.apagarRegistro
       .mockRejectedValueOnce(new Error('texto do registro'))
       .mockReturnValueOnce(
-        new Promise<string[]>((_, r) => {
-          rejeitar = r;
+        new Promise<string[]>((_resolver, rejeitarPromessa) => {
+          rejeitar = rejeitarPromessa;
         }),
       );
     await abrir(repositorio, 'v');
     const botao = () => screen.getByRole('button', { name: 'Apagar registro' });
-    fireEvent.press(botao());
+    // O retorno do toque é a promessa de apagar: sem `await`, que não resolveria.
+    await act(async () => {
+      void fireEvent.press(botao());
+    });
     await screen.findByText(
       'Não foi possível apagar o registro. Tente novamente.',
     );
-    fireEvent.press(botao());
+    await act(async () => {
+      void fireEvent.press(botao());
+    });
     await waitFor(() =>
       expect(
         screen.queryByText(
@@ -351,12 +356,9 @@ describe('Confirmação, ações', () => {
       ),
     ).toBeTruthy();
     expect(mockRoteador.replace).not.toHaveBeenCalled();
-    // Avisos do próprio ambiente de teste (act) podem aparecer; o erro não.
-    espioes.forEach((espiao) =>
-      expect(JSON.stringify(espiao.mock.calls)).not.toContain(
-        'texto do registro',
-      ),
-    );
+    espioes.forEach((espiao) => {
+      expect(espiao).not.toHaveBeenCalled();
+    });
   });
 
   it('não leva texto de registro à rota', async () => {

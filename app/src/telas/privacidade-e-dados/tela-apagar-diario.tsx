@@ -69,15 +69,18 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
 
   async function apagar() {
     if (emAndamento.current) return;
+    // A mensagem sai antes de cada tentativa: assim o leitor de tela anuncia
+    // de novo uma segunda falha. Cada tentativa mostra só o erro dela.
+    definirFalhou(false);
     if (!palavraConfere(digitado)) {
       definirComErro(true);
       definirTentativa((n) => n + 1);
       campo.current?.focus();
       return;
     }
+    definirComErro(false);
     emAndamento.current = true;
     definirApagando(true);
-    definirFalhou(false);
     try {
       await repositorio.apagarDiario();
     } catch {

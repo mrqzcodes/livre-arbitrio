@@ -74,6 +74,7 @@ beforeEach(() => {
   react = createRoot(raiz);
 });
 afterEach(async () => {
+  apagarDiario.mockReset();
   await act(async () => react.unmount());
   raiz.remove();
 });
@@ -138,7 +139,6 @@ describe.each(['light', 'dark'] as const)(
       expect(raiz.querySelectorAll('[role="alert"]')).toHaveLength(1);
       expect(apagarDiario).toHaveBeenCalledTimes(2);
       expect(haAvisoDeApagado()).toBe(false);
-      apagarDiario.mockReset();
     });
   },
 );

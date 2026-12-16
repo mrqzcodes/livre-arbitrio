@@ -1,25 +1,42 @@
 import { CATALOGO } from './catalogo';
 
-const POSICAO_PILAR = new Map(CATALOGO.pilares.map((p, i) => [p.codigo, i]));
+const POSICAO_PILAR = new Map(
+  CATALOGO.pilares.map((pilar, posicao) => [pilar.codigo, posicao]),
+);
 const POSICAO_PARTE = new Map(
-  CATALOGO.pilares.flatMap((p) =>
-    p.partes.map((x, i) => [`${p.codigo}\u0000${x.codigo}`, i] as const),
+  CATALOGO.pilares.flatMap((pilar) =>
+    pilar.partes.map(
+      (parte, posicao) =>
+        [`${pilar.codigo}\u0000${parte.codigo}`, posicao] as const,
+    ),
   ),
 );
-const POSICAO_EMOCAO = new Map(CATALOGO.emocoes.map((e, i) => [e.codigo, i]));
+const POSICAO_EMOCAO = new Map(
+  CATALOGO.emocoes.map((emocao, posicao) => [emocao.codigo, posicao]),
+);
 
 // Código fora do catálogo vai para o fim, sem quebrar.
-const pos = (m: Map<string, number>, k: string) => m.get(k) ?? m.size;
+const posicaoNoCatalogo = (
+  mapaDePosicoes: Map<string, number>,
+  codigo: string,
+) => mapaDePosicoes.get(codigo) ?? mapaDePosicoes.size;
 
 /** Partes marcadas na ordem do catálogo: ordem do pilar, depois da parte. Não altera a lista de entrada. */
 export function ordenarPilares<T extends { pilar: string; parte: string }>(
   itens: readonly T[],
 ): T[] {
   return [...itens].sort(
-    (a, b) =>
-      pos(POSICAO_PILAR, a.pilar) - pos(POSICAO_PILAR, b.pilar) ||
-      pos(POSICAO_PARTE, `${a.pilar}\u0000${a.parte}`) -
-        pos(POSICAO_PARTE, `${b.pilar}\u0000${b.parte}`),
+    (primeiro, segundo) =>
+      posicaoNoCatalogo(POSICAO_PILAR, primeiro.pilar) -
+        posicaoNoCatalogo(POSICAO_PILAR, segundo.pilar) ||
+      posicaoNoCatalogo(
+        POSICAO_PARTE,
+        `${primeiro.pilar}\u0000${primeiro.parte}`,
+      ) -
+        posicaoNoCatalogo(
+          POSICAO_PARTE,
+          `${segundo.pilar}\u0000${segundo.parte}`,
+        ),
   );
 }
 
@@ -28,7 +45,9 @@ export function ordenarEmocoes<T extends { emocao: string }>(
   itens: readonly T[],
 ): T[] {
   return [...itens].sort(
-    (a, b) => pos(POSICAO_EMOCAO, a.emocao) - pos(POSICAO_EMOCAO, b.emocao),
+    (primeiro, segundo) =>
+      posicaoNoCatalogo(POSICAO_EMOCAO, primeiro.emocao) -
+      posicaoNoCatalogo(POSICAO_EMOCAO, segundo.emocao),
   );
 }
 

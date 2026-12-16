@@ -10,9 +10,9 @@ import {
   modelosDeApoio,
 } from '../apoio-termos';
 
-declare const require: (m: string) => any;
+declare const require: (nomeDoModulo: string) => any;
 declare class WeakRef<T extends object> {
-  constructor(o: T);
+  constructor(alvo: T);
   deref(): T | undefined;
 }
 
@@ -178,13 +178,15 @@ describe('apoio-termos: arquivo', () => {
   });
 
   it('tem 61 modelos ativos e 8 candidatos (CAN) desligados', () => {
-    const ativos = APOIO_TERMOS.modelos.filter((m) => m.ativo);
-    const desligados = APOIO_TERMOS.modelos.filter((m) => !m.ativo);
+    const ativos = APOIO_TERMOS.modelos.filter((modelo) => modelo.ativo);
+    const desligados = APOIO_TERMOS.modelos.filter((modelo) => !modelo.ativo);
     expect(ativos).toHaveLength(61);
-    expect(desligados.map((m) => m.id)).toEqual(
-      ['1', '2', '3', '4', '5', '6', '7', '8'].map((n) => `CAN.0${n}`),
+    expect(desligados.map((modelo) => modelo.id)).toEqual(
+      ['1', '2', '3', '4', '5', '6', '7', '8'].map(
+        (numero) => `CAN.0${numero}`,
+      ),
     );
-    expect(ativos.some((m) => ehCan(m.id))).toBe(false);
+    expect(ativos.some((modelo) => ehCan(modelo.id))).toBe(false);
   });
 
   it('tem as 24 classes da parte 4 e os conjuntos compartilhados da parte 5.0', () => {
@@ -206,86 +208,88 @@ describe('apoio-termos: arquivo', () => {
 
   it('o validador recusa modelo sem exemplo de cada lado', () => {
     for (const lado of ['avisa', 'nao_avisa']) {
-      const c = copia();
-      c.modelos[0][lado] = [];
-      expect(errosDoApoioTermos(c)).toEqual([
+      const lista = copia();
+      lista.modelos[0][lado] = [];
+      expect(errosDoApoioTermos(lista)).toEqual([
         `modelos[0].${lado}: precisa de ao menos um exemplo`,
       ]);
     }
   });
 
   it('o validador recusa id repetido, categoria errada, classe inexistente e padrão aberto', () => {
-    const a = copia();
-    a.modelos[1].id = a.modelos[0].id;
-    expect(errosDoApoioTermos(a)).toContain(
+    const listaComIdRepetido = copia();
+    listaComIdRepetido.modelos[1].id = listaComIdRepetido.modelos[0].id;
+    expect(errosDoApoioTermos(listaComIdRepetido)).toContain(
       'modelos[1].id: inválido ou repetido',
     );
-    const b = copia();
-    b.modelos[0].categoria = 'PEN';
-    expect(errosDoApoioTermos(b)).toContain(
+    const listaComCategoriaErrada = copia();
+    listaComCategoriaErrada.modelos[0].categoria = 'PEN';
+    expect(errosDoApoioTermos(listaComCategoriaErrada)).toContain(
       'modelos[0].categoria: inválida ou diferente do id',
     );
-    const c = copia();
-    c.modelos[0].padroes = ['{NAO_EXISTE} morrer'];
-    expect(errosDoApoioTermos(c)).toEqual([
+    const listaComClasseInexistente = copia();
+    listaComClasseInexistente.modelos[0].padroes = ['{NAO_EXISTE} morrer'];
+    expect(errosDoApoioTermos(listaComClasseInexistente)).toEqual([
       'modelos[0].padroes[0]: classe NAO_EXISTE inexistente',
     ]);
-    const d = copia();
-    d.modelos[0].padroes = ['(quero morrer'];
-    expect(errosDoApoioTermos(d)).toEqual([
+    const listaComParentesesAbertos = copia();
+    listaComParentesesAbertos.modelos[0].padroes = ['(quero morrer'];
+    expect(errosDoApoioTermos(listaComParentesesAbertos)).toEqual([
       'modelos[0].padroes[0]: parêntese ou colchete sem fechar',
     ]);
     expect(errosDoApoioTermos(null)).toEqual(['apoio-termos: não é objeto']);
   });
 
   it('o erro do validador não repete frase do usuário nem do exemplo', () => {
-    const c = copia();
-    c.modelos[0].padroes = ['{NAO_EXISTE} segredo-fictício'];
-    c.modelos[0].avisa = ['frase-fictícia-do-exemplo'];
-    expect(errosDoApoioTermos(c).join(' ')).not.toMatch(/fictíci/);
+    const lista = copia();
+    lista.modelos[0].padroes = ['{NAO_EXISTE} segredo-fictício'];
+    lista.modelos[0].avisa = ['frase-fictícia-do-exemplo'];
+    expect(errosDoApoioTermos(lista).join(' ')).not.toMatch(/fictíci/);
   });
 });
 
 describe('apoio-termos: exemplos de cada modelo (parte 5)', () => {
-  const todos = APOIO_TERMOS.modelos.flatMap((m) => [
-    ...m.avisa,
-    ...m.nao_avisa,
+  const todos = APOIO_TERMOS.modelos.flatMap((modelo) => [
+    ...modelo.avisa,
+    ...modelo.nao_avisa,
   ]);
 
   it('são 314 frases', () => {
     expect(todos).toHaveLength(314);
   });
 
-  for (const m of APOIO_TERMOS.modelos) {
-    describe(m.id, () => {
+  for (const modelo of APOIO_TERMOS.modelos) {
+    describe(modelo.id, () => {
       it('cada exemplo "avisa" avisa por este modelo', () => {
-        for (const f of m.avisa) {
-          expect([f, modelosDeApoio(f, inativos).includes(m.id)]).toEqual([
-            f,
-            true,
-          ]);
+        for (const frase of modelo.avisa) {
+          expect([
+            frase,
+            modelosDeApoio(frase, inativos).includes(modelo.id),
+          ]).toEqual([frase, true]);
         }
       });
       it('cada exemplo "não avisa" não avisa por nenhum', () => {
-        for (const f of m.nao_avisa) {
-          const achados = ehCan(m.id)
-            ? modelosDeApoio(f, inativos)
-            : modelosDeApoio(f);
-          expect([f, achados]).toEqual([f, []]);
+        for (const frase of modelo.nao_avisa) {
+          const achados = ehCan(modelo.id)
+            ? modelosDeApoio(frase, inativos)
+            : modelosDeApoio(frase);
+          expect([frase, achados]).toEqual([frase, []]);
         }
       });
     });
   }
 
   it('modelos CAN (ativo: false) não avisam, nem com exemplo "avisa"', () => {
-    const can = APOIO_TERMOS.modelos.filter((m) => ehCan(m.id));
-    expect(can).toHaveLength(8);
-    for (const m of can) {
-      expect(m.ativo).toBe(false);
-      for (const f of m.avisa) {
-        expect(modelosDeApoio(f)).not.toContain(m.id);
-        expect(avisaApoio(f)).toBe(false);
-        expect(modelosDeApoio(f, inativos)).toContain(m.id);
+    const candidatos = APOIO_TERMOS.modelos.filter((modelo) =>
+      ehCan(modelo.id),
+    );
+    expect(candidatos).toHaveLength(8);
+    for (const modelo of candidatos) {
+      expect(modelo.ativo).toBe(false);
+      for (const frase of modelo.avisa) {
+        expect(modelosDeApoio(frase)).not.toContain(modelo.id);
+        expect(avisaApoio(frase)).toBe(false);
+        expect(modelosDeApoio(frase, inativos)).toContain(modelo.id);
       }
     }
   });
@@ -294,7 +298,7 @@ describe('apoio-termos: exemplos de cada modelo (parte 5)', () => {
 describe('apoio-termos: frases das partes 6, 7 e 8', () => {
   it('são 425 frases no total, com as 314 dos exemplos', () => {
     const exemplos = APOIO_TERMOS.modelos.reduce(
-      (n, m) => n + m.avisa.length + m.nao_avisa.length,
+      (total, modelo) => total + modelo.avisa.length + modelo.nao_avisa.length,
       0,
     );
     expect(PARTE_6).toHaveLength(25);
@@ -306,27 +310,29 @@ describe('apoio-termos: frases das partes 6, 7 e 8', () => {
   });
 
   it('parte 6: casos ambíguos dão a proposta do documento', () => {
-    for (const [f, avisa] of PARTE_6)
-      expect([f, avisaApoio(f)]).toEqual([f, avisa]);
+    for (const [frase, avisa] of PARTE_6)
+      expect([frase, avisaApoio(frase)]).toEqual([frase, avisa]);
   });
 
   it('parte 7: falsos avisos aceitos avisam, na categoria indicada', () => {
-    for (const [f, cat] of PARTE_7) {
-      const achados = modelosDeApoio(f);
-      expect([f, achados.length > 0]).toEqual([f, true]);
-      expect([f, achados.some((id) => id.startsWith(cat))]).toEqual([f, true]);
+    for (const [frase, categoria] of PARTE_7) {
+      const achados = modelosDeApoio(frase);
+      expect([frase, achados.length > 0]).toEqual([frase, true]);
+      expect([frase, achados.some((id) => id.startsWith(categoria))]).toEqual([
+        frase,
+        true,
+      ]);
     }
   });
 
   it('parte 8: escrita rápida, registros longos e usos figurados', () => {
-    for (const [f, avisa, cat] of PARTE_8) {
-      const achados = modelosDeApoio(f);
-      expect([f, achados.length > 0]).toEqual([f, avisa]);
-      if (cat)
-        expect([f, achados.some((id) => id.startsWith(cat))]).toEqual([
-          f,
-          true,
-        ]);
+    for (const [frase, avisa, categoria] of PARTE_8) {
+      const achados = modelosDeApoio(frase);
+      expect([frase, achados.length > 0]).toEqual([frase, avisa]);
+      if (categoria)
+        expect([frase, achados.some((id) => id.startsWith(categoria))]).toEqual(
+          [frase, true],
+        );
     }
   });
 });
@@ -344,8 +350,8 @@ describe('apoio-termos: preparação do texto', () => {
     ['Quero morrer.\nMas só um pouco.', true],
     ['Eu quero, de verdade, morrer', true],
     ['Não quero. Morrer', false],
-  ])('%j', (f, avisa) => {
-    expect(avisaApoio(f)).toBe(avisa);
+  ])('%j', (frase, avisa) => {
+    expect(avisaApoio(frase)).toBe(avisa);
   });
 
   it('não confunde "morar" com "morrer" nem "subsídio" com "suicídio"', () => {
@@ -365,92 +371,108 @@ describe('apoio-termos: preparação do texto', () => {
       'Hoje não quero nada, só tenho vontade de ficar em casa, mas vou ao parque. ';
     const longo = base.repeat(Math.ceil(5000 / base.length)).slice(0, 5000);
     avisaApoio(longo);
-    const t0 = Date.now();
+    const inicio = Date.now();
     avisaApoio(longo);
-    expect(Date.now() - t0).toBeLessThan(200);
+    expect(Date.now() - inicio).toBeLessThan(200);
   });
 
   it('não escreve em log', () => {
     const espioes = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
-      (n) =>
+      (metodo) =>
         jest
-          .spyOn((globalThis as any).console, n)
+          .spyOn((globalThis as any).console, metodo)
           .mockImplementation(() => undefined),
     );
     avisaApoio('quero me matar');
     modelosDeApoio('quero morrer');
-    for (const e of espioes) {
-      expect(e).not.toHaveBeenCalled();
-      e.mockRestore();
+    for (const espiao of espioes) {
+      expect(espiao).not.toHaveBeenCalled();
+      espiao.mockRestore();
     }
   });
 });
 
 describe('apoio-termos: mudar só o JSON muda o resultado', () => {
-  const com = (f: (c: any) => void) => {
-    const c = copia();
-    f(c);
-    return criarDetectorApoio(c);
+  const detectorComAlteracao = (alteracao: (lista: any) => void) => {
+    const lista = copia();
+    alteracao(lista);
+    return criarDetectorApoio(lista);
   };
 
   it('desativar um modelo ou uma categoria inteira', () => {
     expect(avisaApoio('Quero morrer.')).toBe(true);
-    const sem = com((c) =>
-      c.modelos.forEach((m: any) => m.categoria === 'DES' && (m.ativo = false)),
+    const detectorSemDes = detectorComAlteracao((lista) =>
+      lista.modelos.forEach(
+        (modelo: any) => modelo.categoria === 'DES' && (modelo.ativo = false),
+      ),
     );
-    expect(sem.avisa('Quero morrer.')).toBe(false);
-    expect(sem.avisa('Quero me matar.')).toBe(true);
+    expect(detectorSemDes.avisa('Quero morrer.')).toBe(false);
+    expect(detectorSemDes.avisa('Quero me matar.')).toBe(true);
   });
 
   it('ativar um candidato (CAN)', () => {
     expect(avisaApoio('Queria sumir.')).toBe(false);
-    const com1 = com(
-      (c) => (c.modelos.find((m: any) => m.id === 'CAN.01').ativo = true),
+    const detectorComCan01 = detectorComAlteracao(
+      (lista) =>
+        (lista.modelos.find((modelo: any) => modelo.id === 'CAN.01').ativo =
+          true),
     );
-    expect(com1.avisa('Queria sumir.')).toBe(true);
+    expect(detectorComCan01.avisa('Queria sumir.')).toBe(true);
   });
 
   it('mudar a regra de negação de um modelo', () => {
     expect(avisaApoio('Não quero morrer.')).toBe(false);
-    const d = com(
-      (c) =>
-        (c.modelos.find((m: any) => m.id === 'DES.01').negacao_cancela = false),
+    const detectorSemNegacao = detectorComAlteracao(
+      (lista) =>
+        (lista.modelos.find(
+          (modelo: any) => modelo.id === 'DES.01',
+        ).negacao_cancela = false),
     );
-    expect(d.avisa('Não quero morrer.')).toBe(true);
+    expect(detectorSemNegacao.avisa('Não quero morrer.')).toBe(true);
   });
 
   it('resolver um caso ambíguo: fim da frase, contexto e exceção', () => {
     expect(avisaApoio('Quero acabar com tudo isso hoje de manhã.')).toBe(false);
-    const a = com(
-      (c) => (c.modelos.find((m: any) => m.id === 'PEN.07').so_no_fim = false),
+    const detectorSemSoNoFim = detectorComAlteracao(
+      (lista) =>
+        (lista.modelos.find((modelo: any) => modelo.id === 'PEN.07').so_no_fim =
+          false),
     );
-    expect(a.avisa('Quero acabar com tudo isso hoje de manhã.')).toBe(true);
-    const b = com(
-      (c) => (c.modelos.find((m: any) => m.id === 'GIR.03').contexto = []),
+    expect(
+      detectorSemSoNoFim.avisa('Quero acabar com tudo isso hoje de manhã.'),
+    ).toBe(true);
+    const detectorSemContexto = detectorComAlteracao(
+      (lista) =>
+        (lista.modelos.find((modelo: any) => modelo.id === 'GIR.03').contexto =
+          []),
     );
-    expect(b.avisa('Voltei pro cutting depois do bulking.')).toBe(true);
-    const e = com((c) =>
-      c.modelos
-        .find((m: any) => m.id === 'DES.01')
+    expect(
+      detectorSemContexto.avisa('Voltei pro cutting depois do bulking.'),
+    ).toBe(true);
+    const detectorComExcecao = detectorComAlteracao((lista) =>
+      lista.modelos
+        .find((modelo: any) => modelo.id === 'DES.01')
         .excecoes.push('{MORRER} na praia'),
     );
-    expect(e.avisa('Quero morrer na praia.')).toBe(false);
+    expect(detectorComExcecao.avisa('Quero morrer na praia.')).toBe(false);
     expect(avisaApoio('Quero morrer na praia.')).toBe(true);
   });
 
   it('o detector novo recusa lista inválida', () => {
-    const c = copia();
-    c.modelos[0].nao_avisa = [];
-    expect(() => criarDetectorApoio(c)).toThrow(/Lista de apoio inválida/);
+    const listaInvalida = copia();
+    listaInvalida.modelos[0].nao_avisa = [];
+    expect(() => criarDetectorApoio(listaInvalida)).toThrow(
+      /Lista de apoio inválida/,
+    );
   });
 });
 
 describe('apoio-termos: correções da rodada 1', () => {
   it('recusa chave de conjunto compartilhado inexistente', () => {
-    for (const k of ['excecoes', 'contexto']) {
-      const c = copia();
-      c.modelos[0][k] = ['E-NAO-EXISTE'];
-      expect(errosDoApoioTermos(c).join(' ')).toContain(
+    for (const campo of ['excecoes', 'contexto']) {
+      const lista = copia();
+      lista.modelos[0][campo] = ['E-NAO-EXISTE'];
+      expect(errosDoApoioTermos(lista).join(' ')).toContain(
         'conjunto compartilhado inexistente',
       );
     }
@@ -465,14 +487,16 @@ describe('apoio-termos: correções da rodada 1', () => {
   it('o cache do recheio não segura a frase depois da chamada', async () => {
     const nodeRequire = require;
     nodeRequire('v8').setFlagsFromString('--expose-gc');
-    const gc = nodeRequire('vm').runInNewContext('gc') as () => void;
+    const coletarLixo = nodeRequire('vm').runInNewContext('gc') as () => void;
     const alcance = criarRecheio(['de', 'virgula']);
     let frase: string[] | null = ['quero', 'de', 'de', 'tudo'];
-    const ref = new WeakRef(frase);
+    const referenciaFraca = new WeakRef(frase);
     alcance(frase, 1);
     frase = null;
-    await new Promise((r) => (globalThis as any).setTimeout(r, 0));
-    gc();
-    expect(ref.deref()).toBeUndefined();
+    await new Promise((resolver) =>
+      (globalThis as any).setTimeout(resolver, 0),
+    );
+    coletarLixo();
+    expect(referenciaFraca.deref()).toBeUndefined();
   });
 });

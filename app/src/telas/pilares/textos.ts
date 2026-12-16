@@ -5,5 +5,7 @@ export const textos = {
   titulo: 'Pilares',
   apoio: 'Você escolhe quais baterias mostrar.',
   pilarSemRegistros: 'Nenhum registro neste pilar.',
+  leve: (percentual: number) => `Leve ${percentual}%`,
+  pesado: (percentual: number) => `Pesado ${percentual}%`,
   nomeDoCadeado: (pilar: string) => `Mostrar baterias de ${pilar}`,
 };

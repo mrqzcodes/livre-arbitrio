@@ -25,6 +25,13 @@ import {
   type RepositorioDosPilares,
 } from './use-pilares-visiveis';
 
+const tamanhoDoIcone = espaco.p24;
+const larguraDaDivisoria = 1;
+// Onde começa o nome do pilar: ícone, espaço, divisória e espaço. As pílulas
+// e a frase de pilar vazio se alinham a ele (prancha D-08).
+const recuoDoNome =
+  tamanhoDoIcone + espaco.p12 + larguraDaDivisoria + espaco.p12;
+
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     apoio: {
@@ -40,7 +47,11 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       borderBottomColor: paleta.linha,
     },
     linha: { flexDirection: 'row', alignItems: 'center', gap: espaco.p12 },
-    divisoria: { width: 1, height: espaco.p24, backgroundColor: paleta.linha },
+    divisoria: {
+      width: larguraDaDivisoria,
+      height: espaco.p24,
+      backgroundColor: paleta.linha,
+    },
     nome: {
       flex: 1,
       color: paleta.texto,
@@ -52,33 +63,25 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: espaco.p8,
-      // Alinha com o nome: ícone de 20 + divisória de 1 + dois espaços de 12.
-      paddingLeft: espaco.p24 + espaco.p24 + 1 - 4,
+      paddingLeft: recuoDoNome,
       paddingBottom: espaco.p8,
     },
-    pilulaLeve: {
+    pilula: {
       paddingHorizontal: espaco.p12,
       paddingVertical: espaco.p4,
       borderRadius: raio.pilula,
       borderWidth: 1,
-      borderColor: paleta.liquidoLeve,
       backgroundColor: paleta.etiqueta,
     },
-    pilulaPesado: {
-      paddingHorizontal: espaco.p12,
-      paddingVertical: espaco.p4,
-      borderRadius: raio.pilula,
-      borderWidth: 1,
-      borderColor: paleta.liquidoPesado,
-      backgroundColor: paleta.etiqueta,
-    },
+    bordaLeve: { borderColor: paleta.liquidoLeve },
+    bordaPesado: { borderColor: paleta.liquidoPesado },
     textoDaPilula: {
       color: paleta.texto,
       fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     semRegistros: {
-      paddingLeft: espaco.p24 + espaco.p24 + 1 - 4,
+      paddingLeft: recuoDoNome,
       paddingBottom: espaco.p8,
       color: paleta.texto,
       fontFamily: familiaDeFonte.semSerifa,
@@ -162,7 +165,7 @@ export function TelaPilares({ fonte, repositorio }: Props) {
                 <Icone
                   nome={iconeDoPilar[pilar.codigo] ?? 'pilares'}
                   cor={cores.texto}
-                  tamanho={24}
+                  tamanho={tamanhoDoIcone}
                 />
                 <View aria-hidden style={estilos.divisoria} />
                 <Text style={estilos.nome}>{pilar.nome}</Text>
@@ -179,14 +182,14 @@ export function TelaPilares({ fonte, repositorio }: Props) {
               ) : null}
               {aberto && valor ? (
                 <View style={estilos.baixo}>
-                  <View style={estilos.pilulaLeve}>
+                  <View style={[estilos.pilula, estilos.bordaLeve]}>
                     <Text style={estilos.textoDaPilula}>
-                      Leve {valor.leve}%
+                      {textos.leve(valor.leve)}
                     </Text>
                   </View>
-                  <View style={estilos.pilulaPesado}>
+                  <View style={[estilos.pilula, estilos.bordaPesado]}>
                     <Text style={estilos.textoDaPilula}>
-                      Pesado {valor.pesado}%
+                      {textos.pesado(valor.pesado)}
                     </Text>
                   </View>
                 </View>

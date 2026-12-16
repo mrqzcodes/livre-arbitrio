@@ -70,7 +70,9 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
       },
     });
     expect(
-      resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`),
+      resultado.violations.map(
+        (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+      ),
     ).toEqual([]);
     // Teclado: Enter no botão (nativo do react-native-web) fecha o pilar.
     const usuario = userEvent.setup();

@@ -118,8 +118,14 @@ type Regra = (valor: unknown) => boolean;
 const ehObjeto = (valor: unknown): valor is Objeto =>
   typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 const texto: Regra = (valor) => typeof valor === 'string';
-const idValido: Regra = (valor) =>
+const textoNaoVazio: Regra = (valor) =>
   typeof valor === 'string' && valor.trim() !== '';
+// Formato do id que o app gera (UUID v7). Aceita UUID de qualquer versão, para
+// não recusar diário legítimo; o id vai para o link do registro.
+const FORMATO_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const idValido: Regra = (valor) =>
+  typeof valor === 'string' && FORMATO_ID.test(valor);
 const numero: Regra = (valor) =>
   typeof valor === 'number' && Number.isFinite(valor);
 const booleano: Regra = (valor) => typeof valor === 'boolean';
@@ -196,7 +202,7 @@ function idsUnicos(
 
 const CAMPOS_REGISTRO: Record<string, Regra> = {
   id: idValido,
-  criado_em: idValido,
+  criado_em: textoNaoVazio,
   dia_local: texto,
   tipo: umDe('vivencia', 'escolha', 'retorno'),
   texto: opcional(texto),
@@ -252,7 +258,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     erros.push('versao_formato: versão desconhecida');
   if (!Number.isInteger(versaoCatalogo) || Number(versaoCatalogo) < 1)
     erros.push('versao_catalogo: inválido');
-  if (!idValido(exportadoEm)) erros.push('exportado_em: inválido');
+  if (!textoNaoVazio(exportadoEm)) erros.push('exportado_em: inválido');
   const dados = ler(valor, 'dados');
   if (!ehObjeto(dados)) {
     erros.push('dados: não é objeto');
@@ -298,7 +304,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
       texto,
       registros_considerados: (ids) =>
         Array.isArray(ids) && ids.every(idValido),
-      criado_em: idValido,
+      criado_em: textoNaoVazio,
     },
     erros,
   );
@@ -327,6 +333,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
   // invalida. Sem a tabela (versão 1), não há marcas. Uma por escolha: a primeira.
   const marcasBrutas = ler(dados, 'pedidos_retorno');
   const pedidos_retorno: MarcaDaEscolha[] = [];
+  const escolhasComMarca = new Set<string>();
   if (marcasBrutas != null && !Array.isArray(marcasBrutas))
     erros.push('dados.pedidos_retorno: esperado lista');
   else
@@ -342,13 +349,15 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
         idValido(id) &&
         typeof agoraNao === 'boolean' &&
         typeof apagado === 'boolean' &&
-        !pedidos_retorno.some((marca) => marca.escolha_id === id)
-      )
+        !escolhasComMarca.has(id)
+      ) {
+        escolhasComMarca.add(id);
         pedidos_retorno.push({
           escolha_id: id,
           agora_nao: agoraNao,
           pedido_apagado: apagado,
         });
+      }
     }
 
   if (erros.length > 0)

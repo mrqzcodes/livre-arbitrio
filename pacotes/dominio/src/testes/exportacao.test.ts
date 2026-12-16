@@ -12,7 +12,7 @@ import {
 const diario = (): DadosDoDiario => ({
   registros: [
     {
-      id: 'r1',
+      id: '00000000-0000-7000-8000-000000000001',
       criado_em: '2026-11-20T10:00:00Z',
       dia_local: '2026-11-20',
       tipo: 'escolha',
@@ -20,44 +20,51 @@ const diario = (): DadosDoDiario => ({
       prazo_retorno: '7_dias',
     },
     {
-      id: 'r2',
+      id: '00000000-0000-7000-8000-000000000002',
       criado_em: '2026-11-21T10:00:00Z',
       dia_local: '2026-11-21',
       tipo: 'vivencia',
       texto: 'texto fictício dois',
     },
     {
-      id: 'r3',
+      id: '00000000-0000-7000-8000-000000000003',
       criado_em: '2026-11-27T10:00:00Z',
       dia_local: '2026-11-27',
       tipo: 'retorno',
-      escolha_id: 'r1',
+      escolha_id: '00000000-0000-7000-8000-000000000001',
     },
   ],
   registro_pilares: [
     {
-      registro_id: 'r1',
+      registro_id: '00000000-0000-7000-8000-000000000001',
       pilar: 'relacionamento',
       parte: 'relacionamento.amoroso',
     },
     {
-      registro_id: 'r2',
+      registro_id: '00000000-0000-7000-8000-000000000002',
       pilar: 'relacionamento',
       parte: 'relacionamento.familia',
     },
   ],
   registro_emocoes: [
-    { registro_id: 'r1', emocao: 'alegria', intensidade: 'alta' },
-    { registro_id: 'r2', emocao: 'calma' },
+    {
+      registro_id: '00000000-0000-7000-8000-000000000001',
+      emocao: 'alegria',
+      intensidade: 'alta',
+    },
+    { registro_id: '00000000-0000-7000-8000-000000000002', emocao: 'calma' },
   ],
   analises: [
     {
-      id: 'a1',
+      id: '00000000-0000-7000-8000-0000000000a1',
       tipo: 'dia',
       periodo_inicio: '2026-11-20',
       periodo_fim: '2026-11-20',
       texto: 'análise fictícia',
-      registros_considerados: ['r1', 'apagado'],
+      registros_considerados: [
+        '00000000-0000-7000-8000-000000000001',
+        '00000000-0000-7000-8000-0000000000ff',
+      ],
       criado_em: '2026-11-20T23:00:00Z',
     },
   ],
@@ -276,7 +283,9 @@ describe('validarArquivo', () => {
     expect(
       erros(
         mexer(
-          (arquivoAlterado) => (arquivoAlterado.dados.registros[1].id = 'r1'),
+          (arquivoAlterado) =>
+            (arquivoAlterado.dados.registros[1].id =
+              '00000000-0000-7000-8000-000000000001'),
         ),
       ),
     ).toContain('dados.registros: id repetido');
@@ -292,7 +301,8 @@ describe('validarArquivo', () => {
       erros(
         mexer(
           (arquivoAlterado) =>
-            (arquivoAlterado.dados.registro_emocoes[0].registro_id = 'zzz'),
+            (arquivoAlterado.dados.registro_emocoes[0].registro_id =
+              '00000000-0000-7000-8000-0000000000ff'),
         ),
       ),
     ).toEqual(['dados: pilar ou emoção sem registro no arquivo']);
@@ -307,7 +317,7 @@ describe('planejarImportacao', () => {
       {
         registros: dados.registros.map((registro) => registro.id),
         analises: dados.analises.map((analise) => analise.id),
-        escolhas: ['r1'],
+        escolhas: ['00000000-0000-7000-8000-000000000001'],
         preferencias: ['pilares_visiveis'],
       },
     );
@@ -356,12 +366,18 @@ describe('planejarImportacao', () => {
       texto: 'texto trocado',
     };
     dados.registro_pilares = [
-      { registro_id: 'r2', pilar: 'saude', parte: 'saude.corpo' },
+      {
+        registro_id: '00000000-0000-7000-8000-000000000002',
+        pilar: 'saude',
+        parte: 'saude.corpo',
+      },
     ];
-    dados.registro_emocoes = [{ registro_id: 'r2', emocao: 'amor' }];
+    dados.registro_emocoes = [
+      { registro_id: '00000000-0000-7000-8000-000000000002', emocao: 'amor' },
+    ];
     const plano = planejarImportacao(arquivo(dados), {
-      registros: ['r2'],
-      analises: ['a1'],
+      registros: ['00000000-0000-7000-8000-000000000002'],
+      analises: ['00000000-0000-7000-8000-0000000000a1'],
       escolhas: [],
       preferencias: [],
     });
@@ -371,8 +387,8 @@ describe('planejarImportacao', () => {
       recusados: 0,
     });
     expect(plano.registros.map((registro) => registro.id)).toEqual([
-      'r1',
-      'r3',
+      '00000000-0000-7000-8000-000000000001',
+      '00000000-0000-7000-8000-000000000003',
     ]);
     expect(plano.registro_pilares).toEqual([]);
     expect(plano.registro_emocoes).toEqual([]);
@@ -382,24 +398,24 @@ describe('planejarImportacao', () => {
     for (const mexer of [
       (dados: DadosDoDiario) =>
         (dados.registro_emocoes[1] = {
-          registro_id: 'r2',
+          registro_id: '00000000-0000-7000-8000-000000000002',
           emocao: 'inexistente',
         }),
       (dados: DadosDoDiario) =>
         (dados.registro_emocoes[1] = {
-          registro_id: 'r2',
+          registro_id: '00000000-0000-7000-8000-000000000002',
           emocao: 'calma',
           intensidade: 'enorme',
         }),
       (dados: DadosDoDiario) =>
         (dados.registro_pilares[1] = {
-          registro_id: 'r2',
+          registro_id: '00000000-0000-7000-8000-000000000002',
           pilar: 'x',
           parte: 'x.y',
         }),
       (dados: DadosDoDiario) =>
         (dados.registro_pilares[1] = {
-          registro_id: 'r2',
+          registro_id: '00000000-0000-7000-8000-000000000002',
           pilar: 'relacionamento',
           parte: 'saude.corpo',
         }),
@@ -413,14 +429,20 @@ describe('planejarImportacao', () => {
         recusados: 1,
       });
       expect(plano.registros.map((registro) => registro.id)).toEqual([
-        'r1',
-        'r3',
+        '00000000-0000-7000-8000-000000000001',
+        '00000000-0000-7000-8000-000000000003',
       ]);
       expect(
-        plano.registro_pilares.every((pilar) => pilar.registro_id !== 'r2'),
+        plano.registro_pilares.every(
+          (pilar) =>
+            pilar.registro_id !== '00000000-0000-7000-8000-000000000002',
+        ),
       ).toBe(true);
       expect(
-        plano.registro_emocoes.every((emocao) => emocao.registro_id !== 'r2'),
+        plano.registro_emocoes.every(
+          (emocao) =>
+            emocao.registro_id !== '00000000-0000-7000-8000-000000000002',
+        ),
       ).toBe(true);
     }
   });
@@ -453,7 +475,9 @@ describe('planejarImportacao', () => {
         ja_existiam: 0,
         recusados: 2,
       });
-      expect(plano.registros.map((registro) => registro.id)).toEqual(['r2']);
+      expect(plano.registros.map((registro) => registro.id)).toEqual([
+        '00000000-0000-7000-8000-000000000002',
+      ]);
     },
   );
 
@@ -474,8 +498,8 @@ describe('planejarImportacao', () => {
     const plano = planejarImportacao(arquivo(dados), nenhum);
     expect(plano.contagem.recusados).toBe(1);
     expect(plano.registros.map((registro) => registro.id)).toEqual([
-      'r1',
-      'r3',
+      '00000000-0000-7000-8000-000000000001',
+      '00000000-0000-7000-8000-000000000003',
     ]);
   });
 
@@ -484,7 +508,9 @@ describe('planejarImportacao', () => {
     dados.registro_emocoes.push({ ...dados.registro_emocoes[0]! });
     const plano = planejarImportacao(arquivo(dados), nenhum);
     expect(plano.contagem.recusados).toBe(2); // r1 e o retorno r3
-    expect(plano.registros.map((registro) => registro.id)).toEqual(['r2']);
+    expect(plano.registros.map((registro) => registro.id)).toEqual([
+      '00000000-0000-7000-8000-000000000002',
+    ]);
   });
 
   it.each(['ontem', '2026-02-30T10:00:00Z', '2026-11-20', ''])(
@@ -498,8 +524,8 @@ describe('planejarImportacao', () => {
       const plano = planejarImportacao(arquivo(dados), nenhum);
       expect(plano.contagem.recusados).toBe(1);
       expect(plano.registros.map((registro) => registro.id)).toEqual([
-        'r1',
-        'r3',
+        '00000000-0000-7000-8000-000000000001',
+        '00000000-0000-7000-8000-000000000003',
       ]);
     },
   );
@@ -534,9 +560,9 @@ describe('planejarImportacao', () => {
     dados.registro_emocoes = [];
     dados.analises = [];
     const plano = planejarImportacao(arquivo(dados), {
-      registros: ['r1'],
+      registros: ['00000000-0000-7000-8000-000000000001'],
       analises: [],
-      escolhas: ['r1'],
+      escolhas: ['00000000-0000-7000-8000-000000000001'],
       preferencias: [],
     });
     expect(plano.contagem).toEqual({
@@ -555,12 +581,17 @@ describe('planejarImportacao', () => {
       ja_existiam: 0,
       recusados: 2,
     });
-    expect(plano.registros.map((registro) => registro.id)).toEqual(['r2']);
+    expect(plano.registros.map((registro) => registro.id)).toEqual([
+      '00000000-0000-7000-8000-000000000002',
+    ]);
   });
 
   it('retorno cujo escolha_id aponta para vivência do arquivo é recusado', () => {
     const dados = diario();
-    dados.registros[2] = { ...registroNaPosicao(dados, 2), escolha_id: 'r2' };
+    dados.registros[2] = {
+      ...registroNaPosicao(dados, 2),
+      escolha_id: '00000000-0000-7000-8000-000000000002',
+    };
     expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
       1,
     );

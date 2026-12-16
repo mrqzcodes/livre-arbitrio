@@ -169,6 +169,58 @@ describe('chaves de protótipo e cópias', () => {
   });
 });
 
+describe('limite de erros (49, 50 e 51)', () => {
+  it.each([
+    [49, 49],
+    [50, 50],
+    [51, 50],
+  ])('%i registros inválidos dão %i erros', (quantidade, esperado) => {
+    const dados = completo();
+    dados.registros = Array.from({ length: quantidade }, (_ignorado, posicao) =>
+      registro(`00000000-0000-7000-8000-${String(posicao).padStart(12, '0')}`, {
+        tipo: 'invalido' as never,
+      }),
+    );
+    dados.registro_pilares = [];
+    dados.registro_emocoes = [];
+    const validacao = validarArquivo(arquivo(dados));
+    expect(validacao.valido).toBe(false);
+    expect(!validacao.valido && validacao.erros.length).toBe(esperado);
+  });
+});
+
+describe('fração de segundo do instante', () => {
+  const importaComInstante = (instante: string) => {
+    const dados = completo();
+    dados.registros = [
+      registro('00000000-0000-7000-8000-000000000001', {
+        criado_em: instante,
+      }),
+    ];
+    dados.registro_pilares = [];
+    dados.registro_emocoes = [];
+    dados.analises = [];
+    return planejarImportacao(arquivo(dados), nenhum, new Set<string>())
+      .contagem;
+  };
+
+  it.each([
+    ['gerada pelo app (3 dígitos)', new Date(0).toISOString()],
+    ['sem fração', '2026-11-20T10:00:00Z'],
+    ['1 dígito', '2026-11-20T10:00:00.5Z'],
+    ['9 dígitos', '2026-11-20T10:00:00.123456789-03:00'],
+  ])('aceita %s', (_nome, instante) => {
+    expect(importaComInstante(instante).entraram).toBe(1);
+  });
+
+  it.each([
+    ['10 dígitos', '2026-11-20T10:00:00.1234567890Z'],
+    ['fração enorme', `2026-11-20T10:00:00.${'1'.repeat(100_000)}Z`],
+  ])('recusa %s', (_nome, instante) => {
+    expect(importaComInstante(instante).entraram).toBe(0);
+  });
+});
+
 describe('regras extras do plano', () => {
   it('retorno ligado a uma vivência guardada é recusado', () => {
     const dados = completo();

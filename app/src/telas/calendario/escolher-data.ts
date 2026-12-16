@@ -10,12 +10,15 @@ type Elemento = { focus?: () => void; getBoundingClientRect?: () => DOMRect };
 export function useSeletorDeData(
   botao: RefObject<unknown>,
   diaMaximo: string,
+  nome: string,
   aoEscolher: (dia: string) => void,
 ) {
   const entrada = useRef<HTMLInputElement | null>(null);
   const aoEscolherAtual = useRef(aoEscolher);
   const diaMaximoAtual = useRef(diaMaximo);
+  const nomeAtual = useRef(nome);
   useEffect(() => {
+    nomeAtual.current = nome;
     aoEscolherAtual.current = aoEscolher;
     diaMaximoAtual.current = diaMaximo;
   });
@@ -39,12 +42,29 @@ export function useSeletorDeData(
         aoEscolherAtual.current(dia);
       }
     });
-    // Sem `showPicker` o foco fica na entrada invisível: Esc e Tab o devolvem
-    // ao botão. Só aqui o foco é mexido, nunca no meio de um ajuste.
+    const devolverFoco = () => (botao.current as Elemento | null)?.focus?.();
+    // Com foco, a entrada tem o nome do botão e não fica oculta; sem foco,
+    // volta a ficar oculta. Texto vem da tela, nenhum texto novo.
+    nova.addEventListener('focus', () => {
+      nova.removeAttribute('aria-hidden');
+      nova.setAttribute('aria-label', nomeAtual.current);
+    });
+    nova.addEventListener('blur', () => {
+      nova.setAttribute('aria-hidden', 'true');
+      nova.removeAttribute('aria-label');
+      // Foco que caiu no nada (sem outro controle) volta ao botão, conferido
+      // depois que o navegador assenta o foco. Janela sem foco: não rouba.
+      setTimeout(() => {
+        if (document.hasFocus() && document.activeElement === document.body) {
+          devolverFoco();
+        }
+      }, 0);
+    });
+    // Esc e Tab devolvem o foco ao botão. O Tab segue a ação padrão, a partir
+    // do botão.
     nova.addEventListener('keydown', (evento) => {
       if (evento.key !== 'Escape' && evento.key !== 'Tab') return;
-      evento.preventDefault();
-      (botao.current as Elemento | null)?.focus?.();
+      devolverFoco();
     });
     document.body.appendChild(nova);
     entrada.current = nova;

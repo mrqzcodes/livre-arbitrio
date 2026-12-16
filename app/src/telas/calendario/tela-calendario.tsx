@@ -231,7 +231,12 @@ function BotaoDoMes({
   const { cores } = useTema();
   const { focado, eventos } = useInteracao();
   const referencia = useRef<ComponentRef<typeof Pressable>>(null);
-  const abrir = useSeletorDeData(referencia, diaDeHoje, aoEscolher);
+  const abrir = useSeletorDeData(
+    referencia,
+    diaDeHoje,
+    rotuloDoMes(mes),
+    aoEscolher,
+  );
   return (
     <Pressable
       ref={referencia}

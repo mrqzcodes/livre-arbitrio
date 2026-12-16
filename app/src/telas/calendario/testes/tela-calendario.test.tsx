@@ -39,6 +39,7 @@ jest.mock('../escolher-data', () => ({
   useSeletorDeData: (
     _botao: unknown,
     _diaMaximo: string,
+    _nome: string,
     aoEscolher: (dia: string) => void,
   ) => {
     mockAoEscolher = aoEscolher;

@@ -1,7 +1,6 @@
-import { PaginaInterna } from '../../../telas/privacidade-e-dados/pagina-interna';
-import { textos } from '../../../telas/privacidade-e-dados/textos';
+import { TelaImportarDiario } from '../../../telas/privacidade-e-dados/tela-importar-diario';
 
-// Importar diário (PD-03): por ora só o esqueleto; o conteúdo vem na tarefa.
+// Importar diário (PD-03).
 export default function Importar() {
-  return <PaginaInterna titulo={textos.importar} />;
+  return <TelaImportarDiario />;
 }

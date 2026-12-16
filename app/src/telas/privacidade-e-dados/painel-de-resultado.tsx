@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
@@ -15,13 +16,13 @@ import {
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     painel: {
-      flexDirection: 'row',
       gap: espaco.p12,
       paddingVertical: aviso.paddingVertical,
       paddingHorizontal: aviso.paddingHorizontal,
       borderRadius: raio.grande,
       backgroundColor: paleta.painel,
     },
+    linhaDoTitulo: { flexDirection: 'row', gap: espaco.p12 },
     corpo: { flex: 1, gap: espaco.p4 },
     texto: {
       color: paleta.texto,
@@ -40,6 +41,8 @@ type Props = {
   corDoIcone?: 'texto' | 'erro';
   titulo?: string;
   texto?: string;
+  // Conteúdo abaixo do título, ainda dentro do painel (importação concluída).
+  children?: ReactNode;
 };
 
 // Painel da página Exportar (D-06): ícone, título opcional e texto, em serifada.
@@ -48,6 +51,7 @@ export function PainelDeResultado({
   corDoIcone = 'texto',
   titulo,
   texto,
+  children,
 }: Props) {
   const estilos = useEstilos();
   const { cores } = useTema();
@@ -55,17 +59,20 @@ export function PainelDeResultado({
   const estiloDoTexto = [estilos.texto, !celular && estilos.textoNoComputador];
   return (
     <View style={estilos.painel}>
-      <Icone
-        nome={icone}
-        cor={corDoIcone === 'erro' ? cores.erro : cores.texto}
-        tamanho={aviso.icone}
-      />
-      <View style={estilos.corpo}>
-        {titulo ? (
-          <Text style={[estiloDoTexto, estilos.titulo]}>{titulo}</Text>
-        ) : null}
-        {texto ? <Text style={estiloDoTexto}>{texto}</Text> : null}
+      <View style={estilos.linhaDoTitulo}>
+        <Icone
+          nome={icone}
+          cor={corDoIcone === 'erro' ? cores.erro : cores.texto}
+          tamanho={aviso.icone}
+        />
+        <View style={estilos.corpo}>
+          {titulo ? (
+            <Text style={[estiloDoTexto, estilos.titulo]}>{titulo}</Text>
+          ) : null}
+          {texto ? <Text style={estiloDoTexto}>{texto}</Text> : null}
+        </View>
       </View>
+      {children}
     </View>
   );
 }

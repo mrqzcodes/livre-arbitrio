@@ -85,6 +85,41 @@ export type MarcaDaEscolha = {
 export type SituacaoDaEscolha =
   'antes_do_prazo' | 'aguardando' | 'com_retorno' | 'sem_retorno';
 
+/** Regra única da situação, com os ids já indexados para não percorrer os registros a cada escolha. */
+function situacaoPelosIds(
+  escolha: RegistroMinimo,
+  idsComRetorno: ReadonlySet<string>,
+  idsComPedidoApagado: ReadonlySet<string>,
+  hoje: string,
+): SituacaoDaEscolha {
+  if (escolha.tipo !== 'escolha') throw new Error('registro não é escolha');
+  lerDia(hoje);
+  if (idsComRetorno.has(escolha.id)) return 'com_retorno';
+  if (idsComPedidoApagado.has(escolha.id)) return 'sem_retorno';
+  if (!escolha.prazo_retorno) throw new Error('escolha sem prazo_retorno');
+  return hoje < dataDoRetorno(escolha.dia_local, escolha.prazo_retorno)
+    ? 'antes_do_prazo'
+    : 'aguardando';
+}
+
+const idsDosRetornos = (registros: readonly RegistroMinimo[]): Set<string> =>
+  new Set(
+    registros
+      .filter(
+        (registro) =>
+          registro.tipo === 'retorno' && registro.escolha_id != null,
+      )
+      .map((registro) => registro.escolha_id as string),
+  );
+
+const idsDasMarcas = (
+  marcas: readonly MarcaDaEscolha[],
+  campo: 'agora_nao' | 'pedido_apagado',
+): Set<string> =>
+  new Set(
+    marcas.filter((marca) => marca[campo]).map((marca) => marca.escolha_id),
+  );
+
 /** Situação da escolha. Retorno ligado vence; depois o pedido apagado; depois a data (hoje >= data é aguardando). */
 export function situacaoDaEscolha(
   escolha: RegistroMinimo,
@@ -92,27 +127,12 @@ export function situacaoDaEscolha(
   marcas: readonly MarcaDaEscolha[],
   hoje: string,
 ): SituacaoDaEscolha {
-  if (escolha.tipo !== 'escolha') throw new Error('registro não é escolha');
-  lerDia(hoje);
-  if (
-    registros.some(
-      (registro) =>
-        registro.tipo === 'retorno' && registro.escolha_id === escolha.id,
-    )
-  ) {
-    return 'com_retorno';
-  }
-  if (
-    marcas.some(
-      (marca) => marca.escolha_id === escolha.id && marca.pedido_apagado,
-    )
-  ) {
-    return 'sem_retorno';
-  }
-  if (!escolha.prazo_retorno) throw new Error('escolha sem prazo_retorno');
-  return hoje < dataDoRetorno(escolha.dia_local, escolha.prazo_retorno)
-    ? 'antes_do_prazo'
-    : 'aguardando';
+  return situacaoPelosIds(
+    escolha,
+    idsDosRetornos(registros),
+    idsDasMarcas(marcas, 'pedido_apagado'),
+    hoje,
+  );
 }
 
 /** Só `antes_do_prazo` e `aguardando` aceitam retorno. */
@@ -136,15 +156,15 @@ export function listaDaArea(
     com_retorno: [],
     sem_retorno: [],
   };
+  const idsComRetorno = idsDosRetornos(registros);
+  const idsComPedidoApagado = idsDasMarcas(marcas, 'pedido_apagado');
   for (const escolha of registros) {
     if (escolha.tipo !== 'escolha') continue;
-    const retornoLigado = registros.some(
-      (registro) =>
-        registro.tipo === 'retorno' && registro.escolha_id === escolha.id,
-    );
     // Escolha sem prazo e sem retorno não entra, nem com pedido_apagado; hoje esse caso não é gravado.
-    if (!escolha.prazo_retorno && !retornoLigado) continue;
-    lista[situacaoDaEscolha(escolha, registros, marcas, hoje)].push(escolha);
+    if (!escolha.prazo_retorno && !idsComRetorno.has(escolha.id)) continue;
+    lista[
+      situacaoPelosIds(escolha, idsComRetorno, idsComPedidoApagado, hoje)
+    ].push(escolha);
   }
   // Só aguardando e antes_do_prazo chegam aqui, e as duas têm prazo_retorno.
   const prazo = (registro: RegistroMinimo): string =>
@@ -181,11 +201,9 @@ export function pedidoDeMeuDiario(
   hoje: string,
 ): PedidoDeMeuDiario | null {
   const aguardando = listaDaArea(registros, marcas, hoje).aguardando;
+  const idsComAgoraNao = idsDasMarcas(marcas, 'agora_nao');
   const escolha = aguardando.find(
-    (escolhaAguardando) =>
-      !marcas.some(
-        (marca) => marca.escolha_id === escolhaAguardando.id && marca.agora_nao,
-      ),
+    (escolhaAguardando) => !idsComAgoraNao.has(escolhaAguardando.id),
   );
   return escolha ? { escolha, outras: aguardando.length - 1 } : null;
 }

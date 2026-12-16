@@ -40,8 +40,24 @@ jest.mock('expo-router', () => {
       }, [cb]);
     },
     usePathname: () => '/registro',
-    Link: ({ children, href }: { children: never; href: unknown }) =>
-      cloneElement(children, { href }),
+    // Sem asChild o Link real desenha um Text com o href; com asChild, passa o href ao filho.
+    Link: ({
+      children,
+      href,
+      ...resto
+    }: {
+      children: unknown;
+      href: unknown;
+    }) =>
+      typeof children === 'string'
+        ? jest
+            .requireActual('react')
+            .createElement(
+              jest.requireActual('react-native').Text,
+              { ...resto, href },
+              children,
+            )
+        : cloneElement(children as never, { href }),
   };
 });
 jest.mock('../../../dados/repositorio-do-app', () => ({
@@ -131,6 +147,37 @@ const retorno = registro({
   texto: 'Caminhei em dois intervalos.',
   quando: [2026, 11, 21, 18, 10],
   peso_final: 67,
+});
+
+describe('Aviso de apoio no registro aberto (D-09)', () => {
+  it('com alerta_apoio, mostra o aviso depois da anotação, sem mudar o peso', async () => {
+    const comAlerta = registro({
+      id: 'a',
+      texto: 'Hoje foi muito pesado.',
+      peso_final: 43,
+      alerta_apoio: true,
+    });
+    await abrir(repositorioFalso([comAlerta]), 'a');
+    expect(
+      screen.getByRole('heading', { name: 'Apoio emocional' }),
+    ).toBeTruthy();
+    expect(screen.getByText('CVV')).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: 'Leve 43%, Pesado 57%' }),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ['alerta_apoio falso', { alerta_apoio: false }],
+    ['marca ausente', {}],
+    ['sem anotação', { alerta_apoio: true, texto: null }],
+  ])('sem aviso: %s', async (_nome, extras) => {
+    await abrir(
+      repositorioFalso([registro({ id: 'b', texto: 'Texto.', ...extras })]),
+      'b',
+    );
+    expect(screen.queryByText('Apoio emocional')).toBeNull();
+  });
 });
 
 describe.each(['claro', 'escuro'] as const)(

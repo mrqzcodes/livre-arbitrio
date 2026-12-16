@@ -13,6 +13,7 @@ import {
   Coins,
   Download,
   GraduationCap,
+  Headset,
   Heart,
   Hourglass,
   Eye,
@@ -75,6 +76,7 @@ const icones = {
   exportar: Download,
   importar: Upload,
   celular: Smartphone,
+  fone: Headset,
 } as const;
 
 export type NomeDoIcone = keyof typeof icones | 'lotus';

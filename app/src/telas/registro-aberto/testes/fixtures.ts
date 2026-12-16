@@ -14,6 +14,7 @@ type Campos = {
   prazo_retorno?: string;
   data_retorno?: string;
   peso_final?: number | null;
+  alerta_apoio?: boolean;
   pilares?: { pilar: string; parte: string }[];
   emocoes?: { emocao: string; intensidade?: string }[];
   quando?: [number, number, number, number, number];
@@ -37,6 +38,7 @@ export function registro(c: Campos): RegistroCompleto {
       continuacao_de: c.continuacao_de ?? null,
       prazo_retorno: c.prazo_retorno ?? null,
       data_retorno: c.data_retorno ?? null,
+      ...(c.alerta_apoio === undefined ? {} : { alerta_apoio: c.alerta_apoio }),
     },
     pilares: base.pilares,
     emocoes: (c.emocoes ?? [{ emocao: 'calma' }]).map((e) => ({

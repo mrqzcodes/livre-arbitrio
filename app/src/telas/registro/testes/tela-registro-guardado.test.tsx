@@ -90,6 +90,37 @@ describe('conteúdo', () => {
     expect(aoVoltarAoDiario).toHaveBeenCalledTimes(1);
   });
 
+  it('com alerta_apoio, mostra o aviso com os dois links, sem mudar o peso', async () => {
+    await montar(registro({ peso_final: 62.4, alerta_apoio: true }));
+    expect(
+      screen.getByRole('heading', { name: 'Apoio emocional' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Ligar para o CVV, 188' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', {
+        name: 'Site do CVV, cvv.org.br, abre em outra aba',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Leve 62%')).toBeTruthy();
+    expect(screen.getByText('Pesado 38%')).toBeTruthy();
+  });
+
+  it.each([
+    ['alerta_apoio falso', { alerta_apoio: false }],
+    ['marca ausente', {}],
+    ['sem anotação', { alerta_apoio: true, texto: '' }],
+    ['anotação só com espaços', { alerta_apoio: true, texto: '   ' }],
+    [
+      'anotação só com espaços e quebra de linha',
+      { alerta_apoio: true, texto: '  \n \t\n  ' },
+    ],
+  ])('sem aviso: %s', async (_nome, extras) => {
+    await montar(registro(extras));
+    expect(screen.queryByText('Apoio emocional')).toBeNull();
+  });
+
   it('a data por extenso sai de AAAA-MM-DD', () => {
     expect(diaPorExtenso('2026-12-03')).toBe('3 de dezembro');
   });

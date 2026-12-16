@@ -212,6 +212,19 @@ export const aviso = {
   alturaDeLinha: 23,
 } as const;
 
+// Aviso de apoio (D-09): título 18 px em negrito, frases 15 px e linha do CVV
+// 16 px. Raio de 12 px e texto sem serifa nas frases e na linha (decisões 7 e 3
+// de Eli, 05/12/2026); o título segue serifado. Ícone de 24 px, 12 px de espaço.
+export const avisoDeApoio = {
+  tamanhoDoTitulo: 18,
+  alturaDoTitulo: 24,
+  tamanhoDaFrase: 15,
+  alturaDaFrase: 22,
+  tamanhoDaLinha: 16,
+  padding: 16,
+  icone: 24,
+} as const;
+
 // Campo de texto (D-06, "Apagar o diário inteiro", e D-04, "Anotação"; medidas
 // das pranchas em escala 2x, ±1 px), em px. A borda de erro de 2 px mantém a
 // altura do campo, que é de 48 com a borda de 1 px.

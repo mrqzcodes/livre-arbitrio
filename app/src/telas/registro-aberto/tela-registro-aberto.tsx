@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { diaLocalDe } from '../../dados/dia-local';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
+import { AvisoDeApoio, deveMostrarAvisoDeApoio } from '../../ui/aviso-de-apoio';
 import { BotaoVoltar } from '../../ui/botao-voltar';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
@@ -162,6 +163,7 @@ export function TelaRegistroAberto({
         <Text style={estilos.dia}>{diaEHoraCompletos(registro)}</Text>
       </View>
       <CaixaDaAnotacao texto={registro.texto} />
+      {deveMostrarAvisoDeApoio(registro) ? <AvisoDeApoio /> : null}
       <View style={estilos.grupo}>
         {partes.map(({ pilar, parte }) => (
           <LinhaDeInformacao

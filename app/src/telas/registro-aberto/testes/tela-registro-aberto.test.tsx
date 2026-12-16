@@ -40,8 +40,24 @@ jest.mock('expo-router', () => {
       }, [cb]);
     },
     usePathname: () => '/registro',
-    Link: ({ children, href }: { children: never; href: unknown }) =>
-      cloneElement(children, { href }),
+    // Sem asChild o Link real desenha um Text com o href; com asChild, passa o href ao filho.
+    Link: ({
+      children,
+      href,
+      ...resto
+    }: {
+      children: unknown;
+      href: unknown;
+    }) =>
+      typeof children === 'string'
+        ? jest
+            .requireActual('react')
+            .createElement(
+              jest.requireActual('react-native').Text,
+              { ...resto, href },
+              children,
+            )
+        : cloneElement(children as never, { href }),
   };
 });
 jest.mock('../../../dados/repositorio-do-app', () => ({
@@ -131,6 +147,88 @@ const retorno = registro({
   texto: 'Caminhei em dois intervalos.',
   quando: [2026, 11, 21, 18, 10],
   peso_final: 67,
+});
+
+describe('Aviso de apoio no registro aberto (D-09)', () => {
+  it('com alerta_apoio, mostra o aviso depois da anotação, sem mudar o peso', async () => {
+    const comAlerta = registro({
+      id: 'a',
+      texto: 'Hoje foi muito pesado.',
+      peso_final: 43,
+      alerta_apoio: true,
+    });
+    await abrir(repositorioFalso([comAlerta]), 'a');
+    expect(
+      screen.getByRole('heading', { name: 'Apoio emocional' }),
+    ).toBeTruthy();
+    expect(screen.getByText('CVV')).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: 'Leve 43%, Pesado 57%' }),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    [
+      'retorno cuja escolha de origem tem a marca',
+      registro({
+        id: 'r',
+        tipo: 'retorno',
+        escolha_id: 'e',
+        texto: 'Caminhei.',
+      }),
+    ],
+    [
+      'continuação de um registro que tem a marca',
+      registro({ id: 'c', continuacao_de: 'e', texto: 'Continuei.' }),
+    ],
+  ])('sem aviso: %s, só a outra ponta tem a marca', async (_nome, aberto) => {
+    const origem = registro({
+      id: 'e',
+      tipo: 'escolha',
+      texto: 'Hoje foi muito pesado.',
+      prazo_retorno: '7_dias',
+      data_retorno: '2026-12-20',
+      alerta_apoio: true,
+    });
+    await abrir(repositorioFalso([origem, aberto]), aberto.registro.id);
+    expect(screen.queryByText('Apoio emocional')).toBeNull();
+  });
+
+  it('só o registro mostrado tem a marca: um aviso só, mesmo com registro ligado', async () => {
+    const origem = registro({
+      id: 'e',
+      tipo: 'escolha',
+      texto: 'Decidi caminhar.',
+      prazo_retorno: '7_dias',
+      data_retorno: '2026-12-20',
+    });
+    const comMarca = registro({
+      id: 'r',
+      tipo: 'retorno',
+      escolha_id: 'e',
+      texto: 'Hoje foi muito pesado.',
+      alerta_apoio: true,
+    });
+    await abrir(repositorioFalso([origem, comMarca]), 'r');
+    expect(screen.getAllByText('Apoio emocional')).toHaveLength(1);
+  });
+
+  it.each([
+    ['alerta_apoio falso', { alerta_apoio: false }],
+    ['marca ausente', {}],
+    ['sem anotação', { alerta_apoio: true, texto: null }],
+    ['anotação só com espaços', { alerta_apoio: true, texto: '   ' }],
+    [
+      'anotação só com espaços e quebra de linha',
+      { alerta_apoio: true, texto: '  \n \t\n  ' },
+    ],
+  ])('sem aviso: %s', async (_nome, extras) => {
+    await abrir(
+      repositorioFalso([registro({ id: 'b', texto: 'Texto.', ...extras })]),
+      'b',
+    );
+    expect(screen.queryByText('Apoio emocional')).toBeNull();
+  });
 });
 
 describe.each(['claro', 'escuro'] as const)(

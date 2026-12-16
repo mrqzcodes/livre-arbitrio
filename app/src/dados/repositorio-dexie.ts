@@ -244,26 +244,29 @@ export class RepositorioDexie implements RepositorioDoDiario {
   }
 
   async apagarDiario(): Promise<void> {
-    const b = this.banco;
-    await b.transaction(
+    const banco = this.banco;
+    await banco.transaction(
       'rw',
       [
-        b.registro,
-        b.registro_pilar,
-        b.registro_emocao,
-        b.analise,
-        b.consentimento,
-        b.pedido_retorno,
-        b.preferencia,
+        banco.registro,
+        banco.registro_pilar,
+        banco.registro_emocao,
+        banco.analise,
+        banco.consentimento,
+        banco.pedido_retorno,
+        banco.preferencia,
       ],
       async () => {
-        await b.registro_pilar.clear();
-        await b.registro_emocao.clear();
-        await b.registro.clear();
-        await b.analise.clear();
-        await b.consentimento.clear();
-        await b.pedido_retorno.clear();
-        await b.preferencia.delete('boas_vindas_vista');
+        await banco.registro_pilar.clear();
+        await banco.registro_emocao.clear();
+        await banco.registro.clear();
+        await banco.analise.clear();
+        await banco.consentimento.clear();
+        await banco.pedido_retorno.clear();
+        await banco.preferencia.bulkDelete([
+          'boas_vindas_vista',
+          'pilares_visiveis',
+        ]);
       },
     );
   }
@@ -455,48 +458,51 @@ export class RepositorioDexie implements RepositorioDoDiario {
   async importarArquivo(
     arquivo: ArquivoExportado,
   ): Promise<{ entraram: number; ja_existiam: number; recusados: number }> {
-    const b = this.banco;
+    const banco = this.banco;
     try {
-      return await b.transaction(
+      return await banco.transaction(
         'rw',
         [
-          b.registro,
-          b.registro_pilar,
-          b.registro_emocao,
-          b.analise,
-          b.preferencia,
-          b.pedido_retorno,
+          banco.registro,
+          banco.registro_pilar,
+          banco.registro_emocao,
+          banco.analise,
+          banco.preferencia,
+          banco.pedido_retorno,
         ],
         async () => {
           const plano = planejarImportacao(arquivo, {
-            registros: (await b.registro
+            registros: (await banco.registro
               .toCollection()
               .primaryKeys()) as string[],
-            analises: (await b.analise
+            analises: (await banco.analise
               .toCollection()
               .primaryKeys()) as string[],
-            escolhas: (await b.registro
+            escolhas: (await banco.registro
               .where('tipo')
               .equals('escolha')
               .primaryKeys()) as string[],
-            preferencias: (await b.preferencia
+            preferencias: (await banco.preferencia
               .toCollection()
               .primaryKeys()) as string[],
-            marcas: (await b.pedido_retorno
+            retornados: (
+              await banco.registro.where('tipo').equals('retorno').toArray()
+            ).map((retorno) => retorno.escolha_id ?? ''),
+            marcas: (await banco.pedido_retorno
               .toCollection()
               .primaryKeys()) as string[],
           });
-          await b.registro.bulkAdd(plano.registros);
-          await b.registro_pilar.bulkAdd(plano.registro_pilares);
-          await b.registro_emocao.bulkAdd(plano.registro_emocoes);
-          await b.analise.bulkAdd(plano.analises);
-          await b.preferencia.bulkAdd(
-            plano.preferencias.map((p) => ({
-              chave: p.chave,
-              valor: copiaDoValor(p.valor),
+          await banco.registro.bulkAdd(plano.registros);
+          await banco.registro_pilar.bulkAdd(plano.registro_pilares);
+          await banco.registro_emocao.bulkAdd(plano.registro_emocoes);
+          await banco.analise.bulkAdd(plano.analises);
+          await banco.preferencia.bulkAdd(
+            plano.preferencias.map((preferencia) => ({
+              chave: preferencia.chave,
+              valor: copiaDoValor(preferencia.valor),
             })),
           );
-          await b.pedido_retorno.bulkAdd(plano.pedidos_retorno);
+          await banco.pedido_retorno.bulkAdd(plano.pedidos_retorno);
           return plano.contagem;
         },
       );

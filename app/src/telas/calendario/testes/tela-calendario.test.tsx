@@ -76,7 +76,7 @@ const registrosDoDia20 = [
 ];
 
 describe('grade do mês', () => {
-  it('começa no domingo: novembro de 2026 abre numa domingo', () => {
+  it('começa no domingo: novembro de 2026 abre num domingo', () => {
     expect(celulasDoMes({ ano: 2026, mes: 11 }).indexOf(1)).toBe(0);
     expect(celulasDoMes({ ano: 2026, mes: 12 }).indexOf(1)).toBe(2);
     expect(mesVizinho({ ano: 2026, mes: 12 }, 1)).toEqual({

@@ -19,7 +19,7 @@ const meses = [
   'Dezembro',
 ];
 
-// Cabeçalho da grade (guia, p. 12): domingo diaDaSemanaDoPrimeiro. A letra é visual; o
+// Cabeçalho da grade (guia, p. 12): domingo primeiro. A letra é visual; o
 // nome acessível é o dia da semana por extenso.
 export const diasDaSemana = [
   { letra: 'D', nome: 'Domingo' },
@@ -49,7 +49,7 @@ export function mesVizinho(
   return { ano: Math.floor(indice / 12), mes: (indice % 12) + 1 };
 }
 
-/** Células da grade: vazios (null) até o diaDaSemanaDoPrimeiro dia cair na coluna certa. */
+/** Células da grade: vazios (null) até o primeiro dia cair na coluna certa. */
 export function celulasDoMes({ ano, mes }: MesVisivel): (number | null)[] {
   const diaDaSemanaDoPrimeiro = new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay();
   const totalDeDias = new Date(Date.UTC(ano, mes, 0)).getUTCDate();

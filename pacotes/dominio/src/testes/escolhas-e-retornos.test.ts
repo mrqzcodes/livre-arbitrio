@@ -454,3 +454,64 @@ describe('idsParaApagar', () => {
     expect(idsParaApagar(retorno, todos)).toEqual(['r1']);
   });
 });
+
+describe('leitura única dos registros e das marcas', () => {
+  const contarLeituras = <Item>(
+    itens: Item[],
+  ): { itens: Item[]; leituras: () => number } => {
+    let total = 0;
+    const itensObservados = new Proxy(itens, {
+      get(alvo, propriedade, receptor) {
+        if (typeof propriedade === 'string' && /^\d+$/.test(propriedade))
+          total += 1;
+        return Reflect.get(alvo, propriedade, receptor);
+      },
+    });
+    return { itens: itensObservados, leituras: () => total };
+  };
+  const quantidade = 300;
+  const registros: RegistroMinimo[] = Array.from(
+    { length: quantidade },
+    (valorVazio, posicao) => ({
+      id: `e${posicao}`,
+      tipo: 'escolha',
+      dia_local: '2026-01-10',
+      prazo_retorno: '7_dias',
+    }),
+  );
+  const marcas: MarcaDaEscolha[] = registros.map((escolha) => ({
+    escolha_id: escolha.id,
+    agora_nao: true,
+    pedido_apagado: false,
+  }));
+
+  it('listaDaArea lê cada lista um número constante de vezes por registro', () => {
+    const observados = contarLeituras(registros);
+    const marcasObservadas = contarLeituras(marcas);
+    listaDaArea(observados.itens, marcasObservadas.itens, '2026-06-01');
+    expect(observados.leituras()).toBeLessThanOrEqual(4 * quantidade);
+    expect(marcasObservadas.leituras()).toBeLessThanOrEqual(2 * quantidade);
+  });
+
+  it('pedidoDeMeuDiario lê as marcas um número constante de vezes por registro', () => {
+    const observados = contarLeituras(registros);
+    const marcasObservadas = contarLeituras(marcas);
+    expect(
+      pedidoDeMeuDiario(observados.itens, marcasObservadas.itens, '2026-06-01'),
+    ).toBeNull();
+    expect(observados.leituras()).toBeLessThanOrEqual(4 * quantidade);
+    expect(marcasObservadas.leituras()).toBeLessThanOrEqual(4 * quantidade);
+  });
+
+  it('marca repetida: vale se qualquer uma tiver pedido_apagado', () => {
+    const lista = listaDaArea(
+      registros.slice(0, 1),
+      [
+        { escolha_id: 'e0', agora_nao: false, pedido_apagado: false },
+        { escolha_id: 'e0', agora_nao: false, pedido_apagado: true },
+      ],
+      '2026-06-01',
+    );
+    expect(lista.sem_retorno.map((escolha) => escolha.id)).toEqual(['e0']);
+  });
+});

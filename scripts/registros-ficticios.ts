@@ -94,7 +94,7 @@ export function gerarArquivo(
       escolhidos.push(...restantes.splice(inteiro(restantes.length), 1));
     return escolhidos;
   };
-  const bytesDeId = new Set<string>();
+  const idsGerados = new Set<string>();
   const novoId = (milissegundos: number): string => {
     // UUID v7: 48 bits de tempo e o resto sorteado; repete o sorteio se colidir.
     for (;;) {
@@ -111,8 +111,8 @@ export function gerarArquivo(
           .toString(16)
           .padStart(6, '0');
       const id = `${hexadecimal.slice(0, 8)}-${hexadecimal.slice(8, 12)}-${hexadecimal.slice(12, 16)}-${hexadecimal.slice(16, 20)}-${hexadecimal.slice(20)}`;
-      if (!bytesDeId.has(id)) {
-        bytesDeId.add(id);
+      if (!idsGerados.has(id)) {
+        idsGerados.add(id);
         return id;
       }
     }
@@ -180,7 +180,7 @@ export function gerarArquivo(
       }),
     );
   }
-  // Retorno só para escolha anterior ao dia final, no máximo 30 dias depois do prazo.
+  // Retorno só para escolha anterior ao dia final, de 1 a 120 dias depois da escolha, sem passar do dia final.
   const semRetorno = itens.filter(
     ({ registro }) => registro.dia_local < DIA_FINAL,
   );

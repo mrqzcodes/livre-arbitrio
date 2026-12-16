@@ -1,4 +1,6 @@
 /* eslint-disable no-console -- script de linha de comando */
+// ATENÇÃO: este roteiro ainda não foi executado. Os seletores e os textos foram
+// conferidos só por leitura do código das telas; ajuste o que falhar na primeira rodada.
 // QA-03: medições com 5.000 registros fictícios, em Chromium real.
 // Mede: importar o arquivo, abrir Meu diário (linha do tempo), rolar a linha
 // do tempo e exportar. Só o tempo e o número de registros saem; nada do
@@ -58,13 +60,15 @@ await new Promise((pronto) => servidor.listen(porta, pronto));
 const base = `http://localhost:${porta}`;
 
 const mediana = (valores) =>
-  [...valores].sort((a, b) => a - b)[Math.floor(valores.length / 2)];
-const ms = (valor) => Math.round(valor);
+  [...valores].sort((menor, maior) => menor - maior)[
+    Math.floor(valores.length / 2)
+  ];
+const arredondar = (valor) => Math.round(valor);
 const resultados = {};
 function anotar(nome, valores) {
   resultados[nome] = {
-    medidas_ms: valores.map(ms),
-    mediana_ms: ms(mediana(valores)),
+    medidas_ms: valores.map(arredondar),
+    mediana_ms: arredondar(mediana(valores)),
   };
 }
 
@@ -119,7 +123,7 @@ try {
             elemento.scrollHeight > elemento.clientHeight + 100 &&
             getComputedStyle(elemento).overflowY !== 'visible',
         )
-        .sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
+        .sort((menor, maior) => maior.scrollHeight - menor.scrollHeight)[0];
       const alvo = rolavel ?? document.scrollingElement;
       const duracoes = [];
       let anterior = performance.now();
@@ -150,7 +154,7 @@ try {
   anotar('importar_ms', importar);
   anotar('abrir_meu_diario_ms', abrir);
   anotar('exportar_ms', exportar);
-  const todos = quadros.flat().sort((a, b) => a - b);
+  const todos = quadros.flat().sort((menor, maior) => menor - maior);
   resultados.rolagem_quadros = {
     quadros: todos.length,
     mediana_ms: Math.round(todos[Math.floor(todos.length / 2)] * 10) / 10,

@@ -12,7 +12,8 @@ import {
 } from '../../../../scripts/registros-ficticios';
 import { RepositorioDexie } from '../repositorio-dexie';
 
-const QUANTIDADE = 5000;
+// 500 bastam para cobrir todas as formas; a medição com 5.000 fica no desempenho-5000.
+const QUANTIDADE = 500;
 const arquivo = gerarArquivo(CATALOGO, { semente: 1, quantidade: QUANTIDADE });
 const { registros, registro_pilares, registro_emocoes } = arquivo.dados;
 
@@ -65,6 +66,39 @@ describe('registros fictícios (QA-03)', () => {
     expect(
       registros.filter((registro) => registro.continuacao_de).length,
     ).toBeGreaterThan(0);
+    const porId = new Map(registros.map((registro) => [registro.id, registro]));
+    for (const retorno of porTipo('retorno'))
+      expect(
+        retorno.dia_local > porId.get(retorno.escolha_id!)!.dia_local,
+      ).toBe(true);
+    for (const continuada of registros.filter(
+      ({ continuacao_de }) => continuacao_de,
+    )) {
+      const anterior = porId.get(continuada.continuacao_de!);
+      expect(anterior).toBeDefined();
+      expect(anterior!.criado_em < continuada.criado_em).toBe(true);
+    }
+    const pilarDaParte = new Map(
+      CATALOGO.pilares.flatMap((pilar) =>
+        pilar.partes.map((parte) => [parte.codigo, pilar.codigo] as const),
+      ),
+    );
+    for (const { pilar, parte } of registro_pilares)
+      expect(pilarDaParte.get(parte)).toBe(pilar);
+    // Prazo de meses cortado pelo fim do mês: o dia do retorno é menor que o da
+    // escolha. Com 500 registros isso é raro; gera 5.000 só para conferir (sem gravar).
+    const maiorArquivo = gerarArquivo(CATALOGO, {
+      semente: 1,
+      quantidade: 5000,
+    });
+    expect(
+      maiorArquivo.dados.registros.some(
+        (escolha) =>
+          escolha.prazo_retorno === '3_meses' &&
+          Number(escolha.data_retorno!.slice(8)) <
+            Number(escolha.dia_local.slice(8)),
+      ),
+    ).toBe(true);
     const dias = registros.map((registro) => registro.dia_local).sort();
     const diasDeDiferenca =
       (Date.parse(dias.at(-1)!) - Date.parse(dias[0]!)) / 86_400_000;

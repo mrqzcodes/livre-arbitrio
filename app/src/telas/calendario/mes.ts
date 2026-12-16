@@ -49,13 +49,6 @@ export function mesVizinho(
   return { ano: Math.floor(indice / 12), mes: (indice % 12) + 1 };
 }
 
-export function diaDoMes(
-  { ano, mes }: MesVisivel,
-  numeroDoDia: number,
-): string {
-  return `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(numeroDoDia).padStart(2, '0')}`;
-}
-
 /** Células da grade: vazios (null) até o diaDaSemanaDoPrimeiro dia cair na coluna certa. */
 export function celulasDoMes({ ano, mes }: MesVisivel): (number | null)[] {
   const diaDaSemanaDoPrimeiro = new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay();

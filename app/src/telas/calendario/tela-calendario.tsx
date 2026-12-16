@@ -34,7 +34,6 @@ import { useRegistrosDoDiario } from '../diario/use-registros-do-diario';
 import { lerOrigem } from '../registro-aberto/rotas';
 import {
   celulasDoMes,
-  diaDoMes,
   diasDaSemana,
   mesDoDia,
   mesVizinho,
@@ -284,7 +283,7 @@ function Grade({
 }: {
   mes: MesVisivel;
   dias: DiaDoCalendario[];
-  selecionado: string;
+  selecionado: string | null;
   diaDeHoje: string;
   aoSelecionar: (dia: string) => void;
   aoMudarDeMes: (passo: 1 | -1) => void;
@@ -470,7 +469,7 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
   const comAviso = useAvisoDeApagado() !== null;
   const diaDeHoje = diaLocalDe(dataDeHoje ?? new Date());
   const [mes, definirMes] = useState<MesVisivel>(() => mesDoDia(diaDeHoje));
-  const [selecionado, definirSelecionado] = useState(diaDeHoje);
+  const [selecionado, definirSelecionado] = useState<string | null>(diaDeHoje);
   const registros = useMemo(
     () => (leitura.estado === 'pronto' ? leitura.registros : []),
     [leitura],
@@ -494,18 +493,14 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
         ),
     [registros, selecionado],
   );
+  // Ao trocar de mês nenhum dia fica selecionado (decisão do Eli): o app espera
+  // a pessoa escolher o dia.
   const mudarDeMes = (passo: 1 | -1) => {
-    const mesNovo = mesVizinho(mes, passo);
-    definirMes(mesNovo);
-    const mesDeHoje = mesDoDia(diaDeHoje);
-    definirSelecionado(
-      mesDeHoje.ano === mesNovo.ano && mesDeHoje.mes === mesNovo.mes
-        ? diaDeHoje
-        : diaDoMes(mesNovo, 1),
-    );
+    definirMes(mesVizinho(mes, passo));
+    definirSelecionado(null);
   };
   const diaAberto =
-    dias.find((diaDoMesAtual) => diaDoMesAtual.dia === selecionado) ?? dias[0]!;
+    dias.find((diaDoMesAtual) => diaDoMesAtual.dia === selecionado) ?? null;
   return (
     <View>
       <CabecalhoDoDiario
@@ -528,7 +523,7 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
             <Grade
               mes={mes}
               dias={dias}
-              selecionado={diaAberto.dia}
+              selecionado={diaAberto?.dia ?? null}
               diaDeHoje={diaDeHoje}
               aoSelecionar={definirSelecionado}
               aoMudarDeMes={mudarDeMes}
@@ -540,13 +535,15 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
               !celular && estilos.colunaDoDetalheNoComputador,
             ]}
           >
-            <Detalhe
-              dados={diaAberto}
-              registros={registrosDoDia}
-              rotulo={rotuloDoDia(diaAberto.dia, diaDeHoje)}
-              celular={celular}
-              origem={origem}
-            />
+            {diaAberto ? (
+              <Detalhe
+                dados={diaAberto}
+                registros={registrosDoDia}
+                rotulo={rotuloDoDia(diaAberto.dia, diaDeHoje)}
+                celular={celular}
+                origem={origem}
+              />
+            ) : null}
           </View>
         </View>
       ) : null}

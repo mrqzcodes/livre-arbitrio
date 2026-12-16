@@ -100,14 +100,31 @@ describe('grade do mês', () => {
     expect(screen.getByRole('button', { name: '19 de novembro' })).toBeTruthy();
   });
 
-  it('as setas trocam o mês e voltar ao mês atual seleciona hoje', async () => {
+  it('trocar de mês deixa todos os dias sem seleção e sem detalhe, inclusive ao voltar ao mês atual', async () => {
     await montar(registrosDoDia20);
+    const selecionados = () =>
+      screen
+        .getAllByRole('button')
+        .filter((botao) => botao.props['aria-pressed'] === true);
+    expect(selecionados()).toHaveLength(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
     expect(screen.getByText('Outubro de 2026')).toBeTruthy();
-    expect(screen.getByText('1 de outubro')).toBeTruthy();
+    expect(selecionados()).toHaveLength(0);
+    expect(screen.queryByText('Hoje, 20 de novembro')).toBeNull();
+    expect(screen.queryByText('Nenhum registro neste dia.')).toBeNull();
+    expect(screen.queryByText('Peso do dia')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
     expect(screen.getByText('Novembro de 2026')).toBeTruthy();
-    expect(screen.getByText('Hoje, 20 de novembro')).toBeTruthy();
+    expect(selecionados()).toHaveLength(0);
+    expect(screen.queryByText('Hoje, 20 de novembro')).toBeNull();
+  });
+
+  it('selecionar um dia depois de trocar de mês mostra o detalhe dele', async () => {
+    await montar(registrosDoDia20);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
+    await fireEvent.press(screen.getByRole('button', { name: '1 de outubro' }));
+    expect(screen.getByText('1 de outubro')).toBeTruthy();
+    expect(screen.getByText('Nenhum registro neste dia.')).toBeTruthy();
   });
 
   it('"Próximo mês" fica desabilitada no mês atual e habilitada em mês passado', async () => {

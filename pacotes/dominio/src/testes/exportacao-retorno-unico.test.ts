@@ -6,7 +6,7 @@ import {
   type DadosDoDiario,
   type IdsGuardados,
   type RegistroExportado,
-} from './exportacao';
+} from '../exportacao';
 
 const registro = (
   id: string,

@@ -5,7 +5,7 @@ import {
   VERSAO_CATALOGO,
   errosDoCatalogo,
   validarCatalogo,
-} from './catalogo';
+} from '../catalogo';
 
 const copia = (): any => JSON.parse(JSON.stringify(CATALOGO));
 

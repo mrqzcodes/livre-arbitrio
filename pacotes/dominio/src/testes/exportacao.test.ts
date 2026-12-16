@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { VERSAO_CATALOGO } from './catalogo';
+import { VERSAO_CATALOGO } from '../catalogo';
 import {
   montarArquivo,
   planejarImportacao,
@@ -7,7 +7,7 @@ import {
   type ArquivoExportado,
   type DadosDoDiario,
   type RegistroExportado,
-} from './exportacao';
+} from '../exportacao';
 
 const diario = (): DadosDoDiario => ({
   registros: [

@@ -3,7 +3,7 @@ import {
   evolucao,
   type PeriodoDaEvolucao,
   type RegistroDaEvolucao,
-} from './evolucao';
+} from '../evolucao';
 
 let seq = 0;
 const reg = (

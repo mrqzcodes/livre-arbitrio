@@ -5,7 +5,7 @@ import {
   validarArquivo,
   type DadosDoDiario,
   type IdsGuardados,
-} from './exportacao';
+} from '../exportacao';
 
 const base = (
   id: string,

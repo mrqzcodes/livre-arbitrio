@@ -8,7 +8,7 @@ import {
   criarRecheio,
   errosDoApoioTermos,
   modelosDeApoio,
-} from './apoio-termos';
+} from '../apoio-termos';
 
 declare const require: (m: string) => any;
 declare class WeakRef<T extends object> {

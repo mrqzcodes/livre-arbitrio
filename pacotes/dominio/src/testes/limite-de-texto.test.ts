@@ -5,7 +5,7 @@ import {
   cortarNoLimite,
   dentroDoLimite,
   rascunhoDeContinuacao,
-} from './limite-de-texto';
+} from '../limite-de-texto';
 
 const TOM = '👍🏽';
 const FAMILIA = '👨‍👩‍👧';

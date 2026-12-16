@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
-import { CATALOGO } from './catalogo';
+import { CATALOGO } from '../catalogo';
 import {
   ordenarEmocoes,
   ordenarPilares,
   pilarDoIcone,
-} from './ordem-do-catalogo';
+} from '../ordem-do-catalogo';
 
 const partes = CATALOGO.pilares.flatMap((p) =>
   p.partes.map((x) => ({ pilar: p.codigo, parte: x.codigo })),

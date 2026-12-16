@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { CATALOGO } from './catalogo';
+import { CATALOGO } from '../catalogo';
 import {
   dataDoRetorno,
   idsParaApagar,
@@ -10,7 +10,7 @@ import {
   situacaoDaEscolha,
   type MarcaDaEscolha,
   type RegistroMinimo,
-} from './escolhas-e-retornos';
+} from '../escolhas-e-retornos';
 
 describe('dataDoRetorno', () => {
   it.each([

@@ -5,7 +5,7 @@ import {
   bateriaPrincipal,
   percentuaisExibidos,
   type RegistroDaBateria,
-} from './baterias';
+} from '../baterias';
 
 const reg = (
   dia_local: string,

@@ -23,6 +23,7 @@ import {
   type ArquivoExportado,
   type DadosDoDiario,
 } from '@livre-arbitrio/dominio';
+import { avisarDiarioApagado } from './aviso-entre-abas';
 import { diaLocalDe } from './dia-local';
 import { idsComMarcaDeApoio } from './marcas-de-apoio';
 import type {
@@ -419,6 +420,8 @@ export class RepositorioDexie implements RepositorioDoDiario {
         ]);
       },
     );
+    // Só depois da transação confirmada; se ela falhar, o await lança antes.
+    avisarDiarioApagado();
   }
 
   /** Dentro de transação: a escolha existe e aceita retorno (R-07b). */

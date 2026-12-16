@@ -10,6 +10,8 @@ import {
   type RegistroPilarExportado,
   type StatusIa,
   type ChaveDePreferencia,
+  type ArquivoExportado,
+  type DadosDoDiario,
 } from '@livre-arbitrio/dominio';
 export type Registro = RegistroExportado;
 export type Analise = AnaliseExportada;
@@ -84,8 +86,8 @@ export interface RepositorioDoDiario {
   /**
    * Apaga do aparelho, numa única transação, todos os registros (com pilares
    * e emoções), todas as análises todos os consentimentos e todas as marcas do
-   * pedido de retorno, e a preferência `boas_vindas_vista`. As outras
-   * preferências ficam. Tudo ou nada: se falhar, nada é apagado. Com o
+   * pedido de retorno, e as preferências `boas_vindas_vista` e
+   * `pilares_visiveis`. As outras preferências ficam. Tudo ou nada: se falhar, nada é apagado. Com o
    * diário vazio, não faz nada e não dá erro. Depois, nenhuma leitura devolve
    * registro, análise ou consentimento (`lerConsentimento` devolve undefined).
    */
@@ -121,4 +123,21 @@ export interface RepositorioDoDiario {
    */
   gravarPreferencia(chave: ChaveDePreferencia, valor: unknown): Promise<void>;
   lerPreferencia(chave: ChaveDePreferencia): Promise<unknown>;
+
+  /**
+   * PD-02: lê todas as tabelas numa transação só. Registros e análises por
+   * `criado_em`; consentimentos por `id`, sem o `id`.
+   */
+  lerDadosDoDiario(): Promise<DadosDoDiario>;
+  /** Monta o arquivo com os dados lidos. `exportadoEm` vem de fora. */
+  exportarDiario(exportadoEm: string): Promise<ArquivoExportado>;
+  /**
+   * PD-03: recebe arquivo já validado por `validarArquivo`. Só acrescenta,
+   * numa transação: nada que já existe muda; consentimentos nunca entram.
+   * Se a gravação falhar, nada fica gravado; o erro não traz conteúdo.
+   * Devolve a contagem do plano (entraram, ja_existiam, recusados).
+   */
+  importarArquivo(
+    arquivo: ArquivoExportado,
+  ): Promise<{ entraram: number; ja_existiam: number; recusados: number }>;
 }

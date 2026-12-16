@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { diaLocalDe } from '../../dados/dia-local';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import {
@@ -22,13 +22,19 @@ export type EstadoDoRegistroAberto =
 export function useRegistroAberto(
   id: string | undefined,
   fonte: FonteDoRegistroAberto,
+  // Quando muda, lê de novo sem esconder a tela (ela não pode mostrar uma
+  // situação velha ao voltar do histórico). Quem usa decide quando.
+  versao = 0,
 ): EstadoDoRegistroAberto {
   const [estado, definirEstado] = useState<EstadoDoRegistroAberto>({
     estado: 'carregando',
   });
+  const versaoLida = useRef(versao);
   useEffect(() => {
     let ativo = true;
-    definirEstado({ estado: 'carregando' });
+    const recarga = versaoLida.current !== versao;
+    versaoLida.current = versao;
+    if (!recarga) definirEstado({ estado: 'carregando' });
     if (!id) {
       definirEstado({ estado: 'ausente' });
       return;
@@ -52,6 +58,6 @@ export function useRegistroAberto(
     return () => {
       ativo = false;
     };
-  }, [id, fonte]);
+  }, [id, fonte, versao]);
   return estado;
 }

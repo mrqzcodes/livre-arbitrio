@@ -67,7 +67,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 // Onda em movimento por até 5 s ao aparecer e quando o valor muda; depois
 // para. "Reduzir movimento" é tratado no CSS da onda.
-function useMovimentoTemporario(chave: string | null) {
+export function useMovimentoTemporario(chave: string | null) {
   const [parada, definirParada] = useState<string | null>(null);
   useEffect(() => {
     if (chave === null) return;

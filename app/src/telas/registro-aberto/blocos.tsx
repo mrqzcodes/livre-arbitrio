@@ -110,17 +110,27 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 );
 
 type PropsDoTitulo = { texto: string };
+type PropsDoTituloDaPagina = PropsDoTitulo & {
+  // Quando passa a ter valor, leva o foco ao título de novo (a tela voltou do
+  // histórico com um aviso).
+  refocar?: string | null;
+};
 
 // Título da página (nível 1). Recebe o foco ao abrir (web): o leitor de tela
 // anuncia a página nova e quem usa teclado começa por ela.
-export function TituloDaPagina({ texto }: PropsDoTitulo) {
+export function TituloDaPagina({ texto, refocar }: PropsDoTituloDaPagina) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
   const ref = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     (ref.current as unknown as HTMLElement | null)?.focus();
+    // Só no primeiro desenho; `refocar` tem o seu efeito.
   }, []);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !refocar) return;
+    (ref.current as unknown as HTMLElement | null)?.focus();
+  }, [refocar]);
   return (
     <Text
       ref={ref}

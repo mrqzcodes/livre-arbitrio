@@ -365,12 +365,15 @@ describe('interface sem edicao', () => {
         'buscarRegistro',
         'completar',
         'conferirEscolha',
+        'exportarDiario',
         'fechar',
         'gravarMarca',
         'gravarPreferencia',
         'guardarAnalise',
         'guardarRegistro',
+        'importarArquivo',
         'lerConsentimento',
+        'lerDadosDoDiario',
         'lerPreferencia',
         'listarAnalises',
         'listarMarcas',
@@ -643,6 +646,9 @@ describe('apagarDiario', () => {
       data: '2026-01-31T10:00:00.000Z',
     });
     await repo.gravarPreferencia('armazenamento_persistente', true);
+    await repo.gravarPreferencia('pilares_visiveis', [
+      CATALOGO.pilares[0]!.codigo,
+    ]);
   }
 
   it('esvazia diario, analises e consentimentos; preferencias ficam', async () => {
@@ -655,6 +661,7 @@ describe('apagarDiario', () => {
     expect(await repo.listarAnalises()).toEqual([]);
     expect(await repo.lerConsentimento('ia')).toBeUndefined();
     expect(await repo.lerPreferencia('armazenamento_persistente')).toBe(true);
+    expect(await repo.lerPreferencia('pilares_visiveis')).toBeUndefined();
     expect(await tabelas().preferencia!.count()).toBe(1);
   });
 
@@ -680,6 +687,19 @@ describe('apagarDiario', () => {
     await expect(repo.apagarDiario()).rejects.toThrow('falha simulada');
     for (const t of Object.keys(antes))
       expect(await tabelas()[t]!.count()).toBe(antes[t]);
+    expect(await repo.lerPreferencia('pilares_visiveis')).toEqual([
+      CATALOGO.pilares[0]!.codigo,
+    ]);
+  });
+
+  it('falha ao apagar a preferência desfaz o resto', async () => {
+    await popular();
+    jest
+      .spyOn(tabelas().preferencia!, 'bulkDelete')
+      .mockRejectedValue(new Error('falha simulada'));
+    await expect(repo.apagarDiario()).rejects.toThrow('falha simulada');
+    expect(await tabelas().registro!.count()).toBeGreaterThan(0);
+    expect(await repo.lerPreferencia('pilares_visiveis')).toBeDefined();
   });
 });
 

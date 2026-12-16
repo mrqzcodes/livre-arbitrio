@@ -17,6 +17,10 @@ import {
   ordenarEmocoes,
   ordenarPilares,
   pesoFinal,
+  montarArquivo,
+  planejarImportacao,
+  type ArquivoExportado,
+  type DadosDoDiario,
 } from '@livre-arbitrio/dominio';
 import { diaLocalDe } from './dia-local';
 import type {
@@ -240,26 +244,29 @@ export class RepositorioDexie implements RepositorioDoDiario {
   }
 
   async apagarDiario(): Promise<void> {
-    const b = this.banco;
-    await b.transaction(
+    const banco = this.banco;
+    await banco.transaction(
       'rw',
       [
-        b.registro,
-        b.registro_pilar,
-        b.registro_emocao,
-        b.analise,
-        b.consentimento,
-        b.pedido_retorno,
-        b.preferencia,
+        banco.registro,
+        banco.registro_pilar,
+        banco.registro_emocao,
+        banco.analise,
+        banco.consentimento,
+        banco.pedido_retorno,
+        banco.preferencia,
       ],
       async () => {
-        await b.registro_pilar.clear();
-        await b.registro_emocao.clear();
-        await b.registro.clear();
-        await b.analise.clear();
-        await b.consentimento.clear();
-        await b.pedido_retorno.clear();
-        await b.preferencia.delete('boas_vindas_vista');
+        await banco.registro_pilar.clear();
+        await banco.registro_emocao.clear();
+        await banco.registro.clear();
+        await banco.analise.clear();
+        await banco.consentimento.clear();
+        await banco.pedido_retorno.clear();
+        await banco.preferencia.bulkDelete([
+          'boas_vindas_vista',
+          'pilares_visiveis',
+        ]);
       },
     );
   }
@@ -410,5 +417,98 @@ export class RepositorioDexie implements RepositorioDoDiario {
 
   async lerPreferencia(chave: ChaveDePreferencia): Promise<unknown> {
     return (await this.banco.preferencia.get(chave))?.valor;
+  }
+
+  async lerDadosDoDiario(): Promise<DadosDoDiario> {
+    const b = this.banco;
+    return b.transaction(
+      'r',
+      [
+        b.registro,
+        b.registro_pilar,
+        b.registro_emocao,
+        b.analise,
+        b.consentimento,
+        b.preferencia,
+        b.pedido_retorno,
+      ],
+      async () => ({
+        registros: await b.registro.orderBy('criado_em').toArray(),
+        registro_pilares: await b.registro_pilar.toArray(),
+        registro_emocoes: await b.registro_emocao.toArray(),
+        analises: await b.analise.orderBy('criado_em').toArray(),
+        consentimentos: (await b.consentimento.orderBy('id').toArray()).map(
+          ({ tipo, versao_texto, aceito, data }) => ({
+            tipo,
+            versao_texto,
+            aceito,
+            data,
+          }),
+        ),
+        preferencias: await b.preferencia.toArray(),
+        pedidos_retorno: await b.pedido_retorno.toArray(),
+      }),
+    );
+  }
+
+  async exportarDiario(exportadoEm: string): Promise<ArquivoExportado> {
+    return montarArquivo(await this.lerDadosDoDiario(), exportadoEm);
+  }
+
+  async importarArquivo(
+    arquivo: ArquivoExportado,
+  ): Promise<{ entraram: number; ja_existiam: number; recusados: number }> {
+    const banco = this.banco;
+    try {
+      return await banco.transaction(
+        'rw',
+        [
+          banco.registro,
+          banco.registro_pilar,
+          banco.registro_emocao,
+          banco.analise,
+          banco.preferencia,
+          banco.pedido_retorno,
+        ],
+        async () => {
+          const plano = planejarImportacao(arquivo, {
+            registros: (await banco.registro
+              .toCollection()
+              .primaryKeys()) as string[],
+            analises: (await banco.analise
+              .toCollection()
+              .primaryKeys()) as string[],
+            escolhas: (await banco.registro
+              .where('tipo')
+              .equals('escolha')
+              .primaryKeys()) as string[],
+            preferencias: (await banco.preferencia
+              .toCollection()
+              .primaryKeys()) as string[],
+            retornados: (
+              await banco.registro.where('tipo').equals('retorno').toArray()
+            ).map((retorno) => retorno.escolha_id ?? ''),
+            marcas: (await banco.pedido_retorno
+              .toCollection()
+              .primaryKeys()) as string[],
+          });
+          await banco.registro.bulkAdd(plano.registros);
+          await banco.registro_pilar.bulkAdd(plano.registro_pilares);
+          await banco.registro_emocao.bulkAdd(plano.registro_emocoes);
+          await banco.analise.bulkAdd(plano.analises);
+          await banco.preferencia.bulkAdd(
+            plano.preferencias.map((preferencia) => ({
+              chave: preferencia.chave,
+              valor: copiaDoValor(preferencia.valor),
+            })),
+          );
+          await banco.pedido_retorno.bulkAdd(plano.pedidos_retorno);
+          return plano.contagem;
+        },
+      );
+    } catch {
+      // Erros do Dexie podem citar chaves ou valores: sobe só o motivo.
+      throw new Error('importacao falhou: nada foi gravado');
+    }
   }
 }

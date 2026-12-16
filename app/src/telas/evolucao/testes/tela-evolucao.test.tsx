@@ -22,75 +22,85 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
 
 // Sexta-feira, 20/11/2026: semana de 15 a 21/11; semana anterior de 8 a 14/11;
 // mês de novembro; mês anterior, outubro.
-const hoje = new Date(2026, 10, 20, 12, 0);
+const dataDeHoje = new Date(2026, 10, 20, 12, 0);
 
 function fonteFalsa() {
-  const ouvintes = new Set<(r: RegistroCompleto[]) => void>();
-  const falhas = new Set<(e: unknown) => void>();
+  const ouvintesDeRegistros = new Set<
+    (registros: RegistroCompleto[]) => void
+  >();
+  const ouvintesDeFalha = new Set<(erro: unknown) => void>();
   const fonte: FonteDeRegistros = {
-    observarRegistros: (o, f) => {
-      ouvintes.add(o);
-      if (f) falhas.add(f);
+    observarRegistros: (aoReceber, aoFalhar) => {
+      ouvintesDeRegistros.add(aoReceber);
+      if (aoFalhar) ouvintesDeFalha.add(aoFalhar);
       return () => {
-        ouvintes.delete(o);
-        if (f) falhas.delete(f);
+        ouvintesDeRegistros.delete(aoReceber);
+        if (aoFalhar) ouvintesDeFalha.delete(aoFalhar);
       };
     },
   };
   return {
     fonte,
-    emitir: (r: RegistroCompleto[]) => act(() => ouvintes.forEach((o) => o(r))),
-    falhar: () => act(() => falhas.forEach((f) => f(new Error('x')))),
+    emitir: (registros: RegistroCompleto[]) =>
+      act(() => ouvintesDeRegistros.forEach((ouvinte) => ouvinte(registros))),
+    falhar: () =>
+      act(() =>
+        ouvintesDeFalha.forEach((ouvinte) => ouvinte(new Error('falha'))),
+      ),
   };
 }
 
-type Opcoes = { tema?: NomeDoTema; fontScale?: number };
+type Opcoes = { tema?: NomeDoTema; fontScale?: number; largura?: number };
 
 async function montar(
   registros: RegistroCompleto[] | null,
-  { tema = 'claro', fontScale = 1 }: Opcoes = {},
+  { tema = 'claro', fontScale = 1, largura = 390 }: Opcoes = {},
 ) {
   jest
     .spyOn(ReactNative, 'useColorScheme')
     .mockReturnValue(tema === 'escuro' ? 'dark' : 'light');
   jest
     .spyOn(ReactNative, 'useWindowDimensions')
-    .mockReturnValue({ width: 390, height: 800, scale: 1, fontScale });
+    .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale });
   mockEscala.mockReturnValue(fontScale);
-  const f = fonteFalsa();
+  const fonteDeTeste = fonteFalsa();
   await render(
     <ProvedorDeTema>
-      <TelaEvolucao fonte={f.fonte} hoje={hoje} />
+      <TelaEvolucao fonte={fonteDeTeste.fonte} hoje={dataDeHoje} />
     </ProvedorDeTema>,
   );
-  if (registros) await f.emitir(registros);
-  return f;
+  if (registros) await fonteDeTeste.emitir(registros);
+  return fonteDeTeste;
 }
 
 const lazer = [{ pilar: 'lazer', parte: 'lazer.descanso' }];
-const com = (
+const registroComPeso = (
   dia: number,
   peso: number,
   extras: Parameters<typeof registroEm>[5] = {},
   mes = 11,
 ) => registroEm(2026, mes, dia, 10, 0, { peso_final: peso, ...extras });
 
-const naSemana = com(16, 80, { id: 'a', emocoes: ['calma'], pilares: lazer });
-const outraNaSemana = com(17, 40, {
+const naSemana = registroComPeso(16, 80, {
+  id: 'a',
+  emocoes: ['calma'],
+  pilares: lazer,
+});
+const outraNaSemana = registroComPeso(17, 40, {
   id: 'b',
   tipo: 'escolha',
   emocoes: ['calma'],
   pilares: lazer,
 });
-const naSemanaAnterior = com(10, 50, { id: 'c', tipo: 'escolha' });
+const naSemanaAnterior = registroComPeso(10, 50, { id: 'c', tipo: 'escolha' });
 
-const base = [naSemana, outraNaSemana, naSemanaAnterior];
+const registrosBase = [naSemana, outraNaSemana, naSemanaAnterior];
 
 afterEach(() => jest.restoreAllMocks());
 
 describe.each(['claro', 'escuro'] as const)('Evolução no tema %s', (tema) => {
   it('semana: destaque, diferença em pontos, barras e as quatro estatísticas', async () => {
-    await montar(base, { tema });
+    await montar(registrosBase, { tema });
     expect(screen.getByText('Peso por período')).toBeTruthy();
     expect(screen.getByText('60% Leve nesta semana')).toBeTruthy();
     expect(
@@ -135,7 +145,7 @@ describe.each(['claro', 'escuro'] as const)('Evolução no tema %s', (tema) => {
 
 describe('Evolução: filtros', () => {
   it('Mês troca o período e os textos', async () => {
-    await montar([...base, com(20, 90, {}, 10)]);
+    await montar([...registrosBase, registroComPeso(20, 90, {}, 10)]);
     await fireEvent.press(screen.getByRole('radio', { name: 'Mês' }));
     expect(screen.getByText(/Leve neste mês/)).toBeTruthy();
     expect(screen.getByText(/no mês anterior/)).toBeTruthy();
@@ -143,7 +153,7 @@ describe('Evolução: filtros', () => {
   });
 
   it('mês anterior sem registros usa a frase do D-08', async () => {
-    await montar(base);
+    await montar(registrosBase);
     await fireEvent.press(screen.getByRole('radio', { name: 'Mês' }));
     expect(
       screen.getByText('Sem comparação: o mês anterior não tem registros.'),
@@ -151,17 +161,20 @@ describe('Evolução: filtros', () => {
   });
 
   it('mês atual vazio', async () => {
-    await montar([com(10, 50, {}, 10)]);
+    await montar([registroComPeso(10, 50, {}, 10)]);
     await fireEvent.press(screen.getByRole('radio', { name: 'Mês' }));
     expect(screen.getByText('Nenhum registro neste mês.')).toBeTruthy();
   });
 
   it('Só escolhas mantém escolhas e retornos e tira as vivências', async () => {
-    await montar([...base, com(18, 20, { id: 'd', tipo: 'retorno' })]);
+    await montar([
+      ...registrosBase,
+      registroComPeso(18, 20, { id: 'd', tipo: 'retorno' }),
+    ]);
     expect(screen.getByText('3')).toBeTruthy();
-    const chave = screen.getByRole('switch', { name: 'Só escolhas' });
-    expect(chave).not.toBeChecked();
-    await fireEvent.press(chave);
+    const interruptor = screen.getByRole('switch', { name: 'Só escolhas' });
+    expect(interruptor).not.toBeChecked();
+    await fireEvent.press(interruptor);
     expect(screen.getByRole('switch', { name: 'Só escolhas' })).toBeChecked();
     // Escolha (40) e retorno (20): média 30.
     expect(screen.getByText('30% Leve nesta semana')).toBeTruthy();
@@ -170,7 +183,7 @@ describe('Evolução: filtros', () => {
   });
 
   it('o interruptor traz "Inclui os retornos." como descrição', async () => {
-    await montar(base);
+    await montar(registrosBase);
     expect(screen.getByText('Inclui os retornos.')).toBeTruthy();
     expect(
       screen.getByRole('switch', { name: 'Só escolhas' }).props
@@ -179,27 +192,68 @@ describe('Evolução: filtros', () => {
   });
 });
 
+describe('Evolução: diferença em pontos', () => {
+  // % Leve = peso médio do período; o período anterior fica em 50%.
+  it.each([
+    [80, '30 pontos a mais que na semana anterior.'],
+    [40, '10 pontos a menos que na semana anterior.'],
+    [51, '1 ponto a mais que na semana anterior.'],
+    [49, '1 ponto a menos que na semana anterior.'],
+    [50, 'Mesmo percentual Leve que na semana anterior.'],
+  ])('semana: peso %i mostra "%s"', async (pesoAtual, frase) => {
+    await montar([registroComPeso(16, pesoAtual), registroComPeso(10, 50)]);
+    expect(screen.getByText(frase)).toBeTruthy();
+  });
+
+  it.each([
+    [80, '30 pontos a mais que no mês anterior.'],
+    [40, '10 pontos a menos que no mês anterior.'],
+    [51, '1 ponto a mais que no mês anterior.'],
+    [49, '1 ponto a menos que no mês anterior.'],
+    [50, 'Mesmo percentual Leve que no mês anterior.'],
+  ])('mês: peso %i mostra "%s"', async (pesoAtual, frase) => {
+    await montar([
+      registroComPeso(16, pesoAtual),
+      registroComPeso(20, 50, {}, 10),
+    ]);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mês' }));
+    expect(screen.getByText(frase)).toBeTruthy();
+    expect(screen.getByText('Mês anterior')).toBeTruthy();
+    expect(screen.getByText('Este mês')).toBeTruthy();
+  });
+});
+
+describe('Evolução: tamanho da janela', () => {
+  it.each([320, 390, 1280])('desenha com %i px de largura', async (largura) => {
+    await montar(registrosBase, { largura });
+    expect(screen.getByText('60% Leve nesta semana')).toBeTruthy();
+    expect(screen.getByText('Registros')).toBeTruthy();
+  });
+});
+
 describe('Evolução: estatísticas e estados', () => {
   it('uma coluna com a fonte ampliada, duas com a fonte normal', async () => {
-    await montar(base);
-    const item = screen.getByText('Registros').parent?.parent;
-    expect(JSON.stringify(item?.props.style)).not.toContain('100%');
+    await montar(registrosBase);
+    const itemComDuasColunas = screen.getByText('Registros').parent?.parent;
+    expect(JSON.stringify(itemComDuasColunas?.props.style)).not.toContain(
+      '100%',
+    );
     await screen.unmount();
-    await montar(base, { fontScale: escalaDeFonteDeUmaColuna + 0.5 });
-    const ampliado = screen.getByText('Registros').parent?.parent;
-    expect(JSON.stringify(ampliado?.props.style)).toContain('100%');
+    await montar(registrosBase, { fontScale: escalaDeFonteDeUmaColuna + 0.5 });
+    const itemEmUmaColuna = screen.getByText('Registros').parent?.parent;
+    expect(JSON.stringify(itemEmUmaColuna?.props.style)).toContain('100%');
   });
 
   it('as estatísticas formam uma região nomeada pelo título', async () => {
-    await montar(base);
+    await montar(registrosBase);
     expect(screen.getByLabelText('Estatísticas').props.role).toBe('region');
   });
 
   it('carregando e falha: só o cabeçalho, sem texto novo', async () => {
-    const f = await montar(null);
+    const fonteDeTeste = await montar(null);
     expect(screen.queryByText('Peso por período')).toBeNull();
     expect(screen.getByText('Meu diário')).toBeTruthy();
-    await f.falhar();
+    await fonteDeTeste.falhar();
     expect(screen.queryByText('Peso por período')).toBeNull();
     expect(screen.queryByText('Estatísticas')).toBeNull();
   });

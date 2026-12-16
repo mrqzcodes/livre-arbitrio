@@ -96,7 +96,15 @@ export function montarArquivo(
     versao_formato: VERSAO_FORMATO,
     versao_catalogo: VERSAO_CATALOGO,
     exportado_em: exportadoEm,
-    dados,
+    // Decisão do Eli: `alerta_apoio` fica no aparelho e nunca sai no arquivo.
+    dados: {
+      ...dados,
+      registros: dados.registros.map((registro) => {
+        const semAlertaDeApoio = { ...registro };
+        delete semAlertaDeApoio.alerta_apoio;
+        return semAlertaDeApoio;
+      }),
+    },
   };
 }
 
@@ -368,7 +376,7 @@ export type PlanoDeImportacao = {
   analises: AnaliseExportada[];
   /** Só chaves que ainda não existem no aparelho. */
   preferencias: PreferenciaExportada[];
-  /** Só marcas de escolha que existe ou entra neste plano, ainda sem marca. */
+  /** Só marcas de escolha que entra neste plano, ainda sem marca. */
   pedidos_retorno: MarcaDaEscolha[];
   contagem: { entraram: number; ja_existiam: number; recusados: number };
 };
@@ -380,6 +388,8 @@ export type IdsGuardados = {
   escolhas: Iterable<string>;
   /** Chaves de preferência já gravadas no aparelho. */
   preferencias: Iterable<string>;
+  /** `escolha_id` dos retornos já guardados: a escolha deles não recebe outro. */
+  retornados?: Iterable<string>;
   /** `escolha_id` das escolhas que já têm marca no aparelho. */
   marcas?: Iterable<string>;
 };
@@ -396,6 +406,11 @@ function diaValido(dia: string): boolean {
   }
 }
 
+const INSTANTE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const instanteValido = (v: string): boolean =>
+  INSTANTE.test(v) && diaValido(v.slice(0, 10)) && !Number.isNaN(Date.parse(v));
+
 /** Conteúdo do registro cabe no catálogo atual e no calendário. */
 function conteudoValido(
   r: RegistroExportado,
@@ -403,6 +418,22 @@ function conteudoValido(
   emocoes: RegistroEmocaoExportado[],
 ): boolean {
   if (!diaValido(r.dia_local)) return false;
+  if (!instanteValido(r.criado_em)) return false;
+  // Prazo e data de retorno ruins derrubariam a lista da área (R-07b).
+  if (r.tipo === 'escolha' && r.prazo_retorno == null) return false;
+  if (
+    r.prazo_retorno != null &&
+    !CATALOGO.prazos.some((p) => p.codigo === r.prazo_retorno)
+  )
+    return false;
+  if (r.data_retorno != null && !diaValido(r.data_retorno)) return false;
+  // Linha repetida bateria na chave composta e derrubaria a importação toda.
+  if (
+    new Set(pilares.map((p) => `${p.pilar}\u0000${p.parte}`)).size !==
+      pilares.length ||
+    new Set(emocoes.map((e) => e.emocao)).size !== emocoes.length
+  )
+    return false;
   // Texto acima do limite é recusado com o registro, nunca cortado.
   if (typeof r.texto === 'string' && !dentroDoLimite(r.texto)) return false;
   if (
@@ -456,48 +487,77 @@ export function planejarImportacao(
     linhas: T[],
   ): Map<string, T[]> => {
     const mapa = new Map<string, T[]>();
-    for (const l of linhas) {
-      const lista = mapa.get(l.registro_id);
-      if (lista) lista.push(l);
-      else mapa.set(l.registro_id, [l]);
+    for (const linha of linhas) {
+      const lista = mapa.get(linha.registro_id);
+      if (lista) lista.push(linha);
+      else mapa.set(linha.registro_id, [linha]);
     }
     return mapa;
   };
   const pilares = porRegistro(dados.registro_pilares);
   const emocoes = porRegistro(dados.registro_emocoes);
 
-  const novos = dados.registros.filter((r) => !idsRegistros.has(r.id));
+  const novos = dados.registros.filter(
+    (registro) => !idsRegistros.has(registro.id),
+  );
   contagem.ja_existiam += dados.registros.length - novos.length;
   const conteudoOk = new Set(
     novos
-      .filter((r) =>
-        conteudoValido(r, pilares.get(r.id) ?? [], emocoes.get(r.id) ?? []),
+      .filter((registro) =>
+        conteudoValido(
+          registro,
+          pilares.get(registro.id) ?? [],
+          emocoes.get(registro.id) ?? [],
+        ),
       )
-      .map((r) => r.id),
+      .map((registro) => registro.id),
   );
-  const noArquivo = new Map(dados.registros.map((r) => [r.id, r]));
-  for (const r of novos) {
-    const escolha = r.escolha_id ?? '';
+  const noArquivo = new Map(
+    dados.registros.map((registro) => [registro.id, registro]),
+  );
+  // Uma escolha, um retorno. Entre os do arquivo, vence o de `criado_em` mais
+  // antigo (empate: menor id), qualquer que seja a ordem no arquivo.
+  const retornados = new Set(guardados.retornados);
+  const vencedor = new Map<string, RegistroExportado>();
+  const instante = (registro: RegistroExportado) =>
+    Date.parse(registro.criado_em);
+  for (const registro of novos) {
+    const escolha = registro.escolha_id ?? '';
+    const atual = vencedor.get(escolha);
+    if (
+      registro.tipo === 'retorno' &&
+      conteudoOk.has(registro.id) &&
+      !retornados.has(escolha) &&
+      (idsEscolhas.has(escolha) ||
+        (noArquivo.get(escolha)?.tipo === 'escolha' &&
+          conteudoOk.has(escolha))) &&
+      (!atual ||
+        instante(registro) < instante(atual) ||
+        (instante(registro) === instante(atual) && registro.id < atual.id))
+    )
+      vencedor.set(escolha, registro);
+  }
+  for (const registro of novos) {
     const retornoOk =
-      r.tipo !== 'retorno' ||
-      idsEscolhas.has(escolha) ||
-      (noArquivo.get(escolha)?.tipo === 'escolha' && conteudoOk.has(escolha));
-    if (!conteudoOk.has(r.id) || !retornoOk) {
+      registro.tipo !== 'retorno' ||
+      vencedor.get(registro.escolha_id ?? '')?.id === registro.id;
+    if (!conteudoOk.has(registro.id) || !retornoOk) {
       contagem.recusados++;
       continue;
     }
     contagem.entraram++;
-    plano.registros.push(r);
-    plano.registro_pilares.push(...(pilares.get(r.id) ?? []));
-    plano.registro_emocoes.push(...(emocoes.get(r.id) ?? []));
+    // Decisão do Eli: o aviso do arquivo é ignorado; entra o valor inicial.
+    plano.registros.push({ ...registro, alerta_apoio: false });
+    plano.registro_pilares.push(...(pilares.get(registro.id) ?? []));
+    plano.registro_emocoes.push(...(emocoes.get(registro.id) ?? []));
   }
 
   // Análises entram por id; `registros_considerados` pode citar ids apagados.
-  for (const a of dados.analises) {
-    if (idsAnalises.has(a.id)) contagem.ja_existiam++;
+  for (const analise of dados.analises) {
+    if (idsAnalises.has(analise.id)) contagem.ja_existiam++;
     else {
       contagem.entraram++;
-      plano.analises.push(a);
+      plano.analises.push(analise);
     }
   }
 
@@ -506,24 +566,28 @@ export function planejarImportacao(
   // entram por chave, só se a chave não existe no aparelho; nunca substituem e
   // também não entram nas contagens.
   const chavesPreferencias = new Set(guardados.preferencias);
-  for (const p of dados.preferencias) {
-    if (erroDePreferencia(p.chave, p.valor) !== undefined) continue;
-    if (chavesPreferencias.has(p.chave)) continue;
-    chavesPreferencias.add(p.chave);
-    plano.preferencias.push(p);
+  for (const preferencia of dados.preferencias) {
+    if (erroDePreferencia(preferencia.chave, preferencia.valor) !== undefined)
+      continue;
+    if (chavesPreferencias.has(preferencia.chave)) continue;
+    chavesPreferencias.add(preferencia.chave);
+    plano.preferencias.push(preferencia);
   }
 
-  // Marcas não entram nas contagens. Entram só se a escolha existe ou entra
-  // agora e se ainda não há marca para ela; as inválidas somem em silêncio.
-  const escolhasPossiveis = new Set(idsEscolhas);
-  for (const r of plano.registros)
-    if (r.tipo === 'escolha') escolhasPossiveis.add(r.id);
+  // Marcas não entram nas contagens. Entram só para escolha que entra agora
+  // (a que já está no aparelho não muda) e sem marca; as outras somem em silêncio.
+  const escolhasPossiveis = new Set<string>();
+  for (const registro of plano.registros)
+    if (registro.tipo === 'escolha') escolhasPossiveis.add(registro.id);
   const comMarca = new Set(guardados.marcas ?? []);
-  for (const m of dados.pedidos_retorno ?? []) {
-    if (!escolhasPossiveis.has(m.escolha_id) || comMarca.has(m.escolha_id))
+  for (const marca of dados.pedidos_retorno ?? []) {
+    if (
+      !escolhasPossiveis.has(marca.escolha_id) ||
+      comMarca.has(marca.escolha_id)
+    )
       continue;
-    comMarca.add(m.escolha_id);
-    plano.pedidos_retorno.push(m);
+    comMarca.add(marca.escolha_id);
+    plano.pedidos_retorno.push(marca);
   }
   return plano;
 }

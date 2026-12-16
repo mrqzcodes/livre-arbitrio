@@ -11,9 +11,10 @@ const pastaDasRotas = './src/app';
 const rotas: [string, string][] = [
   ['/meu-diario', 'Meu diário'],
   ['/meu-diario/linha-do-tempo', 'Meu diário'],
-  ['/meu-diario/calendario', 'Calendário'],
+  ['/meu-diario/calendario', 'Meu diário'],
   // A Evolução não tem título próprio (guia, p. 13): o cabeçalho de Meu diário
-  // abre a página, como na Linha do tempo.
+  // abre a página, como na Linha do tempo. O conteúdo próprio dela é conferido
+  // em rota-da-evolucao.test.tsx.
   ['/meu-diario/evolucao', 'Meu diário'],
   ['/escolhas-e-retornos', 'Escolhas e retornos'],
   ['/leituras', 'Leituras'],

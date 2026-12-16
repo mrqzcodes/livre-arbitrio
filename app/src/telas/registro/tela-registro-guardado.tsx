@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { percentuaisExibidos } from '@livre-arbitrio/dominio';
 import type { RegistroCompleto } from '../../dados/repositorio';
@@ -22,6 +23,8 @@ import {
 type Props = {
   registro: RegistroCompleto;
   aoVoltarAoDiario: () => void;
+  // Peça depois do peso e antes de "Voltar ao diário" (a escolha do retorno).
+  children?: ReactNode;
 };
 
 const alturaDaBarra = 12;
@@ -30,7 +33,11 @@ const alturaDaBarra = 12;
 // aparelho, mostra o que foi guardado, o peso deste registro e, quando é
 // escolha, a data do retorno. O peso e a data vêm do repositório; a tela só
 // mostra. Na 1a não há descrição pela IA, então não há a seção "Descrição".
-export function TelaRegistroGuardado({ registro, aoVoltarAoDiario }: Props) {
+export function TelaRegistroGuardado({
+  registro,
+  aoVoltarAoDiario,
+  children,
+}: Props) {
   const { cores } = useTema();
   const { registro: r, pilares, emocoes } = registro;
   const peso = percentuaisExibidos(r.peso_final ?? null);
@@ -160,6 +167,8 @@ export function TelaRegistroGuardado({ registro, aoVoltarAoDiario }: Props) {
           texto={`Retorno em ${diaPorExtenso(r.data_retorno)}`}
         />
       ) : null}
+
+      {children}
 
       <Botao rotulo="Voltar ao diário" aoPressionar={aoVoltarAoDiario} />
     </View>

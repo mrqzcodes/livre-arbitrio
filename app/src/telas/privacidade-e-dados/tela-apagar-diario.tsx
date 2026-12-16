@@ -1,0 +1,141 @@
+import { Link, useRouter, type Href } from 'expo-router';
+import { useRef, useState, type ComponentRef } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { repositorioDoApp } from '../../dados/repositorio-do-app';
+import type { RepositorioDoDiario } from '../../dados/repositorio';
+import { Botao } from '../../ui/botao';
+import { CampoDeTexto } from '../../ui/campo-de-texto';
+import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
+import { useLayoutDeCelular } from '../../ui/layout';
+import {
+  espaco,
+  familiaDeFonte,
+  tamanhoDeTexto,
+  type Cores,
+} from '../../ui/tokens';
+import { definirAvisoDeDiarioApagado } from '../boas-vindas/estado';
+import { PaginaInterna } from './pagina-interna';
+import { rotasDePrivacidade } from './rotas';
+import { textos } from './textos';
+
+const useEstilos = criarEstilosDoTema((paleta: Cores) =>
+  StyleSheet.create({
+    lista: { gap: espaco.p8 },
+    item: { flexDirection: 'row', gap: espaco.p8 },
+    texto: {
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.serifada,
+      fontSize: tamanhoDeTexto.texto.celular,
+    },
+    textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
+    link: {
+      color: paleta.acaoSecundaria,
+      textDecorationLine: 'underline',
+    },
+    botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p12 },
+  }),
+);
+
+type Props = { repositorio?: Pick<RepositorioDoDiario, 'apagarDiario'> };
+
+// A palavra vale com maiúsculas ou minúsculas e sem espaços nas pontas (D-06).
+export const palavraConfere = (digitado: string) =>
+  digitado.trim().toLocaleUpperCase('pt-BR') === textos.palavraDeConfirmacao;
+
+// Apagar o diário inteiro (PD-05; D-06). Depois de apagar, só liga o aviso: o
+// portão do layout mostra as boas-vindas (D-07); a tela não navega.
+export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
+  const estilos = useEstilos();
+  const celular = useLayoutDeCelular();
+  const [tentativa, definirTentativa] = useState(0);
+  const roteador = useRouter();
+  const [digitado, definirDigitado] = useState('');
+  const [comErro, definirComErro] = useState(false);
+  const [apagando, definirApagando] = useState(false);
+  const campo = useRef<ComponentRef<typeof TextInput>>(null);
+  // A guarda é um ref: dois toques antes da nova renderização não apagam duas vezes.
+  const emAndamento = useRef(false);
+
+  const estiloDoTexto = [estilos.texto, !celular && estilos.textoNoComputador];
+
+  // Com o apagamento em andamento, Cancelar e o link não fazem nada.
+  const cancelar = () => {
+    if (emAndamento.current) return;
+    if (roteador.canGoBack()) roteador.back();
+    else roteador.replace(rotasDePrivacidade.area as Href);
+  };
+
+  async function apagar() {
+    if (emAndamento.current) return;
+    if (!palavraConfere(digitado)) {
+      definirComErro(true);
+      definirTentativa((n) => n + 1);
+      campo.current?.focus();
+      return;
+    }
+    emAndamento.current = true;
+    definirApagando(true);
+    try {
+      await repositorio.apagarDiario();
+    } catch {
+      // Nada foi apagado: a pessoa continua na página com a palavra digitada,
+      // e o erro não vai a log. Não há texto aprovado para essa falha.
+      emAndamento.current = false;
+      definirApagando(false);
+      return;
+    }
+    // Só depois de concluir; o portão mostra as boas-vindas.
+    definirAvisoDeDiarioApagado();
+  }
+
+  return (
+    <PaginaInterna titulo={textos.tituloDaConfirmacao}>
+      <View role="list" style={estilos.lista}>
+        {textos.oQueAcontece.map((linha) => (
+          <View key={linha} role="listitem" style={estilos.item}>
+            <Text aria-hidden style={estiloDoTexto}>
+              {'•'}
+            </Text>
+            <Text style={[estiloDoTexto, { flex: 1 }]}>{linha}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={estiloDoTexto}>
+        {textos.copiaAntes}
+        <Link
+          href={rotasDePrivacidade.exportar as Href}
+          style={estilos.link}
+          onPress={(evento) => {
+            if (emAndamento.current) evento.preventDefault();
+          }}
+        >
+          {textos.copiaLink}
+        </Link>
+        {textos.copiaDepois}
+      </Text>
+      <CampoDeTexto
+        rotulo={textos.rotuloDoCampo}
+        valor={digitado}
+        aoMudar={definirDigitado}
+        erro={comErro ? textos.erroDoCampo : undefined}
+        autoCapitalizar="characters"
+        aoEnviar={apagar}
+        referencia={campo}
+        tentativaDoErro={tentativa}
+      />
+      <View style={estilos.botoes}>
+        <Botao
+          rotulo={textos.cancelar}
+          variante="secundario"
+          aoPressionar={cancelar}
+        />
+        <Botao
+          rotulo={textos.apagarDiario}
+          variante="apagar"
+          ocupado={apagando}
+          aoPressionar={apagar}
+        />
+      </View>
+    </PaginaInterna>
+  );
+}

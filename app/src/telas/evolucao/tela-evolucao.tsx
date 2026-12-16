@@ -280,24 +280,24 @@ type Props = { fonte?: FonteDeRegistros; hoje?: Date };
 // Aba Evolução (MD-04; guia, p. 13 e 21; D-08). Carregando ou falha: só o
 // cabeçalho, como a Linha do tempo (sem texto novo). A leitura traz os
 // registros do aparelho; as contas são do domínio (R-05).
-export function TelaEvolucao({ fonte, hoje }: Props) {
+export function TelaEvolucao({ fonte, hoje: dataDeHoje }: Props) {
   const estilos = useEstilos();
   const leitura = useRegistrosDoDiario(fonte);
   const [periodo, definirPeriodo] = useState<PeriodoDaEvolucao>('semana');
   const [soEscolhas, definirSoEscolhas] = useState(false);
-  const dia = diaLocalDe(hoje ?? new Date());
+  const diaDeHoje = diaLocalDe(dataDeHoje ?? new Date());
   const visao = useMemo(() => {
     if (leitura.estado !== 'pronto') return null;
     try {
-      return montarEvolucao(leitura.registros, periodo, soEscolhas, dia);
+      return montarEvolucao(leitura.registros, periodo, soEscolhas, diaDeHoje);
     } catch {
       // Sem log nem texto do erro: pode carregar conteúdo de registro.
       return null;
     }
-  }, [leitura, periodo, soEscolhas, dia]);
+  }, [leitura, periodo, soEscolhas, diaDeHoje]);
   return (
     <ScrollView style={estilos.pagina} contentContainerStyle={estilos.conteudo}>
-      <CabecalhoDoDiario fonte={fonte} hoje={hoje} />
+      <CabecalhoDoDiario fonte={fonte} hoje={dataDeHoje} />
       {visao ? (
         <View style={estilos.corpo}>
           <Text role="heading" aria-level={2} style={estilos.titulo}>

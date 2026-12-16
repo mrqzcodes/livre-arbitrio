@@ -20,7 +20,7 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
 
-const hoje = new Date(2026, 10, 20, 12, 0);
+const dataDeHoje = new Date(2026, 10, 20, 12, 0);
 
 function simularEsquema(esquema: 'light' | 'dark') {
   Object.defineProperty(window, 'matchMedia', {
@@ -50,7 +50,7 @@ async function montar(registros: RegistroCompleto[]) {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <TelaEvolucao fonte={fonte} hoje={hoje} />
+        <TelaEvolucao fonte={fonte} hoje={dataDeHoje} />
       </ProvedorDeTema>,
     );
   });
@@ -72,7 +72,9 @@ async function violacoes(contexto: Element) {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 const registro = (dia: number, peso: number, mes = 11) =>

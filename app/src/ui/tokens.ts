@@ -27,6 +27,7 @@ export type Cores = {
   apagar: string;
   textoSobreApagar: string;
   selecionada: string;
+  anelDoDiaSelecionado: string;
   textoSobreSelecionada: string;
   anelDeFoco: string;
   veuDoDialogo: string;
@@ -35,6 +36,9 @@ export type Cores = {
   fundoDoCampo: string;
   bordaDoCampo: string;
   bordaDaOpcao: string;
+  // Linha decorativa que une a escolha ao retorno (D-04); não é controle nem
+  // texto, então não entra nos pares de contraste.
+  linhaDeLigacao: string;
 };
 
 const marfim = '#FCFAF5';
@@ -78,6 +82,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     apagar: terracotaEscura,
     textoSobreApagar: branco,
     selecionada: verdeDeSelecao,
+    anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: branco,
     anelDeFoco: carvao,
     veuDoDialogo: '#232A2799',
@@ -86,6 +91,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     fundoDoCampo: branco,
     bordaDoCampo,
     bordaDaOpcao,
+    linhaDeLigacao: verdeLeve,
   },
   escuro: {
     fundo: '#1A201D',
@@ -109,6 +115,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     apagar: terracotaEscura,
     textoSobreApagar: marfim,
     selecionada: verdeDeSelecao,
+    anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: marfim,
     anelDeFoco: marfim,
     veuDoDialogo: '#0A0D0CB3',
@@ -117,6 +124,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     fundoDoCampo: '#121715',
     bordaDoCampo,
     bordaDaOpcao,
+    linhaDeLigacao: '#6F8F72',
   },
 };
 
@@ -408,4 +416,25 @@ export const navegacao = {
   // duas colunas. Proposta: com 20% de 960 o menu tem 192 px, onde "Privacidade
   // e dados" ainda cabe em duas linhas, como nas pranchas.
   pontoDeDuasColunas: 960,
+} as const;
+
+// Linha de lista dentro de um grupo (D-06, "Neste aparelho"): 56 px de altura,
+// ícone de 24 px, 1 px de separação entre as linhas.
+export const linhaDeLista = {
+  altura: 56,
+  borda: 1,
+  icone: 24,
+} as const;
+
+// Boas-vindas (D-07, medidas do LEIAME e da prancha): coluna central de 720 no
+// computador; logo de 64 no celular e 96 no computador; quadro do ícone de 44;
+// título do ponto de 17 e frase de 15; níveis fixos das baterias da ilustração.
+export const boasVindas = {
+  larguraDaColuna: 720,
+  logo: { celular: 64, computador: 96 },
+  quadroDoIcone: 44,
+  tituloDoPonto: 17,
+  fraseDoPonto: 15,
+  alturaDeLinhaDoPonto: 22,
+  nivelDaIlustracao: { leve: 60, pesado: 40 },
 } as const;

@@ -24,20 +24,22 @@ const maiuscula = (texto: string) =>
   texto.charAt(0).toUpperCase() + texto.slice(1);
 
 function diaAntes(dia: string): string {
-  const [a, m, d] = lerDia(dia);
-  return new Date(Date.UTC(a, m - 1, d - 1)).toISOString().slice(0, 10);
+  const [ano, mes, numeroDoDia] = lerDia(dia);
+  return new Date(Date.UTC(ano, mes - 1, numeroDoDia - 1))
+    .toISOString()
+    .slice(0, 10);
 }
 
 // Como na bateria principal, registro sem peso final fica de fora.
 function paraOsDados(registros: readonly RegistroCompleto[]) {
-  return registros.flatMap(({ registro: r, pilares, emocoes }) =>
-    typeof r.peso_final === 'number'
+  return registros.flatMap(({ registro, pilares, emocoes }) =>
+    typeof registro.peso_final === 'number'
       ? [
           {
-            dia_local: r.dia_local,
-            peso_final: r.peso_final,
-            tipo: r.tipo,
-            criado_em: r.criado_em,
+            dia_local: registro.dia_local,
+            peso_final: registro.peso_final,
+            tipo: registro.tipo,
+            criado_em: registro.criado_em,
             pilares,
             emocoes,
           } as RegistroDaEvolucao,
@@ -51,10 +53,10 @@ export function montarEvolucao(
   registros: readonly RegistroCompleto[],
   periodo: PeriodoDaEvolucao,
   soEscolhas: boolean,
-  hoje: string,
+  diaDeHoje: string,
 ): VisaoDaEvolucao {
   const dados = paraOsDados(registros);
-  const atual = evolucao(dados, periodo, hoje, soEscolhas);
+  const atual = evolucao(dados, periodo, diaDeHoje, soEscolhas);
   const anterior = evolucao(dados, periodo, diaAntes(atual.inicio), soEscolhas);
   const { emocao_mais_presente: emocao, pilar_mais_presente: pilar } =
     atual.estatisticas;
@@ -65,11 +67,13 @@ export function montarEvolucao(
       emocao === null
         ? null
         : maiuscula(
-            CATALOGO.emocoes.find((e) => e.codigo === emocao)?.nome ?? emocao,
+            CATALOGO.emocoes.find((item) => item.codigo === emocao)?.nome ??
+              emocao,
           ),
     pilar:
       pilar === null
         ? null
-        : (CATALOGO.pilares.find((p) => p.codigo === pilar)?.nome ?? pilar),
+        : (CATALOGO.pilares.find((item) => item.codigo === pilar)?.nome ??
+          pilar),
   };
 }

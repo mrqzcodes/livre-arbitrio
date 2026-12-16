@@ -37,8 +37,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingTop: espaco.p16,
       color: paleta.texto,
       fontFamily: familiaDeFonte.serifada,
-      fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+      fontSize: tamanhoDeTexto.texto.celular,
     },
+    vaziaNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     dia: {
       paddingTop: espaco.p16,
       paddingBottom: espaco.p8,
@@ -153,7 +154,9 @@ export function TelaLinhaDoTempo({ fonte, fonteDoPedido }: Props) {
       ListHeaderComponent={cabecalho}
       ListEmptyComponent={
         leitura.estado === 'pronto' ? (
-          <Text style={estilos.vazia}>{linhaDoTempoVazia}</Text>
+          <Text style={[estilos.vazia, !celular && estilos.vaziaNoComputador]}>
+            {linhaDoTempoVazia}
+          </Text>
         ) : undefined
       }
       initialNumToRender={12}

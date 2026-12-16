@@ -4,6 +4,7 @@ import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
 import { Bateria } from '../../ui/bateria';
 import { Caderno } from '../../ui/caderno';
+import { useRegistrosDoDiario } from './use-registros-do-diario';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular } from '../../ui/layout';
 import {
@@ -66,8 +67,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       textAlign: 'center',
       color: paleta.texto,
       fontFamily: familiaDeFonte.serifada,
-      fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+      fontSize: tamanhoDeTexto.texto.celular,
     },
+    semRegistrosNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     baterias: {
       flexDirection: 'row',
       justifyContent: 'center',
@@ -91,7 +93,13 @@ export function useMovimentoTemporario(chave: string | null) {
 
 function BateriasDoCartao({ fonte }: { fonte?: FonteDeRegistros }) {
   const estilos = useEstilos();
+  const celular = useLayoutDeCelular();
   const leitura = useBateriaPrincipal(fonte);
+  // Registro importado pode vir sem peso_final: a bateria fica sem valor com
+  // registros na lista. A frase vale só sem registro nenhum.
+  const registros = useRegistrosDoDiario(fonte);
+  const semNenhumRegistro =
+    registros.estado === 'pronto' && registros.registros.length === 0;
   const valor = leitura.estado === 'valor' ? leitura.valor : undefined;
   const leve = valor === undefined || valor === 'sem-valor' ? null : valor.leve;
   const pesado =
@@ -118,8 +126,15 @@ function BateriasDoCartao({ fonte }: { fonte?: FonteDeRegistros }) {
           emMovimento={emMovimento}
         />
       </View>
-      {valor === 'sem-valor' && (
-        <Text style={estilos.semRegistros}>{nenhumRegistroGuardado}</Text>
+      {valor === 'sem-valor' && semNenhumRegistro && (
+        <Text
+          style={[
+            estilos.semRegistros,
+            !celular && estilos.semRegistrosNoComputador,
+          ]}
+        >
+          {nenhumRegistroGuardado}
+        </Text>
       )}
     </View>
   );

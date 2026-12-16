@@ -327,7 +327,7 @@ describe.each(['claro', 'escuro'] as const)(
   'dia sem registros no tema %s (D-08)',
   (tema) => {
     it.each([390, 1200])(
-      'largura %i: sem peso, sem dados no nome do dia e com o texto aprovado',
+      'largura %i: sem peso, sem marcador na grade e com o texto aprovado',
       async (largura) => {
         await montar(registrosDoDia20, tema, largura);
         await fireEvent.press(
@@ -335,9 +335,13 @@ describe.each(['claro', 'escuro'] as const)(
         );
         expect(screen.getByText('Nenhum registro neste dia.')).toBeTruthy();
         expect(screen.queryByText('Peso do dia')).toBeNull();
+        // Nome sem "Leve/Pesado" é o dia sem marcador na grade.
         expect(
           screen.getByRole('button', { name: '19 de novembro' }),
         ).toBeTruthy();
+        expect(
+          screen.queryByRole('button', { name: /^19 de novembro:/ }),
+        ).toBeNull();
       },
     );
   },

@@ -27,6 +27,7 @@ export type Cores = {
   apagar: string;
   textoSobreApagar: string;
   selecionada: string;
+  anelDoDiaSelecionado: string;
   textoSobreSelecionada: string;
   anelDeFoco: string;
   veuDoDialogo: string;
@@ -81,6 +82,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     apagar: terracotaEscura,
     textoSobreApagar: branco,
     selecionada: verdeDeSelecao,
+    anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: branco,
     anelDeFoco: carvao,
     veuDoDialogo: '#232A2799',
@@ -113,6 +115,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     apagar: terracotaEscura,
     textoSobreApagar: marfim,
     selecionada: verdeDeSelecao,
+    anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: marfim,
     anelDeFoco: marfim,
     veuDoDialogo: '#0A0D0CB3',

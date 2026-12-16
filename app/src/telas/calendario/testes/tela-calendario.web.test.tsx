@@ -5,6 +5,7 @@ import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { registroEm } from '../../diario/testes/fixtures';
+import { escolherData } from '../escolher-data';
 import { TelaCalendario } from '../tela-calendario';
 
 (
@@ -114,6 +115,87 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     const { raiz, desmontar } = await montar([]);
     expect(raiz.textContent).toContain('Nenhum registro neste dia.');
     expect(await violacoes(raiz)).toEqual([]);
+    await desmontar();
+  });
+});
+
+describe('seletor de data do navegador', () => {
+  afterEach(() =>
+    document.querySelectorAll('input').forEach((e) => e.remove()),
+  );
+
+  const entradaAberta = () => document.querySelector('input[type="date"]')!;
+  const escolher = (entrada: Element, valor: string) => {
+    (entrada as HTMLInputElement).value = valor;
+    entrada.dispatchEvent(new Event('change'));
+  };
+
+  it('abre com max em hoje, fora da ordem de Tab e do leitor de tela, e devolve o dia', async () => {
+    const clicar = jest.spyOn(HTMLInputElement.prototype, 'click');
+    const promessa = escolherData(null, '2026-11-01', '2026-11-20');
+    const entrada = entradaAberta() as HTMLInputElement;
+    expect(entrada.max).toBe('2026-11-20');
+    expect(entrada.tabIndex).toBe(-1);
+    expect(entrada.getAttribute('aria-hidden')).toBe('true');
+    // jsdom não tem showPicker: cai no clique.
+    expect(clicar).toHaveBeenCalled();
+    escolher(entrada, '2025-03-10');
+    expect(await promessa).toBe('2025-03-10');
+    expect(document.querySelector('input')).toBeNull();
+  });
+
+  it('ignora data futura digitada e cancelamento', async () => {
+    const futura = escolherData(null, '2026-11-01', '2026-11-20');
+    escolher(entradaAberta(), '2026-11-21');
+    expect(await futura).toBeNull();
+    const cancelada = escolherData(null, '2026-11-01', '2026-11-20');
+    entradaAberta().dispatchEvent(new Event('cancel'));
+    expect(await cancelada).toBeNull();
+  });
+
+  it('usa showPicker quando existe', async () => {
+    const showPicker = jest.fn();
+    Object.defineProperty(HTMLInputElement.prototype, 'showPicker', {
+      configurable: true,
+      value: showPicker,
+    });
+    const promessa = escolherData(null, '2026-11-01', '2026-11-20');
+    expect(showPicker).toHaveBeenCalled();
+    entradaAberta().dispatchEvent(new Event('cancel'));
+    await promessa;
+    delete (HTMLInputElement.prototype as { showPicker?: unknown }).showPicker;
+  });
+
+  it.each(['light', 'dark'] as const)(
+    'botão da data no tema %s: nome é o texto visível, foco volta após cancelar, sem violações',
+    async (esquema) => {
+      simularEsquema(esquema);
+      const { raiz, desmontar } = await montar(registrosDoDia20);
+      const botao = Array.from(raiz.querySelectorAll('[role="button"]')).find(
+        (elemento) => elemento.textContent === 'Novembro de 2026',
+      ) as HTMLElement;
+      expect(botao.hasAttribute('aria-label')).toBe(false);
+      expect(botao.getAttribute('tabindex')).not.toBe('-1');
+      await act(async () => botao.click());
+      expect(await violacoes(raiz)).toEqual([]);
+      expect(await violacoes(document.body)).toEqual([]);
+      await act(async () => {
+        entradaAberta().dispatchEvent(new Event('cancel'));
+      });
+      expect(document.activeElement).toBe(botao);
+      await desmontar();
+    },
+  );
+
+  it('escolher data de outro mês e ano atualiza a tela', async () => {
+    const { raiz, desmontar } = await montar(registrosDoDia20);
+    const botao = Array.from(raiz.querySelectorAll('[role="button"]')).find(
+      (elemento) => elemento.textContent === 'Novembro de 2026',
+    ) as HTMLElement;
+    await act(async () => botao.click());
+    await act(async () => escolher(entradaAberta(), '2025-03-10'));
+    expect(raiz.textContent).toContain('Março de 2025');
+    expect(document.activeElement).toBe(botao);
     await desmontar();
   });
 });

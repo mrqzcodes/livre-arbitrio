@@ -32,6 +32,11 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
 
+const mockEscolherData = jest.fn();
+jest.mock('../escolher-data', () => ({
+  escolherData: (...argumentos: unknown[]) => mockEscolherData(...argumentos),
+}));
+
 const dataDeHoje20 = new Date(2026, 10, 20, 12, 0);
 
 function fonteCom(registros: RegistroCompleto[]): FonteDeRegistros {
@@ -255,5 +260,54 @@ describe('título do dia e aviso de apagado', () => {
     await screen.unmount();
     await montar(registrosDoDia20);
     expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('escolher a data (MD-05)', () => {
+  const botaoDaData = () =>
+    screen.getByRole('button', { name: 'Novembro de 2026' });
+  const selecionados = () =>
+    screen
+      .getAllByRole('button')
+      .filter((botao) => botao.props['aria-pressed'] === true);
+
+  beforeEach(() => mockEscolherData.mockReset());
+
+  it('o nome do botão é o texto visível e o seletor abre com o limite em hoje', async () => {
+    mockEscolherData.mockResolvedValue(null);
+    await montar(registrosDoDia20);
+    await fireEvent.press(botaoDaData());
+    expect(mockEscolherData).toHaveBeenCalledWith(
+      expect.anything(),
+      '2026-11-01',
+      '2026-11-20',
+    );
+  });
+
+  it('troca de mês: vai ao dia escolhido e mostra o detalhe dele', async () => {
+    mockEscolherData.mockResolvedValue('2026-10-05');
+    await montar(registrosDoDia20);
+    await fireEvent.press(botaoDaData());
+    expect(await screen.findByText('Outubro de 2026')).toBeTruthy();
+    expect(screen.getByText('5 de outubro')).toBeTruthy();
+    expect(screen.getByText('Nenhum registro neste dia.')).toBeTruthy();
+    expect(selecionados()).toHaveLength(1);
+  });
+
+  it('troca de ano', async () => {
+    mockEscolherData.mockResolvedValue('2025-03-10');
+    await montar(registrosDoDia20);
+    await fireEvent.press(botaoDaData());
+    expect(await screen.findByText('Março de 2025')).toBeTruthy();
+    expect(selecionados()).toHaveLength(1);
+  });
+
+  it('cancelar mantém o mês e o dia', async () => {
+    mockEscolherData.mockResolvedValue(null);
+    await montar(registrosDoDia20);
+    await fireEvent.press(botaoDaData());
+    expect(screen.getByText('Novembro de 2026')).toBeTruthy();
+    expect(selecionados()).toHaveLength(1);
+    expect(screen.getByText('Peso do dia')).toBeTruthy();
   });
 });

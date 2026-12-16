@@ -39,28 +39,28 @@ class ErroInterno:
             return
         iniciou = False
 
-        async def enviar(msg: Message) -> None:
+        async def enviar(mensagem: Message) -> None:
             nonlocal iniciou
-            if msg["type"] == "http.response.start":
+            if mensagem["type"] == "http.response.start":
                 iniciou = True
-            await send(msg)
+            await send(mensagem)
 
         try:
             await self.app(scope, receive, enviar)
-        except Exception as e:
-            log.error("Erro interno: %s", type(e).__name__)
+        except Exception as excecao:
+            log.error("Erro interno: %s", type(excecao).__name__)
             if not iniciou:
                 resposta = JSONResponse({"erro": "Erro interno."}, status_code=500)
                 await resposta(scope, receive, send)
 
 
-async def entrada_invalida(_: Request, __: Exception) -> JSONResponse:
+async def entrada_invalida(requisicao: Request, excecao: Exception) -> JSONResponse:
     return JSONResponse({"erro": "Entrada inválida."}, status_code=422)
 
 
-async def erro_http(_: Request, e: Exception) -> JSONResponse:
-    # Mensagem fixa por status; nunca e.detail nem a URL.
-    status = e.status_code if isinstance(e, HTTPException) else 500
+async def erro_http(requisicao: Request, excecao: Exception) -> JSONResponse:
+    # Mensagem fixa por status; nunca excecao.detail nem a URL.
+    status = excecao.status_code if isinstance(excecao, HTTPException) else 500
     return JSONResponse({"erro": MENSAGENS.get(status, "Erro.")}, status_code=status)
 
 

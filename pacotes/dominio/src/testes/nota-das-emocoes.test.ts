@@ -5,7 +5,7 @@ import { PESO_POR_INTENSIDADE, notaDasEmocoes } from '../nota-das-emocoes';
 describe('notaDasEmocoes', () => {
   it('pesos cobrem exatamente as intensidades do catálogo', () => {
     expect(Object.keys(PESO_POR_INTENSIDADE).sort()).toEqual(
-      CATALOGO.intensidades.map((i) => i.codigo).sort(),
+      CATALOGO.intensidades.map((intensidade) => intensidade.codigo).sort(),
     );
   });
 
@@ -71,12 +71,12 @@ describe('notaDasEmocoes', () => {
   });
 
   it('não arredonda', () => {
-    const n = notaDasEmocoes([
+    const nota = notaDasEmocoes([
       { codigo: 'alegria', intensidade: 'baixa' },
       { codigo: 'medo', intensidade: 'baixa' },
       { codigo: 'raiva', intensidade: 'baixa' },
     ]);
-    expect(n).toBe((1 / 3) * 100);
+    expect(nota).toBe((1 / 3) * 100);
   });
 
   it('neutro sem intensidade na mistura vale média', () => {

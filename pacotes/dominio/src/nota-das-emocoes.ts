@@ -27,11 +27,13 @@ export function notaDasEmocoes(emocoes: readonly EmocaoMarcada[]): number {
   let leve = 0;
   let total = 0;
   for (const { codigo, intensidade } of emocoes) {
-    const emocao = CATALOGO.emocoes.find((e) => e.codigo === codigo);
+    const emocao = CATALOGO.emocoes.find(
+      (emocaoDoCatalogo) => emocaoDoCatalogo.codigo === codigo,
+    );
     if (!emocao) throw new Error(`emocao fora do catalogo: ${codigo}`);
-    const cod = intensidade ?? INTENSIDADE_PADRAO;
-    const peso = Object.hasOwn(PESO_POR_INTENSIDADE, cod)
-      ? PESO_POR_INTENSIDADE[cod]
+    const codigoDaIntensidade = intensidade ?? INTENSIDADE_PADRAO;
+    const peso = Object.hasOwn(PESO_POR_INTENSIDADE, codigoDaIntensidade)
+      ? PESO_POR_INTENSIDADE[codigoDaIntensidade]
       : undefined;
     if (peso === undefined)
       throw new Error(`intensidade invalida para ${codigo}`);

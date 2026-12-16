@@ -46,8 +46,8 @@ const completo = (): DadosDoDiario => ({
   pedidos_retorno: [],
 });
 
-const arquivo = (d = completo()): ArquivoExportado =>
-  montarArquivo(d, '2026-11-28T12:00:00Z');
+const arquivo = (dados = completo()): ArquivoExportado =>
+  montarArquivo(dados, '2026-11-28T12:00:00Z');
 const nenhum = {
   registros: [],
   analises: [],
@@ -56,20 +56,32 @@ const nenhum = {
 };
 
 type Solto = Record<string, unknown>;
-/** Objeto com a chave própria `k` (via JSON.parse) mais os campos de `o`. */
-const comChave = (o: unknown, k: string): Solto =>
-  JSON.parse(`{"${k}":{"a":1},${JSON.stringify(o).slice(1)}`) as Solto;
+/** Objeto com a chave própria `chave` (via JSON.parse) mais os campos de `objeto`. */
+const comChave = (objeto: unknown, chave: string): Solto =>
+  JSON.parse(`{"${chave}":{"a":1},${JSON.stringify(objeto).slice(1)}`) as Solto;
 
-type Nivel = [string, (a: ArquivoExportado, k: string) => unknown];
+type Nivel = [
+  string,
+  (arquivoOriginal: ArquivoExportado, chave: string) => unknown,
+];
 const tabela =
   (nome: keyof DadosDoDiario) =>
-  (a: ArquivoExportado, k: string): unknown => ({
-    ...a,
-    dados: { ...a.dados, [nome]: [comChave(a.dados[nome][0], k)] },
+  (arquivoOriginal: ArquivoExportado, chave: string): unknown => ({
+    ...arquivoOriginal,
+    dados: {
+      ...arquivoOriginal.dados,
+      [nome]: [comChave(arquivoOriginal.dados[nome][0], chave)],
+    },
   });
 const niveis: Nivel[] = [
-  ['arquivo', (a, k) => comChave(a, k)],
-  ['dados', (a, k) => ({ ...a, dados: comChave(a.dados, k) })],
+  ['arquivo', (arquivoOriginal, chave) => comChave(arquivoOriginal, chave)],
+  [
+    'dados',
+    (arquivoOriginal, chave) => ({
+      ...arquivoOriginal,
+      dados: comChave(arquivoOriginal.dados, chave),
+    }),
+  ],
   ['dados.registros[0]', tabela('registros')],
   ['dados.registro_pilares[0]', tabela('registro_pilares')],
   ['dados.registro_emocoes[0]', tabela('registro_emocoes')],
@@ -77,13 +89,13 @@ const niveis: Nivel[] = [
 ];
 const casos = niveis.flatMap(([caminho, montar]) =>
   ['__proto__', 'constructor', 'toString'].map(
-    (k) => [caminho, k, montar] as const,
+    (chave) => [caminho, chave, montar] as const,
   ),
 );
 
 describe('chaves de protótipo e cópias', () => {
-  it.each(casos)('em %s, a chave %s é recusada', (caminho, k, montar) => {
-    expect(validarArquivo(montar(arquivo(), k))).toEqual({
+  it.each(casos)('em %s, a chave %s é recusada', (caminho, chave, montar) => {
+    expect(validarArquivo(montar(arquivo(), chave))).toEqual({
       valido: false,
       erros: [`${caminho}: campo não permitido`],
     });
@@ -91,18 +103,18 @@ describe('chaves de protótipo e cópias', () => {
 
   it.each(['__proto__', 'constructor', 'toString'])(
     'em dados.preferencias[0], a chave %s é descartada e o arquivo vale',
-    (k) => {
-      const a = arquivo();
-      const linha = comChave(a.dados.preferencias[0]!, k);
-      const r = validarArquivo({
-        ...a,
-        dados: { ...a.dados, preferencias: [linha] },
+    (chave) => {
+      const arquivoPronto = arquivo();
+      const linha = comChave(arquivoPronto.dados.preferencias[0]!, chave);
+      const validacao = validarArquivo({
+        ...arquivoPronto,
+        dados: { ...arquivoPronto.dados, preferencias: [linha] },
       });
-      expect(r.valido).toBe(true);
-      if (r.valido) {
-        const p = r.arquivo.dados.preferencias[0]!;
-        expect(Object.keys(p)).toEqual(['chave', 'valor']);
-        expect(Object.getPrototypeOf(p)).toBe(Object.prototype);
+      expect(validacao.valido).toBe(true);
+      if (validacao.valido) {
+        const preferencia = validacao.arquivo.dados.preferencias[0]!;
+        expect(Object.keys(preferencia)).toEqual(['chave', 'valor']);
+        expect(Object.getPrototypeOf(preferencia)).toBe(Object.prototype);
       }
       expect(({} as Record<string, unknown>).a).toBeUndefined();
       expect(Object.keys(Object.prototype)).toEqual([]);
@@ -110,46 +122,50 @@ describe('chaves de protótipo e cópias', () => {
   );
 
   it('valor herdado do protótipo não conta como campo', () => {
-    const sem = Object.create({ formato: 'livre-arbitrio-diario' });
-    expect(validarArquivo(sem).valido).toBe(false);
+    const objetoHerdado = Object.create({ formato: 'livre-arbitrio-diario' });
+    expect(validarArquivo(objetoHerdado).valido).toBe(false);
   });
 
   it('o arquivo validado é cópia', () => {
-    const a = JSON.parse(JSON.stringify(arquivo())) as ArquivoExportado;
-    const r = validarArquivo(a);
-    expect(r.valido).toBe(true);
-    if (r.valido) {
-      expect(r.arquivo).toEqual({
-        ...a,
-        dados: { ...a.dados, consentimentos: [] },
+    const arquivoCopiado = JSON.parse(
+      JSON.stringify(arquivo()),
+    ) as ArquivoExportado;
+    const validacao = validarArquivo(arquivoCopiado);
+    expect(validacao.valido).toBe(true);
+    if (validacao.valido) {
+      expect(validacao.arquivo).toEqual({
+        ...arquivoCopiado,
+        dados: { ...arquivoCopiado.dados, consentimentos: [] },
       });
-      expect(r.arquivo).not.toBe(a);
-      expect(r.arquivo.dados.registros[0]).not.toBe(a.dados.registros[0]);
-      expect(r.arquivo.dados.preferencias[0]!.valor).not.toBe(
-        a.dados.preferencias[0]!.valor,
+      expect(validacao.arquivo).not.toBe(arquivoCopiado);
+      expect(validacao.arquivo.dados.registros[0]).not.toBe(
+        arquivoCopiado.dados.registros[0],
+      );
+      expect(validacao.arquivo.dados.preferencias[0]!.valor).not.toBe(
+        arquivoCopiado.dados.preferencias[0]!.valor,
       );
     }
   });
 
   it('limita a quantidade de erros', () => {
-    const d = completo();
-    d.registros = Array.from({ length: 200 }, (_, i) =>
-      registro(`x${i}`, { tipo: 'invalido' as never }),
+    const dados = completo();
+    dados.registros = Array.from({ length: 200 }, (_ignorado, posicao) =>
+      registro(`x${posicao}`, { tipo: 'invalido' as never }),
     );
-    const r = validarArquivo(arquivo(d));
-    expect(r.valido).toBe(false);
-    expect(!r.valido && r.erros.length).toBe(50);
+    const validacao = validarArquivo(arquivo(dados));
+    expect(validacao.valido).toBe(false);
+    expect(!validacao.valido && validacao.erros.length).toBe(50);
   });
 });
 
 describe('regras extras do plano', () => {
   it('retorno ligado a uma vivência guardada é recusado', () => {
-    const d = completo();
-    d.registros = [registro('r3', { tipo: 'retorno', escolha_id: 'r1' })];
-    d.registro_pilares = [];
-    d.registro_emocoes = [];
-    d.analises = [];
-    const plano = planejarImportacao(arquivo(d), {
+    const dados = completo();
+    dados.registros = [registro('r3', { tipo: 'retorno', escolha_id: 'r1' })];
+    dados.registro_pilares = [];
+    dados.registro_emocoes = [];
+    dados.analises = [];
+    const plano = planejarImportacao(arquivo(dados), {
       registros: ['r1'],
       analises: [],
       escolhas: [],
@@ -171,11 +187,11 @@ describe('regras extras do plano', () => {
     ['nivel_ia', 6],
     ['nivel_ia', 2.5],
   ])('recusa %s = %p', (campo, valor) => {
-    const d = completo();
-    d.registros = [registro('r1', { [campo]: valor })];
-    d.registro_pilares = [];
-    d.registro_emocoes = [];
-    expect(planejarImportacao(arquivo(d), nenhum).contagem).toEqual({
+    const dados = completo();
+    dados.registros = [registro('r1', { [campo]: valor })];
+    dados.registro_pilares = [];
+    dados.registro_emocoes = [];
+    expect(planejarImportacao(arquivo(dados), nenhum).contagem).toEqual({
       entraram: 1,
       ja_existiam: 0,
       recusados: 1,
@@ -183,8 +199,8 @@ describe('regras extras do plano', () => {
   });
 
   it('aceita limites e null', () => {
-    const d = completo();
-    d.registros = [
+    const dados = completo();
+    dados.registros = [
       registro('r1', {
         peso_final: 100,
         nota_emocoes: 0,
@@ -192,8 +208,10 @@ describe('regras extras do plano', () => {
         nivel_ia: 5,
       }),
     ];
-    d.registro_pilares = [];
-    d.registro_emocoes = [];
-    expect(planejarImportacao(arquivo(d), nenhum).contagem.recusados).toBe(0);
+    dados.registro_pilares = [];
+    dados.registro_emocoes = [];
+    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
+      0,
+    );
   });
 });

@@ -15,13 +15,16 @@ describe('notaDaIaPeloNivel', () => {
     expect([1, 2, 3, 4, 5].map(notaDaIaPeloNivel)).toEqual([
       0, 25, 50, 75, 100,
     ]);
-    for (const n of CATALOGO.regua)
-      expect(notaDaIaPeloNivel(n.nivel)).toBe(n.percentual_leve);
+    for (const nivel of CATALOGO.regua)
+      expect(notaDaIaPeloNivel(nivel.nivel)).toBe(nivel.percentual_leve);
   });
 
-  it.each([0, 6, -1, 2.5, NaN, Infinity])('rejeita nível inválido %p', (n) => {
-    expect(() => notaDaIaPeloNivel(n)).toThrow(/^nivel da ia invalido$/);
-  });
+  it.each([0, 6, -1, 2.5, NaN, Infinity])(
+    'rejeita nível inválido %p',
+    (nivel) => {
+      expect(() => notaDaIaPeloNivel(nivel)).toThrow(/^nivel da ia invalido$/);
+    },
+  );
 });
 
 describe('pesoFinal', () => {
@@ -30,10 +33,10 @@ describe('pesoFinal', () => {
   });
 
   it('nível 2 (25) e emoções 50 dão 35', () => {
-    const r = pesoFinal(EMOCOES_50, 2);
-    expect(r.nota_emocoes).toBe(50);
-    expect(r.nota_ia).toBe(25);
-    expect(r.peso_final).toBe(35);
+    const resultado = pesoFinal(EMOCOES_50, 2);
+    expect(resultado.nota_emocoes).toBe(50);
+    expect(resultado.nota_ia).toBe(25);
+    expect(resultado.peso_final).toBe(35);
   });
 
   it.each([
@@ -47,10 +50,10 @@ describe('pesoFinal', () => {
   });
 
   it('com nota da IA devolve as duas notas separadas', () => {
-    const r = pesoFinal(EMOCOES_100, 1);
-    expect(r.nota_emocoes).toBe(100);
-    expect(r.nota_ia).toBe(0);
-    expect(r.peso_final).toBeCloseTo(40, 10);
+    const resultado = pesoFinal(EMOCOES_100, 1);
+    expect(resultado.nota_emocoes).toBe(100);
+    expect(resultado.nota_ia).toBe(0);
+    expect(resultado.peso_final).toBeCloseTo(40, 10);
   });
 
   it.each([undefined, null])(
@@ -69,10 +72,10 @@ describe('pesoFinal', () => {
       { codigo: 'alegria', intensidade: 'baixa' },
       { codigo: 'tristeza', intensidade: 'alta' },
     ];
-    const r = pesoFinal(emocoes);
-    expect(r.nota_ia).toBeNull();
-    expect(r.peso_final).toBe(r.nota_emocoes);
-    expect(r.peso_final).toBeCloseTo(100 / 3, 10);
+    const resultado = pesoFinal(emocoes);
+    expect(resultado.nota_ia).toBeNull();
+    expect(resultado.peso_final).toBe(resultado.nota_emocoes);
+    expect(resultado.peso_final).toBeCloseTo(100 / 3, 10);
   });
 
   it('nível inválido lança sem o valor na mensagem', () => {
@@ -81,8 +84,10 @@ describe('pesoFinal', () => {
 
   it.each([0, 2.5, NaN, 7])(
     'nível %p inválido lança e nunca vale sem leitura',
-    (n) => {
-      expect(() => pesoFinal(EMOCOES_50, n)).toThrow(/^nivel da ia invalido$/);
+    (nivel) => {
+      expect(() => pesoFinal(EMOCOES_50, nivel)).toThrow(
+        /^nivel da ia invalido$/,
+      );
     },
   );
 

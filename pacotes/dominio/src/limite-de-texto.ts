@@ -9,7 +9,7 @@ export const LIMITE_DE_CARACTERES = 5000;
 const segmentador = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 function grafemas(texto: string): string[] {
-  return Array.from(segmentador.segment(texto), (s) => s.segment);
+  return Array.from(segmentador.segment(texto), (segmento) => segmento.segment);
 }
 
 /** Conta os caracteres como a pessoa vê, por grafema. */
@@ -24,10 +24,10 @@ export function dentroDoLimite(texto: string): boolean {
 
 /** Corta o texto no limite sem quebrar um grafema. */
 export function cortarNoLimite(texto: string): string {
-  const g = grafemas(texto);
-  return g.length <= LIMITE_DE_CARACTERES
+  const grafemasDoTexto = grafemas(texto);
+  return grafemasDoTexto.length <= LIMITE_DE_CARACTERES
     ? texto
-    : g.slice(0, LIMITE_DE_CARACTERES).join('');
+    : grafemasDoTexto.slice(0, LIMITE_DE_CARACTERES).join('');
 }
 
 export type RascunhoDeContinuacao = SelecaoDoRegistro & {

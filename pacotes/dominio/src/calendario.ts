@@ -50,24 +50,27 @@ const MESES = [
 type Placar = { n: number; recente: number };
 
 function contar(placar: Map<string, Placar>, chave: string, instante: number) {
-  const p = placar.get(chave) ?? { n: 0, recente: -Infinity };
-  p.n += 1;
-  p.recente = Math.max(p.recente, instante);
-  placar.set(chave, p);
+  const placarDaChave = placar.get(chave) ?? { n: 0, recente: -Infinity };
+  placarDaChave.n += 1;
+  placarDaChave.recente = Math.max(placarDaChave.recente, instante);
+  placar.set(chave, placarDaChave);
 }
 
 /** Mais registros; empate: criado_em mais recente; empate total: menor código. */
 function vencedor(placar: Map<string, Placar>): string | null {
   let melhor: string | null = null;
-  for (const [c, p] of placar) {
-    const m = melhor === null ? null : placar.get(melhor);
+  for (const [chave, placarDaChave] of placar) {
+    const placarDoMelhor = melhor === null ? null : placar.get(melhor);
     if (
-      !m ||
-      p.n > m.n ||
-      (p.n === m.n && p.recente > m.recente) ||
-      (p.n === m.n && p.recente === m.recente && c < (melhor as string))
+      !placarDoMelhor ||
+      placarDaChave.n > placarDoMelhor.n ||
+      (placarDaChave.n === placarDoMelhor.n &&
+        placarDaChave.recente > placarDoMelhor.recente) ||
+      (placarDaChave.n === placarDoMelhor.n &&
+        placarDaChave.recente === placarDoMelhor.recente &&
+        chave < (melhor as string))
     ) {
-      melhor = c;
+      melhor = chave;
     }
   }
   return melhor;
@@ -77,19 +80,22 @@ function predominante(
   registros: readonly RegistroDoCalendario[],
 ): EmocaoPredominante | null {
   const emocoes = new Map<string, Placar>();
-  const instante = (r: RegistroDoCalendario) => Date.parse(r.criado_em);
-  for (const r of registros) {
-    for (const e of new Set(r.emocoes.map((x) => x.emocao))) {
-      contar(emocoes, e, instante(r));
+  const instante = (registro: RegistroDoCalendario) =>
+    Date.parse(registro.criado_em);
+  for (const registro of registros) {
+    for (const codigoDaEmocao of new Set(
+      registro.emocoes.map((emocaoDoRegistro) => emocaoDoRegistro.emocao),
+    )) {
+      contar(emocoes, codigoDaEmocao, instante(registro));
     }
   }
   const emocao = vencedor(emocoes);
   if (emocao === null) return null;
   const intensidades = new Map<string, Placar>();
-  for (const r of registros) {
-    for (const e of r.emocoes) {
-      if (e.emocao === emocao && e.intensidade) {
-        contar(intensidades, e.intensidade, instante(r));
+  for (const registro of registros) {
+    for (const emocaoDoRegistro of registro.emocoes) {
+      if (emocaoDoRegistro.emocao === emocao && emocaoDoRegistro.intensidade) {
+        contar(intensidades, emocaoDoRegistro.intensidade, instante(registro));
       }
     }
   }
@@ -101,9 +107,9 @@ export function diaDoCalendario(
   registros: readonly RegistroDoCalendario[],
   dia: string,
 ): DiaDoCalendario {
-  const [, mes, d] = lerDia(dia);
+  const [, mes, diaDoMes] = lerDia(dia);
   const peso = bateriaDoDia(registros, dia);
-  const doDia = registros.filter((r) => r.dia_local === dia);
+  const doDia = registros.filter((registro) => registro.dia_local === dia);
   const marcador = percentuaisExibidos(peso);
   return {
     dia,
@@ -112,7 +118,7 @@ export function diaDoCalendario(
     emocao_predominante: predominante(doDia),
     marcador,
     nome_acessivel: marcador
-      ? `${d} de ${MESES[mes - 1]}: Leve ${marcador.leve}%, Pesado ${marcador.pesado}%`
+      ? `${diaDoMes} de ${MESES[mes - 1]}: Leve ${marcador.leve}%, Pesado ${marcador.pesado}%`
       : null,
   };
 }
@@ -126,7 +132,10 @@ export function mesDoCalendario(
   const total = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
   const prefixo = `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-`;
   lerDia(`${prefixo}01`);
-  return Array.from({ length: total }, (_, i) =>
-    diaDoCalendario(registros, `${prefixo}${String(i + 1).padStart(2, '0')}`),
+  return Array.from({ length: total }, (_ignorado, posicao) =>
+    diaDoCalendario(
+      registros,
+      `${prefixo}${String(posicao + 1).padStart(2, '0')}`,
+    ),
   );
 }

@@ -43,43 +43,48 @@ export type Evolucao = {
 
 const DIA_MS = 86_400_000;
 
-const texto = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+const texto = (milissegundos: number): string =>
+  new Date(milissegundos).toISOString().slice(0, 10);
 
 /** Primeiro e último dia do período que contém `dia`. Semana: domingo a sábado. */
 function limites(periodo: PeriodoDaEvolucao, dia: string): [string, string] {
-  const [a, m, d] = lerDia(dia);
+  const [ano, mes, diaDoMes] = lerDia(dia);
   if (periodo === 'mes') {
-    return [texto(Date.UTC(a, m - 1, 1)), texto(Date.UTC(a, m, 0))];
+    return [texto(Date.UTC(ano, mes - 1, 1)), texto(Date.UTC(ano, mes, 0))];
   }
-  const ms = Date.UTC(a, m - 1, d);
-  const inicio = ms - new Date(ms).getUTCDay() * DIA_MS;
+  const milissegundos = Date.UTC(ano, mes - 1, diaDoMes);
+  const inicio = milissegundos - new Date(milissegundos).getUTCDay() * DIA_MS;
   return [texto(inicio), texto(inicio + 6 * DIA_MS)];
 }
 
 function diaAnterior(dia: string): string {
-  const [a, m, d] = lerDia(dia);
-  return texto(Date.UTC(a, m - 1, d - 1));
+  const [ano, mes, diaDoMes] = lerDia(dia);
+  return texto(Date.UTC(ano, mes - 1, diaDoMes - 1));
 }
 
 function maisPresente(
   registros: readonly RegistroDaEvolucao[],
-  codigos: (r: RegistroDaEvolucao) => string[],
+  codigos: (registro: RegistroDaEvolucao) => string[],
 ): string | null {
   const placar = new Map<string, { n: number; recente: string }>();
-  for (const r of registros) {
-    for (const c of new Set(codigos(r))) {
-      const atual = placar.get(c) ?? { n: 0, recente: '' };
+  for (const registro of registros) {
+    for (const codigo of new Set(codigos(registro))) {
+      const atual = placar.get(codigo) ?? { n: 0, recente: '' };
       atual.n += 1;
-      if (r.criado_em > atual.recente) atual.recente = r.criado_em;
-      placar.set(c, atual);
+      if (registro.criado_em > atual.recente)
+        atual.recente = registro.criado_em;
+      placar.set(codigo, atual);
     }
   }
   let vencedor: string | null = null;
   let melhor = { n: 0, recente: '' };
-  for (const [c, v] of placar) {
-    if (v.n > melhor.n || (v.n === melhor.n && v.recente > melhor.recente)) {
-      vencedor = c;
-      melhor = v;
+  for (const [codigo, placarDoCodigo] of placar) {
+    if (
+      placarDoCodigo.n > melhor.n ||
+      (placarDoCodigo.n === melhor.n && placarDoCodigo.recente > melhor.recente)
+    ) {
+      vencedor = codigo;
+      melhor = placarDoCodigo;
     }
   }
   return vencedor;
@@ -90,12 +95,13 @@ function estatisticas(
 ): EstatisticasDaEvolucao {
   return {
     total_registros: registros.length,
-    total_escolhas: registros.filter((r) => r.tipo === 'escolha').length,
-    emocao_mais_presente: maisPresente(registros, (r) =>
-      r.emocoes.map((e) => e.emocao),
+    total_escolhas: registros.filter((registro) => registro.tipo === 'escolha')
+      .length,
+    emocao_mais_presente: maisPresente(registros, (registro) =>
+      registro.emocoes.map((emocao) => emocao.emocao),
     ),
-    pilar_mais_presente: maisPresente(registros, (r) =>
-      r.pilares.map((p) => p.pilar),
+    pilar_mais_presente: maisPresente(registros, (registro) =>
+      registro.pilares.map((pilar) => pilar.pilar),
     ),
   };
 }
@@ -103,7 +109,10 @@ function estatisticas(
 /** % Leve médio (média simples do peso_final) arredondado; null sem registros. */
 function leveMedio(registros: readonly RegistroDaEvolucao[]): number | null {
   if (registros.length === 0) return null;
-  const soma = registros.reduce((s, r) => s + validarPeso(r.peso_final), 0);
+  const soma = registros.reduce(
+    (somaParcial, registro) => somaParcial + validarPeso(registro.peso_final),
+    0,
+  );
   return percentuaisExibidos(soma / registros.length)?.leve ?? null;
 }
 
@@ -122,12 +131,18 @@ export function evolucao(
 ): Evolucao {
   const [inicio, fim] = limites(periodo, referencia);
   const [inicioAnterior, fimAnterior] = limites(periodo, diaAnterior(inicio));
-  for (const r of registros) lerDia(r.dia_local);
+  for (const registro of registros) lerDia(registro.dia_local);
   const conjunto = soEscolhas
-    ? registros.filter((r) => r.tipo === 'escolha' || r.tipo === 'retorno')
+    ? registros.filter(
+        (registro) =>
+          registro.tipo === 'escolha' || registro.tipo === 'retorno',
+      )
     : registros;
-  const entre = (de: string, ate: string) =>
-    conjunto.filter((r) => r.dia_local >= de && r.dia_local <= ate);
+  const entre = (diaInicial: string, diaFinal: string) =>
+    conjunto.filter(
+      (registro) =>
+        registro.dia_local >= diaInicial && registro.dia_local <= diaFinal,
+    );
   const doPeriodo = entre(inicio, fim);
   const atual = leveMedio(doPeriodo);
   const anterior = leveMedio(entre(inicioAnterior, fimAnterior));

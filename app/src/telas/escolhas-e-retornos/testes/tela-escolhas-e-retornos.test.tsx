@@ -241,7 +241,7 @@ describe('Seções que somem e área vazia', () => {
     expect(screen.getByText('Nenhuma escolha registrada ainda.')).toBeTruthy();
   });
 
-  it('na falha da leitura, nada de lista, nenhuma mensagem inventada e nenhum log', async () => {
+  it('na falha da leitura, nada de lista, a mensagem aprovada e nenhum log', async () => {
     const espioes = (['log', 'warn', 'error'] as const).map((m) =>
       jest.spyOn(console, m).mockImplementation(() => {}),
     );
@@ -254,6 +254,11 @@ describe('Seções que somem e área vazia', () => {
     });
     expect(screen.queryByText('Nenhuma escolha registrada ainda.')).toBeNull();
     expect(screen.queryAllByRole('list')).toHaveLength(0);
+    expect(
+      screen.getByText(
+        'Não foi possível carregar suas escolhas e retornos. Tente novamente.',
+      ),
+    ).toBeTruthy();
     espioes.forEach((e) => expect(e).not.toHaveBeenCalled());
   });
 

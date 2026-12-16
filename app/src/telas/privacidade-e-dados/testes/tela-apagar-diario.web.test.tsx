@@ -74,6 +74,7 @@ beforeEach(() => {
   react = createRoot(raiz);
 });
 afterEach(async () => {
+  apagarDiario.mockReset();
   await act(async () => react.unmount());
   raiz.remove();
 });
@@ -113,6 +114,34 @@ describe.each(['light', 'dark'] as const)('Apagar o diário no tema %s', (e) => 
     expect(await violacoes()).toEqual([]);
   });
 });
+
+describe.each(['light', 'dark'] as const)(
+  'Falha ao apagar o diário no tema %s',
+  (esquema) => {
+    it('alerta próprio, palavra mantida, foco no botão, sem violações e nova falha anunciada de novo', async () => {
+      apagarDiario.mockRejectedValue(new Error('x'));
+      await montar(esquema);
+      await act(async () => userEvent.type(campo(), 'apagar'));
+      const botaoApagar = botao(textos.apagarDiario);
+      botaoApagar.focus();
+      await act(async () => userEvent.click(botaoApagar));
+      const primeiro = raiz.querySelector('[role="alert"]');
+      expect(primeiro?.textContent).toBe(textos.erroAoApagar);
+      expect(raiz.textContent).not.toContain(textos.erroDoCampo);
+      expect(campo().value).toBe('apagar');
+      expect(campo().getAttribute('aria-invalid')).toBe('false');
+      expect(document.activeElement).toBe(botaoApagar);
+      expect(await violacoes()).toEqual([]);
+      await act(async () => userEvent.click(botaoApagar));
+      const segundo = raiz.querySelector('[role="alert"]');
+      expect(segundo?.textContent).toBe(textos.erroAoApagar);
+      expect(segundo).not.toBe(primeiro);
+      expect(raiz.querySelectorAll('[role="alert"]')).toHaveLength(1);
+      expect(apagarDiario).toHaveBeenCalledTimes(2);
+      expect(haAvisoDeApagado()).toBe(false);
+    });
+  },
+);
 
 describe('Apagar o diário no navegador', () => {
   it('Enter no campo passa pela checagem; com a palavra, apaga', async () => {

@@ -4,12 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
+import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { espaco } from '../../ui/tokens';
 import { definirAvisoDeApagado } from '../diario/aviso-de-apagado';
 import { ResumoDoRegistro, Texto, TituloDaPagina } from './blocos';
 import {
   botoesDeApagar,
+  erroAoApagarRegistro,
   frasesDaConfirmacao,
   textoDoApagado,
   titulosDaConfirmacao,
@@ -55,6 +57,7 @@ export function TelaApagarRegistro({
   const roteador = useRouter();
   const leitura = useRegistroAberto(id, repositorio);
   const [apagando, definirApagando] = useState(false);
+  const [falhou, definirFalhou] = useState(false);
   // A guarda é um ref: dois toques antes da nova renderização não apagam duas vezes.
   const emAndamento = useRef(false);
   const cancelar = useVoltar(
@@ -72,14 +75,16 @@ export function TelaApagarRegistro({
     if (emAndamento.current || !id) return;
     emAndamento.current = true;
     definirApagando(true);
+    definirFalhou(false);
     let apagados: string[];
     try {
       apagados = await repositorio.apagarRegistro(id);
     } catch {
-      // Nada foi apagado: a pessoa continua na confirmação, e o erro não vai a
-      // log (pode carregar conteúdo de registro).
+      // Nada foi apagado: a pessoa continua na confirmação com a mensagem
+      // aprovada, e o erro não vai a log (pode carregar conteúdo de registro).
       emAndamento.current = false;
       definirApagando(false);
+      definirFalhou(true);
       return;
     }
     if (apagados.length > 0)
@@ -99,6 +104,13 @@ export function TelaApagarRegistro({
           <Texto key={frase} texto={frase} />
         ))}
       </View>
+      {falhou ? (
+        <MensagemDeErro
+          id="erro-ao-apagar"
+          texto={erroAoApagarRegistro}
+          alerta
+        />
+      ) : null}
       <View style={estilos.botoes}>
         <Botao
           rotulo="Cancelar"

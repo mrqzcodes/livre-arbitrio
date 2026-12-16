@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
+import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { espaco } from '../../ui/tokens';
 import { definirAvisoDeApagado } from '../diario/aviso-de-apagado';
@@ -13,6 +14,7 @@ import { hrefDoRegistro, useVoltar } from './rotas';
 import {
   avisoDoPedidoApagado,
   botaoApagarPedido,
+  erroAoApagarPedido,
   frasesDaConfirmacaoDoPedido,
   tituloDaConfirmacaoDoPedido,
 } from './textos-do-pedido';
@@ -44,9 +46,9 @@ type Props = {
 
 // Confirmação de apagar o pedido de retorno (ER-03; D-04), no padrão da
 // confirmação de apagar do D-03. Só o pedido sai: a escolha fica como está.
-// Depois de apagar, volta à escolha aberta, que mostra o aviso. Na falha, não
-// há mensagem: o botão é liberado de novo e o erro não vai a log (pode
-// carregar conteúdo de registro).
+// Depois de apagar, volta à escolha aberta, que mostra o aviso. Na falha, mostra
+// a mensagem aprovada e libera o botão; o erro não vai a log (pode carregar
+// conteúdo de registro).
 export function TelaApagarPedido({
   id,
   origem,
@@ -57,6 +59,7 @@ export function TelaApagarPedido({
   const roteador = useRouter();
   const leitura = useRegistroAberto(id, repositorio);
   const [apagando, definirApagando] = useState(false);
+  const [falhou, definirFalhou] = useState(false);
   // A guarda é um ref: dois toques antes da nova renderização não apagam duas vezes.
   const emAndamento = useRef(false);
   const aEscolha = id ? hrefDoRegistro({ id, origem, via }) : (origem as Href);
@@ -76,11 +79,13 @@ export function TelaApagarPedido({
     if (emAndamento.current || !id) return;
     emAndamento.current = true;
     definirApagando(true);
+    definirFalhou(false);
     try {
       await repositorio.apagarPedidoDeRetorno(id);
     } catch {
       emAndamento.current = false;
       definirApagando(false);
+      definirFalhou(true);
       return;
     }
     definirAvisoDeApagado(avisoDoPedidoApagado);
@@ -99,6 +104,9 @@ export function TelaApagarPedido({
           <Texto key={frase} texto={frase} />
         ))}
       </View>
+      {falhou ? (
+        <MensagemDeErro id="erro-ao-apagar" texto={erroAoApagarPedido} alerta />
+      ) : null}
       <View style={estilos.botoes}>
         <Botao
           rotulo="Cancelar"

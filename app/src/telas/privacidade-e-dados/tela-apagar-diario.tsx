@@ -5,6 +5,7 @@ import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
 import { CampoDeTexto } from '../../ui/campo-de-texto';
+import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular } from '../../ui/layout';
 import {
@@ -52,6 +53,7 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
   const [digitado, definirDigitado] = useState('');
   const [comErro, definirComErro] = useState(false);
   const [apagando, definirApagando] = useState(false);
+  const [falhou, definirFalhou] = useState(false);
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
   // A guarda é um ref: dois toques antes da nova renderização não apagam duas vezes.
   const emAndamento = useRef(false);
@@ -67,21 +69,26 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
 
   async function apagar() {
     if (emAndamento.current) return;
+    // A mensagem sai antes de cada tentativa: assim o leitor de tela anuncia
+    // de novo uma segunda falha. Cada tentativa mostra só o erro dela.
+    definirFalhou(false);
     if (!palavraConfere(digitado)) {
       definirComErro(true);
       definirTentativa((n) => n + 1);
       campo.current?.focus();
       return;
     }
+    definirComErro(false);
     emAndamento.current = true;
     definirApagando(true);
     try {
       await repositorio.apagarDiario();
     } catch {
       // Nada foi apagado: a pessoa continua na página com a palavra digitada,
-      // e o erro não vai a log. Não há texto aprovado para essa falha.
+      // e a mensagem aprovada aparece; o erro não vai a log.
       emAndamento.current = false;
       definirApagando(false);
+      definirFalhou(true);
       return;
     }
     // Só depois de concluir; o portão mostra as boas-vindas.
@@ -123,6 +130,13 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
         referencia={campo}
         tentativaDoErro={tentativa}
       />
+      {falhou ? (
+        <MensagemDeErro
+          id="erro-ao-apagar"
+          texto={textos.erroAoApagar}
+          alerta
+        />
+      ) : null}
       <View style={estilos.botoes}>
         <Botao
           rotulo={textos.cancelar}

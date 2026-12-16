@@ -22,3 +22,7 @@ export const frasesDaConfirmacaoDoPedido = [
 ];
 export const botaoApagarPedido = 'Apagar pedido';
 export const avisoDoPedidoApagado = 'Pedido de retorno apagado.';
+
+// Aprovado pelo Eli em 15/12/2026 (D-04).
+export const erroAoApagarPedido =
+  'Não foi possível apagar o pedido de retorno. Tente novamente.';

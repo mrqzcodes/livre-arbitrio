@@ -100,4 +100,23 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });
+
+  it('falha ao carregar: alerta com a mensagem aprovada, sem violações', async () => {
+    const { raiz, desmontar } = await montar(
+      <TelaEscolhasERetornos
+        fonte={{
+          observarRegistros: (_ouvinte, aoFalhar) => {
+            aoFalhar?.(new Error('x'));
+            return () => {};
+          },
+          listarMarcas: async () => [],
+        }}
+      />,
+    );
+    expect(raiz.querySelector('[role="alert"]')?.textContent).toBe(
+      'Não foi possível carregar suas escolhas e retornos. Tente novamente.',
+    );
+    expect(await violacoes(raiz)).toEqual([]);
+    await desmontar();
+  });
 });

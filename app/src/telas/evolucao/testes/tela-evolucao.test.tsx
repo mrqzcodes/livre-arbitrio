@@ -118,7 +118,8 @@ describe.each(['claro', 'escuro'] as const)('Evolução no tema %s', (tema) => {
     expect(screen.getByText('Pesado 50%')).toBeTruthy();
     expect(screen.getByText('Leve 60%')).toBeTruthy();
     expect(screen.getByText('Pesado 40%')).toBeTruthy();
-    expect(screen.getByText('Estatísticas')).toBeTruthy();
+    expect(screen.queryByText('Estatísticas')).toBeNull();
+    expect(screen.getByLabelText('Estatísticas')).toBeTruthy();
     expect(screen.getByText('Registros')).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();
     expect(screen.getByText('Escolhas')).toBeTruthy();
@@ -248,7 +249,7 @@ describe('Evolução: estatísticas e estados', () => {
     expect(JSON.stringify(itemEmUmaColuna?.props.style)).toContain('100%');
   });
 
-  it('as estatísticas formam uma região nomeada pelo título', async () => {
+  it('as estatísticas formam uma região nomeada, sem título visível', async () => {
     await montar(registrosBase);
     expect(screen.getByLabelText('Estatísticas').props.role).toBe('region');
   });
@@ -259,7 +260,7 @@ describe('Evolução: estatísticas e estados', () => {
     expect(screen.getByText('Meu diário')).toBeTruthy();
     await fonteDeTeste.falhar();
     expect(screen.queryByText('Peso por período')).toBeNull();
-    expect(screen.queryByText('Estatísticas')).toBeNull();
+    expect(screen.queryByLabelText('Estatísticas')).toBeNull();
   });
 
   it('sem registro nenhum: período vazio, sem erro', async () => {

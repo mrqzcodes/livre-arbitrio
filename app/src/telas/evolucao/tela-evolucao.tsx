@@ -87,7 +87,6 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       justifyContent: 'space-between',
       gap: espaco.p8,
     },
-    estatisticas: { gap: espaco.p8 },
     grade: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 },
     item: {
       flexGrow: 1,
@@ -240,36 +239,31 @@ function Estatisticas({ visao }: { visao: VisaoDaEvolucao }) {
   const rotulos = textos.rotulosDasEstatisticas;
   return (
     <View role="region" aria-label={textos.tituloDasEstatisticas}>
-      <View style={estilos.estatisticas}>
-        <Text role="heading" aria-level={2} style={estilos.titulo}>
-          {textos.tituloDasEstatisticas}
-        </Text>
-        <View style={estilos.grade}>
-          <ItemDeEstatistica
-            icone="calendario"
-            rotulo={rotulos.registros}
-            valor={registros}
-            umaColuna={umaColuna}
-          />
-          <ItemDeEstatistica
-            icone="feito"
-            rotulo={rotulos.escolhas}
-            valor={escolhas}
-            umaColuna={umaColuna}
-          />
-          <ItemDeEstatistica
-            icone="coracao"
-            rotulo={rotulos.emocao}
-            valor={visao.emocao}
-            umaColuna={umaColuna}
-          />
-          <ItemDeEstatistica
-            icone="camadas"
-            rotulo={rotulos.pilar}
-            valor={visao.pilar}
-            umaColuna={umaColuna}
-          />
-        </View>
+      <View style={estilos.grade}>
+        <ItemDeEstatistica
+          icone="calendario"
+          rotulo={rotulos.registros}
+          valor={registros}
+          umaColuna={umaColuna}
+        />
+        <ItemDeEstatistica
+          icone="feito"
+          rotulo={rotulos.escolhas}
+          valor={escolhas}
+          umaColuna={umaColuna}
+        />
+        <ItemDeEstatistica
+          icone="coracao"
+          rotulo={rotulos.emocao}
+          valor={visao.emocao}
+          umaColuna={umaColuna}
+        />
+        <ItemDeEstatistica
+          icone="camadas"
+          rotulo={rotulos.pilar}
+          valor={visao.pilar}
+          umaColuna={umaColuna}
+        />
       </View>
     </View>
   );

@@ -20,7 +20,7 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
 
-const hoje = new Date(2026, 10, 20, 12, 0);
+const dataDeHoje = new Date(2026, 10, 20, 12, 0);
 
 function simularEsquema(esquema: 'light' | 'dark') {
   Object.defineProperty(window, 'matchMedia', {
@@ -50,7 +50,7 @@ async function montar(registros: RegistroCompleto[]) {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <TelaCalendario fonte={fonte} hoje={hoje} />
+        <TelaCalendario fonte={fonte} hoje={dataDeHoje} />
       </ProvedorDeTema>,
     );
   });
@@ -72,10 +72,12 @@ async function violacoes(contexto: Element) {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
-const registros = [
+const registrosDoDia20 = [
   registroEm(2026, 11, 20, 9, 20, {
     id: 'a',
     texto: 'Fiz uma pausa para caminhar.',
@@ -87,7 +89,7 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   beforeEach(() => simularEsquema(esquema));
 
   it('calendário com dia marcado e detalhe, sem violações', async () => {
-    const { raiz, desmontar } = await montar(registros);
+    const { raiz, desmontar } = await montar(registrosDoDia20);
     expect(raiz.textContent).toContain('Novembro de 2026');
     expect(raiz.textContent).toContain('Peso do dia');
     expect(await violacoes(raiz)).toEqual([]);
@@ -95,14 +97,16 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   });
 
   it('dia futuro e "Próximo mês" saem desabilitados no DOM (aria-disabled)', async () => {
-    const { raiz, desmontar } = await montar(registros);
+    const { raiz, desmontar } = await montar(registrosDoDia20);
     const alvos = Array.from(raiz.querySelectorAll('[aria-label]')).filter(
-      (e) =>
-        e.getAttribute('aria-label') === 'Próximo mês' ||
-        e.getAttribute('aria-label') === '21 de novembro',
+      (elemento) =>
+        elemento.getAttribute('aria-label') === 'Próximo mês' ||
+        elemento.getAttribute('aria-label') === '21 de novembro',
     );
     expect(alvos).toHaveLength(2);
-    alvos.forEach((e) => expect(e.getAttribute('aria-disabled')).toBe('true'));
+    alvos.forEach((alvo) =>
+      expect(alvo.getAttribute('aria-disabled')).toBe('true'),
+    );
     await desmontar();
   });
 

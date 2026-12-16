@@ -32,12 +32,12 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
 
-const hoje = new Date(2026, 10, 20, 12, 0);
+const dataDeHoje20 = new Date(2026, 10, 20, 12, 0);
 
 function fonteCom(registros: RegistroCompleto[]): FonteDeRegistros {
   return {
-    observarRegistros: (o) => {
-      o(registros);
+    observarRegistros: (ouvinte) => {
+      ouvinte(registros);
       return () => {};
     },
   };
@@ -47,7 +47,7 @@ async function montar(
   registros: RegistroCompleto[],
   tema: NomeDoTema = 'claro',
   largura = 390,
-  agora = hoje,
+  dataDeHoje = dataDeHoje20,
 ) {
   jest
     .spyOn(ReactNative, 'useColorScheme')
@@ -57,7 +57,7 @@ async function montar(
     .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale: 1 });
   await render(
     <ProvedorDeTema>
-      <TelaCalendario fonte={fonteCom(registros)} hoje={agora} />
+      <TelaCalendario fonte={fonteCom(registros)} hoje={dataDeHoje} />
     </ProvedorDeTema>,
   );
 }
@@ -67,7 +67,7 @@ afterEach(() => {
   limparAvisoDeApagado();
 });
 
-const dia20 = [
+const registrosDoDia20 = [
   registroEm(2026, 11, 20, 9, 20, {
     id: 'a',
     texto: 'Fiz uma pausa para caminhar.',
@@ -91,7 +91,7 @@ describe('grade do mês', () => {
   });
 
   it('mostra o mês, o dia marcado com nome acessível e o dia de hoje selecionado', async () => {
-    await montar(dia20);
+    await montar(registrosDoDia20);
     expect(screen.getByText('Novembro de 2026')).toBeTruthy();
     const botao = screen.getByRole('button', {
       name: '20 de novembro: Leve 85%, Pesado 15%',
@@ -101,7 +101,7 @@ describe('grade do mês', () => {
   });
 
   it('as setas trocam o mês e voltar ao mês atual seleciona hoje', async () => {
-    await montar(dia20);
+    await montar(registrosDoDia20);
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
     expect(screen.getByText('Outubro de 2026')).toBeTruthy();
     expect(screen.getByText('1 de outubro')).toBeTruthy();
@@ -111,17 +111,18 @@ describe('grade do mês', () => {
   });
 
   it('"Próximo mês" fica desabilitada no mês atual e habilitada em mês passado', async () => {
-    await montar(dia20);
-    const proximo = () => screen.getByRole('button', { name: 'Próximo mês' });
-    expect(proximo()).toBeDisabled();
-    await fireEvent.press(proximo());
+    await montar(registrosDoDia20);
+    const botaoProximoMes = () =>
+      screen.getByRole('button', { name: 'Próximo mês' });
+    expect(botaoProximoMes()).toBeDisabled();
+    await fireEvent.press(botaoProximoMes());
     expect(screen.getByText('Novembro de 2026')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
-    expect(proximo()).toBeEnabled();
+    expect(botaoProximoMes()).toBeEnabled();
   });
 
   it('dia futuro fica desabilitado, não muda a seleção; hoje segue selecionável', async () => {
-    await montar(dia20);
+    await montar(registrosDoDia20);
     const futuro = screen.getByRole('button', { name: '21 de novembro' });
     expect(futuro).toBeDisabled();
     await fireEvent.press(futuro);
@@ -149,7 +150,7 @@ describe('grade do mês', () => {
 
 describe('detalhe do dia', () => {
   it('mostra o rótulo do dia, o peso, a emoção predominante e o registro com link só com id e origem', async () => {
-    await montar(dia20);
+    await montar(registrosDoDia20);
     expect(screen.getByText('Hoje, 20 de novembro')).toBeTruthy();
     expect(screen.getByText('Peso do dia')).toBeTruthy();
     expect(
@@ -157,17 +158,17 @@ describe('detalhe do dia', () => {
     ).toBeGreaterThan(0);
     expect(screen.getByText('Emoção predominante')).toBeTruthy();
     expect(screen.getAllByText('Calma').length).toBeGreaterThan(0);
-    const link = screen
+    const linkDoRegistro = screen
       .getAllByRole('link')
-      .find((l) => l.props.href?.pathname === '/registro')!;
-    expect(link.props.href).toEqual({
+      .find((link) => link.props.href?.pathname === '/registro')!;
+    expect(linkDoRegistro.props.href).toEqual({
       pathname: '/registro',
       params: { id: 'a', origem: '/meu-diario/calendario' },
     });
   });
 
   it('tocar noutro dia troca o detalhe; dia sem registros mostra o texto do D-08, sem peso', async () => {
-    await montar(dia20);
+    await montar(registrosDoDia20);
     await fireEvent.press(
       screen.getByRole('button', { name: '19 de novembro' }),
     );
@@ -177,7 +178,7 @@ describe('detalhe do dia', () => {
   });
 
   it('no celular o detalhe vem depois da grade; no computador ficam lado a lado', async () => {
-    await montar(dia20, 'claro', 390);
+    await montar(registrosDoDia20, 'claro', 390);
     const textos = JSON.stringify(screen.toJSON());
     expect(textos.indexOf('Novembro de 2026')).toBeLessThan(
       textos.indexOf('Hoje, 20 de novembro'),
@@ -200,18 +201,18 @@ describe('layout', () => {
       ReactNative.StyleSheet.flatten(
         screen.getByTestId('pagina-do-calendario').props.style,
       );
-    await montar(dia20);
+    await montar(registrosDoDia20);
     expect(pagina().flexDirection).toBeUndefined();
     await cleanup();
     mockCelular = false;
-    await montar(dia20);
+    await montar(registrosDoDia20);
     expect(pagina().flexDirection).toBe('row');
   });
 });
 
 describe('temas', () => {
   it.each(['claro', 'escuro'] as const)('desenha no tema %s', async (tema) => {
-    await montar(dia20, tema, 1200);
+    await montar(registrosDoDia20, tema, 1200);
     expect(screen.getByText('Novembro de 2026')).toBeTruthy();
     expect(screen.getByText('Dias com registro')).toBeTruthy();
   });
@@ -231,11 +232,11 @@ describe('título do dia e aviso de apagado', () => {
 
   it('mostra o aviso de apagado no topo e o tira ao sair da tela', async () => {
     definirAvisoDeApagado('Registro apagado.');
-    await montar(dia20);
+    await montar(registrosDoDia20);
     expect(screen.getByRole('status')).toBeTruthy();
     expect(screen.getByText('Registro apagado.')).toBeTruthy();
     await screen.unmount();
-    await montar(dia20);
+    await montar(registrosDoDia20);
     expect(screen.queryByRole('status')).toBeNull();
   });
 });

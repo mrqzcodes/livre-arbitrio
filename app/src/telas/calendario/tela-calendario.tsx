@@ -213,7 +213,7 @@ type PropsDoDia = {
   numero: number;
   dados: DiaDoCalendario;
   selecionado: boolean;
-  hoje: string;
+  diaDeHoje: string;
   aoSelecionar: (dia: string) => void;
 };
 
@@ -221,7 +221,7 @@ function DiaDaGrade({
   numero,
   dados,
   selecionado,
-  hoje,
+  diaDeHoje,
   aoSelecionar,
 }: PropsDoDia) {
   const estilos = useEstilos();
@@ -229,7 +229,7 @@ function DiaDaGrade({
   const { focado, eventos } = useInteracao();
   const { marcador, nome_acessivel: nome } = dados;
   // Datas futuras não se selecionam (decisão do Eli, 15/12/2026).
-  const futuro = dados.dia > hoje;
+  const futuro = dados.dia > diaDeHoje;
   return (
     <Pressable
       role="button"
@@ -237,7 +237,7 @@ function DiaDaGrade({
       aria-pressed={selecionado}
       aria-disabled={futuro}
       disabled={futuro}
-      aria-current={dados.dia === hoje ? 'date' : undefined}
+      aria-current={dados.dia === diaDeHoje ? 'date' : undefined}
       onPress={() => aoSelecionar(dados.dia)}
       {...eventos}
       style={[
@@ -278,14 +278,14 @@ function Grade({
   mes,
   dias,
   selecionado,
-  hoje,
+  diaDeHoje,
   aoSelecionar,
   aoMudarDeMes,
 }: {
   mes: MesVisivel;
   dias: DiaDoCalendario[];
   selecionado: string;
-  hoje: string;
+  diaDeHoje: string;
   aoSelecionar: (dia: string) => void;
   aoMudarDeMes: (passo: 1 | -1) => void;
 }) {
@@ -293,8 +293,8 @@ function Grade({
   const { cores } = useTema();
   const celulas = celulasDoMes(mes);
   const semanas: (number | null)[][] = [];
-  for (let i = 0; i < celulas.length; i += 7) {
-    const semana = celulas.slice(i, i + 7);
+  for (let inicio = 0; inicio < celulas.length; inicio += 7) {
+    const semana = celulas.slice(inicio, inicio + 7);
     while (semana.length < 7) semana.push(null);
     semanas.push(semana);
   }
@@ -315,29 +315,29 @@ function Grade({
           aoPressionar={() => aoMudarDeMes(1)}
           desabilitado={
             mes.ano * 12 + mes.mes >=
-            mesDoDia(hoje).ano * 12 + mesDoDia(hoje).mes
+            mesDoDia(diaDeHoje).ano * 12 + mesDoDia(diaDeHoje).mes
           }
         />
       </View>
       <View aria-hidden style={estilos.semana}>
-        {diasDaSemana.map((d, i) => (
-          <View key={i} style={estilos.celula}>
-            <Text style={estilos.letra}>{d.letra}</Text>
+        {diasDaSemana.map((diaDaSemana, posicao) => (
+          <View key={posicao} style={estilos.celula}>
+            <Text style={estilos.letra}>{diaDaSemana.letra}</Text>
           </View>
         ))}
       </View>
-      {semanas.map((semana, s) => (
-        <View key={s} style={estilos.semana}>
-          {semana.map((numero, i) =>
+      {semanas.map((semana, indiceDaSemana) => (
+        <View key={indiceDaSemana} style={estilos.semana}>
+          {semana.map((numero, coluna) =>
             numero === null ? (
-              <View key={i} style={estilos.celula} />
+              <View key={coluna} style={estilos.celula} />
             ) : (
               <DiaDaGrade
-                key={i}
+                key={coluna}
                 numero={numero}
                 dados={dias[numero - 1]!}
                 selecionado={dias[numero - 1]!.dia === selecionado}
-                hoje={hoje}
+                diaDeHoje={diaDeHoje}
                 aoSelecionar={aoSelecionar}
               />
             ),
@@ -420,10 +420,10 @@ function Detalhe({
               </View>
             </View>
           ) : null}
-          {registros.map((r) => (
+          {registros.map((registroCompleto) => (
             <RegistroNaLinha
-              key={r.registro.id}
-              dados={r}
+              key={registroCompleto.registro.id}
+              dados={registroCompleto}
               celular={celular}
               origem={origem}
             />
@@ -439,17 +439,17 @@ function Detalhe({
 function paraOCalendario(
   registros: readonly RegistroCompleto[],
 ): RegistroDoCalendario[] {
-  return registros.flatMap(({ registro: r, pilares, emocoes }) =>
-    typeof r.peso_final === 'number'
+  return registros.flatMap(({ registro, pilares, emocoes }) =>
+    typeof registro.peso_final === 'number'
       ? [
           {
-            dia_local: r.dia_local,
-            peso_final: r.peso_final,
-            criado_em: r.criado_em,
+            dia_local: registro.dia_local,
+            peso_final: registro.peso_final,
+            criado_em: registro.criado_em,
             pilares,
-            emocoes: emocoes.map((e) => ({
-              emocao: e.emocao,
-              intensidade: e.intensidade ?? undefined,
+            emocoes: emocoes.map((emocao) => ({
+              emocao: emocao.emocao,
+              intensidade: emocao.intensidade ?? undefined,
             })),
           },
         ]
@@ -462,15 +462,15 @@ type Props = { fonte?: FonteDeRegistros; hoje?: Date };
 // Aba Calendário (MD-03; guia, p. 12 e 20): grade do mês de domingo a sábado,
 // setas, marcador proporcional e detalhe do dia. No celular o detalhe vem
 // depois da grade; no computador ficam lado a lado.
-export function TelaCalendario({ fonte, hoje: agora }: Props) {
+export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
   const leitura = useRegistrosDoDiario(fonte);
   const origem = lerOrigem(usePathname());
   const comAviso = useAvisoDeApagado() !== null;
-  const hoje = diaLocalDe(agora ?? new Date());
-  const [mes, definirMes] = useState<MesVisivel>(() => mesDoDia(hoje));
-  const [selecionado, definirSelecionado] = useState(hoje);
+  const diaDeHoje = diaLocalDe(dataDeHoje ?? new Date());
+  const [mes, definirMes] = useState<MesVisivel>(() => mesDoDia(diaDeHoje));
+  const [selecionado, definirSelecionado] = useState(diaDeHoje);
   const registros = useMemo(
     () => (leitura.estado === 'pronto' ? leitura.registros : []),
     [leitura],
@@ -482,31 +482,37 @@ export function TelaCalendario({ fonte, hoje: agora }: Props) {
   // Registros do dia, do mais recente para o mais antigo (como a linha do
   // tempo). O peso e a emoção do dia vêm do domínio; aqui só se escolhem as
   // linhas a mostrar.
-  const doDiaSelecionado = useMemo(
+  const registrosDoDia = useMemo(
     () =>
       registros
-        .filter((r) => r.registro.dia_local === selecionado)
+        .filter((item) => item.registro.dia_local === selecionado)
         .sort(
-          (a, b) =>
-            b.registro.criado_em.localeCompare(a.registro.criado_em) ||
-            b.registro.id.localeCompare(a.registro.id),
+          (anterior, posterior) =>
+            posterior.registro.criado_em.localeCompare(
+              anterior.registro.criado_em,
+            ) || posterior.registro.id.localeCompare(anterior.registro.id),
         ),
     [registros, selecionado],
   );
   const mudarDeMes = (passo: 1 | -1) => {
-    const novo = mesVizinho(mes, passo);
-    definirMes(novo);
-    const doHoje = mesDoDia(hoje);
+    const mesNovo = mesVizinho(mes, passo);
+    definirMes(mesNovo);
+    const mesDeHoje = mesDoDia(diaDeHoje);
     definirSelecionado(
-      doHoje.ano === novo.ano && doHoje.mes === novo.mes
-        ? hoje
-        : diaDoMes(novo, 1),
+      mesDeHoje.ano === mesNovo.ano && mesDeHoje.mes === mesNovo.mes
+        ? diaDeHoje
+        : diaDoMes(mesNovo, 1),
     );
   };
-  const doDia = dias.find((d) => d.dia === selecionado) ?? dias[0]!;
+  const diaAberto =
+    dias.find((diaDoMesAtual) => diaDoMesAtual.dia === selecionado) ?? dias[0]!;
   return (
     <View>
-      <CabecalhoDoDiario fonte={fonte} hoje={agora} focarTitulo={comAviso} />
+      <CabecalhoDoDiario
+        fonte={fonte}
+        hoje={dataDeHoje}
+        focarTitulo={comAviso}
+      />
       <AvisoDeApagado />
       {leitura.estado === 'pronto' ? (
         <View
@@ -522,8 +528,8 @@ export function TelaCalendario({ fonte, hoje: agora }: Props) {
             <Grade
               mes={mes}
               dias={dias}
-              selecionado={doDia.dia}
-              hoje={hoje}
+              selecionado={diaAberto.dia}
+              diaDeHoje={diaDeHoje}
               aoSelecionar={definirSelecionado}
               aoMudarDeMes={mudarDeMes}
             />
@@ -535,9 +541,9 @@ export function TelaCalendario({ fonte, hoje: agora }: Props) {
             ]}
           >
             <Detalhe
-              dados={doDia}
-              registros={doDiaSelecionado}
-              rotulo={rotuloDoDia(doDia.dia, hoje)}
+              dados={diaAberto}
+              registros={registrosDoDia}
+              rotulo={rotuloDoDia(diaAberto.dia, diaDeHoje)}
               celular={celular}
               origem={origem}
             />

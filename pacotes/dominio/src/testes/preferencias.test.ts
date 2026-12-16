@@ -1,3 +1,4 @@
+import { CATALOGO } from '../catalogo';
 import { describe, expect, it } from '@jest/globals';
 import {
   PREFERENCIAS,
@@ -37,6 +38,32 @@ describe('preferencias', () => {
     ['repetida', ['saude', 'saude']],
   ])('pilares_visiveis recusa %s', (_nome, valor) => {
     expect(erroDePreferencia('pilares_visiveis', valor)).toBe(
+      'preferência: valor fora do tipo',
+    );
+  });
+
+  it('pilares_visiveis maior que o catálogo é recusada pelo tamanho, sem ler os itens', () => {
+    const itensLidos: string[] = [];
+    const listaEnorme = new Proxy(new Array(10_000_000), {
+      get: (alvo, propriedade) => {
+        if (propriedade !== 'length') itensLidos.push(String(propriedade));
+        return Reflect.get(alvo, propriedade);
+      },
+      ownKeys: (alvo) => {
+        itensLidos.push('ownKeys');
+        return Reflect.ownKeys(alvo);
+      },
+    });
+    expect(erroDePreferencia('pilares_visiveis', listaEnorme)).toBe(
+      'preferência: valor fora do tipo',
+    );
+    expect(itensLidos).toEqual([]);
+  });
+
+  it('pilares_visiveis com todos os pilares do catálogo é aceita', () => {
+    const todos = CATALOGO.pilares.map((pilar) => pilar.codigo);
+    expect(erroDePreferencia('pilares_visiveis', todos)).toBeUndefined();
+    expect(erroDePreferencia('pilares_visiveis', [...todos, todos[0]])).toBe(
       'preferência: valor fora do tipo',
     );
   });

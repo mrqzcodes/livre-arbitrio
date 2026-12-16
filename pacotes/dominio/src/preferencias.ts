@@ -24,6 +24,8 @@ export const PREFERENCIAS = Object.freeze({
   /** Pilares visíveis nas mini baterias: códigos do catálogo, sem repetição. */
   pilares_visiveis: (valor: unknown): valor is string[] =>
     Array.isArray(valor) &&
+    // Pelo tamanho, sem percorrer: uma lista maior que o catálogo não vale.
+    valor.length <= CATALOGO.pilares.length &&
     ehListaPura(valor) &&
     valor.every((codigo) =>
       CATALOGO.pilares.some((pilar) => pilar.codigo === codigo),

@@ -449,7 +449,7 @@ function diaValido(dia: string): boolean {
 }
 
 const INSTANTE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
 const instanteValido = (valor: string): boolean =>
   INSTANTE.test(valor) &&
   diaValido(valor.slice(0, 10)) &&
@@ -574,12 +574,15 @@ export function planejarImportacao(
   // Uma escolha, um retorno. Entre os do arquivo, vence o de `criado_em` mais
   // antigo (empate: menor id), qualquer que seja a ordem no arquivo.
   const retornados = new Set(guardados.retornados);
-  const vencedor = new Map<string, RegistroExportado>();
-  const instante = (registro: RegistroExportado) =>
-    Date.parse(registro.criado_em);
+  // O instante do vencedor fica guardado: não é lido de novo a cada disputa.
+  const vencedor = new Map<
+    string,
+    { registro: RegistroExportado; instante: number }
+  >();
   for (const registro of novos) {
     const escolha = registro.escolha_id ?? '';
     const atual = vencedor.get(escolha);
+    const instanteDoRegistro = Date.parse(registro.criado_em);
     if (
       registro.tipo === 'retorno' &&
       conteudoOk.has(registro.id) &&
@@ -588,15 +591,16 @@ export function planejarImportacao(
         (noArquivo.get(escolha)?.tipo === 'escolha' &&
           conteudoOk.has(escolha))) &&
       (!atual ||
-        instante(registro) < instante(atual) ||
-        (instante(registro) === instante(atual) && registro.id < atual.id))
+        instanteDoRegistro < atual.instante ||
+        (instanteDoRegistro === atual.instante &&
+          registro.id < atual.registro.id))
     )
-      vencedor.set(escolha, registro);
+      vencedor.set(escolha, { registro, instante: instanteDoRegistro });
   }
   for (const registro of novos) {
     const retornoOk =
       registro.tipo !== 'retorno' ||
-      vencedor.get(registro.escolha_id ?? '')?.id === registro.id;
+      vencedor.get(registro.escolha_id ?? '')?.registro.id === registro.id;
     if (!conteudoOk.has(registro.id) || !retornoOk) {
       contagem.recusados++;
       continue;

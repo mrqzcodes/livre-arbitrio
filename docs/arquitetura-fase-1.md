@@ -86,7 +86,6 @@ Risco registrado para a revisão jurídica: sem conta, não há verificação de
 | `analise` | id, tipo (dia, resumo, padroes), periodo_inicio, periodo_fim, texto, registros_considerados, criado_em |
 | `consentimento` | tipo (ia, notificacoes), versao_texto, aceito, data |
 | `preferencia` | chave, valor (pilares visíveis nas mini baterias etc.) |
-| `trava_retorno` | escolha_id (chave): uma linha por escolha com retorno; o banco recusa um segundo retorno. Fica fora do arquivo exportado |
 
 - Texto, pilares e emoções nunca são alterados depois de gravados: o código não tem operação de edição para eles. Só os campos calculados (nota da IA, peso final, descrição) são preenchidos depois.
 - Registro sem texto: o texto fica vazio no banco, `status_ia` = sem_texto, e a tela mostra "Nenhuma anotação feita no registro".

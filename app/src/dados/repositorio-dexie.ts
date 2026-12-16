@@ -46,7 +46,6 @@ class Banco extends Dexie {
   consentimento!: Table<ConsentimentoGravado, string>;
   preferencia!: Table<PreferenciaExportada, string>;
   pedido_retorno!: Table<MarcaDaEscolha, string>;
-  trava_retorno!: Table<{ escolha_id: string }, string>;
 
   constructor(nome: string) {
     super(nome);
@@ -62,74 +61,87 @@ class Banco extends Dexie {
     });
     // DA-06: marcas do pedido de retorno, uma linha por escolha.
     this.version(2).stores({ pedido_retorno: 'escolha_id' });
-    // DA-08: uma trava por escolha com retorno. Retornos repetidos antigos
-    // continuam em `registro` e dividem a mesma trava.
-    this.version(3)
-      .stores({ trava_retorno: 'escolha_id' })
-      .upgrade(async (transacao) => {
-        const retornos = await transacao
-          .table('registro')
-          .where('tipo')
-          .equals('retorno')
-          .toArray();
-        await transacao
-          .table('trava_retorno')
-          .bulkPut(
-            retornos.map((retorno) => ({ escolha_id: retorno.escolha_id })),
-          );
-      });
-    // Único lugar que cria a trava: todo `add` de retorno em `registro`, em
-    // transação explícita ou implícita, grava a trava na mesma transação.
+    // DA-08: uma escolha tem no máximo um retorno, mesmo em gravação direta.
     this.use({
       stack: 'dbcore',
-      name: 'trava_retorno',
+      name: 'retorno_unico',
       create: (nucleo) => ({
         ...nucleo,
-        transaction: (tabelas, modo, opcoes) =>
-          nucleo.transaction(
-            modo === 'readwrite' &&
-              tabelas.includes('registro') &&
-              !tabelas.includes('trava_retorno')
-              ? [...tabelas, 'trava_retorno']
-              : tabelas,
-            modo,
-            opcoes,
-          ),
         table: (nomeDaTabela) => {
           const tabela = nucleo.table(nomeDaTabela);
           if (nomeDaTabela !== 'registro') return tabela;
           return {
             ...tabela,
-            mutate: async (pedido) => {
-              if (pedido.type === 'add') {
-                const travas = pedido.values
-                  .filter((valor) => valor.tipo === 'retorno')
-                  .map((valor) => ({ escolha_id: valor.escolha_id }));
-                if (travas.length > 0) {
-                  // Só o motivo: o erro do Dexie pode citar chaves e valores.
-                  const recusa = new Error('escolha já tem retorno');
-                  const resultado = await nucleo
-                    .table('trava_retorno')
-                    .mutate({
-                      type: 'add',
-                      trans: pedido.trans,
-                      values: travas,
-                    })
-                    .catch(() => undefined);
-                  if (!resultado || resultado.numFailures > 0) {
-                    // Desfaz também as travas que já entraram neste pedido.
-                    pedido.trans.abort();
-                    throw recusa;
-                  }
-                }
-              }
-              return tabela.mutate(pedido);
+            mutate: (pedido) => {
+              if (pedido.type !== 'add' && pedido.type !== 'put')
+                return tabela.mutate(pedido);
+              // Em runtime `trans` é a IDBTransaction do próprio pedido.
+              const transacao = pedido.trans as unknown as IDBTransaction;
+              return temRetornoRepetido(transacao, pedido.values).then(
+                (repetido) => {
+                  if (!repetido) return tabela.mutate(pedido);
+                  // Desfaz a transação inteira; só o motivo, nunca texto ou id.
+                  transacao.abort();
+                  throw new Error('escolha já tem retorno');
+                },
+              );
             },
           };
         },
       }),
     });
   }
+}
+
+/**
+ * Lê pelo índice `escolha_id` o estado atual da própria transação. Usa a
+ * promessa do Dexie: com a nativa, o Dexie perde a transação corrente.
+ */
+function retornosDaEscolha(
+  transacao: IDBTransaction,
+  escolhaId: string,
+): Dexie.Promise<Registro[]> {
+  return new Dexie.Promise<Registro[]>((resolver, rejeitar) => {
+    const leitura = transacao
+      .objectStore('registro')
+      .index('escolha_id')
+      .getAll(IDBKeyRange.only(escolhaId));
+    leitura.onsuccess = () =>
+      resolver(
+        (leitura.result as Registro[]).filter(
+          (registro) => registro.tipo === 'retorno',
+        ),
+      );
+    leitura.onerror = () => rejeitar(new Error('leitura de retornos falhou'));
+  });
+}
+
+/**
+ * Um retorno é repetido se outro retorno com `id` diferente tem a mesma
+ * `escolha_id`, no banco ou no mesmo lote. Regravar um retorno que já existe
+ * com a mesma `escolha_id` passa, mesmo com repetidos antigos.
+ */
+function temRetornoRepetido(
+  transacao: IDBTransaction,
+  valores: readonly Registro[],
+): Dexie.Promise<boolean> {
+  const idPorEscolha = new Map<string, string>();
+  for (const valor of valores) {
+    if (valor.tipo !== 'retorno') continue;
+    const escolhaId = valor.escolha_id!;
+    const idNoLote = idPorEscolha.get(escolhaId);
+    if (idNoLote !== undefined && idNoLote !== valor.id)
+      return Dexie.Promise.resolve(true);
+    idPorEscolha.set(escolhaId, valor.id);
+  }
+  return Dexie.Promise.all(
+    [...idPorEscolha].map(([escolhaId, id]) =>
+      retornosDaEscolha(transacao, escolhaId).then(
+        (noBanco) =>
+          noBanco.length > 0 && !noBanco.some((registro) => registro.id === id),
+      ),
+    ),
+  ).then((resultados) => resultados.some(Boolean));
 }
 
 const CHAVES_CALCULADAS = [
@@ -329,7 +341,6 @@ export class RepositorioDexie implements RepositorioDoDiario {
         banco.registro_pilar,
         banco.registro_emocao,
         banco.pedido_retorno,
-        banco.trava_retorno,
       ],
       async () => {
         const registro = await banco.registro.get(id);
@@ -342,20 +353,6 @@ export class RepositorioDexie implements RepositorioDoDiario {
         await banco.registro_pilar.where('registro_id').anyOf(ids).delete();
         await banco.registro_emocao.where('registro_id').anyOf(ids).delete();
         await banco.registro.bulkDelete(ids);
-        // A trava só solta se não sobrou outro retorno da mesma escolha.
-        const escolhasDosRetornos = new Set(
-          [registro, ...retornos]
-            .filter((apagado) => apagado.tipo === 'retorno')
-            .map((apagado) => apagado.escolha_id!),
-        );
-        for (const escolhaId of escolhasDosRetornos) {
-          const restantes = await banco.registro
-            .where('escolha_id')
-            .equals(escolhaId)
-            .filter((outro) => outro.tipo === 'retorno')
-            .count();
-          if (restantes === 0) await banco.trava_retorno.delete(escolhaId);
-        }
         if (registro.tipo === 'escolha') await banco.pedido_retorno.delete(id);
         else if (registro.tipo === 'retorno' && registro.escolha_id) {
           const marca = await banco.pedido_retorno.get(registro.escolha_id);
@@ -378,11 +375,9 @@ export class RepositorioDexie implements RepositorioDoDiario {
         banco.analise,
         banco.consentimento,
         banco.pedido_retorno,
-        banco.trava_retorno,
         banco.preferencia,
       ],
       async () => {
-        await banco.trava_retorno.clear();
         await banco.registro_pilar.clear();
         await banco.registro_emocao.clear();
         await banco.registro.clear();

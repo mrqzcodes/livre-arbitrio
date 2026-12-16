@@ -320,6 +320,7 @@ describe('planejarImportacao', () => {
         escolhas: ['00000000-0000-7000-8000-000000000001'],
         preferencias: ['pilares_visiveis'],
       },
+      new Set<string>(),
     );
     expect(plano.contagem).toEqual({
       entraram: 0,
@@ -342,6 +343,7 @@ describe('planejarImportacao', () => {
     const plano = planejarImportacao(
       valido(JSON.parse(JSON.stringify(arquivo(dados)))),
       nenhum,
+      new Set<string>(),
     );
     expect(plano.contagem).toEqual({
       entraram: 4,
@@ -375,12 +377,16 @@ describe('planejarImportacao', () => {
     dados.registro_emocoes = [
       { registro_id: '00000000-0000-7000-8000-000000000002', emocao: 'amor' },
     ];
-    const plano = planejarImportacao(arquivo(dados), {
-      registros: ['00000000-0000-7000-8000-000000000002'],
-      analises: ['00000000-0000-7000-8000-0000000000a1'],
-      escolhas: [],
-      preferencias: [],
-    });
+    const plano = planejarImportacao(
+      arquivo(dados),
+      {
+        registros: ['00000000-0000-7000-8000-000000000002'],
+        analises: ['00000000-0000-7000-8000-0000000000a1'],
+        escolhas: [],
+        preferencias: [],
+      },
+      new Set<string>(),
+    );
     expect(plano.contagem).toEqual({
       entraram: 2,
       ja_existiam: 2,
@@ -422,7 +428,11 @@ describe('planejarImportacao', () => {
     ]) {
       const dados = diario();
       mexer(dados);
-      const plano = planejarImportacao(arquivo(dados), nenhum);
+      const plano = planejarImportacao(
+        arquivo(dados),
+        nenhum,
+        new Set<string>(),
+      );
       expect(plano.contagem).toEqual({
         entraram: 3,
         ja_existiam: 0,
@@ -452,7 +462,9 @@ describe('planejarImportacao', () => {
     (dia) => {
       const dados = diario();
       dados.registros[1] = { ...registroNaPosicao(dados, 1), dia_local: dia };
-      expect(planejarImportacao(arquivo(dados), nenhum).contagem).toEqual({
+      expect(
+        planejarImportacao(arquivo(dados), nenhum, new Set<string>()).contagem,
+      ).toEqual({
         entraram: 3,
         ja_existiam: 0,
         recusados: 1,
@@ -469,7 +481,11 @@ describe('planejarImportacao', () => {
     (_nome, mudanca) => {
       const dados = diario();
       dados.registros[0] = { ...registroNaPosicao(dados, 0), ...mudanca };
-      const plano = planejarImportacao(arquivo(dados), nenhum);
+      const plano = planejarImportacao(
+        arquivo(dados),
+        nenhum,
+        new Set<string>(),
+      );
       expect(plano.contagem).toEqual({
         entraram: 2,
         ja_existiam: 0,
@@ -487,15 +503,16 @@ describe('planejarImportacao', () => {
       ...registroNaPosicao(dados, 0),
       data_retorno: '2030-01-01',
     };
-    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
-      0,
-    );
+    expect(
+      planejarImportacao(arquivo(dados), nenhum, new Set<string>()).contagem
+        .recusados,
+    ).toBe(0);
   });
 
   it('recusa só o registro com pilar e parte repetidos', () => {
     const dados = diario();
     dados.registro_pilares.push({ ...dados.registro_pilares[1]! });
-    const plano = planejarImportacao(arquivo(dados), nenhum);
+    const plano = planejarImportacao(arquivo(dados), nenhum, new Set<string>());
     expect(plano.contagem.recusados).toBe(1);
     expect(plano.registros.map((registro) => registro.id)).toEqual([
       '00000000-0000-7000-8000-000000000001',
@@ -506,7 +523,7 @@ describe('planejarImportacao', () => {
   it('recusa só o registro com emoção repetida', () => {
     const dados = diario();
     dados.registro_emocoes.push({ ...dados.registro_emocoes[0]! });
-    const plano = planejarImportacao(arquivo(dados), nenhum);
+    const plano = planejarImportacao(arquivo(dados), nenhum, new Set<string>());
     expect(plano.contagem.recusados).toBe(2); // r1 e o retorno r3
     expect(plano.registros.map((registro) => registro.id)).toEqual([
       '00000000-0000-7000-8000-000000000002',
@@ -521,7 +538,11 @@ describe('planejarImportacao', () => {
         ...registroNaPosicao(dados, 1),
         criado_em: criado,
       };
-      const plano = planejarImportacao(arquivo(dados), nenhum);
+      const plano = planejarImportacao(
+        arquivo(dados),
+        nenhum,
+        new Set<string>(),
+      );
       expect(plano.contagem.recusados).toBe(1);
       expect(plano.registros.map((registro) => registro.id)).toEqual([
         '00000000-0000-7000-8000-000000000001',
@@ -536,9 +557,10 @@ describe('planejarImportacao', () => {
       ...registroNaPosicao(dados, 1),
       dia_local: '2028-02-29',
     };
-    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
-      0,
-    );
+    expect(
+      planejarImportacao(arquivo(dados), nenhum, new Set<string>()).contagem
+        .recusados,
+    ).toBe(0);
   });
 
   it('retorno aponta para escolha que não existe no arquivo nem no aparelho: recusado', () => {
@@ -546,7 +568,9 @@ describe('planejarImportacao', () => {
     dados.registros = [registroNaPosicao(dados, 2)];
     dados.registro_pilares = [];
     dados.registro_emocoes = [];
-    expect(planejarImportacao(arquivo(dados), nenhum).contagem).toEqual({
+    expect(
+      planejarImportacao(arquivo(dados), nenhum, new Set<string>()).contagem,
+    ).toEqual({
       entraram: 1,
       ja_existiam: 0,
       recusados: 1,
@@ -559,12 +583,16 @@ describe('planejarImportacao', () => {
     dados.registro_pilares = [];
     dados.registro_emocoes = [];
     dados.analises = [];
-    const plano = planejarImportacao(arquivo(dados), {
-      registros: ['00000000-0000-7000-8000-000000000001'],
-      analises: [],
-      escolhas: ['00000000-0000-7000-8000-000000000001'],
-      preferencias: [],
-    });
+    const plano = planejarImportacao(
+      arquivo(dados),
+      {
+        registros: ['00000000-0000-7000-8000-000000000001'],
+        analises: [],
+        escolhas: ['00000000-0000-7000-8000-000000000001'],
+        preferencias: [],
+      },
+      new Set<string>(),
+    );
     expect(plano.contagem).toEqual({
       entraram: 1,
       ja_existiam: 0,
@@ -575,7 +603,7 @@ describe('planejarImportacao', () => {
   it('retorno cuja escolha do arquivo foi recusada também é recusado', () => {
     const dados = diario();
     dados.registros[0] = { ...registroNaPosicao(dados, 0), dia_local: 'ruim' };
-    const plano = planejarImportacao(arquivo(dados), nenhum);
+    const plano = planejarImportacao(arquivo(dados), nenhum, new Set<string>());
     expect(plano.contagem).toEqual({
       entraram: 2,
       ja_existiam: 0,
@@ -592,22 +620,24 @@ describe('planejarImportacao', () => {
       ...registroNaPosicao(dados, 2),
       escolha_id: '00000000-0000-7000-8000-000000000002',
     };
-    expect(planejarImportacao(arquivo(dados), nenhum).contagem.recusados).toBe(
-      1,
-    );
+    expect(
+      planejarImportacao(arquivo(dados), nenhum, new Set<string>()).contagem
+        .recusados,
+    ).toBe(1);
   });
 
   it('versão de catálogo diferente: aceita se os códigos existem', () => {
     const arquivoMontado = arquivo();
     arquivoMontado.versao_catalogo = VERSAO_CATALOGO + 5;
     expect(
-      planejarImportacao(valido(arquivoMontado), nenhum).contagem.entraram,
+      planejarImportacao(valido(arquivoMontado), nenhum, new Set<string>())
+        .contagem.entraram,
     ).toBe(4);
   });
 
   // Regra do Eli (#19): consentimentos nunca são importados.
   it('consentimento aceito no arquivo não aparece no plano nem nas contagens', () => {
-    const plano = planejarImportacao(arquivo(), nenhum);
+    const plano = planejarImportacao(arquivo(), nenhum, new Set<string>());
     expect(Object.keys(plano).sort()).toEqual([
       'analises',
       'contagem',
@@ -625,16 +655,20 @@ describe('planejarImportacao', () => {
   });
 
   it('preferência nova entra, sem entrar nas contagens', () => {
-    const plano = planejarImportacao(arquivo(), nenhum);
+    const plano = planejarImportacao(arquivo(), nenhum, new Set<string>());
     expect(plano.preferencias).toEqual(diario().preferencias);
     expect(plano.contagem.entraram).toBe(4);
   });
 
   it('preferência com chave já existente fica com o valor do aparelho', () => {
-    const plano = planejarImportacao(arquivo(), {
-      ...nenhum,
-      preferencias: ['pilares_visiveis'],
-    });
+    const plano = planejarImportacao(
+      arquivo(),
+      {
+        ...nenhum,
+        preferencias: ['pilares_visiveis'],
+      },
+      new Set<string>(),
+    );
     expect(plano.preferencias).toEqual([]);
     expect(plano.contagem).toEqual({
       entraram: 4,
@@ -649,10 +683,14 @@ describe('planejarImportacao', () => {
       { chave: 'armazenamento_persistente', valor: true },
       { chave: 'armazenamento_persistente', valor: false },
     ];
-    const plano = planejarImportacao(arquivo(dados), {
-      ...nenhum,
-      preferencias: ['armazenamento_persistente'],
-    });
+    const plano = planejarImportacao(
+      arquivo(dados),
+      {
+        ...nenhum,
+        preferencias: ['armazenamento_persistente'],
+      },
+      new Set<string>(),
+    );
     expect(plano.preferencias).toEqual([]);
   });
 
@@ -662,9 +700,10 @@ describe('planejarImportacao', () => {
       { chave: 'armazenamento_persistente', valor: true },
       { chave: 'armazenamento_persistente', valor: false },
     ];
-    expect(planejarImportacao(arquivo(dados), nenhum).preferencias).toEqual([
-      { chave: 'armazenamento_persistente', valor: true },
-    ]);
+    expect(
+      planejarImportacao(arquivo(dados), nenhum, new Set<string>())
+        .preferencias,
+    ).toEqual([{ chave: 'armazenamento_persistente', valor: true }]);
   });
 
   describe('preferência fora da lista (DA-04)', () => {
@@ -701,7 +740,11 @@ describe('planejarImportacao', () => {
       (_nome, chave, valor) => {
         const dados = diario();
         dados.preferencias = [{ chave, valor } as never];
-        const plano = planejarImportacao(arquivo(dados), nenhum);
+        const plano = planejarImportacao(
+          arquivo(dados),
+          nenhum,
+          new Set<string>(),
+        );
         expect(plano.preferencias).toEqual([]);
         expect(plano.contagem.entraram).toBe(4);
       },
@@ -741,9 +784,10 @@ describe('planejarImportacao', () => {
       dados.preferencias = [
         { chave: 'pilares_visiveis', valor: ['saude', 'fe'] },
       ];
-      expect(planejarImportacao(arquivo(dados), nenhum).preferencias).toEqual(
-        dados.preferencias,
-      );
+      expect(
+        planejarImportacao(arquivo(dados), nenhum, new Set<string>())
+          .preferencias,
+      ).toEqual(dados.preferencias);
     });
   });
 
@@ -754,7 +798,7 @@ describe('planejarImportacao', () => {
       dados.registro_pilares = [];
       dados.registro_emocoes = [];
       dados.analises = [];
-      return planejarImportacao(arquivo(dados), nenhum);
+      return planejarImportacao(arquivo(dados), nenhum, new Set<string>());
     };
     const familia = '👨‍👩‍👧‍👦'; // 1 grafema, 7 code points
 

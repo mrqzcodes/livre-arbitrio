@@ -59,7 +59,7 @@ const planejar = (
     JSON.parse(JSON.stringify(montarArquivo(dados, '2026-11-28T12:00:00Z'))),
   );
   if (!validacao.valido) throw new Error('arquivo inválido');
-  return planejarImportacao(validacao.arquivo, idsGuardados);
+  return planejarImportacao(validacao.arquivo, idsGuardados, new Set<string>());
 };
 const idsDosRegistros = (plano: { registros: RegistroExportado[] }) =>
   plano.registros.map((item) => item.id);
@@ -236,7 +236,11 @@ describe('alerta_apoio fora do arquivo (DA-07)', () => {
     });
     expect(validacao.valido).toBe(true);
     if (!validacao.valido) return;
-    const plano = planejarImportacao(validacao.arquivo, nenhum);
+    const plano = planejarImportacao(
+      validacao.arquivo,
+      nenhum,
+      new Set<string>(),
+    );
     expect(plano.registros[0]!.alerta_apoio).toBe(false);
   });
 });

@@ -19,7 +19,7 @@ Em 30/11, Eli aprovou o método (parte 2) e o arquivo (parte 2.6). Isso libera a
 
 - O aviso só oferece apoio: "Apoio emocional · CVV · 188 · cvv.org.br". Não avalia risco, não rotula a pessoa e não diz que "detectou" algo.
 - Não muda o peso do registro e não entra em nenhuma estatística.
-- Roda no aparelho, sem internet e sem depender do consentimento da IA. O que ele encontra não sai do aparelho, não vai para log e não fica guardado (ver 2.5).
+- Roda no aparelho, sem internet e sem depender do consentimento da IA. O que ele encontra não sai do aparelho e não vai para log. O registro guarda só a marca `alerta_apoio` (sim ou não), no aparelho; o termo, o modelo e a categoria não ficam guardados (ver 2.5).
 - **Na dúvida, avisa.** Um aviso discreto sem necessidade custa pouco; deixar de avisar quem precisa custa muito.
 - **Exceção:** expressões muito comuns que não falam de morte ("não aguento mais", "queria sumir", "nada vai melhorar") ficam fora até o profissional decidir. Os materiais de prevenção citam a desesperança entre os sinais de alerta, e o Ministério da Saúde pede que os sinais não sejam lidos isoladamente. Num diário, essas frases aparecem em qualquer dia cansativo, e o aviso viraria ruído.
 
@@ -79,9 +79,12 @@ Em 30/11, Eli aprovou o método (parte 2) e o arquivo (parte 2.6). Isso libera a
 ### 2.5 Resultado e privacidade
 
 - Para a tela, o detector devolve só "avisa" ou "não avisa". Nos testes, devolve também os modelos encontrados.
-- **Proposta:** calcular na hora de mostrar e não guardar o resultado. Registros antigos e importados passam a seguir a lista mais nova, e nada sobre risco fica salvo no aparelho nem vai para o arquivo exportado. Trade-off: se a lista mudar, um registro antigo pode passar a mostrar o aviso, ou deixar de mostrar. Alternativa: guardar só "avisa" junto do registro, sem os modelos.
+- **Decidido, por fonte:**
+  - O registro guarda a marca `alerta_apoio`, no aparelho, calculada ao guardar, e ela não muda o peso nem as baterias: LEIAME do D-09, aprovado pelo Eli em 03/12/2026.
+  - Ao importar, o texto é analisado de novo e a marca que vem no arquivo é ignorada; o arquivo exportado não leva a marca: decisão do Eli de 15/12/2026, na #46.
+  - O termo, o modelo e a categoria não são guardados em lugar nenhum: decisão do tech lead, na DA-11.
 - Nada do detector vai para log, URL ou serviço de terceiros, como já pede a definição de pronto do backlog.
-- Desempenho: no protótipo em Python, um texto de 5.000 caracteres leva cerca de 20 ms. Em TypeScript, com os modelos compilados uma vez ao abrir o app, deve ficar na mesma ordem.
+- Desempenho: no protótipo em Python, um texto de 5.000 caracteres leva cerca de 20 ms. Em TypeScript, medido na DA-11, custa cerca de 10 µs por caractere (até cerca de 50 ms para 5.000 caracteres); a importação analisa em lotes para não travar a tela.
 
 ### 2.6 Formato do arquivo
 
@@ -664,7 +667,7 @@ São 425 frases: os exemplos de cada modelo (parte 5), os casos das partes 6 e 7
 2. **Categorias da versão 1:** DES, PEN, INT, DSP, TEN, AUT e GIR ativas; TER ativa (proposta) ou fora; CAN fora até o profissional decidir.
 3. **Negação:** palavras explícitas avisam mesmo com "não"; desejos genéricos não avisam com "não" logo antes (2.4).
 4. **Casos ambíguos e falsos avisos aceitos:** aprovar as propostas das partes 6 e 7, ou deixar para o profissional?
-5. **Resultado:** calcular na hora, sem guardar (2.5), ou guardar só "avisa" junto do registro?
+5. **Resultado:** calcular na hora, sem guardar, ou guardar só "avisa" junto do registro? **Decidido: guardar só a marca (D-09, aprovado pelo Eli em 03/12/2026; ver 2.5).**
 6. **Arquivo:** `compartilhado/apoio-termos.json`, com exemplos por modelo testados no CI (2.6). **Aprovado por Eli em 30/11**, com a lista como rascunho `0.1.0`.
 7. **1b:** aviso quando a lista ou a IA indicarem; incluir a IA-06 no teste da IA.
 8. **Revisão profissional:** quem revisa? Proposta: psicólogo ou psiquiatra com experiência em prevenção do suicídio, que recebe este documento.

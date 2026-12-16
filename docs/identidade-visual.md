@@ -117,6 +117,7 @@ Mesmas famílias de cor do guia, em novos papéis: o carvão vira fundo e o marf
 | Texto de apoio | Carvão #232A27 | Sálvia acinzentada #B5BFB8 | 7,8:1 sobre os painéis |
 | Linhas (aproximadas das telas do guia) | #DCE3D6 | #414C46 | Decorativas |
 | Etiquetas (aproximadas das telas do guia) | #F3EEE4, borda #D3C8B6 | #2C3430, borda #6A756E | Texto 12,3:1; borda 3,1:1 |
+| Fundo das pílulas Leve e Pesado de Pilares (D-08) | Leve #E8EEE2 (o mesmo do painel) e Pesado #F6E7E2, tirados da prancha D-08; borda nas cores do líquido | Leve #2B3A31 e Pesado #40312D: proposta do tech lead, para o Eli conferir (a prancha não mostra o escuro) | Texto: 12,4:1 e 12,2:1 no claro; 11,5:1 e 11,9:1 no escuro |
 | Líquido Leve | Verde Leve #5A846A | Igual | 4,3:1 contra o interior |
 | Líquido Pesado | Terracota Pesado #C56F5D | Igual | 5,0:1 contra o interior |
 | Interior e contorno da bateria | Marfim e Carvão | #121715 e #D9DED6 | Contorno: 10,7:1 sobre o painel |

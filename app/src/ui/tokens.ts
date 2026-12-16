@@ -14,6 +14,9 @@ export type Cores = {
   // Claro: borda decorativa (cerca de 1,4:1 sobre o painel); a etiqueta não é
   // controle, então o mínimo de 3:1 para componentes não vale.
   etiquetaBorda: string;
+  // Fundo das pílulas Leve e Pesado de Pilares (D-08).
+  fundoDaPilulaLeve: string;
+  fundoDaPilulaPesado: string;
   liquidoLeve: string;
   liquidoPesado: string;
   cristaLeve: string;
@@ -69,6 +72,8 @@ export const cores: Record<NomeDoTema, Cores> = {
     linha: '#DCE3D6',
     etiqueta: '#F3EEE4',
     etiquetaBorda: '#D3C8B6',
+    fundoDaPilulaLeve: '#E8EEE2',
+    fundoDaPilulaPesado: '#F6E7E2',
     liquidoLeve: verdeLeve,
     liquidoPesado: terracotaPesado,
     cristaLeve,
@@ -102,6 +107,8 @@ export const cores: Record<NomeDoTema, Cores> = {
     linha: '#414C46',
     etiqueta: '#2C3430',
     etiquetaBorda: '#6A756E',
+    fundoDaPilulaLeve: '#2B3A31',
+    fundoDaPilulaPesado: '#40312D',
     liquidoLeve: verdeLeve,
     liquidoPesado: terracotaPesado,
     cristaLeve,

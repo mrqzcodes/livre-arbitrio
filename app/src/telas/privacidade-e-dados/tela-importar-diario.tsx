@@ -191,8 +191,7 @@ export function TelaImportarDiario({
           <PainelDeResultado
             icone="alerta"
             corDoIcone="erro"
-            titulo={textos.diarioNaoImportado}
-            texto={textos.nadaMudou}
+            titulo={textos.falhaAoImportar}
           />
         </View>
       ) : null}

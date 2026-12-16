@@ -54,8 +54,6 @@ export const textos = {
   arquivoNaoReconhecido: 'Arquivo não reconhecido',
   precisaSerDiarioExportado:
     'O arquivo precisa ser um diário baixado em Exportar diário, sem alterações. Nada mudou no diário.',
-  // PENDENTE (Eli): texto de quando o arquivo é válido, mas a leitura ou a
-  // gravação falha. A D-06 não o traz; este é o provisório recomendado pelo
-  // techlead, no padrão do exportar. Troque aqui quando o Eli responder.
-  diarioNaoImportado: 'O diário não foi importado',
+  // Decisão do techlead (16/12/2026); o Eli ainda vai conferir.
+  falhaAoImportar: 'Não foi possível importar o diário. Tente novamente.',
 } as const;

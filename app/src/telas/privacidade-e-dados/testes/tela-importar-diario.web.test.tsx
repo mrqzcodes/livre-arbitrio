@@ -302,7 +302,7 @@ describe('Importar diário', () => {
     importarArquivo.mockRejectedValueOnce(new Error('conteudo-secreto'));
     await tocar();
     const alerta = raiz.querySelector('[role="alert"]') as HTMLElement;
-    expect(alerta.textContent).toContain(textos.nadaMudou);
+    expect(alerta.textContent).toContain(textos.falhaAoImportar);
     expect(alerta.textContent).not.toContain('conteudo-secreto');
     expect(alerta.textContent).not.toContain(textos.arquivoNaoReconhecido);
     escolher.mockResolvedValueOnce({
@@ -313,7 +313,7 @@ describe('Importar diário', () => {
     });
     await tocar();
     expect(raiz.querySelector('[role="alert"]')?.textContent).toContain(
-      textos.nadaMudou,
+      textos.falhaAoImportar,
     );
   });
 });

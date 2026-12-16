@@ -58,7 +58,7 @@ createServer((requisicao, resposta) => {
   for (const regra of regrasDeCabecalho) {
     if (!regra.padrao.test(caminho)) continue;
     for (const { key, value } of regra.cabecalhos) {
-      resposta.setHeader(key, key === 'Content-Security-Policy' ? value.replace(/script-src [^;]*;/, "script-src 'self';") : value);
+      resposta.setHeader(key, value);
     }
   }
   resposta.statusCode = arquivo ? 200 : 404;

@@ -45,7 +45,12 @@ export function criarAvisoEntreAbas(
         if (canal)
           canal.onmessage = (evento) => {
             if (evento.data === MENSAGEM)
-              for (const ouvinteAtual of [...ouvintes]) ouvinteAtual();
+              for (const ouvinteAtual of [...ouvintes])
+                try {
+                  ouvinteAtual();
+                } catch {
+                  // Um ouvinte que lança não impede os outros.
+                }
           };
       }
       return () => {

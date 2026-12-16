@@ -400,6 +400,7 @@ describe('interface sem edicao', () => {
         'importarArquivo',
         'lerConsentimento',
         'lerDadosDoDiario',
+        'lerIdentificadorDoDiario',
         'lerPreferencia',
         'listarAnalises',
         'listarMarcas',
@@ -739,7 +740,8 @@ describe('apagarDiario', () => {
     expect(
       await repositorio.lerPreferencia('pilares_visiveis'),
     ).toBeUndefined();
-    expect(await tabelas().preferencia!.count()).toBe(1);
+    // armazenamento_persistente e o identificador novo do diário.
+    expect(await tabelas().preferencia!.count()).toBe(2);
   });
 
   it('banco vazio: sem erro', async () => {

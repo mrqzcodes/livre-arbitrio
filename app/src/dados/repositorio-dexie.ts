@@ -61,7 +61,87 @@ class Banco extends Dexie {
     });
     // DA-06: marcas do pedido de retorno, uma linha por escolha.
     this.version(2).stores({ pedido_retorno: 'escolha_id' });
+    // DA-08: uma escolha tem no máximo um retorno, mesmo em gravação direta.
+    this.use({
+      stack: 'dbcore',
+      name: 'retorno_unico',
+      create: (nucleo) => ({
+        ...nucleo,
+        table: (nomeDaTabela) => {
+          const tabela = nucleo.table(nomeDaTabela);
+          if (nomeDaTabela !== 'registro') return tabela;
+          return {
+            ...tabela,
+            mutate: (pedido) => {
+              if (pedido.type !== 'add' && pedido.type !== 'put')
+                return tabela.mutate(pedido);
+              // Em runtime `trans` é a IDBTransaction do próprio pedido.
+              const transacao = pedido.trans as unknown as IDBTransaction;
+              return temRetornoRepetido(transacao, pedido.values).then(
+                (repetido) => {
+                  if (!repetido) return tabela.mutate(pedido);
+                  // Desfaz a transação inteira; só o motivo, nunca texto ou id.
+                  transacao.abort();
+                  throw new Error('escolha já tem retorno');
+                },
+              );
+            },
+          };
+        },
+      }),
+    });
   }
+}
+
+/**
+ * Lê pelo índice `escolha_id` o estado atual da própria transação. Usa a
+ * promessa do Dexie: com a nativa, o Dexie perde a transação corrente.
+ */
+function retornosDaEscolha(
+  transacao: IDBTransaction,
+  escolhaId: string,
+): Dexie.Promise<Registro[]> {
+  return new Dexie.Promise<Registro[]>((resolver, rejeitar) => {
+    const leitura = transacao
+      .objectStore('registro')
+      .index('escolha_id')
+      .getAll(IDBKeyRange.only(escolhaId));
+    leitura.onsuccess = () =>
+      resolver(
+        (leitura.result as Registro[]).filter(
+          (registro) => registro.tipo === 'retorno',
+        ),
+      );
+    leitura.onerror = () => rejeitar(new Error('leitura de retornos falhou'));
+  });
+}
+
+/**
+ * Um retorno é repetido se outro retorno com `id` diferente tem a mesma
+ * `escolha_id`, no banco ou no mesmo lote. Regravar um retorno que já existe
+ * com a mesma `escolha_id` passa, mesmo com repetidos antigos.
+ */
+function temRetornoRepetido(
+  transacao: IDBTransaction,
+  valores: readonly Registro[],
+): Dexie.Promise<boolean> {
+  const idPorEscolha = new Map<string, string>();
+  for (const valor of valores) {
+    if (valor.tipo !== 'retorno') continue;
+    const escolhaId = valor.escolha_id!;
+    const idNoLote = idPorEscolha.get(escolhaId);
+    if (idNoLote !== undefined && idNoLote !== valor.id)
+      return Dexie.Promise.resolve(true);
+    idPorEscolha.set(escolhaId, valor.id);
+  }
+  return Dexie.Promise.all(
+    [...idPorEscolha].map(([escolhaId, id]) =>
+      retornosDaEscolha(transacao, escolhaId).then(
+        (noBanco) =>
+          noBanco.length > 0 && !noBanco.some((registro) => registro.id === id),
+      ),
+    ),
+  ).then((resultados) => resultados.some(Boolean));
 }
 
 const CHAVES_CALCULADAS = [

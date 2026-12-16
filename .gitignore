@@ -163,3 +163,6 @@ vite.config.ts.timestamp-*
 __pycache__/
 .pytest_cache/
 .venv/
+
+# QA-03: diário fictício gerado por scripts/gerar-registros-ficticios.mjs
+registros-ficticios*.json

@@ -19,21 +19,33 @@ const base = (
   texto: 'texto fictício',
   ...extra,
 });
-const pilares = ['r1', 'r2', 'r3'].map((registro_id) => ({
+const pilares = [
+  '00000000-0000-7000-8000-000000000001',
+  '00000000-0000-7000-8000-000000000002',
+  '00000000-0000-7000-8000-000000000003',
+].map((registro_id) => ({
   registro_id,
   pilar: 'saude',
   parte: 'saude.corpo',
 }));
-const emocoes = ['r1', 'r2', 'r3'].map((registro_id) => ({
+const emocoes = [
+  '00000000-0000-7000-8000-000000000001',
+  '00000000-0000-7000-8000-000000000002',
+  '00000000-0000-7000-8000-000000000003',
+].map((registro_id) => ({
   registro_id,
   emocao: 'calma',
 }));
 
 const dados = (): DadosDoDiario => ({
   registros: [
-    base('r1', 'escolha', { prazo_retorno: '7_dias' }),
-    base('r2', 'vivencia'),
-    base('r3', 'retorno', { escolha_id: 'r1' }),
+    base('00000000-0000-7000-8000-000000000001', 'escolha', {
+      prazo_retorno: '7_dias',
+    }),
+    base('00000000-0000-7000-8000-000000000002', 'vivencia'),
+    base('00000000-0000-7000-8000-000000000003', 'retorno', {
+      escolha_id: '00000000-0000-7000-8000-000000000001',
+    }),
   ],
   registro_pilares: pilares,
   registro_emocoes: emocoes,
@@ -77,10 +89,15 @@ const plano = (marcas: unknown, guardados: IdsGuardados = nenhum) => {
 
 describe('marcas do pedido de retorno (DA-06)', () => {
   it('o arquivo montado traz as marcas, na versão 2', () => {
-    const dadosComMarca = { ...dados(), pedidos_retorno: [marca('r1')] };
+    const dadosComMarca = {
+      ...dados(),
+      pedidos_retorno: [marca('00000000-0000-7000-8000-000000000001')],
+    };
     const arquivo = montarArquivo(dadosComMarca, '2026-11-28T12:00:00Z');
     expect(arquivo.versao_formato).toBe(2);
-    expect(arquivo.dados.pedidos_retorno).toEqual([marca('r1')]);
+    expect(arquivo.dados.pedidos_retorno).toEqual([
+      marca('00000000-0000-7000-8000-000000000001'),
+    ]);
   });
 
   it('aceita versão 1 sem a tabela e versão 2; recusa outras', () => {
@@ -120,9 +137,11 @@ describe('marcas do pedido de retorno (DA-06)', () => {
   });
 
   it('marca da escolha do mesmo arquivo entra; fora das contagens', () => {
-    const planoDaImportacao = plano([marca('r1', true, true)]);
+    const planoDaImportacao = plano([
+      marca('00000000-0000-7000-8000-000000000001', true, true),
+    ]);
     expect(planoDaImportacao.pedidos_retorno).toEqual([
-      marca('r1', true, true),
+      marca('00000000-0000-7000-8000-000000000001', true, true),
     ]);
     expect(planoDaImportacao.contagem).toEqual({
       entraram: 3,
@@ -132,34 +151,48 @@ describe('marcas do pedido de retorno (DA-06)', () => {
   });
 
   it('marca de escolha que já está no aparelho não entra (DA-07)', () => {
-    const idsGuardados = { ...nenhum, registros: ['r1'], escolhas: ['r1'] };
-    expect(plano([marca('r1')], idsGuardados).pedidos_retorno).toEqual([]);
+    const idsGuardados = {
+      ...nenhum,
+      registros: ['00000000-0000-7000-8000-000000000001'],
+      escolhas: ['00000000-0000-7000-8000-000000000001'],
+    };
+    expect(
+      plano([marca('00000000-0000-7000-8000-000000000001')], idsGuardados)
+        .pedidos_retorno,
+    ).toEqual([]);
   });
 
   it('marca de escolha nova com marca órfã no aparelho não entra', () => {
     expect(
-      plano([marca('r1')], { ...nenhum, marcas: ['r1'] }).pedidos_retorno,
+      plano([marca('00000000-0000-7000-8000-000000000001')], {
+        ...nenhum,
+        marcas: ['00000000-0000-7000-8000-000000000001'],
+      }).pedidos_retorno,
     ).toEqual([]);
   });
 
   it('marca repetida no arquivo: só a primeira', () => {
     const planoDaImportacao = plano([
-      marca('r1', true, false),
-      marca('r1', false, true),
+      marca('00000000-0000-7000-8000-000000000001', true, false),
+      marca('00000000-0000-7000-8000-000000000001', false, true),
     ]);
     expect(planoDaImportacao.pedidos_retorno).toEqual([
-      marca('r1', true, false),
+      marca('00000000-0000-7000-8000-000000000001', true, false),
     ]);
   });
 
   it('marca inválida ou sem escolha é ignorada em silêncio', () => {
     const planoDaImportacao = plano([
-      marca('r2'),
-      marca('r3'),
+      marca('00000000-0000-7000-8000-000000000002'),
+      marca('00000000-0000-7000-8000-000000000003'),
       marca('nao-existe'),
-      { escolha_id: 'r1', agora_nao: 'sim', pedido_apagado: false },
+      {
+        escolha_id: '00000000-0000-7000-8000-000000000001',
+        agora_nao: 'sim',
+        pedido_apagado: false,
+      },
       { escolha_id: '', agora_nao: true, pedido_apagado: false },
-      { escolha_id: 'r1', agora_nao: true },
+      { escolha_id: '00000000-0000-7000-8000-000000000001', agora_nao: true },
       'texto',
       null,
     ]);
@@ -168,7 +201,9 @@ describe('marcas do pedido de retorno (DA-06)', () => {
   });
 
   it('marca de escolha recusada na importação não entra', () => {
-    const validacao = comMarcas([marca('r1')]);
+    const validacao = comMarcas([
+      marca('00000000-0000-7000-8000-000000000001'),
+    ]);
     if (!validacao.valido) throw new Error('arquivo inválido');
     validacao.arquivo.dados.registros[0]!.dia_local = '2026-02-30';
     const planoDaImportacao = planejarImportacao(validacao.arquivo, nenhum);
@@ -177,7 +212,9 @@ describe('marcas do pedido de retorno (DA-06)', () => {
   });
 
   it('preferências, consentimentos e marcas não entram nas contagens', () => {
-    const validacao = comMarcas([marca('r1')]);
+    const validacao = comMarcas([
+      marca('00000000-0000-7000-8000-000000000001'),
+    ]);
     if (!validacao.valido) throw new Error('arquivo inválido');
     validacao.arquivo.dados.preferencias = [
       { chave: 'boas_vindas_vista', valor: true },

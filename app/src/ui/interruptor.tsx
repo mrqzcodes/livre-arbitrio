@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
   aoTeclarEspaco,
@@ -17,6 +18,8 @@ import {
 
 type Props = {
   rotulo: string;
+  // Texto menor sob o rótulo; vira a descrição do interruptor (guia, p. 13).
+  descricao?: string;
   ligado: boolean;
   aoAlternar: (ligado: boolean) => void;
   desabilitado?: boolean;
@@ -29,6 +32,7 @@ const botao = 20;
 
 export function Interruptor({
   rotulo,
+  descricao,
   ligado,
   aoAlternar,
   desabilitado = false,
@@ -36,12 +40,19 @@ export function Interruptor({
 }: Props) {
   const { cores } = useTema();
   const { focado, pressionado, eventos } = useInteracao(demonstracao);
+  const idDaDescricao = useId();
   return (
     <Pressable
       role="switch"
       aria-checked={ligado}
       aria-disabled={desabilitado}
       accessibilityLabel={rotulo}
+      {...(descricao
+        ? {
+            'aria-describedby': idDaDescricao,
+            accessibilityHint: descricao,
+          }
+        : {})}
       disabled={desabilitado}
       onPress={() => aoAlternar(!ligado)}
       {...aoTeclarEspaco(() => aoAlternar(!ligado))}
@@ -62,17 +73,30 @@ export function Interruptor({
         estiloDeFoco(cores, focado),
       ]}
     >
-      <Text
-        style={{
-          flexShrink: 1,
-          color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
-          fontSize: tamanhoDeTexto.texto.celular,
-          fontWeight: '600',
-        }}
-      >
-        {rotulo}
-      </Text>
+      <View style={{ flexShrink: 1 }}>
+        <Text
+          style={{
+            color: cores.texto,
+            fontFamily: familiaDeFonte.serifada,
+            fontSize: tamanhoDeTexto.texto.celular,
+            fontWeight: '600',
+          }}
+        >
+          {rotulo}
+        </Text>
+        {descricao ? (
+          <Text
+            nativeID={idDaDescricao}
+            style={{
+              color: cores.textoDeApoio,
+              fontFamily: familiaDeFonte.serifada,
+              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+            }}
+          >
+            {descricao}
+          </Text>
+        ) : null}
+      </View>
       <View
         style={{
           width: larguraDaTrilha,

@@ -71,10 +71,15 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingVertical: espaco.p4,
       borderRadius: raio.pilula,
       borderWidth: 1,
-      backgroundColor: paleta.etiqueta,
     },
-    bordaLeve: { borderColor: paleta.liquidoLeve },
-    bordaPesado: { borderColor: paleta.liquidoPesado },
+    pilulaLeve: {
+      borderColor: paleta.liquidoLeve,
+      backgroundColor: paleta.fundoDaPilulaLeve,
+    },
+    pilulaPesado: {
+      borderColor: paleta.liquidoPesado,
+      backgroundColor: paleta.fundoDaPilulaPesado,
+    },
     textoDaPilula: {
       color: paleta.texto,
       fontFamily: familiaDeFonte.semSerifa,
@@ -182,12 +187,12 @@ export function TelaPilares({ fonte, repositorio }: Props) {
               ) : null}
               {aberto && valor ? (
                 <View style={estilos.baixo}>
-                  <View style={[estilos.pilula, estilos.bordaLeve]}>
+                  <View style={[estilos.pilula, estilos.pilulaLeve]}>
                     <Text style={estilos.textoDaPilula}>
                       {textos.leve(valor.leve)}
                     </Text>
                   </View>
-                  <View style={[estilos.pilula, estilos.bordaPesado]}>
+                  <View style={[estilos.pilula, estilos.pilulaPesado]}>
                     <Text style={estilos.textoDaPilula}>
                       {textos.pesado(valor.pesado)}
                     </Text>

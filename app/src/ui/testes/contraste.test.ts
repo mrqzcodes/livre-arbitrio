@@ -66,6 +66,10 @@ const pares: Par[] = [
   { nome: 'borda da opção sobre o painel', tema: 'claro', primeiro: 'bordaDaOpcao', segundo: 'painel', documentado: 4.05, minimo: 3 },
   { nome: 'borda da opção sobre o fundo', tema: 'escuro', primeiro: 'bordaDaOpcao', segundo: 'fundo', documentado: 3.46, minimo: 3 },
   { nome: 'borda da opção sobre o painel', tema: 'escuro', primeiro: 'bordaDaOpcao', segundo: 'painel', documentado: 3.06, minimo: 3 },
+  { nome: 'carvão sobre a pílula Leve', tema: 'claro', primeiro: 'texto', segundo: 'fundoDaPilulaLeve', documentado: 12.4, minimo: 4.5 },
+  { nome: 'carvão sobre a pílula Pesado', tema: 'claro', primeiro: 'texto', segundo: 'fundoDaPilulaPesado', documentado: 12.18, minimo: 4.5 },
+  { nome: 'marfim sobre a pílula Leve', tema: 'escuro', primeiro: 'texto', segundo: 'fundoDaPilulaLeve', documentado: 11.49, minimo: 4.5 },
+  { nome: 'marfim sobre a pílula Pesado', tema: 'escuro', primeiro: 'texto', segundo: 'fundoDaPilulaPesado', documentado: 11.88, minimo: 4.5 },
 ];
 
 // etiquetaBorda é o #D3C8B6 das pranchas D-02 e D-06.

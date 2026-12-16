@@ -68,7 +68,11 @@ export default tseslint.config(
   {
     // Nome descritivo (MA-03): nada de uma letra. Propriedades ficam de fora
     // porque são contrato (arquivo exportado, tabelas).
-    files: ['pacotes/dominio/**/*.{ts,tsx,mts,cts,js,mjs,cjs}'],
+    files: [
+      'pacotes/dominio/**/*.{ts,tsx,mts,cts,js,mjs,cjs}',
+      'app/src/dados/**/*.{ts,tsx}',
+      'scripts/**/*.{js,mjs,cjs}',
+    ],
     rules: { 'id-length': ['error', { min: 2, properties: 'never' }] },
   },
   {

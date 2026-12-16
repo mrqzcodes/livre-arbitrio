@@ -37,7 +37,7 @@ Com o D-06 aprovado, o C-04 está completo: os textos dos estados vazios vieram 
 ### Importar (PD-03)
 
 - "Escolher arquivo" abre o seletor do aparelho, só com arquivos `.json`. Enquanto o app confere, o botão mostra "Conferindo o arquivo…".
-- **Resultado** (`role="status"`): "Importação concluída" e as três contagens do R-09: "Entraram", "Já estavam no diário" e "Recusados", com os números alinhados à direita. Preferências e consentimentos não entram na conta. A frase sobre recusados só aparece quando há algum; "Nada do que já estava no diário mudou." aparece sempre.
+- **Resultado** (`role="status"`): "Importação concluída" e as três contagens do R-09: "Entraram", "Já estavam no diário" e "Recusados", com os números alinhados à direita. Preferências e consentimentos não entram na conta. A frase sobre recusados (texto em "Textos aprovados", decisão do Eli na #41) só aparece quando há algum; "Nada do que já estava no diário mudou." aparece sempre.
 - **Arquivo não reconhecido** (`role="alert"`): vale para arquivo que não é JSON, que não passa na validação do R-09 ou que tem versão de formato desconhecida. Nada é gravado, e o botão vira "Escolher outro arquivo".
 
 ### Instalar na tela inicial (PD-04)
@@ -106,8 +106,9 @@ As mesmas páginas abrem na área de conteúdo, ao lado do menu lateral, em uma 
 | Enquanto confere | Conferindo o arquivo… |
 | Deu certo | Importação concluída |
 | Contagens | Entraram · Já estavam no diário · Recusados |
-| Só se houver recusados | Recusados são itens com dados que o app não reconhece; eles ficaram de fora. |
+| Só se houver recusados | Recusados são itens com dados que o app não reconhece ou retornos de uma escolha que já tem retorno; eles ficaram de fora. (decisão do Eli, 15/12/2026, na #41; substitui o texto anterior, que citava só dados não reconhecidos) |
 | Sempre | Nada do que já estava no diário mudou. |
+| Arquivo válido, mas a leitura ou a gravação falha | Não foi possível importar o diário. Tente novamente. (decisão do tech lead, 16/12/2026, ainda não vista pelo Eli) |
 | Arquivo inválido | Arquivo não reconhecido · O arquivo precisa ser um diário baixado em Exportar diário, sem alterações. Nada mudou no diário. |
 
 ### Instalar na tela inicial

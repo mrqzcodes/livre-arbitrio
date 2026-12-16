@@ -5,7 +5,8 @@ import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { AbasDoDiario } from '../../ui/abas-do-diario';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import { useNoCliente } from '../../ui/layout';
+import { FaixaLigada } from '../../ui/faixa-ligada';
+import { useLayoutDeCelular, useNoCliente } from '../../ui/layout';
 import { TituloDaArea } from '../../ui/titulo-da-area';
 import {
   espaco,
@@ -34,6 +35,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingRight: espaco.p16,
     },
     nome: { flex: 1, minWidth: 0 },
+    baterias: { marginHorizontal: espaco.p16 },
     espaco: { height: espaco.p16 },
   }),
 );
@@ -44,6 +46,9 @@ type Props = {
   hoje?: Date;
   // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
   focarTitulo?: boolean;
+  // Calendário e Evolução, no computador: baterias à direita do título
+  // (F0-08d; guia, p. 12 e 13). A Linha do tempo só tem o cartão grande.
+  comBaterias?: boolean;
 };
 
 // Topo de Meu diário (guia, p. 11 e 19): data, título com "Novo registro",
@@ -54,6 +59,7 @@ export function CabecalhoDoDiario({
   fonteDoPedido,
   hoje,
   focarTitulo,
+  comBaterias = false,
 }: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
@@ -61,6 +67,7 @@ export function CabecalhoDoDiario({
   // A data do dia e o Botao (que pinta pelo tema ativo, sem atributo style na
   // CSP) não podem ir no HTML estático: entram depois da hidratação.
   const noCliente = useNoCliente();
+  const celular = useLayoutDeCelular();
   return (
     <View>
       {noCliente ? (
@@ -74,6 +81,11 @@ export function CabecalhoDoDiario({
             semRolar
           />
         </View>
+        {comBaterias && !celular ? (
+          <View style={estilos.baterias}>
+            <FaixaLigada fonte={fonte} noCabecalho />
+          </View>
+        ) : null}
         {noCliente ? (
           <Botao
             rotulo="Novo registro"

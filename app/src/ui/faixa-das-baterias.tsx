@@ -15,6 +15,8 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       borderRadius: raio.grande,
       backgroundColor: paleta.painel,
     },
+    // No cabeçalho do computador a margem é do cabeçalho, não da faixa.
+    faixaNoCabecalho: { marginTop: 0, marginHorizontal: 0, flexShrink: 0 },
     divisoria: {
       width: 1,
       // 24 de altura, como na prancha D-01 (encaixe-celular).
@@ -30,14 +32,16 @@ type Props = {
   // null = sem valor (sem registros): baterias vazias com traço (D-08).
   leve: number | null;
   pesado: number | null;
+  // Faixa dentro do cabeçalho de Meu diário, no computador.
+  noCabecalho?: boolean;
 };
 
 // Faixa compacta do cabeçalho no celular (D-01), em todas as áreas menos
 // Meu diário: as duas baterias com a onda parada.
-export function FaixaDasBaterias({ leve, pesado }: Props) {
+export function FaixaDasBaterias({ leve, pesado, noCabecalho = false }: Props) {
   const estilos = useEstilos();
   return (
-    <View style={estilos.faixa}>
+    <View style={[estilos.faixa, noCabecalho && estilos.faixaNoCabecalho]}>
       <Bateria
         tipo="leve"
         percentual={leve}

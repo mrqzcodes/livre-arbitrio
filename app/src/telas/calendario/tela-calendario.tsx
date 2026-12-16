@@ -560,6 +560,7 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
         fonte={fonte}
         hoje={dataDeHoje}
         focarTitulo={comAviso}
+        comBaterias
       />
       <AvisoDeApagado />
       {leitura.estado === 'pronto' ? (

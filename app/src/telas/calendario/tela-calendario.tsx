@@ -40,7 +40,7 @@ import {
   rotuloDoMes,
   type MesVisivel,
 } from './mes';
-import { escolherData } from './escolher-data';
+import { useSeletorDeData } from './escolher-data';
 import { textos } from './textos';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
@@ -218,10 +218,12 @@ function Seta({
 
 function BotaoDoMes({
   mes,
+  diaAberto,
   diaDeHoje,
   aoEscolher,
 }: {
   mes: MesVisivel;
+  diaAberto: string | null;
   diaDeHoje: string;
   aoEscolher: (dia: string) => void;
 }) {
@@ -229,20 +231,12 @@ function BotaoDoMes({
   const { cores } = useTema();
   const { focado, eventos } = useInteracao();
   const referencia = useRef<ComponentRef<typeof Pressable>>(null);
-  const abrir = async () => {
-    const dia = await escolherData(
-      referencia.current as unknown as Element | null,
-      `${mes.ano}-${String(mes.mes).padStart(2, '0')}-01`,
-      diaDeHoje,
-    );
-    if (dia) aoEscolher(dia);
-    referencia.current?.focus?.();
-  };
+  const abrir = useSeletorDeData(referencia, diaDeHoje, aoEscolher);
   return (
     <Pressable
       ref={referencia}
       role="button"
-      onPress={abrir}
+      onPress={() => abrir(diaAberto ?? '')}
       {...eventos}
       style={[estilos.botaoDoMes, estiloDeFoco(cores, focado)]}
     >
@@ -353,6 +347,7 @@ function Grade({
         <View role="heading" aria-level={3}>
           <BotaoDoMes
             mes={mes}
+            diaAberto={selecionado}
             diaDeHoje={diaDeHoje}
             aoEscolher={aoEscolherDia}
           />

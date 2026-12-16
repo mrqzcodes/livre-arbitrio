@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -32,9 +33,17 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
 
-const mockEscolherData = jest.fn();
+const mockAbrir = jest.fn();
+let mockAoEscolher: (dia: string) => void = () => {};
 jest.mock('../escolher-data', () => ({
-  escolherData: (...argumentos: unknown[]) => mockEscolherData(...argumentos),
+  useSeletorDeData: (
+    _botao: unknown,
+    _diaMaximo: string,
+    aoEscolher: (dia: string) => void,
+  ) => {
+    mockAoEscolher = aoEscolher;
+    return mockAbrir;
+  },
 }));
 
 const dataDeHoje20 = new Date(2026, 10, 20, 12, 0);
@@ -264,46 +273,47 @@ describe('título do dia e aviso de apagado', () => {
 });
 
 describe('escolher a data (MD-05)', () => {
-  const botaoDaData = () =>
-    screen.getByRole('button', { name: 'Novembro de 2026' });
+  const botaoDaData = (nome = 'Novembro de 2026') =>
+    screen.getByRole('button', { name: nome });
   const selecionados = () =>
     screen
       .getAllByRole('button')
       .filter((botao) => botao.props['aria-pressed'] === true);
 
-  beforeEach(() => mockEscolherData.mockReset());
+  beforeEach(() => mockAbrir.mockReset());
 
-  it('o nome do botão é o texto visível e o seletor abre com o limite em hoje', async () => {
-    mockEscolherData.mockResolvedValue(null);
+  it('abre com o dia aberto e, sem dia aberto, com valor vazio', async () => {
     await montar(registrosDoDia20);
     await fireEvent.press(botaoDaData());
-    expect(mockEscolherData).toHaveBeenCalledWith(
-      expect.anything(),
-      '2026-11-01',
-      '2026-11-20',
-    );
+    expect(mockAbrir).toHaveBeenLastCalledWith('2026-11-20');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
+    await fireEvent.press(botaoDaData('Outubro de 2026'));
+    expect(mockAbrir).toHaveBeenLastCalledWith('');
+  });
+
+  it('o texto do botão acompanha as setas', async () => {
+    await montar(registrosDoDia20);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(botaoDaData('Outubro de 2026')).toBeTruthy();
   });
 
   it('troca de mês: vai ao dia escolhido e mostra o detalhe dele', async () => {
-    mockEscolherData.mockResolvedValue('2026-10-05');
     await montar(registrosDoDia20);
-    await fireEvent.press(botaoDaData());
-    expect(await screen.findByText('Outubro de 2026')).toBeTruthy();
+    await act(async () => mockAoEscolher('2026-10-05'));
+    expect(screen.getByText('Outubro de 2026')).toBeTruthy();
     expect(screen.getByText('5 de outubro')).toBeTruthy();
     expect(screen.getByText('Nenhum registro neste dia.')).toBeTruthy();
     expect(selecionados()).toHaveLength(1);
   });
 
   it('troca de ano', async () => {
-    mockEscolherData.mockResolvedValue('2025-03-10');
     await montar(registrosDoDia20);
-    await fireEvent.press(botaoDaData());
-    expect(await screen.findByText('Março de 2025')).toBeTruthy();
+    await act(async () => mockAoEscolher('2025-03-10'));
+    expect(screen.getByText('Março de 2025')).toBeTruthy();
     expect(selecionados()).toHaveLength(1);
   });
 
-  it('cancelar mantém o mês e o dia', async () => {
-    mockEscolherData.mockResolvedValue(null);
+  it('cancelar (nenhum change) mantém o mês e o dia', async () => {
     await montar(registrosDoDia20);
     await fireEvent.press(botaoDaData());
     expect(screen.getByText('Novembro de 2026')).toBeTruthy();

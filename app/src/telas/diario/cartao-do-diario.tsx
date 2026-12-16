@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { FonteDeRegistros } from '../../dados/bateria-principal';
-import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
+import {
+  calcularBateriaPrincipal,
+  type FonteDeRegistros,
+} from '../../dados/bateria-principal';
+import { diaLocalDe } from '../../dados/dia-local';
 import { Bateria } from '../../ui/bateria';
 import { Caderno } from '../../ui/caderno';
+import { useRegistrosDoDiario } from './use-registros-do-diario';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular } from '../../ui/layout';
 import {
@@ -17,6 +21,9 @@ import {
 // Tempo em que a onda se move depois de aparecer e de cada mudança de valor
 // (identidade visual, "Movimento das baterias"). Depois disso, para.
 export const duracaoDoMovimento = 5000;
+
+// Texto aprovado do D-08 (C-04).
+const nenhumRegistroGuardado = 'Nenhum registro guardado ainda.';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
@@ -57,6 +64,15 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     fraseNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
+    // Baterias e, sem registros, a frase embaixo delas (D-08).
+    bateriasEFrase: { gap: espaco.p16 },
+    semRegistros: {
+      textAlign: 'center',
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.serifada,
+      fontSize: tamanhoDeTexto.texto.celular,
+    },
+    semRegistrosNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     baterias: {
       flexDirection: 'row',
       justifyContent: 'center',
@@ -80,8 +96,25 @@ export function useMovimentoTemporario(chave: string | null) {
 
 function BateriasDoCartao({ fonte }: { fonte?: FonteDeRegistros }) {
   const estilos = useEstilos();
-  const leitura = useBateriaPrincipal(fonte);
-  const valor = leitura.estado === 'valor' ? leitura.valor : undefined;
+  const celular = useLayoutDeCelular();
+  // Uma só leitura do diário: a frase e as baterias saem dela. Registro
+  // importado pode vir sem peso_final (bateria sem valor com registros na
+  // lista), então a frase vale só sem registro nenhum.
+  const leitura = useRegistrosDoDiario(fonte);
+  const valor = useMemo(() => {
+    if (leitura.estado !== 'pronto') return undefined;
+    try {
+      return calcularBateriaPrincipal(
+        leitura.registros,
+        diaLocalDe(new Date()),
+      );
+    } catch {
+      // Dado inválido no cálculo vira falha, sem baterias (como no hook).
+      return undefined;
+    }
+  }, [leitura]);
+  const semNenhumRegistro =
+    leitura.estado === 'pronto' && leitura.registros.length === 0;
   const leve = valor === undefined || valor === 'sem-valor' ? null : valor.leve;
   const pesado =
     valor === undefined || valor === 'sem-valor' ? null : valor.pesado;
@@ -89,22 +122,34 @@ function BateriasDoCartao({ fonte }: { fonte?: FonteDeRegistros }) {
     valor === undefined ? null : `${leve}/${pesado}`,
   );
   // Carregando ou falha: as baterias não aparecem (decisões de 03 e 04/12).
-  // Sem registros: baterias sem valor (D-08), sem texto novo.
+  // Sem registros: baterias sem valor e a frase do D-08.
   if (valor === undefined) return null;
   return (
-    <View style={estilos.baterias}>
-      <Bateria
-        tipo="leve"
-        percentual={leve}
-        tamanho="cartao"
-        emMovimento={emMovimento}
-      />
-      <Bateria
-        tipo="pesado"
-        percentual={pesado}
-        tamanho="cartao"
-        emMovimento={emMovimento}
-      />
+    <View style={estilos.bateriasEFrase}>
+      <View style={estilos.baterias}>
+        <Bateria
+          tipo="leve"
+          percentual={leve}
+          tamanho="cartao"
+          emMovimento={emMovimento}
+        />
+        <Bateria
+          tipo="pesado"
+          percentual={pesado}
+          tamanho="cartao"
+          emMovimento={emMovimento}
+        />
+      </View>
+      {valor === 'sem-valor' && semNenhumRegistro && (
+        <Text
+          style={[
+            estilos.semRegistros,
+            !celular && estilos.semRegistrosNoComputador,
+          ]}
+        >
+          {nenhumRegistroGuardado}
+        </Text>
+      )}
     </View>
   );
 }

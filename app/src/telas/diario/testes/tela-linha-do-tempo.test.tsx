@@ -207,7 +207,7 @@ describe.each(['claro', 'escuro'] as const)(
       expect(no.props.numberOfLines).toBe(3);
     });
 
-    it('sem registros: só o cartão, com as baterias sem valor e nenhum texto novo', async () => {
+    it('sem registros: baterias sem valor, "Nenhum registro guardado ainda." e o texto da linha do tempo vazia (D-08)', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
       await emitir([]);
@@ -217,8 +217,67 @@ describe.each(['claro', 'escuro'] as const)(
       expect(
         screen.getByRole('img', { name: 'Pesado: sem registros' }),
       ).toBeTruthy();
-      expect(screen.queryByText(/Nenhum registro/)).toBeNull();
-      expect(screen.queryByText(/Os registros aparecem/)).toBeNull();
+      expect(screen.getByText('Nenhum registro guardado ainda.')).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Os registros aparecem aqui, do mais recente para o mais antigo.',
+        ),
+      ).toBeTruthy();
+    });
+
+    it('com registros, os dois textos do estado vazio somem', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      const hoje = AGORA;
+      await emitir([
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          10,
+          0,
+        ),
+      ]);
+      expect(screen.queryByText('Nenhum registro guardado ainda.')).toBeNull();
+      expect(screen.queryByText(/Os registros aparecem aqui/)).toBeNull();
+    });
+
+    it('registro sem peso_final: a bateria fica sem valor, mas "Nenhum registro guardado ainda." não aparece', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema);
+      const hoje = AGORA;
+      await emitir([
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          10,
+          0,
+          {
+            peso_final: null,
+          },
+        ),
+      ]);
+      expect(
+        screen.getByRole('img', { name: 'Leve: sem registros' }),
+      ).toBeTruthy();
+      expect(screen.queryByText('Nenhum registro guardado ainda.')).toBeNull();
+      expect(screen.queryByText(/Os registros aparecem aqui/)).toBeNull();
+    });
+
+    it('na falha da leitura, nenhum dos dois textos do estado vazio aparece', async () => {
+      const { fonte, falhar } = fonteFalsa();
+      await montar(fonte, tema);
+      await falhar();
+      expect(screen.queryByText('Nenhum registro guardado ainda.')).toBeNull();
+      expect(screen.queryByText(/Os registros aparecem aqui/)).toBeNull();
+    });
+
+    it('carregando, nenhum dos dois textos do estado vazio aparece', async () => {
+      const { fonte } = fonteFalsa();
+      await montar(fonte, tema);
+      expect(screen.queryByText('Nenhum registro guardado ainda.')).toBeNull();
+      expect(screen.queryByText(/Os registros aparecem aqui/)).toBeNull();
     });
 
     it('as baterias mostram o Leve e o Pesado dos registros', async () => {

@@ -112,6 +112,19 @@ test('aceita só a URL exata do erro MissingAPI do Dexie, não o tinyurl.com int
   );
 });
 
+test('aceita só o endereço exato do CVV (D-09), sem caminho, parâmetro, subdomínio nem http', () => {
+  const recusadas = [
+    'https://cvv.org.br/pagina',
+    'https://cvv.org.br?registro=1',
+    'https://cvv.org.br.exemplo.com',
+    'http://cvv.org.br',
+  ];
+  assert.deepEqual(
+    urlsDesconhecidas(['https://cvv.org.br', ...recusadas]),
+    recusadas,
+  );
+});
+
 test('aceita só a URL exata do erro PrematureCommit do Dexie, não o bit.ly inteiro', () => {
   const recusadas = [
     'http://bit.ly/outra',

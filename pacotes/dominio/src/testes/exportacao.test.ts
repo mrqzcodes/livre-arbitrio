@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { VERSAO_CATALOGO } from '../catalogo';
 import {
   montarArquivo,
@@ -794,5 +794,37 @@ describe('planejarImportacao', () => {
       expect(comTexto(familia.repeat(5001)).contagem.recusados).toBe(1);
       expect(comTexto('a'.repeat(4999) + familia).contagem.recusados).toBe(0);
     });
+  });
+});
+
+describe('validarArquivo: limite de erros durante a validação', () => {
+  it('a lista de erros nunca passa de 50, nem antes do retorno', () => {
+    const arquivo = montarArquivo(diario(), '2026-11-22T10:00:00Z');
+    const registrosVazios = Array.from({ length: 500 }, () => ({}));
+    const arquivoInvalido = {
+      ...arquivo,
+      dados: { ...arquivo.dados, registros: registrosVazios },
+    };
+    const pushOriginal = Array.prototype.push;
+    let maiorTamanhoDaListaDeTextos = 0;
+    const espiao = jest
+      .spyOn(Array.prototype, 'push')
+      .mockImplementation(function (this: unknown[], ...itens: unknown[]) {
+        const tamanho = pushOriginal.apply(this, itens);
+        if (typeof itens[0] === 'string')
+          maiorTamanhoDaListaDeTextos = Math.max(
+            maiorTamanhoDaListaDeTextos,
+            tamanho,
+          );
+        return tamanho;
+      });
+    const resultado = validarArquivo(arquivoInvalido);
+    espiao.mockRestore();
+    expect(resultado.valido).toBe(false);
+    expect(maiorTamanhoDaListaDeTextos).toBe(50);
+    if (!resultado.valido) {
+      expect(resultado.erros).toHaveLength(50);
+      expect(resultado.erros[0]).toBe('dados.registros[0].id: inválido');
+    }
   });
 });

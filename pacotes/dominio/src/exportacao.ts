@@ -140,6 +140,17 @@ const umDe =
 
 const MAX_ERROS = 50;
 
+/** Lista de erros que ignora o que passa de `MAX_ERROS`: a memória não cresce com o arquivo. */
+function criarListaDeErros(): string[] {
+  const erros: string[] = [];
+  erros.push = (...mensagens: string[]) => {
+    for (const mensagem of mensagens)
+      if (erros.length < MAX_ERROS) Array.prototype.push.call(erros, mensagem);
+    return erros.length;
+  };
+  return erros;
+}
+
 /** Lê só chave própria: `__proto__`, `constructor` etc. nunca vêm do protótipo. */
 const ler = (objeto: Objeto, chave: string): unknown =>
   Object.hasOwn(objeto, chave) ? objeto[chave] : undefined;
@@ -246,7 +257,7 @@ const TABELAS = [
  * item a item em `planejarImportacao`, que recusa só o registro.
  */
 export function validarArquivo(valor: unknown): ResultadoValidacao {
-  const erros: string[] = [];
+  const erros = criarListaDeErros();
   if (!ehObjeto(valor))
     return { valido: false, erros: ['arquivo: não é objeto'] };
   chavesPermitidas(valor, CHAVES_DO_ARQUIVO, 'arquivo', erros);

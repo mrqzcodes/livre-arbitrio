@@ -151,6 +151,8 @@ function criarListaDeErros(): string[] {
   return erros;
 }
 
+const listaCheia = (erros: string[]): boolean => erros.length >= MAX_ERROS;
+
 /** Lê só chave própria: `__proto__`, `constructor` etc. nunca vêm do protótipo. */
 const ler = (objeto: Objeto, chave: string): unknown =>
   Object.hasOwn(objeto, chave) ? objeto[chave] : undefined;
@@ -181,10 +183,14 @@ function checarLinhas(
     return [];
   }
   const linhas: Objeto[] = [];
-  valor.forEach((linha, posicao) => {
+  for (const [posicao, linha] of valor.entries()) {
+    // Lista cheia: o arquivo já é recusado e nenhuma mensagem nova entra.
+    if (listaCheia(erros)) break;
     const ondeDaLinha = `${onde}[${posicao}]`;
-    if (!ehObjeto(linha))
-      return void erros.push(`${ondeDaLinha}: não é objeto`);
+    if (!ehObjeto(linha)) {
+      erros.push(`${ondeDaLinha}: não é objeto`);
+      continue;
+    }
     chavesPermitidas(linha, Object.keys(campos), ondeDaLinha, erros);
     const copia: Objeto = {};
     for (const [campo, regra] of Object.entries(campos)) {
@@ -193,7 +199,7 @@ function checarLinhas(
       if (valorDoCampo !== undefined) copia[campo] = valorDoCampo;
     }
     linhas.push(copia);
-  });
+  }
   return linhas;
 }
 
@@ -258,6 +264,10 @@ const TABELAS = [
  */
 export function validarArquivo(valor: unknown): ResultadoValidacao {
   const erros = criarListaDeErros();
+  const recusa = (): ResultadoValidacao => ({
+    valido: false,
+    erros: [...erros],
+  });
   if (!ehObjeto(valor))
     return { valido: false, erros: ['arquivo: não é objeto'] };
   chavesPermitidas(valor, CHAVES_DO_ARQUIVO, 'arquivo', erros);
@@ -273,7 +283,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
   const dados = ler(valor, 'dados');
   if (!ehObjeto(dados)) {
     erros.push('dados: não é objeto');
-    return { valido: false, erros: erros.slice(0, MAX_ERROS) };
+    return recusa();
   }
   chavesPermitidas(dados, TABELAS, 'dados', erros);
 
@@ -283,7 +293,9 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     CAMPOS_REGISTRO,
     erros,
   );
+  if (listaCheia(erros)) return recusa();
   const idsRegistros = idsUnicos(registros, 'dados.registros', erros);
+  if (listaCheia(erros)) return recusa();
   for (const registro of registros)
     if (registro.tipo === 'retorno' && !idValido(registro.escolha_id))
       erros.push('dados.registros: retorno sem escolha_id');
@@ -294,15 +306,18 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     { registro_id: idValido, pilar: texto, parte: texto },
     erros,
   );
+  if (listaCheia(erros)) return recusa();
   const emocoes = checarLinhas(
     ler(dados, 'registro_emocoes'),
     'dados.registro_emocoes',
     { registro_id: idValido, emocao: texto, intensidade: opcional(texto) },
     erros,
   );
+  if (listaCheia(erros)) return recusa();
   for (const linha of [...pilares, ...emocoes])
     if (!idsRegistros.has(String(linha.registro_id)))
       erros.push('dados: pilar ou emoção sem registro no arquivo');
+  if (listaCheia(erros)) return recusa();
 
   const analises = checarLinhas(
     ler(dados, 'analises'),
@@ -320,6 +335,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
     erros,
   );
   idsUnicos(analises, 'dados.analises', erros);
+  if (listaCheia(erros)) return recusa();
   // Decisão do Eli (#19): consentimentos do arquivo não são conferidos nem
   // importados. Podem faltar ou vir malformados sem invalidar o arquivo.
   // Preferência com chave fora da lista, valor fora do tipo ou linha malformada
@@ -371,8 +387,7 @@ export function validarArquivo(valor: unknown): ResultadoValidacao {
       }
     }
 
-  if (erros.length > 0)
-    return { valido: false, erros: erros.slice(0, MAX_ERROS) };
+  if (erros.length > 0) return recusa();
   // Cópias só com as chaves permitidas: nada do objeto recebido passa adiante.
   const arquivo = {
     formato: FORMATO_ARQUIVO,

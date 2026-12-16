@@ -828,3 +828,60 @@ describe('validarArquivo: limite de erros durante a validação', () => {
     }
   });
 });
+
+describe('validarArquivo: para de ler com a lista de erros cheia', () => {
+  it('não lê as linhas depois da lista cheia, em nenhuma tabela', () => {
+    const leituras: string[] = [];
+    const linhaQueAcusaLeitura = (tabela: string) =>
+      new Proxy(
+        {},
+        {
+          get: (_alvo, chave) =>
+            void leituras.push(`${tabela}:${String(chave)}`),
+          ownKeys: () => {
+            leituras.push(`${tabela}:chaves`);
+            return [];
+          },
+        },
+      );
+    const arquivo = montarArquivo(diario(), '2026-11-22T10:00:00Z');
+    const registros = [
+      ...Array.from({ length: 60 }, () => ({})),
+      linhaQueAcusaLeitura('registros'),
+    ];
+    const resultado = validarArquivo({
+      ...arquivo,
+      dados: {
+        ...arquivo.dados,
+        registros,
+        registro_pilares: [linhaQueAcusaLeitura('pilares')],
+        analises: [linhaQueAcusaLeitura('analises')],
+      },
+    });
+    expect(resultado.valido).toBe(false);
+    expect(leituras).toEqual([]);
+    if (!resultado.valido) {
+      expect(resultado.erros).toHaveLength(50);
+      expect(resultado.erros[0]).toBe('dados.registros[0].id: inválido');
+      expect(resultado.erros[49]).toBe(
+        'dados.registros[12].criado_em: inválido',
+      );
+    }
+  });
+  it('arquivo com poucos erros é percorrido por inteiro', () => {
+    const arquivo = montarArquivo(diario(), '2026-11-22T10:00:00Z');
+    const resultado = validarArquivo({
+      ...arquivo,
+      dados: {
+        ...arquivo.dados,
+        registros: [{}, ...arquivo.dados.registros],
+        analises: [{}],
+      },
+    });
+    expect(resultado.valido).toBe(false);
+    if (!resultado.valido) {
+      expect(resultado.erros).toContain('dados.analises[0].id: inválido');
+      expect(resultado.erros.length).toBeLessThan(50);
+    }
+  });
+});

@@ -260,13 +260,93 @@ describe('Importar diário', () => {
 
   it('o tamanho é conferido antes de ler o arquivo', async () => {
     await montar();
-    const ler = jest.fn(async () => '');
+    const lerTexto = jest.fn(async () => '');
     escolher.mockResolvedValueOnce({
       size: LIMITE_DE_BYTES_DO_ARQUIVO + 1,
-      text: ler,
+      text: lerTexto,
     });
     await tocar();
-    expect(ler).not.toHaveBeenCalled();
+    expect(lerTexto).not.toHaveBeenCalled();
+  });
+
+  it('tamanho igual ao limite é lido e importado uma vez', async () => {
+    await montar();
+    const lerTexto = jest.fn(async () => diarioVazioValido);
+    escolher.mockResolvedValueOnce({
+      size: LIMITE_DE_BYTES_DO_ARQUIVO,
+      text: lerTexto,
+    });
+    await tocar();
+    expect(lerTexto).toHaveBeenCalledTimes(1);
+    expect(importarArquivo).toHaveBeenCalledTimes(1);
+    expect(raiz.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('seletor que nunca resolve não impede uma nova tentativa', async () => {
+    await montar();
+    escolher.mockReturnValueOnce(new Promise(() => {}));
+    await tocar();
+    escolher.mockResolvedValueOnce(arquivoCom(diarioVazioValido));
+    await tocar();
+    expect(importarArquivo).toHaveBeenCalledTimes(1);
+    expect(raiz.querySelector('[role="status"]')?.textContent).toContain(
+      textos.importacaoConcluida,
+    );
+  });
+
+  it('dois seletores que devolvem arquivo geram uma só importação enquanto a primeira não termina', async () => {
+    await montar();
+    let concluirPrimeira: (contagens: typeof contagemZerada) => void = () => {};
+    importarArquivo.mockImplementationOnce(
+      () => new Promise((resolver) => (concluirPrimeira = resolver)),
+    );
+    let entregarPrimeiroArquivo: (arquivo: ArquivoEscolhido) => void = () => {};
+    let entregarSegundoArquivo: (arquivo: ArquivoEscolhido) => void = () => {};
+    escolher.mockReturnValueOnce(
+      new Promise((resolver) => (entregarPrimeiroArquivo = resolver)),
+    );
+    escolher.mockReturnValueOnce(
+      new Promise((resolver) => (entregarSegundoArquivo = resolver)),
+    );
+    // Os dois seletores abrem antes de qualquer arquivo chegar.
+    await tocar();
+    await tocar();
+    expect(escolher).toHaveBeenCalledTimes(2);
+    await act(async () =>
+      entregarPrimeiroArquivo(arquivoCom(diarioVazioValido)),
+    );
+    await act(async () =>
+      entregarSegundoArquivo(arquivoCom(diarioVazioValido)),
+    );
+    expect(importarArquivo).toHaveBeenCalledTimes(1);
+    await act(async () => concluirPrimeira(contagemZerada));
+    expect(importarArquivo).toHaveBeenCalledTimes(1);
+  });
+
+  it('arquivo inválido não muda o diário (Dexie de verdade)', async () => {
+    const repositorio = new RepositorioDexie('invalido-pd03', () => new Date());
+    try {
+      const pilar = CATALOGO.pilares[0]!;
+      await repositorio.guardarRegistro({
+        tipo: 'vivencia',
+        texto: 'texto ficticio',
+        pilares: [{ pilar: pilar.codigo, parte: pilar.partes[0]!.codigo }],
+        emocoes: [{ emocao: CATALOGO.emocoes[0]!.codigo }],
+      });
+      const antes = JSON.stringify(
+        await repositorio.exportarDiario('2026-02-01T12:00:00.000Z'),
+      );
+      await montar('light', { repositorio });
+      escolher.mockResolvedValueOnce(arquivoCom('{"formato":"outro"}'));
+      await tocar();
+      expect(raiz.querySelector('[role="alert"]')).not.toBeNull();
+      const depois = JSON.stringify(
+        await repositorio.exportarDiario('2026-02-01T12:00:00.000Z'),
+      );
+      expect(depois).toBe(antes);
+    } finally {
+      repositorio.fechar();
+    }
   });
 
   it('cancelar o seletor não muda nada na tela', async () => {
@@ -280,9 +360,11 @@ describe('Importar diário', () => {
 
   it('enquanto confere, o botão mostra "Conferindo o arquivo…" e uma segunda importação não começa', async () => {
     await montar();
-    let terminar: (contagens: typeof contagemZerada) => void = () => {};
+    let concluirImportacao: (
+      contagens: typeof contagemZerada,
+    ) => void = () => {};
     importarArquivo.mockImplementationOnce(
-      () => new Promise((resolver) => (terminar = resolver)),
+      () => new Promise((resolver) => (concluirImportacao = resolver)),
     );
     escolher.mockResolvedValue(arquivoCom(diarioVazioValido));
     await tocar();
@@ -290,7 +372,7 @@ describe('Importar diário', () => {
     await tocar();
     expect(escolher).toHaveBeenCalledTimes(1);
     expect(importarArquivo).toHaveBeenCalledTimes(1);
-    await act(async () => terminar(contagemZerada));
+    await act(async () => concluirImportacao(contagemZerada));
     expect(botao().getAttribute('aria-label')).toBe(textos.escolherArquivo);
     await tocar();
     expect(escolher).toHaveBeenCalledTimes(2);
@@ -354,6 +436,18 @@ describe('arquivo exportado pelo app', () => {
 });
 
 describe('seletor de arquivo', () => {
+  it('remove a entrada anterior que sobrou antes de criar outra', () => {
+    const clique = jest
+      .spyOn(HTMLInputElement.prototype, 'click')
+      .mockImplementation(() => {});
+    void escolherArquivoJson();
+    const primeira = document.querySelector('input[type="file"]');
+    void escolherArquivoJson();
+    expect(document.body.contains(primeira)).toBe(false);
+    expect(document.querySelectorAll('input[type="file"]')).toHaveLength(1);
+    clique.mockRestore();
+  });
+
   it('abre só com .json, devolve o arquivo escolhido e some do documento', async () => {
     const entradas: HTMLInputElement[] = [];
     const clique = jest

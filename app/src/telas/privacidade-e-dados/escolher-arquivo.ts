@@ -7,12 +7,17 @@ export type ArquivoEscolhido = {
   text: () => Promise<string>;
 };
 
+// Entrada que ficou no documento porque o navegador não disparou `cancel`.
+let entradaAnterior: HTMLInputElement | null = null;
+
 export function escolherArquivoJson(): Promise<ArquivoEscolhido | null> {
+  entradaAnterior?.remove();
   return new Promise((resolver) => {
     const entrada = document.createElement('input');
     entrada.type = 'file';
     entrada.accept = '.json';
     entrada.style.display = 'none';
+    entradaAnterior = entrada;
     const terminar = (arquivo: ArquivoEscolhido | null) => {
       entrada.remove();
       resolver(arquivo);

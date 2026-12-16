@@ -108,6 +108,7 @@ As mesmas páginas abrem na área de conteúdo, ao lado do menu lateral, em uma 
 | Contagens | Entraram · Já estavam no diário · Recusados |
 | Só se houver recusados | Recusados são itens com dados que o app não reconhece ou retornos de uma escolha que já tem retorno; eles ficaram de fora. (decisão do Eli, 15/12/2026, na #41; substitui o texto anterior, que citava só dados não reconhecidos) |
 | Sempre | Nada do que já estava no diário mudou. |
+| Arquivo válido, mas a leitura ou a gravação falha | Não foi possível importar o diário. Tente novamente. (decisão do tech lead, 16/12/2026, ainda não vista pelo Eli) |
 | Arquivo inválido | Arquivo não reconhecido · O arquivo precisa ser um diário baixado em Exportar diário, sem alterações. Nada mudou no diário. |
 
 ### Instalar na tela inicial

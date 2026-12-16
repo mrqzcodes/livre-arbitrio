@@ -7,10 +7,8 @@ import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular } from '../../ui/layout';
 import {
-  aviso,
   espaco,
   familiaDeFonte,
-  raio,
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
@@ -33,19 +31,15 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontSize: tamanhoDeTexto.texto.celular,
     },
     textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
-    resultado: { gap: espaco.p12 },
-    contagens: {
-      gap: espaco.p8,
-      paddingVertical: aviso.paddingVertical,
-      paddingHorizontal: aviso.paddingHorizontal,
-      borderRadius: raio.grande,
-      backgroundColor: paleta.painel,
-    },
     linhaDaContagem: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       gap: espaco.p12,
+      paddingTop: espaco.p8,
+      borderTopWidth: 1,
+      borderTopColor: paleta.linha,
     },
+    rotuloDaContagem: { flexShrink: 1 },
     numero: { fontWeight: '600', textAlign: 'right' },
   }),
 );
@@ -68,20 +62,14 @@ type Resultado =
 async function lerDiarioValido(arquivo: ArquivoEscolhido) {
   if (arquivo.size > LIMITE_DE_BYTES_DO_ARQUIVO) return null;
   const conteudo = await arquivo.text();
-  let valor: unknown;
+  let conteudoLido: unknown;
   try {
-    valor = JSON.parse(conteudo);
+    conteudoLido = JSON.parse(conteudo);
   } catch {
     return null;
   }
-  const validacao = validarArquivo(valor);
+  const validacao = validarArquivo(conteudoLido);
   return validacao.valido ? validacao.arquivo : null;
-}
-
-// Único ponto que trata falha de leitura ou de gravação de um arquivo válido.
-// O erro não é mostrado nem registrado: pode trazer conteúdo do diário.
-function resultadoDaFalha(): Resultado {
-  return { tipo: 'falha' };
 }
 
 // Importar diário (PD-03; D-06). Arquivo inválido não grava nada.
@@ -99,18 +87,20 @@ export function TelaImportarDiario({
   const emAndamento = useRef(false);
 
   async function escolherEImportar() {
+    // Sem `await` antes: o navegador só abre o seletor dentro do toque. Com
+    // uma importação em andamento, o botão nem abre o seletor.
     if (emAndamento.current) return;
+    const arquivo = await escolher();
+    // Um seletor que nunca resolve não trava nada: a guarda só liga aqui.
+    if (arquivo === null || emAndamento.current) return;
     emAndamento.current = true;
     try {
-      // Cancelar o seletor não muda nada na tela.
-      const arquivo = await escolher();
-      if (arquivo === null) return;
       definirConferindo(true);
       definirResultado(null);
-      let novo: Resultado;
+      let novoResultado: Resultado;
       try {
         const diario = await lerDiarioValido(arquivo);
-        novo =
+        novoResultado =
           diario === null
             ? { tipo: 'naoReconhecido' }
             : {
@@ -118,10 +108,12 @@ export function TelaImportarDiario({
                 contagens: await repositorio.importarArquivo(diario),
               };
       } catch {
-        novo = resultadoDaFalha();
+        // Falha de leitura ou de gravação de um arquivo válido. O erro não é
+        // mostrado nem registrado: pode trazer conteúdo do diário.
+        novoResultado = { tipo: 'falha' };
       }
       definirTentativa((numero) => numero + 1);
-      definirResultado(novo);
+      definirResultado(novoResultado);
       definirConferindo(false);
     } finally {
       emAndamento.current = false;
@@ -148,12 +140,11 @@ export function TelaImportarDiario({
           uma chave nova a cada tentativa, como no exportar. */}
       <View role="status">
         {resultado?.tipo === 'concluida' ? (
-          <View key={tentativa} style={estilos.resultado}>
+          <View key={tentativa}>
             <PainelDeResultado
               icone="feito"
               titulo={textos.importacaoConcluida}
-            />
-            <View style={estilos.contagens}>
+            >
               {(
                 [
                   [textos.entraram, resultado.contagens.entraram],
@@ -162,17 +153,21 @@ export function TelaImportarDiario({
                 ] as const
               ).map(([nome, quantidade]) => (
                 <View key={nome} style={estilos.linhaDaContagem}>
-                  <Text style={estiloDoTexto}>{nome}</Text>
+                  <Text style={[...estiloDoTexto, estilos.rotuloDaContagem]}>
+                    {nome}
+                  </Text>
                   <Text style={[...estiloDoTexto, estilos.numero]}>
                     {quantidade}
                   </Text>
                 </View>
               ))}
-            </View>
-            {resultado.contagens.recusados > 0 ? (
-              <Text style={estiloDoTexto}>{textos.explicacaoDosRecusados}</Text>
-            ) : null}
-            <Text style={estiloDoTexto}>{textos.nadaDoQueEstavaMudou}</Text>
+              <Text style={estiloDoTexto}>
+                {resultado.contagens.recusados > 0
+                  ? `${textos.explicacaoDosRecusados} `
+                  : ''}
+                {textos.nadaDoQueEstavaMudou}
+              </Text>
+            </PainelDeResultado>
           </View>
         ) : null}
       </View>

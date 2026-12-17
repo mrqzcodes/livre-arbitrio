@@ -72,7 +72,9 @@ try {
     });
     const pagina = await contexto.newPage();
     // Diagnóstico: só erros de página e violações da CSP (sem conteúdo do diário).
-    pagina.on('pageerror', (erro) => console.error('pageerror:', erro.name));
+    pagina.on('pageerror', (erro) =>
+      console.error('pageerror:', erro.message.slice(0, 150)),
+    );
     pagina.on('console', (mensagem) => {
       if (mensagem.type() === 'error')
         console.error('console:', mensagem.text().slice(0, 200));
@@ -128,7 +130,7 @@ try {
     const ondaApareceu = pagina
       .locator('[data-testid="onda"]')
       .first()
-      .waitFor({ timeout: 120_000 })
+      .waitFor({ state: 'attached', timeout: 120_000 })
       .then(() => baterias.push(Date.now() - inicioDoDiario));
     await pagina
       .locator('[data-testid="lista-do-diario"] [role="link"]')

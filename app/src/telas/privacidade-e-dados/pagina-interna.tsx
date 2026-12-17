@@ -74,17 +74,12 @@ function LinkDeVoltar() {
   );
 }
 
-type Props = {
-  titulo: string;
-  // Muda para levar o foco ao título de novo (ver TituloDaArea).
-  refocar?: unknown;
-  children?: ReactNode;
-};
+type Props = { titulo: string; children?: ReactNode };
 
 // Esqueleto das páginas de dentro de Privacidade e dados (D-06): link de
 // voltar, título (com o foco ao abrir) e o conteúdo da tarefa. PD-02 a PD-05
 // só preenchem `children`.
-export function PaginaInterna({ titulo, refocar, children }: Props) {
+export function PaginaInterna({ titulo, children }: Props) {
   const noCliente = useNoCliente();
   const estilos = useEstilos();
   // Só no cliente (ver tela-privacidade-e-dados.tsx).
@@ -94,7 +89,7 @@ export function PaginaInterna({ titulo, refocar, children }: Props) {
       <View style={estilos.voltar}>
         <LinkDeVoltar />
       </View>
-      <TituloDaArea titulo={titulo} focar refocar={refocar} />
+      <TituloDaArea titulo={titulo} focar />
       <View style={estilos.conteudo}>{children}</View>
     </View>
   );

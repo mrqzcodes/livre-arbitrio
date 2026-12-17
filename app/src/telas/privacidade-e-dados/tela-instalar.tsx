@@ -122,13 +122,6 @@ function LinkParaExportar({ noComputador }: { noComputador: boolean }) {
   );
 }
 
-// Aceito (ou `appinstalled`): o desenho não cobre esse estado. Provisório,
-// decisão pendente do Eli na #42: só o texto de abertura, sem botão nem
-// mensagem, e o foco no título. Trocar aqui quando houver decisão.
-function ConteudoDoAceito() {
-  return null;
-}
-
 // Instalar na tela inicial (PD-04; D-06). Três estados: iPhone no Safari,
 // navegador com o pedido de instalação e navegador sem ele (também depois de
 // uma recusa). O app já instalado não tem desenho: vale o que o navegador indicar.
@@ -146,17 +139,18 @@ export function TelaInstalar() {
 
   const mostraBotao = situacao === 'oferecido' || situacao === 'aberto';
   const aceito = situacao === 'aceito';
-  // Recusa: a explicação entra e o leitor de tela a lê, pelo foco no painel.
-  // Só na mudança: ao abrir a página já recusada, o foco fica no título.
+  // Recusa ou aceite: o resultado entra e o leitor de tela o lê, pelo foco no
+  // painel. Só na mudança: ao abrir a página já nesse estado, o foco fica no título.
   const anterior = useRef(situacao);
   useEffect(() => {
-    if (situacao === 'recusado' && anterior.current !== 'recusado')
+    const final = situacao === 'recusado' || situacao === 'aceito';
+    if (final && anterior.current !== situacao)
       (painel.current as unknown as HTMLElement | null)?.focus?.();
     anterior.current = situacao;
   }, [situacao]);
 
   return (
-    <PaginaInterna titulo={textos.instalar} refocar={aceito}>
+    <PaginaInterna titulo={textos.instalar}>
       <Text style={estiloDoTexto}>{textos.textoDeInstalar}</Text>
       {iphone === null ? null : iphone ? (
         <>
@@ -186,8 +180,6 @@ export function TelaInstalar() {
           </View>
           <Text style={estiloDoTexto}>{textos.depoisAbra}</Text>
         </>
-      ) : aceito ? (
-        <ConteudoDoAceito />
       ) : mostraBotao ? (
         <>
           <Botao
@@ -204,10 +196,15 @@ export function TelaInstalar() {
           // Sem contorno no foco por código: o painel não é um controle.
           style={{ outlineWidth: 0 }}
         >
-          <PainelDeResultado
-            icone="informacao"
-            texto={textos.semPedidoDeInstalacao}
-          />
+          {aceito ? (
+            // Aceito ou `appinstalled` (decisão do Eli, 17/12/2026, na #42).
+            <PainelDeResultado icone="feito" texto={textos.instalado} />
+          ) : (
+            <PainelDeResultado
+              icone="informacao"
+              texto={textos.semPedidoDeInstalacao}
+            />
+          )}
         </View>
       )}
     </PaginaInterna>

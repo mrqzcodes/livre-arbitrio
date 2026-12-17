@@ -56,7 +56,7 @@ export const textos = {
   arquivoNaoReconhecido: 'Arquivo não reconhecido',
   precisaSerDiarioExportado:
     'O arquivo precisa ser um diário baixado em Exportar diário, sem alterações. Nada mudou no diário.',
-  // Decisão do techlead (16/12/2026); o Eli ainda vai conferir.
+  // Decisão do techlead (16/12/2026); aprovada pelo Eli em 17/12/2026 (#41).
   falhaAoImportar: 'Não foi possível importar o diário. Tente novamente.',
   textoDeInstalar:
     'Instalado, o Livre Arbítrio abre direto da tela inicial, como um app. Instalar também ajuda a manter os dados guardados neste aparelho.',

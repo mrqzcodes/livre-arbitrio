@@ -77,7 +77,7 @@ test('recusa: a explicação aparece e o foco vai para o painel', async ({
   expect(focoNoPainel).toBe(true);
 });
 
-test('aceite: só o texto de abertura e o foco no título', async ({
+test('aceite: "Instalado na tela inicial" com o foco no resultado', async ({
   page: pagina,
 }) => {
   await pagina.evaluate(() => window.__dispararPedido());
@@ -86,11 +86,16 @@ test('aceite: só o texto de abertura e o foco no título', async ({
   await expect(pagina.getByRole('button', { name: 'Instalar' })).toHaveCount(0);
   await expect(explicacao(pagina)).toHaveCount(0);
   await expect(
-    pagina.getByRole('heading', { level: 1, name: 'Instalar na tela inicial' }),
-  ).toBeFocused();
-  await expect(
     pagina.getByText('Instalado, o Livre Arbítrio abre direto', {
       exact: false,
     }),
   ).toBeVisible();
+  const resultado = pagina.getByText('Instalado na tela inicial', {
+    exact: true,
+  });
+  await expect(resultado).toBeVisible();
+  const focoNoResultado = await pagina.evaluate(
+    () => document.activeElement?.textContent === 'Instalado na tela inicial',
+  );
+  expect(focoNoResultado).toBe(true);
 });

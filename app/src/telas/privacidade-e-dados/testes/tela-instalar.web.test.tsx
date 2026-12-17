@@ -147,8 +147,12 @@ describe.each(['light', 'dark'] as const)('Instalar no tema %s', (esquema) => {
     definirAgente(AGENTE_ANDROID);
     await montar(esquema);
     expect(await violacoes()).toEqual([]);
-    dispararPedido();
+    const { escolher } = dispararPedido();
     expect(botaoInstalar()).toBeDefined();
+    expect(await violacoes()).toEqual([]);
+    await act(async () => userEvent.click(botaoInstalar() as HTMLElement));
+    await escolher('accepted');
+    expect(raiz.textContent).toContain(textos.instalado);
     expect(await violacoes()).toEqual([]);
   });
 });
@@ -221,8 +225,8 @@ const painelDaExplicacao = () =>
   Array.from(raiz.querySelectorAll('[tabindex="-1"]')).find((elemento) =>
     elemento.textContent?.includes(textos.semPedidoDeInstalacao),
   );
-const titulo = () =>
-  raiz.querySelector('[role="heading"][aria-level="1"]') as HTMLElement;
+const painelDoResultado = () =>
+  raiz.querySelector('[tabindex="-1"]:not([role="heading"])');
 
 describe('pedido de instalação', () => {
   it('o evento que chegou antes de abrir a página é usado uma vez', async () => {
@@ -298,7 +302,7 @@ describe('pedido de instalação', () => {
     expect(raiz.textContent).toContain(textos.semPedidoDeInstalacao);
   });
 
-  it('aceito: só o texto de abertura, sem botão nem explicação, e o foco no título', async () => {
+  it('aceito: texto de abertura e "Instalado na tela inicial", sem botão nem explicação, com o foco no resultado', async () => {
     const { escolher } = dispararPedido();
     await montar();
     await act(async () => userEvent.click(botaoInstalar() as HTMLElement));
@@ -307,7 +311,9 @@ describe('pedido de instalação', () => {
     expect(raiz.textContent).not.toContain(textos.semPedidoDeInstalacao);
     expect(raiz.textContent).not.toContain(textos.navegadorVaiPedir);
     expect(raiz.textContent).toContain(textos.textoDeInstalar);
-    expect(document.activeElement).toBe(titulo());
+    expect(raiz.textContent).toContain(textos.instalado);
+    expect(document.activeElement).toBe(painelDoResultado());
+    expect(document.activeElement?.textContent).toBe(textos.instalado);
   });
 
   it('appinstalled leva ao mesmo estado do aceito', async () => {
@@ -321,7 +327,8 @@ describe('pedido de instalação', () => {
     expect(botaoInstalar()).toBeUndefined();
     expect(raiz.textContent).not.toContain(textos.semPedidoDeInstalacao);
     expect(raiz.textContent).toContain(textos.textoDeInstalar);
-    expect(document.activeElement).toBe(titulo());
+    expect(document.activeElement).toBe(painelDoResultado());
+    expect(document.activeElement?.textContent).toBe(textos.instalado);
   });
 
   it('um evento novo depois de recusado, aceito ou durante o pedido volta a oferecer o botão', async () => {

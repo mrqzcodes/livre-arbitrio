@@ -8,6 +8,7 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
+import { AvisoDeApagado, useAvisoDeApagado } from '../diario/aviso-de-apagado';
 import { TituloDeSecao } from '../registro-aberto/blocos';
 import { CartaoDaEscolha } from './cartao-da-escolha';
 import {
@@ -66,6 +67,7 @@ type Props = { fonte?: FonteDaArea };
 export function TelaEscolhasERetornos({ fonte }: Props) {
   const estilos = useEstilos();
   const leitura = useEscolhasERetornos(fonte);
+  const comAviso = useAvisoDeApagado() !== null;
   // Rota desta área: vai ao registro aberto como `origem`, para "voltar" e
   // "apagar" reencontrarem a área.
   const pronta = leitura.estado === 'pronto';
@@ -74,7 +76,8 @@ export function TelaEscolhasERetornos({ fonte }: Props) {
     : [];
   return (
     <View>
-      <TituloDaArea titulo={tituloDaArea} />
+      <TituloDaArea titulo={tituloDaArea} focar={comAviso} semRolar />
+      <AvisoDeApagado />
       <View style={estilos.pagina}>
         <Text style={estilos.texto}>{textoDaArea}</Text>
         {leitura.estado === 'falha' ? (

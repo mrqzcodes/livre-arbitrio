@@ -71,6 +71,12 @@ try {
       acceptDownloads: true,
     });
     const pagina = await contexto.newPage();
+    // Diagnóstico: só erros de página e violações da CSP (sem conteúdo do diário).
+    pagina.on('pageerror', (erro) => console.error('pageerror:', erro.name));
+    pagina.on('console', (mensagem) => {
+      if (mensagem.type() === 'error')
+        console.error('console:', mensagem.text().slice(0, 200));
+    });
     if (lentidaoDaCpu > 1) {
       const protocolo = await contexto.newCDPSession(pagina);
       await protocolo.send('Emulation.setCPUThrottlingRate', {

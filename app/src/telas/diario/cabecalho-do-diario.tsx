@@ -5,7 +5,8 @@ import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { AbasDoDiario } from '../../ui/abas-do-diario';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import { useNoCliente } from '../../ui/layout';
+import { FaixaLigada } from '../../ui/faixa-ligada';
+import { useLayoutDeCelular, useNoCliente } from '../../ui/layout';
 import { TituloDaArea } from '../../ui/titulo-da-area';
 import {
   espaco,
@@ -34,6 +35,11 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingRight: espaco.p16,
     },
     nome: { flex: 1, minWidth: 0 },
+    nomeQueQuebra: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    faixaDoCabecalho: { marginHorizontal: espaco.p16 },
+    // Zoom de 200% ou fonte ampliada: faixa e botão descem para a linha de baixo.
+    tituloQueQuebra: { flexWrap: 'wrap', rowGap: espaco.p8 },
+
     espaco: { height: espaco.p16 },
   }),
 );
@@ -44,6 +50,10 @@ type Props = {
   hoje?: Date;
   // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
   focarTitulo?: boolean;
+  // Calendário e Evolução, no computador: baterias à direita do título
+  // (F0-08d; guia, p. 12 e 13), no lugar do cartão. A Linha do tempo só tem
+  // o cartão grande.
+  comBaterias?: boolean;
 };
 
 // Topo de Meu diário (guia, p. 11 e 19): data, título com "Novo registro",
@@ -54,6 +64,7 @@ export function CabecalhoDoDiario({
   fonteDoPedido,
   hoje,
   focarTitulo,
+  comBaterias = false,
 }: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
@@ -61,19 +72,35 @@ export function CabecalhoDoDiario({
   // A data do dia e o Botao (que pinta pelo tema ativo, sem atributo style na
   // CSP) não podem ir no HTML estático: entram depois da hidratação.
   const noCliente = useNoCliente();
+  const celular = useLayoutDeCelular();
+  // No computador, Calendário e Evolução trocam o cartão grande pelas baterias
+  // do cabeçalho (decisão do Eli, 17/12/2026): o cartão nem é montado.
+  const mostrarFaixaNoCabecalho = comBaterias && !celular;
   return (
     <View>
       {noCliente ? (
         <Text style={estilos.data}>{dataCompleta(hoje ?? new Date())}</Text>
       ) : null}
-      <View style={estilos.titulo}>
-        <View style={estilos.nome}>
+      <View
+        style={[
+          estilos.titulo,
+          mostrarFaixaNoCabecalho && estilos.tituloQueQuebra,
+        ]}
+      >
+        <View
+          style={mostrarFaixaNoCabecalho ? estilos.nomeQueQuebra : estilos.nome}
+        >
           <TituloDaArea
             titulo="Meu diário"
             focar={focarTitulo || focoPorAgoraNao}
             semRolar
           />
         </View>
+        {mostrarFaixaNoCabecalho ? (
+          <View style={estilos.faixaDoCabecalho}>
+            <FaixaLigada fonte={fonte} noCabecalho />
+          </View>
+        ) : null}
         {noCliente ? (
           <Botao
             rotulo="Novo registro"
@@ -88,7 +115,7 @@ export function CabecalhoDoDiario({
           aoSumirDepoisDeAgoraNao={() => definirFocoPorAgoraNao(true)}
         />
       ) : null}
-      <CartaoDoDiario fonte={fonte} />
+      {mostrarFaixaNoCabecalho ? null : <CartaoDoDiario fonte={fonte} />}
       <View style={estilos.espaco} />
       <AbasDoDiario />
     </View>

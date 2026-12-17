@@ -150,6 +150,12 @@ export function SecaoDeInterruptor() {
         aoAlternar={definirLigado}
       />
       <Interruptor
+        rotulo="Interruptor ligado com foco"
+        ligado
+        aoAlternar={semAcao}
+        demonstracao="foco"
+      />
+      <Interruptor
         rotulo="Interruptor desligado"
         ligado={desligado}
         aoAlternar={definirDesligado}

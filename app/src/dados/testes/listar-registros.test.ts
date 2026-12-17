@@ -1,0 +1,197 @@
+import 'fake-indexeddb/auto';
+import { CATALOGO } from '@livre-arbitrio/dominio';
+import { RepositorioDexie } from '../repositorio-dexie';
+import type { NovoRegistro, RegistroCompleto } from '../repositorio';
+
+const [primeiroPilar, segundoPilar] = CATALOGO.pilares;
+const primeiraParte = primeiroPilar!.partes[0]!.codigo;
+const segundaParte = segundoPilar!.partes[0]!.codigo;
+const [primeiraEmocao, segundaEmocao] = CATALOGO.emocoes;
+
+const registroBase: NovoRegistro = {
+  tipo: 'vivencia',
+  texto: 'texto ficticio',
+  pilares: [
+    { pilar: segundoPilar!.codigo, parte: segundaParte },
+    { pilar: primeiroPilar!.codigo, parte: primeiraParte },
+  ],
+  emocoes: [
+    { emocao: segundaEmocao!.codigo },
+    { emocao: primeiraEmocao!.codigo },
+  ],
+};
+
+let relogio = new Date(2026, 0, 10, 12, 0);
+let repositorio: RepositorioDexie;
+let contador = 0;
+
+beforeEach(() => {
+  relogio = new Date(2026, 0, 10, 12, 0);
+  repositorio = new RepositorioDexie(`listar-${contador++}`, () => relogio);
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  repositorio.fechar();
+});
+
+/** Conta as buscas feitas ao banco (armazém e índice) durante `leitura`. */
+async function contarBuscas(leitura: () => Promise<unknown>): Promise<number> {
+  let buscas = 0;
+  const metodos = [
+    'get',
+    'getAll',
+    'getKey',
+    'getAllKeys',
+    'count',
+    'openCursor',
+    'openKeyCursor',
+  ] as const;
+  for (const prototipo of [IDBObjectStore.prototype, IDBIndex.prototype]) {
+    for (const metodo of metodos) {
+      const original = (
+        prototipo as unknown as Record<
+          string,
+          (...argumentos: unknown[]) => unknown
+        >
+      )[metodo]!;
+      jest
+        .spyOn(prototipo as never, metodo as never)
+        .mockImplementation(function (this: unknown, ...argumentos: unknown[]) {
+          buscas += 1;
+          return original.apply(this, argumentos);
+        } as never);
+    }
+  }
+  await leitura();
+  jest.restoreAllMocks();
+  return buscas;
+}
+
+async function guardarVarios(quantidade: number): Promise<void> {
+  for (let posicao = 0; posicao < quantidade; posicao++) {
+    relogio = new Date(2026, 0, 10, 12, 0, posicao);
+    await repositorio.guardarRegistro(registroBase);
+  }
+}
+
+describe('listarRegistros', () => {
+  it('a quantidade de buscas nao depende da quantidade de registros', async () => {
+    await guardarVarios(5);
+    const buscasComCinco = await contarBuscas(() =>
+      repositorio.listarRegistros(),
+    );
+    await guardarVarios(45);
+    const buscasComCinquenta = await contarBuscas(() =>
+      repositorio.listarRegistros(),
+    );
+    expect(buscasComCinco).toBeGreaterThan(0);
+    expect(buscasComCinquenta).toBe(buscasComCinco);
+  });
+
+  it('ordena por criado_em do mais novo ao mais antigo, com pilares e emocoes na ordem do catalogo', async () => {
+    await guardarVarios(3);
+    const lista = await repositorio.listarRegistros();
+    const instantes = lista.map(({ registro }) => registro.criado_em);
+    expect(instantes).toEqual([...instantes].sort().reverse());
+    for (const completo of lista) {
+      expect(completo.pilares.map(({ pilar }) => pilar)).toEqual([
+        primeiroPilar!.codigo,
+        segundoPilar!.codigo,
+      ]);
+      expect(completo.emocoes.map(({ emocao }) => emocao)).toEqual([
+        primeiraEmocao!.codigo,
+        segundaEmocao!.codigo,
+      ]);
+    }
+  });
+
+  it('empate em criado_em mantem a mesma ordem da busca por indice', async () => {
+    const primeiro = await repositorio.guardarRegistro(registroBase);
+    const segundo = await repositorio.guardarRegistro(registroBase);
+    const ids = (await repositorio.listarRegistros()).map(
+      ({ registro }) => registro.id,
+    );
+    expect(ids).toEqual(
+      [segundo.registro.id, primeiro.registro.id].sort().reverse(),
+    );
+  });
+
+  it('registro sem pilar ou sem emocao continua na lista', async () => {
+    const guardado = await repositorio.guardarRegistro(registroBase);
+    const banco = (
+      repositorio as unknown as {
+        banco: {
+          registro_pilar: { clear(): Promise<void> };
+          registro_emocao: { clear(): Promise<void> };
+        };
+      }
+    ).banco;
+    await banco.registro_pilar.clear();
+    await banco.registro_emocao.clear();
+    const lista = await repositorio.listarRegistros();
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({
+      registro: { id: guardado.registro.id },
+      pilares: [],
+      emocoes: [],
+    });
+  });
+
+  it('erro de leitura chega a quem chama sem conteudo de registro', async () => {
+    await repositorio.guardarRegistro({
+      ...registroBase,
+      texto: 'segredo-ficticio',
+    });
+    const registrar = jest.spyOn(console, 'error').mockImplementation(() => {});
+    repositorio.fechar();
+    const erro = await repositorio.listarRegistros().then(
+      () => undefined,
+      (falha: unknown) => falha,
+    );
+    expect(erro).toBeDefined();
+    expect(String(erro)).not.toContain('segredo-ficticio');
+    expect(JSON.stringify(registrar.mock.calls)).not.toContain(
+      'segredo-ficticio',
+    );
+  });
+});
+
+describe('observarRegistros', () => {
+  const esperarLista = (recebidas: RegistroCompleto[][], tamanho: number) =>
+    new Promise<void>((resolver, rejeitar) => {
+      const inicio = Date.now();
+      const conferir = () => {
+        if (recebidas[recebidas.length - 1]?.length === tamanho) resolver();
+        else if (Date.now() - inicio > 3000) rejeitar(new Error('sem aviso'));
+        else setTimeout(conferir, 10);
+      };
+      conferir();
+    });
+
+  it('avisa quando um registro e guardado e quando e apagado', async () => {
+    const recebidas: RegistroCompleto[][] = [];
+    const cancelar = repositorio.observarRegistros((lista) =>
+      recebidas.push(lista),
+    );
+    await esperarLista(recebidas, 0);
+    const guardado = await repositorio.guardarRegistro(registroBase);
+    await esperarLista(recebidas, 1);
+    await repositorio.apagarRegistro(guardado.registro.id);
+    await esperarLista(recebidas, 0);
+    cancelar();
+  });
+
+  it('avisa quando o diario e importado', async () => {
+    await guardarVarios(2);
+    const arquivo = await repositorio.exportarDiario(relogio.toISOString());
+    await repositorio.apagarDiario();
+    const recebidas: RegistroCompleto[][] = [];
+    const cancelar = repositorio.observarRegistros((lista) =>
+      recebidas.push(lista),
+    );
+    await esperarLista(recebidas, 0);
+    await repositorio.importarArquivo(arquivo);
+    await esperarLista(recebidas, 2);
+    cancelar();
+  });
+});

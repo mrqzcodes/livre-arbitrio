@@ -11,8 +11,8 @@
 // navegador (Eli): tranco no fim do ciclo, Leve e Pesado sem ondular juntas e,
 // na aba Performance do DevTools, nenhum script da bateria a cada quadro.
 //
-// Fora do CI por enquanto: o projeto não tem Playwright como dependência nem
-// job de e2e. Como rodar:
+// Fora do CI: roda à mão (o job e2e só roda os *.spec.mjs). O Playwright agora
+// é dependência de app; o passo 2 abaixo não é mais necessário. Como rodar:
 //   1. cd app && npx expo start --web   (catálogo só existe em desenvolvimento)
 //   2. npm i --no-save playwright       (na raiz; não entra no package.json)
 //   3. npx playwright install chromium  (ou CHROMIUM_PATH=/caminho/do/chrome)

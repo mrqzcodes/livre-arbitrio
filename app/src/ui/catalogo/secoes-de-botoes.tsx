@@ -71,6 +71,9 @@ export function SecaoDeBotoes() {
             desabilitado
           />
         </Linha>
+        <Linha legenda="principal: ocupado">
+          <Botao rotulo="Guardar" ocupado aoPressionar={semAcao} />
+        </Linha>
         <Linha legenda="de contorno com ícone">
           <Botao
             rotulo="Apagar o diário inteiro"

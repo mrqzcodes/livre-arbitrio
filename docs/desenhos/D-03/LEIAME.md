@@ -105,6 +105,7 @@ O registro aberto e a confirmação abrem na área de conteúdo, ao lado do menu
 | Só se houver continuação | O registro de continuação fica guardado. |
 | Sempre | Não há como desfazer. |
 | Botões | Cancelar · Apagar registro / Apagar escolha / Apagar retorno |
+| Se apagar falha | Não foi possível apagar o registro. Tente novamente. (aprovado pelo Eli em 15/12/2026; `role="alert"` acima dos botões, a pessoa continua na confirmação) |
 
 ### Depois de apagar
 

@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { TituloDaArea } from '../../ui/titulo-da-area';
 import {
@@ -12,6 +13,7 @@ import { CartaoDaEscolha } from './cartao-da-escolha';
 import {
   areaVazia,
   areaVaziaApoio,
+  erroAoCarregar,
   textoDaArea,
   tituloDaArea,
   titulosDasSecoes,
@@ -75,6 +77,9 @@ export function TelaEscolhasERetornos({ fonte }: Props) {
       <TituloDaArea titulo={tituloDaArea} />
       <View style={estilos.pagina}>
         <Text style={estilos.texto}>{textoDaArea}</Text>
+        {leitura.estado === 'falha' ? (
+          <MensagemDeErro id="erro-ao-carregar" texto={erroAoCarregar} alerta />
+        ) : null}
         {pronta && secoes.length === 0 ? (
           <View style={estilos.vazia}>
             <Text style={estilos.textoVazio}>{areaVazia}</Text>

@@ -132,4 +132,5 @@ As mesmas páginas abrem na área de conteúdo, ao lado do menu lateral, em uma 
 | Cópia | Para guardar uma cópia, exporte o diário antes. (o trecho "exporte o diário" é link para Exportar diário) |
 | Campo | Para confirmar, digite APAGAR |
 | Erro | Digite APAGAR para confirmar. |
+| Se apagar falha | Não foi possível apagar o diário. Tente novamente. (aprovado pelo Eli em 15/12/2026; `role="alert"` acima dos botões, a palavra digitada fica no campo, e não é o erro do campo) |
 | Botões | Cancelar · Apagar o diário |

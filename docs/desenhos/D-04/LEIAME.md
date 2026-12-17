@@ -110,6 +110,7 @@ As mesmas telas abrem na área de conteúdo, ao lado do menu lateral, em uma col
 | Situação, antes do prazo | Retorno em 26 de dezembro |
 | Situação, sem retorno | Pedido de retorno apagado |
 | Botão | Responder |
+| Se a leitura falha | Não foi possível carregar suas escolhas e retornos. Tente novamente. (aprovado pelo Eli em 15/12/2026; `role="alert"` sob o texto da área) |
 | Área vazia | Nenhuma escolha registrada ainda. · Para registrar uma escolha, ligue “É uma escolha” no Novo registro e escolha o prazo do retorno. |
 
 ### Pedido em Meu diário
@@ -150,3 +151,4 @@ As mesmas telas abrem na área de conteúdo, ao lado do menu lateral, em uma col
 | Texto | A escolha continua guardada, sem retorno, e o app não vai mais pedir o retorno dela. · Não há como desfazer. |
 | Botões | Cancelar · Apagar pedido |
 | Aviso depois | Pedido de retorno apagado. |
+| Se apagar falha | Não foi possível apagar o pedido de retorno. Tente novamente. (aprovado pelo Eli em 15/12/2026; `role="alert"` acima dos botões) |

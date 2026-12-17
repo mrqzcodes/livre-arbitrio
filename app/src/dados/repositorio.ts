@@ -13,6 +13,14 @@ import {
   type ArquivoExportado,
   type DadosDoDiario,
 } from '@livre-arbitrio/dominio';
+/** O diário foi apagado depois de aberto o rascunho. A mensagem não traz conteúdo. */
+export class DiarioApagadoErro extends Error {
+  constructor() {
+    super('diario_apagado');
+    this.name = 'DiarioApagadoErro';
+  }
+}
+
 export type Registro = RegistroExportado;
 export type Analise = AnaliseExportada;
 export type Consentimento = ConsentimentoExportado;
@@ -69,7 +77,21 @@ export interface RepositorioDoDiario {
    * pedido apagado; vale antes do prazo. Senão rejeita com erro que traz só o
    * motivo, nunca o conteúdo.
    */
-  guardarRegistro(entrada: NovoRegistro): Promise<RegistroCompleto>;
+  guardarRegistro(
+    entrada: NovoRegistro,
+    /**
+     * Identificador do diário que a tela viu ao abrir o rascunho
+     * (`lerIdentificadorDoDiario`). `undefined`: a tela não informou, sem
+     * conferência. `null`: o diário nunca tinha sido apagado. Se o diário foi
+     * apagado desde então, nada é gravado e rejeita com `DiarioApagadoErro`.
+     */
+    diarioEsperado?: string | null,
+  ): Promise<RegistroCompleto>;
+  /**
+   * Identificador do diário: muda a cada `apagarDiario`. `null`: nunca foi
+   * apagado. Não vai no arquivo exportado nem é aceito pela importação.
+   */
+  lerIdentificadorDoDiario(): Promise<string | null>;
   /** Só preenche campos calculados; devolve false se o registro não existe. */
   preencherCalculados(id: string, campos: CamposCalculados): Promise<boolean>;
   buscarRegistro(id: string): Promise<RegistroCompleto | undefined>;

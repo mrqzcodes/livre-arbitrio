@@ -35,7 +35,11 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingRight: espaco.p16,
     },
     nome: { flex: 1, minWidth: 0 },
-    baterias: { marginHorizontal: espaco.p16 },
+    nomeQueQuebra: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    faixaDoCabecalho: { marginHorizontal: espaco.p16 },
+    // Zoom de 200% ou fonte ampliada: faixa e botão descem para a linha de baixo.
+    tituloQueQuebra: { flexWrap: 'wrap', rowGap: espaco.p8 },
+
     espaco: { height: espaco.p16 },
   }),
 );
@@ -71,22 +75,29 @@ export function CabecalhoDoDiario({
   const celular = useLayoutDeCelular();
   // No computador, Calendário e Evolução trocam o cartão grande pelas baterias
   // do cabeçalho (decisão do Eli, 17/12/2026): o cartão nem é montado.
-  const baterias = comBaterias && !celular;
+  const mostrarFaixaNoCabecalho = comBaterias && !celular;
   return (
     <View>
       {noCliente ? (
         <Text style={estilos.data}>{dataCompleta(hoje ?? new Date())}</Text>
       ) : null}
-      <View style={estilos.titulo}>
-        <View style={estilos.nome}>
+      <View
+        style={[
+          estilos.titulo,
+          mostrarFaixaNoCabecalho && estilos.tituloQueQuebra,
+        ]}
+      >
+        <View
+          style={mostrarFaixaNoCabecalho ? estilos.nomeQueQuebra : estilos.nome}
+        >
           <TituloDaArea
             titulo="Meu diário"
             focar={focarTitulo || focoPorAgoraNao}
             semRolar
           />
         </View>
-        {baterias ? (
-          <View style={estilos.baterias}>
+        {mostrarFaixaNoCabecalho ? (
+          <View style={estilos.faixaDoCabecalho}>
             <FaixaLigada fonte={fonte} noCabecalho />
           </View>
         ) : null}
@@ -104,7 +115,7 @@ export function CabecalhoDoDiario({
           aoSumirDepoisDeAgoraNao={() => definirFocoPorAgoraNao(true)}
         />
       ) : null}
-      {baterias ? null : <CartaoDoDiario fonte={fonte} />}
+      {mostrarFaixaNoCabecalho ? null : <CartaoDoDiario fonte={fonte} />}
       <View style={estilos.espaco} />
       <AbasDoDiario />
     </View>

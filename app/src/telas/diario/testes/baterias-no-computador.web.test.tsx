@@ -114,6 +114,8 @@ async function montar(
   };
 }
 
+const faixas = (raiz: Element) =>
+  Array.from(raiz.querySelectorAll('[data-testid="faixa-das-baterias"]'));
 const divisorias = (raiz: Element) =>
   Array.from(raiz.querySelectorAll('[data-testid="divisoria"]'));
 const nomesDasImagens = (contexto: Element) =>
@@ -149,8 +151,8 @@ describe.each(['light', 'dark'] as const)(
           nomeDaTela,
           larguraDoComputador,
         );
-        expect(divisorias(raiz)).toHaveLength(1);
-        const faixa = divisorias(raiz)[0]!.parentElement!;
+        expect(faixas(raiz)).toHaveLength(1);
+        const faixa = faixas(raiz)[0]!;
         expect(nomesDasImagens(faixa)).toEqual(
           expect.arrayContaining([
             expect.stringMatching(/^Leve \d+%$/),
@@ -158,6 +160,8 @@ describe.each(['light', 'dark'] as const)(
           ]),
         );
         expect(nomesDasImagens(faixa)).toHaveLength(2);
+        // Pilares tem painel e divisória (p. 14); o cabeçalho do diário não.
+        expect(divisorias(raiz)).toHaveLength(nomeDaTela === 'Pilares' ? 1 : 0);
         const ondas = faixa.querySelectorAll<HTMLElement>(
           '[data-testid="onda"]',
         );
@@ -178,7 +182,7 @@ describe.each(['light', 'dark'] as const)(
           larguraDoComputador,
           'sem-registros',
         );
-        const faixa = divisorias(raiz)[0]!.parentElement!;
+        const faixa = faixas(raiz)[0]!;
         expect(nomesDasImagens(faixa)).toEqual([
           'Leve: sem registros',
           'Pesado: sem registros',
@@ -197,7 +201,7 @@ describe.each(['light', 'dark'] as const)(
             larguraDoComputador,
             emissao,
           );
-          expect(divisorias(raiz)).toHaveLength(0);
+          expect(faixas(raiz)).toHaveLength(0);
           await desmontar();
         }
       },
@@ -214,7 +218,7 @@ describe('onde as baterias do cabeçalho aparecem', () => {
       larguraDoComputador,
     );
     expect(raiz.textContent).toContain('Seu diário em duas baterias');
-    expect(divisorias(raiz)).toHaveLength(0);
+    expect(faixas(raiz)).toHaveLength(0);
     await desmontar();
   });
 
@@ -222,7 +226,7 @@ describe('onde as baterias do cabeçalho aparecem', () => {
     '%s no celular: a tela não desenha a faixa (ela vem do layout)',
     async (nomeDaTela) => {
       const { raiz, desmontar } = await montar(nomeDaTela, larguraDoCelular);
-      expect(divisorias(raiz)).toHaveLength(0);
+      expect(faixas(raiz)).toHaveLength(0);
       await desmontar();
     },
   );
@@ -267,7 +271,7 @@ describe('onde as baterias do cabeçalho aparecem', () => {
           expect(raiz.textContent).toContain('Seu diário em duas baterias');
           expect(leitoras(raiz, 'Leve')).toHaveLength(1);
           expect(leitoras(raiz, 'Pesado')).toHaveLength(1);
-          expect(divisorias(raiz)).toHaveLength(0);
+          expect(faixas(raiz)).toHaveLength(0);
           await desmontar();
         },
       );
@@ -294,23 +298,49 @@ describe('onde as baterias do cabeçalho aparecem', () => {
       raiz.querySelector('[aria-pressed="true"]')?.getAttribute('aria-label');
     const botaoDoMes = raiz.querySelector('[aria-label="Mês anterior"]')!;
     await act(async () => (botaoDoMes as HTMLElement).click());
-    const mesAntes = raiz.textContent!.match(/\w+ de 20\d\d/)?.[0];
-    const dia = raiz.querySelector(
-      '[aria-current="date"], [aria-label^="15 de"]',
-    );
+    const mesVisivel = () =>
+      raiz
+        .querySelector('[aria-label="Mês anterior"]')!
+        .parentElement!.querySelector('[role="heading"]')!.textContent;
+    const mesAntes = mesVisivel();
+    const dia = raiz.querySelector('[aria-label^="15 de outubro"]');
     expect(dia).not.toBeNull();
     await act(async () => (dia as HTMLElement).click());
-    const antes = diaEscolhido();
+    const diaEscolhidoAntes = diaEscolhido();
+    expect(diaEscolhidoAntes).toMatch(/^15 de outubro/);
+    expect(mesAntes).toMatch(/outubro/i);
     await redesenhar(larguraDoCelular);
     expect(raiz.textContent).toContain('Seu diário em duas baterias');
-    expect(raiz.textContent).toContain(mesAntes);
-    expect(diaEscolhido()).toBe(antes);
+    expect(mesVisivel()).toBe(mesAntes);
+    expect(diaEscolhido()).toBe(diaEscolhidoAntes);
     await redesenhar(larguraDoComputador);
     expect(raiz.textContent).not.toContain('Seu diário em duas baterias');
-    expect(raiz.textContent).toContain(mesAntes);
-    expect(diaEscolhido()).toBe(antes);
+    expect(mesVisivel()).toBe(mesAntes);
+    expect(diaEscolhido()).toBe(diaEscolhidoAntes);
     await desmontar();
   });
+
+  it.each([
+    ['no computador', larguraDoComputador, '2'],
+    ['no celular', larguraDoCelular, '3'],
+  ] as const)(
+    'Calendário %s: título do mês e do dia em h%s',
+    async (_largura, largura, nivelEsperado) => {
+      const { raiz, desmontar } = await montar('Calendário', largura);
+      const nivelDoMes = raiz
+        .querySelector('[aria-label^="Mês anterior"]')!
+        .parentElement!.querySelector('[role="heading"]')!;
+      expect(nivelDoMes.getAttribute('aria-level')).toBe(nivelEsperado);
+      const titulosDoDia = Array.from(
+        raiz.querySelectorAll('[role="heading"]'),
+      ).filter((titulo) => titulo.textContent?.includes('20 de novembro'));
+      expect(titulosDoDia.length).toBeGreaterThan(0);
+      for (const titulo of titulosDoDia) {
+        expect(titulo.getAttribute('aria-level')).toBe(nivelEsperado);
+      }
+      await desmontar();
+    },
+  );
 
   it('Evolução: cruzar os 960 px não perde o período escolhido', async () => {
     const { raiz, redesenhar, desmontar } = await montar(
@@ -334,17 +364,19 @@ describe('onde as baterias do cabeçalho aparecem', () => {
     const { raiz, desmontar } = await montar('Calendário', larguraDoComputador);
     const titulo = raiz.querySelector('[role="heading"]')!;
     expect(titulo.textContent).toBe('Meu diário');
-    const faixa = divisorias(raiz)[0]!;
+    const faixa = faixas(raiz)[0]!;
     const abas = raiz.querySelector('[role="navigation"]')!;
-    const antes = Node.DOCUMENT_POSITION_FOLLOWING;
-    expect(titulo.compareDocumentPosition(faixa) & antes).toBeTruthy();
-    expect(faixa.compareDocumentPosition(abas) & antes).toBeTruthy();
+    const mascaraDeDepois = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(
+      titulo.compareDocumentPosition(faixa) & mascaraDeDepois,
+    ).toBeTruthy();
+    expect(faixa.compareDocumentPosition(abas) & mascaraDeDepois).toBeTruthy();
     await desmontar();
   });
 
   it('Pilares: a faixa fica acima do título', async () => {
     const { raiz, desmontar } = await montar('Pilares', larguraDoComputador);
-    const faixa = divisorias(raiz)[0]!;
+    const faixa = faixas(raiz)[0]!;
     const titulo = raiz.querySelector('[role="heading"]')!;
     expect(
       faixa.compareDocumentPosition(titulo) & Node.DOCUMENT_POSITION_FOLLOWING,

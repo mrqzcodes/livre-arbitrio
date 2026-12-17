@@ -290,9 +290,9 @@ describe('faixa das baterias nas áreas', () => {
       janela(navegacao.pontoDeDuasColunas);
       await renderRouter(pastaDasRotas, { initialUrl: rota });
       await esperarALeitura();
-      expect(screen.getAllByTestId('divisoria', { hidden: true })).toHaveLength(
-        1,
-      );
+      expect(
+        screen.getAllByTestId('faixa-das-baterias', { hidden: true }),
+      ).toHaveLength(1);
     },
   );
 
@@ -302,7 +302,9 @@ describe('faixa das baterias nas áreas', () => {
       janela(navegacao.pontoDeDuasColunas);
       await renderRouter(pastaDasRotas, { initialUrl: rota });
       await esperarALeitura();
-      expect(screen.queryByTestId('divisoria', { hidden: true })).toBeNull();
+      expect(
+        screen.queryByTestId('faixa-das-baterias', { hidden: true }),
+      ).toBeNull();
       if (rota.startsWith('/meu-diario')) {
         expect(screen.getAllByRole('img', { name: /^Leve/ })).toHaveLength(1);
       } else {

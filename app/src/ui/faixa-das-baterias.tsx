@@ -15,8 +15,17 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       borderRadius: raio.grande,
       backgroundColor: paleta.painel,
     },
-    // No cabeçalho do computador a margem é do cabeçalho, não da faixa.
-    faixaNoCabecalho: { marginTop: 0, marginHorizontal: 0, flexShrink: 0 },
+    // No cabeçalho do computador (guia, p. 12 e 13) as baterias ficam soltas ao
+    // lado do título: sem painel, sem raio, sem divisória e sem margem própria.
+    faixaNoCabecalho: {
+      marginTop: 0,
+      marginHorizontal: 0,
+      flexShrink: 0,
+      gap: espaco.p24,
+      justifyContent: 'center',
+      borderRadius: 0,
+      backgroundColor: 'transparent',
+    },
     divisoria: {
       width: 1,
       // 24 de altura, como na prancha D-01 (encaixe-celular).
@@ -32,23 +41,30 @@ type Props = {
   // null = sem valor (sem registros): baterias vazias com traço (D-08).
   leve: number | null;
   pesado: number | null;
-  // Faixa dentro do cabeçalho de Meu diário, no computador.
+  // Faixa dentro do cabeçalho de Calendário e Evolução, no computador: sem
+  // painel nem divisória.
   noCabecalho?: boolean;
 };
 
-// Faixa compacta do cabeçalho no celular (D-01), em todas as áreas menos
-// Meu diário: as duas baterias com a onda parada.
+// Faixa compacta das baterias (D-01), com a onda parada: no celular, em todas
+// as áreas menos Meu diário; no computador, no cabeçalho de Calendário e
+// Evolução (sem painel) e no topo de Pilares (com painel e divisória).
 export function FaixaDasBaterias({ leve, pesado, noCabecalho = false }: Props) {
   const estilos = useEstilos();
   return (
-    <View style={[estilos.faixa, noCabecalho && estilos.faixaNoCabecalho]}>
+    <View
+      testID="faixa-das-baterias"
+      style={[estilos.faixa, noCabecalho && estilos.faixaNoCabecalho]}
+    >
       <Bateria
         tipo="leve"
         percentual={leve}
         tamanho="compacto"
         emMovimento={false}
       />
-      <View aria-hidden testID="divisoria" style={estilos.divisoria} />
+      {noCabecalho ? null : (
+        <View aria-hidden testID="divisoria" style={estilos.divisoria} />
+      )}
       <Bateria
         tipo="pesado"
         percentual={pesado}

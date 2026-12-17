@@ -79,9 +79,9 @@ const rolagens = {
   estresse: { quadros: [], trocas: [] },
 };
 const comRolagem = registrosEsperados >= 1000;
-// Links de registro (href /registro/...); as abas do diário também são role=link.
+// Links de registro (href /registro?id=...); as abas do diário também são role=link.
 const seletorDeRegistro =
-  '[data-testid="lista-do-diario"] a[href^="/registro/"]';
+  '[data-testid="lista-do-diario"] a[href^="/registro?"]';
 const navegador = await chromium.launch({ executablePath });
 try {
   let registrosNaLista = 0;
@@ -104,7 +104,7 @@ try {
     await pagina.addInitScript(() => {
       window.__marcos = {};
       const procurar = [
-        ['registro', 'a[href^="/registro/"]'],
+        ['registro', 'a[href^="/registro?"]'],
         ['bateria', '[role="img"][aria-label^="Leve"]'],
       ];
       new MutationObserver(() => {
@@ -194,10 +194,10 @@ try {
       ...window.__marcos,
       // Confere que o seletor de registro não casa com as abas.
       registrosNasAbas: document.querySelectorAll(
-        '[role="navigation"] a[href^="/registro/"]',
+        '[role="navigation"] a[href^="/registro?"]',
       ).length,
       registrosNaLista: document.querySelectorAll(
-        '[data-testid="lista-do-diario"] a[href^="/registro/"]',
+        '[data-testid="lista-do-diario"] a[href^="/registro?"]',
       ).length,
     }));
     if (marcos.registrosNasAbas !== 0 || marcos.registrosNaLista === 0) {
@@ -259,7 +259,7 @@ try {
             await new Promise((pronto) => requestAnimationFrame(pronto));
             const primeiroVisivel = () => {
               for (const link of alvo.querySelectorAll(
-                'a[href^="/registro/"]',
+                'a[href^="/registro?"]',
               )) {
                 if (link.getBoundingClientRect().bottom > 0)
                   return link.getAttribute('aria-label');

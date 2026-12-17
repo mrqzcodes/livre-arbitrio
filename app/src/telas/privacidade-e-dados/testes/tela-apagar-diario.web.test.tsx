@@ -58,7 +58,12 @@ async function montar(esquema: 'light' | 'dark') {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <TelaApagarDiario repositorio={{ apagarDiario }} />
+        <TelaApagarDiario
+          repositorio={{
+            apagarDiario,
+            lerIdentificadorDoDiario: async () => null,
+          }}
+        />
       </ProvedorDeTema>,
     );
   });

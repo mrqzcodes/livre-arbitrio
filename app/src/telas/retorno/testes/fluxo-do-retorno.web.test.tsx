@@ -3,6 +3,13 @@ import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { MarcaDaEscolha } from '../../../dados/repositorio';
+import { DiarioApagadoErro } from '../../../dados/repositorio';
+import { reiniciarDiarioApagadoEmOutraAba } from '../../boas-vindas/diario-apagado-em-outra-aba';
+import {
+  haAvisoDeApagado,
+  lerFase,
+  reiniciarBoasVindas,
+} from '../../boas-vindas/estado';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { montarRegistroAberto } from '../../registro-aberto/montar-registro-aberto';
 import { RegistroNaLinha } from '../../diario/registro-na-linha';
@@ -81,6 +88,7 @@ function montarRepo(
   memoria = repositorioEmMemoria();
   return {
     guardarRegistro: memoria.guardarRegistro,
+    lerIdentificadorDoDiario: memoria.lerIdentificadorDoDiario,
     listarRegistros: async () => [
       ...(await memoria.listarRegistros()),
       ...existentes,
@@ -324,7 +332,7 @@ describe('Guardar para sempre e Retorno guardado', () => {
     await montar();
     await guardar();
     expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
-    expect(memoria.guardarRegistro).toHaveBeenCalledWith(retornoEsperado);
+    expect(memoria.guardarRegistro).toHaveBeenCalledWith(retornoEsperado, null);
     expect(titulo()?.textContent).toBe('Retorno guardado');
     expect(ativo()).toBe(titulo());
     const tudo = linhas();
@@ -632,5 +640,54 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Retorno guardado');
     expect(await violacoes()).toEqual([]);
+  });
+});
+
+describe('diário apagado em outra aba (PD-06)', () => {
+  const guardar = async () => {
+    await escrever('Deu certo.');
+    await tocar(botaoPorNome('Revisar retorno'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+  };
+
+  beforeEach(() => {
+    reiniciarBoasVindas();
+    reiniciarDiarioApagadoEmOutraAba();
+  });
+
+  it('lê o identificador ao abrir e o passa ao guardar', async () => {
+    (memoria.lerIdentificadorDoDiario as jest.Mock).mockResolvedValue(
+      'diario-a',
+    );
+    await montar();
+    await guardar();
+    expect(memoria.lerIdentificadorDoDiario).toHaveBeenCalledTimes(1);
+    expect(memoria.guardarRegistro).toHaveBeenCalledWith(
+      expect.anything(),
+      'diario-a',
+    );
+  });
+
+  it('gravação recusada: descarta o rascunho e mostra as boas-vindas com o aviso', async () => {
+    await montar();
+    (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new DiarioApagadoErro(),
+    );
+    await guardar();
+    expect(lerFase()).toBe('mostrar');
+    expect(haAvisoDeApagado()).toBe(true);
+    expect(alertas()).toEqual([]);
+    expect(linhas()).not.toContain('Deu certo.');
+  });
+
+  it('falha ao ler o identificador: nada é gravado e o texto fica', async () => {
+    (memoria.lerIdentificadorDoDiario as jest.Mock).mockRejectedValue(
+      new Error('x'),
+    );
+    await montar();
+    await guardar();
+    expect(memoria.guardarRegistro).not.toHaveBeenCalled();
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    expect(linhas()).toContain('Deu certo.');
   });
 });

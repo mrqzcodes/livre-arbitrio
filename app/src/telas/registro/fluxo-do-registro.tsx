@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react';
 import { rascunhoDeContinuacao } from '@livre-arbitrio/dominio';
-import type {
-  NovoRegistro,
-  RegistroCompleto,
-  RepositorioDoDiario,
+import {
+  DiarioApagadoErro,
+  type NovoRegistro,
+  type RegistroCompleto,
+  type RepositorioDoDiario,
 } from '../../dados/repositorio';
+import { mostrarDiarioApagadoEmOutraAba } from '../boas-vindas/diario-apagado-em-outra-aba';
+import { useDiarioEsperado } from './use-diario-esperado';
 import { useNoCliente } from '../../ui/layout';
 import {
   TelaNovoRegistro,
@@ -16,7 +19,10 @@ import { TituloDaArea } from '../../ui/titulo-da-area';
 
 type Props = {
   // Só o que o fluxo usa do repositório; quem passa é a rota.
-  repositorio: Pick<RepositorioDoDiario, 'guardarRegistro'>;
+  repositorio: Pick<
+    RepositorioDoDiario,
+    'guardarRegistro' | 'lerIdentificadorDoDiario'
+  >;
   // "Voltar ao diário", na tela Registro guardado.
   aoVoltarAoDiario: () => void;
 };
@@ -62,6 +68,7 @@ const titulos: Record<Etapa, string> = {
 // controles usam estilos que o HTML estático não pode levar (CSP).
 export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
   const noCliente = useNoCliente();
+  const diarioEsperado = useDiarioEsperado(repositorio);
   const [rascunho, definirRascunho] = useState<RascunhoDoRegistro | null>(null);
   const [etapa, definirEtapa] = useState<Etapa>('novo');
   const [guardado, definirGuardado] = useState<RegistroCompleto | null>(null);
@@ -94,6 +101,7 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
     try {
       const gravado = await repositorio.guardarRegistro(
         paraNovoRegistro(r, continuacaoDe ?? undefined),
+        await diarioEsperado(),
       );
       if (continuando) {
         // Registro no limite gravado: abre o novo, ligado a ele, com a
@@ -127,7 +135,14 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
       definirRascunho(null);
       definirGuardado(gravado);
       ir('guardado');
-    } catch {
+    } catch (erro) {
+      if (erro instanceof DiarioApagadoErro) {
+        // Diário apagado em outra aba: o rascunho não fica nem se oferece
+        // "tentar novamente".
+        definirRascunho(null);
+        mostrarDiarioApagadoEmOutraAba(repositorio);
+        return;
+      }
       // Sem detalhe do erro e sem conteúdo: nada vai para log nem para a
       // mensagem. Fica na revisão com o rascunho, e dá para tentar de novo.
       definirFalhou(true);

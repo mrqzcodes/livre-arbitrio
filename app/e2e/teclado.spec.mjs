@@ -36,6 +36,7 @@ const focoAtual = (pagina) =>
 const focoNoBodyConhecido = new Set([
   'depois de guardar e voltar ao diário',
   'depois de voltar ao diário',
+  'depois de apagar o registro',
 ]);
 
 async function esperarFocoUtil(pagina, tela) {

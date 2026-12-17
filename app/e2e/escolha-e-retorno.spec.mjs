@@ -131,7 +131,7 @@ test('apagar escolha com retorno na área Escolhas e retornos: aviso no topo e o
   });
   await expect(linkDoRetorno).toBeVisible();
   await linkDaEscolha.click();
-  await pagina.getByRole('button', { name: 'Apagar escolha' }).click();
+  await pagina.getByRole('button', { name: 'Apagar registro' }).click();
   await pagina.getByRole('button', { name: 'Apagar escolha' }).click();
 
   await expect(

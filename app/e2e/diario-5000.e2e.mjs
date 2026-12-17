@@ -84,17 +84,20 @@ try {
       });
     }
 
+    // 0. Boas-vindas: o app só abre as telas depois de "Começar".
+    await pagina.goto(base);
+    await pagina.getByRole('button', { name: 'Começar' }).click();
+    await pagina
+      .locator('[role="heading"]')
+      .first()
+      .waitFor({ timeout: 30_000 });
+
     // 1. Importar: do envio do arquivo até aparecer "Importação concluída".
     await pagina.goto(`${base}/privacidade-e-dados/importar`);
     const botaoDeEscolher = pagina.getByRole('button', {
       name: 'Escolher arquivo',
     });
-    await botaoDeEscolher.waitFor({ timeout: 15_000 }).catch(async (erro) => {
-      // Diagnóstico: banco ainda vazio, então só texto da interface.
-      console.error('url:', pagina.url());
-      console.error((await pagina.locator('body').innerText()).slice(0, 400));
-      throw erro;
-    });
+    await botaoDeEscolher.waitFor({ timeout: 30_000 });
     const [seletor] = await Promise.all([
       pagina.waitForEvent('filechooser'),
       botaoDeEscolher.click(),

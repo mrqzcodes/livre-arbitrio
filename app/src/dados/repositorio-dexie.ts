@@ -228,6 +228,23 @@ function agruparPorRegistro<Linha extends { registro_id: string }>(
 export class RepositorioDexie implements RepositorioDoDiario {
   private readonly banco: Banco;
   private readonly agora: () => Date;
+  private readonly observadores = new Set<{
+    ouvinte: (registros: RegistroCompleto[]) => void;
+    aoFalhar?: (erro: unknown) => void;
+  }>();
+  private inscricao: { unsubscribe(): void } | undefined;
+  private ultimaLeitura: RegistroCompleto[] | undefined;
+  private invalidarCopia: (() => void) | undefined;
+  // Campo, não método: o teste de interface sem edição lista o protótipo.
+  private readonly encerrarObservacao = (): void => {
+    this.inscricao?.unsubscribe();
+    this.inscricao = undefined;
+    this.ultimaLeitura = undefined;
+    this.observadores.clear();
+    if (this.invalidarCopia)
+      Dexie.on.storagemutated.unsubscribe(this.invalidarCopia);
+    this.invalidarCopia = undefined;
+  };
 
   /** `agora` entra por parâmetro para os testes controlarem o relógio. */
   constructor(nome = NOME_DO_BANCO, agora: () => Date = () => new Date()) {
@@ -249,50 +266,44 @@ export class RepositorioDexie implements RepositorioDoDiario {
     if (this.inscricao === undefined) {
       // Uma leitura só atende todos: lista, baterias e pedido de retorno
       // abrem juntos e liam o diário inteiro cada um.
+      // Dispara antes da releitura, na própria aba e vindo de outras: a
+      // cópia anterior a uma gravação nunca vai a quem se inscreve depois.
+      this.invalidarCopia = () => {
+        this.ultimaLeitura = undefined;
+      };
+      Dexie.on.storagemutated.subscribe(this.invalidarCopia);
       const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
         next: (registros) => {
           this.ultimaLeitura = registros;
-          for (const quem of [...this.observadores]) quem.ouvinte(registros);
+          for (const inscrito of [...this.observadores]) {
+            if (this.observadores.has(inscrito)) inscrito.ouvinte(registros);
+          }
         },
         error: (erro) => {
-          this.inscricao?.unsubscribe();
-          this.inscricao = undefined;
-          this.ultimaLeitura = undefined;
-          const quem = [...this.observadores];
-          this.observadores.clear();
-          for (const falho of quem) falho.aoFalhar?.(erro);
+          const inscritosNaFalha = [...this.observadores];
+          this.encerrarObservacao();
+          for (const inscrito of inscritosNaFalha) inscrito.aoFalhar?.(erro);
         },
       });
       // `error` pode disparar antes de `subscribe` devolver.
       if (this.observadores.size > 0) this.inscricao = inscricao;
       else inscricao.unsubscribe();
-    } else if (this.ultimaLeitura !== undefined) {
-      const registros = this.ultimaLeitura;
+    } else {
       void Promise.resolve().then(() => {
-        if (this.observadores.has(observador)) ouvinte(registros);
+        const registros = this.ultimaLeitura;
+        if (registros !== undefined && this.observadores.has(observador))
+          ouvinte(registros);
       });
     }
     return () => {
       this.observadores.delete(observador);
-      if (this.observadores.size > 0) return;
       // Sem ninguém olhando, nada do diário fica em memória.
-      this.inscricao?.unsubscribe();
-      this.inscricao = undefined;
-      this.ultimaLeitura = undefined;
+      if (this.observadores.size === 0) this.encerrarObservacao();
     };
   }
 
-  private readonly observadores = new Set<{
-    ouvinte: (registros: RegistroCompleto[]) => void;
-    aoFalhar?: (erro: unknown) => void;
-  }>();
-  private inscricao: { unsubscribe(): void } | undefined;
-  private ultimaLeitura: RegistroCompleto[] | undefined;
-
   fechar(): void {
-    this.inscricao?.unsubscribe();
-    this.inscricao = undefined;
-    this.ultimaLeitura = undefined;
+    this.encerrarObservacao();
     this.banco.close();
   }
 

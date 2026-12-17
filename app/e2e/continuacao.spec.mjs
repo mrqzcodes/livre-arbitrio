@@ -26,6 +26,11 @@ test('registro no limite de 5.000 caracteres continua em novo registro, e os doi
     '5.000 / 5.000 caracteres',
   );
 
+  await pagina
+    .getByRole('group', { name: 'Intensidade de calma' })
+    .getByRole('button', { name: 'Média' })
+    .click();
+
   // Continuar leva à revisão do registro cheio; guardar abre o novo registro
   // com os pilares e as emoções já marcados e a anotação vazia.
   await pagina
@@ -36,6 +41,12 @@ test('registro no limite de 5.000 caracteres continua em novo registro, e os doi
     pagina.getByRole('heading', { name: 'Novo registro', level: 1 }),
   ).toBeVisible();
   await expect(pagina.getByRole('textbox')).toHaveValue('');
+  // A intensidade marcada também vai para o novo registro.
+  await expect(
+    pagina
+      .getByRole('group', { name: 'Intensidade de calma' })
+      .getByRole('button', { name: 'Média' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(
     pagina.getByRole('button', { name: /^Pilar e parte Lazer · Descanso/ }),
   ).toBeVisible();

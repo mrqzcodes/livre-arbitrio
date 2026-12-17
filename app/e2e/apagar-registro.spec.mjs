@@ -52,14 +52,15 @@ test('apagar um registro: some da linha do tempo e as baterias acompanham', asyn
   ).toBeVisible();
   await expect(
     pagina.getByRole('link', {
-      name: 'Vivência · 15h00. Discuti com um colega.',
-    }),
-  ).toHaveCount(0);
-  await expect(
-    pagina.getByRole('link', {
       name: 'Vivência · 15h00. Caminhei no intervalo do trabalho.',
     }),
   ).toBeVisible();
+  await expect(
+    pagina.getByRole('link', {
+      name: 'Vivência · 15h00. Discuti com um colega.',
+    }),
+  ).toHaveCount(0);
+  await expect(pagina.getByRole('status')).toContainText('Registro apagado.');
   await expect(leve).toHaveAccessibleName('Leve 100%');
   await expect(pesado).toHaveAccessibleName('Pesado 0%');
 });

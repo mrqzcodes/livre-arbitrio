@@ -57,10 +57,13 @@ test('exportar, apagar o diário, importar o arquivo e repetir a importação se
   await pagina.goto('/privacidade-e-dados');
   await apagarODiarioInteiro(pagina);
   await pagina.getByRole('button', { name: 'Começar' }).click();
-  await expect(linkDoPrimeiro(pagina)).toHaveCount(0);
   await expect(baterias(pagina).leve).toHaveAccessibleName(
     'Leve: sem registros',
   );
+  await expect(
+    pagina.getByText('Nenhum registro guardado ainda.'),
+  ).toBeVisible();
+  await expect(linkDoPrimeiro(pagina)).toHaveCount(0);
 
   // Importar: os dois registros voltam.
   async function importarOArquivo(contagens) {
@@ -83,6 +86,13 @@ test('exportar, apagar o diário, importar o arquivo e repetir a importação se
   await expect(linkDoPrimeiro(pagina)).toHaveCount(1);
   await expect(linkDoSegundo(pagina)).toHaveCount(1);
   await expect(baterias(pagina).leve).toHaveAccessibleName('Leve 50%');
+
+  // Um registro importado abre com o pilar e a emoção do arquivo.
+  await linkDoSegundo(pagina).click();
+  await expect(pagina.getByText('Discuti com um colega.')).toBeVisible();
+  await expect(pagina.getByText('Carreira')).toBeVisible();
+  await expect(pagina.getByText('Raiva')).toBeVisible();
+  await pagina.getByRole('button', { name: 'Voltar' }).click();
 
   // Importar de novo não duplica.
   await importarOArquivo({ entraram: 0, jaEstavam: 2 });

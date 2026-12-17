@@ -10,7 +10,7 @@ import {
 
 test.use(fusoDosTestes);
 
-test('diário apagado em outra aba: a aba com rascunho vai às boas-vindas com o aviso e nada é gravado', async ({
+test('diário apagado em outra aba: a aba com rascunho vai às boas-vindas com o aviso e o rascunho não aparece no diário recomeçado', async ({
   page: abaDoRascunho,
   context: contexto,
 }) => {
@@ -78,6 +78,9 @@ test('diário apagado em outra aba: a aba com rascunho vai às boas-vindas com o
   await expect(
     abaDoRascunho.getByText('Nenhum registro guardado ainda.'),
   ).toBeVisible();
+  await expect(
+    abaDoRascunho.getByText('Rascunho que não deve ser gravado.'),
+  ).toHaveCount(0);
   await abaQueApaga.getByRole('button', { name: 'Começar' }).click();
   await expect(
     abaQueApaga.getByText('Nenhum registro guardado ainda.'),

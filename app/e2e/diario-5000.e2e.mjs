@@ -73,7 +73,12 @@ try {
     const pagina = await contexto.newPage();
     // Diagnóstico: só erros de página e violações da CSP (sem conteúdo do diário).
     pagina.on('pageerror', (erro) =>
-      console.error('pageerror:', erro.message.slice(0, 150)),
+      console.error(
+        'pageerror em',
+        pagina.url(),
+        erro.message.slice(0, 150),
+        (erro.stack ?? '').split('\n').slice(1, 4).join(' | ').slice(0, 400),
+      ),
     );
     pagina.on('console', (mensagem) => {
       if (mensagem.type() === 'error')

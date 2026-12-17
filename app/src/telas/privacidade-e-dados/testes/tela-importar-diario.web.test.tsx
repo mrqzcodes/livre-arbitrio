@@ -56,6 +56,9 @@ let raiz: HTMLElement;
 let react: Root;
 const contagemZerada = { entraram: 0, ja_existiam: 0, recusados: 0 };
 const importarArquivo = jest.fn(async () => contagemZerada);
+const lerIdentificadorDoDiario = jest.fn(
+  async (): Promise<string | null> => null,
+);
 const escolher = jest.fn<Promise<ArquivoEscolhido | null>, []>();
 
 function arquivoCom(conteudo: string, tamanho?: number): ArquivoEscolhido {
@@ -74,7 +77,7 @@ async function montar(
     react.render(
       <ProvedorDeTema>
         <TelaImportarDiario
-          repositorio={{ importarArquivo }}
+          repositorio={{ importarArquivo, lerIdentificadorDoDiario }}
           escolher={escolher}
           {...extra}
         />
@@ -87,6 +90,8 @@ beforeEach(() => {
   localStorage.clear();
   reiniciarPreferenciaEmMemoria();
   importarArquivo.mockReset();
+  lerIdentificadorDoDiario.mockReset();
+  lerIdentificadorDoDiario.mockResolvedValue('diario-visto');
   importarArquivo.mockImplementation(async () => contagemZerada);
   escolher.mockReset();
   raiz = document.createElement('div');
@@ -346,6 +351,84 @@ describe('Importar diário', () => {
       expect(depois).toBe(antes);
     } finally {
       repositorio.fechar();
+    }
+  });
+
+  it('lê o identificador do diário antes do arquivo e o passa à importação', async () => {
+    await montar();
+    const ordem: string[] = [];
+    lerIdentificadorDoDiario.mockImplementationOnce(async () => {
+      ordem.push('identificador');
+      return 'diario-visto';
+    });
+    escolher.mockResolvedValueOnce({
+      size: 10,
+      text: async () => {
+        ordem.push('arquivo');
+        return diarioVazioValido;
+      },
+    });
+    await tocar();
+    expect(ordem).toEqual(['identificador', 'arquivo']);
+    expect(importarArquivo).toHaveBeenCalledWith(
+      expect.anything(),
+      'diario-visto',
+    );
+  });
+
+  it('falha ao ler o identificador é falha da importação, sem conferência desligada', async () => {
+    await montar();
+    lerIdentificadorDoDiario.mockRejectedValueOnce(new Error('falha'));
+    escolher.mockResolvedValueOnce(arquivoCom(diarioVazioValido));
+    await tocar();
+    expect(importarArquivo).not.toHaveBeenCalled();
+    expect(raiz.querySelector('[role="alert"]')?.textContent).toContain(
+      textos.falhaAoImportar,
+    );
+  });
+
+  it('diário apagado durante a leitura do arquivo: mostra a falha e nada é gravado (Dexie de verdade)', async () => {
+    const repositorio = new RepositorioDexie(
+      'cancelada-pd06',
+      () => new Date(),
+    );
+    const origem = new RepositorioDexie(
+      'cancelada-pd06-origem',
+      () => new Date(),
+    );
+    try {
+      const pilar = CATALOGO.pilares[0]!;
+      await origem.guardarRegistro({
+        tipo: 'vivencia',
+        texto: 'texto ficticio',
+        pilares: [{ pilar: pilar.codigo, parte: pilar.partes[0]!.codigo }],
+        emocoes: [{ emocao: CATALOGO.emocoes[0]!.codigo }],
+      });
+      const conteudo = JSON.stringify(
+        await origem.exportarDiario('2026-02-01T12:00:00.000Z'),
+      );
+      await montar('light', { repositorio });
+      escolher.mockResolvedValueOnce({
+        size: conteudo.length,
+        text: async () => {
+          await repositorio.apagarDiario(); // outra aba apaga durante a leitura
+          return conteudo;
+        },
+      });
+      await tocar();
+      await esperarOResultado();
+      expect(raiz.querySelector('[role="alert"]')?.textContent).toContain(
+        textos.falhaAoImportar,
+      );
+      expect((await repositorio.lerDadosDoDiario()).registros).toHaveLength(0);
+      // De novo, sem apagamento no meio: entra.
+      escolher.mockResolvedValueOnce(arquivoCom(conteudo));
+      await tocar();
+      await esperarOResultado();
+      expect((await repositorio.lerDadosDoDiario()).registros).toHaveLength(1);
+    } finally {
+      repositorio.fechar();
+      origem.fechar();
     }
   });
 

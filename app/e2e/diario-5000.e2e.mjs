@@ -127,17 +127,34 @@ try {
     //    registros: o tempo até a bateria Leve aparecer é o das baterias.
     const inicioDoDiario = Date.now();
     await pagina.goto(`${base}/meu-diario/linha-do-tempo`);
-    const ondaApareceu = pagina
-      .getByRole('img', { name: /^Leve/ })
-      .first()
-      .waitFor({ timeout: 120_000 })
-      .then(() => baterias.push(Date.now() - inicioDoDiario));
-    await pagina
-      .locator('[data-testid="lista-do-diario"] [role="link"]')
-      .first()
-      .waitFor({ timeout: 120_000 });
-    abrir.push(Date.now() - inicioDoDiario);
-    await ondaApareceu;
+    await Promise.all([
+      pagina
+        .getByRole('img', { name: /^Leve/ })
+        .first()
+        .waitFor({ timeout: 120_000 })
+        .then(() => baterias.push(Date.now() - inicioDoDiario)),
+      pagina
+        .locator('[data-testid="lista-do-diario"] [role="link"]')
+        .first()
+        .waitFor({ timeout: 120_000 })
+        .then(() => abrir.push(Date.now() - inicioDoDiario)),
+    ]).catch(async (erro) => {
+      // Diagnóstico: só contagens e títulos da interface, nunca texto de registro.
+      console.error(
+        await pagina.evaluate(() => ({
+          url: location.pathname,
+          titulos: [...document.querySelectorAll('[role="heading"]')]
+            .slice(0, 3)
+            .map((titulo) => titulo.textContent.slice(0, 40)),
+          links: document.querySelectorAll('[role="link"]').length,
+          imagens: document.querySelectorAll('[role="img"]').length,
+          lista: Boolean(
+            document.querySelector('[data-testid="lista-do-diario"]'),
+          ),
+        })),
+      );
+      throw erro;
+    });
 
     // 3. Rolar: 600 quadros, 1.000 px por quadro, medindo o intervalo entre
     //    quadros. Conta quantas vezes o primeiro registro visível mudou (só o

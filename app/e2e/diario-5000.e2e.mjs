@@ -124,13 +124,13 @@ try {
 
     // 2. Abrir Meu diário: da navegação até o primeiro registro na tela.
     //    O cartão das baterias só aparece depois de ler e calcular os
-    //    registros: o tempo até a onda aparecer é o das baterias.
+    //    registros: o tempo até a bateria Leve aparecer é o das baterias.
     const inicioDoDiario = Date.now();
     await pagina.goto(`${base}/meu-diario/linha-do-tempo`);
     const ondaApareceu = pagina
-      .locator('[data-testid="onda"]')
+      .getByRole('img', { name: /^Leve/ })
       .first()
-      .waitFor({ state: 'attached', timeout: 120_000 })
+      .waitFor({ timeout: 120_000 })
       .then(() => baterias.push(Date.now() - inicioDoDiario));
     await pagina
       .locator('[data-testid="lista-do-diario"] [role="link"]')

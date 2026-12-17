@@ -28,9 +28,11 @@ import {
   Pencil,
   Plus,
   Scale,
+  Share,
   Shield,
   Users,
   Smartphone,
+  SquarePlus,
   Sun,
   Trash2,
   Upload,
@@ -77,6 +79,8 @@ const icones = {
   importar: Upload,
   celular: Smartphone,
   fone: Headset,
+  compartilhar: Share,
+  adicionar: SquarePlus,
 } as const;
 
 export type NomeDoIcone = keyof typeof icones | 'lotus';

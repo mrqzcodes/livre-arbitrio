@@ -51,10 +51,10 @@ const excecoes = [
     regra: 'alvo-44px',
     alvo: 'Para confirmar, digite APAGAR',
     telas: ['apagar o diário com erro'],
-    larguras: [1280],
+    larguras: todasAsLarguras,
     issue: '#255',
     defeito:
-      'Apagar o diário no computador: o campo de confirmação tem 42 px de altura.',
+      'Apagar o diário (celular e computador): o campo de confirmação tem 42 px de altura.',
   },
   {
     regra: 'label-content-name-mismatch',

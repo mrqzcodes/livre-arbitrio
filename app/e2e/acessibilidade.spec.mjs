@@ -26,7 +26,7 @@ let arquivoFicticio;
 // Defeitos já conhecidos. Cada exceção vale só para a regra, o elemento, as
 // telas e as larguras que cita, e o teste falha se ela deixar de ser usada
 // (defeito corrigido: apague a exceção). `issue` é onde o defeito está
-// registrado; as que dependem de decisão do Eli citam a #48.
+// registrado; a exceção aceita pelo Eli cita a decisão na #48.
 const todasAsLarguras = [320, 1280];
 const excecoes = [
   {
@@ -34,9 +34,9 @@ const excecoes = [
     alvo: '<html',
     telas: 'todas',
     larguras: todasAsLarguras,
-    issue: '#48',
+    issue: '#255',
     defeito:
-      'Nenhuma página tem <title>: o leitor de tela e a aba do navegador não dizem onde a pessoa está (WCAG 2.4.2). Depende do texto, que é decisão do Eli.',
+      'Nenhuma página tem <title>: o leitor de tela e a aba do navegador não dizem onde a pessoa está (WCAG 2.4.2). Decisão do Eli de 17/12 (#48): "Livre Arbítrio" em todas as páginas; a correção é da #255.',
   },
   {
     regra: 'alvo-44px',
@@ -45,7 +45,7 @@ const excecoes = [
     larguras: [320],
     issue: '#48',
     defeito:
-      'Grade do Calendário em 320 px: as células dos dias têm 39 x 44 px, abaixo de 44 de largura. Depende de decisão do Eli (exceção nos documentos ou novo espaço).',
+      'Grade do Calendário em 320 px: as células dos dias têm 39 x 44 px, abaixo de 44 de largura. Exceção aceita pelo Eli em 17/12, registrada na #48.',
   },
   {
     regra: 'alvo-44px',

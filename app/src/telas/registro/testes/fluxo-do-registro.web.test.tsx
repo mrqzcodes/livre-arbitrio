@@ -4,7 +4,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { dataDoRetorno } from '@livre-arbitrio/dominio';
 import { DiarioApagadoErro } from '../../../dados/repositorio';
-import { reiniciarDiarioApagadoEmOutraAba } from '../../boas-vindas/diario-apagado-em-outra-aba';
+import {
+  adotarIdentificadorAtual,
+  reiniciarDiarioApagadoEmOutraAba,
+} from '../../boas-vindas/diario-apagado-em-outra-aba';
 import {
   haAvisoDeApagado,
   lerFase,
@@ -919,5 +922,32 @@ describe('diário apagado em outra aba (PD-06)', () => {
     expect(titulo()?.textContent).toBe('Revisar registro');
     expect(linhas()).toContain('Decidi caminhar no intervalo.');
     expect(alertas()).toEqual([mensagemDeFalha]);
+  });
+
+  it('falha ao ler e depois sucesso com o identificador conhecido: grava', async () => {
+    await act(async () => {
+      await adotarIdentificadorAtual(repo);
+    });
+    (repo.lerIdentificadorDoDiario as jest.Mock).mockRejectedValueOnce(
+      new Error('x'),
+    );
+    await montar();
+    await guardarComRascunho();
+    expect(repo.guardarRegistro).toHaveBeenCalledWith(expect.anything(), null);
+    expect(titulo()?.textContent).toBe('Registro guardado');
+  });
+
+  it('falha ao ler e depois o diário foi apagado: não grava e mostra o aviso', async () => {
+    await act(async () => {
+      await adotarIdentificadorAtual(repo);
+    });
+    (repo.lerIdentificadorDoDiario as jest.Mock)
+      .mockRejectedValueOnce(new Error('x'))
+      .mockResolvedValueOnce('diario-novo');
+    await montar();
+    await guardarComRascunho();
+    expect(repo.guardarRegistro).not.toHaveBeenCalled();
+    expect(lerFase()).toBe('mostrar');
+    expect(haAvisoDeApagado()).toBe(true);
   });
 });

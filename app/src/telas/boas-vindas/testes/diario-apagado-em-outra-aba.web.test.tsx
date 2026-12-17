@@ -52,10 +52,10 @@ const textoDoRascunho = 'Texto do rascunho aberto.';
 
 // Faz o papel do layout: o hook observa e esconde o conteúdo ao conferir.
 function Raiz() {
-  const conferindo = useDiarioApagadoEmOutraAba(repositorio);
+  useDiarioApagadoEmOutraAba(repositorio);
   return (
     <ProvedorDeTema>
-      <div data-testid="conteudo" hidden={conferindo}>
+      <div data-testid="conteudo">
         <PortaoDasBoasVindas repositorio={repositorio}>
           <FluxoDoRegistro repositorio={fluxo} aoVoltarAoDiario={() => {}} />
         </PortaoDasBoasVindas>
@@ -100,8 +100,6 @@ afterEach(async () => {
 });
 
 const area = () => document.querySelector('textarea');
-const conteudo = () =>
-  document.querySelector<HTMLElement>('[data-testid="conteudo"]')!;
 const esperar = () =>
   act(async () => {
     await new Promise((resolver) => setTimeout(resolver, 0));
@@ -172,11 +170,11 @@ describe('aviso perdido', () => {
     await escreverRascunho();
     await voltarDaMemoria(true);
     expect(lerFase()).toBe('passar');
-    expect(conteudo().hidden).toBe(false);
+    expect(document.documentElement.style.visibility).toBe('');
     expect(area()!.value).toBe(textoDoRascunho);
   });
 
-  it('pageshow com persisted: o conteúdo fica escondido até a comparação terminar', async () => {
+  it('pageshow com persisted: a página fica escondida, na hora, até a comparação terminar', async () => {
     let terminar!: () => void;
     repositorio.lerIdentificadorDoDiario.mockImplementationOnce(
       () =>
@@ -189,10 +187,10 @@ describe('aviso perdido', () => {
       evento.persisted = true;
       window.dispatchEvent(evento);
     });
-    expect(conteudo().hidden).toBe(true);
+    expect(document.documentElement.style.visibility).toBe('hidden');
     await act(async () => terminar());
     await esperar();
-    expect(conteudo().hidden).toBe(false);
+    expect(document.documentElement.style.visibility).toBe('');
   });
 
   it('pageshow sem persisted não faz nada', async () => {
@@ -207,7 +205,7 @@ describe('aviso perdido', () => {
     await voltarDaMemoria(true);
     expect(lerFase()).toBe('mostrar');
     expect(document.body.textContent).not.toContain(textoDoRascunho);
-    expect(conteudo().hidden).toBe(false);
+    expect(document.documentElement.style.visibility).toBe('');
     await act(async () => {
       await new Promise((resolver) => setTimeout(resolver, 300));
     });
@@ -233,7 +231,7 @@ describe('aviso perdido', () => {
     await voltarDaMemoria(true);
     expect(lerFase()).toBe('passar');
     expect(area()!.value).toBe(textoDoRascunho);
-    expect(conteudo().hidden).toBe(false);
+    expect(document.documentElement.style.visibility).toBe('');
   });
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { observarDiarioApagado } from '../../dados/aviso-entre-abas';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
@@ -59,17 +59,25 @@ export function reiniciarDiarioApagadoEmOutraAba() {
   adocaoEmCurso = Promise.resolve();
 }
 
+// No celular nativo `window` existe, mas sem esses eventos.
+const naWeb = () =>
+  typeof window !== 'undefined' &&
+  typeof window.addEventListener === 'function' &&
+  typeof document !== 'undefined';
+
+/** Identificador que esta aba conhece, ou `undefined` se não sabe. */
+export const identificadorConhecido = () => conhecido;
+
 /**
- * Um só observador, montado no layout. Devolve `true` enquanto confere a volta
- * da página da memória do navegador: quem chama esconde o conteúdo até lá.
+ * Um só observador, montado no layout. Na volta da página da memória do
+ * navegador, esconde a página na hora (`visibility` direto no documento, que
+ * vale antes da próxima pintura, sem esperar o React) até a comparação
+ * terminar; se o diário não mudou, a página volta como estava.
  */
 export function useDiarioApagadoEmOutraAba(
   repositorio: FonteDoIdentificador = repositorioDoApp,
-): boolean {
-  const [conferindo, definirConferindo] = useState(false);
-  const ativo = useRef(true);
+) {
   useEffect(() => {
-    ativo.current = true;
     // Observa antes de ler o banco.
     const cancelar = observarDiarioApagado(() =>
       mostrarDiarioApagadoEmOutraAba(repositorio),
@@ -77,26 +85,24 @@ export function useDiarioApagadoEmOutraAba(
     void adotarIdentificadorAtual(repositorio);
     const aoVoltarDaMemoria = (evento: PageTransitionEvent) => {
       if (!evento.persisted) return;
-      definirConferindo(true);
+      document.documentElement.style.visibility = 'hidden';
       void conferir(repositorio).finally(() => {
-        if (ativo.current) definirConferindo(false);
+        document.documentElement.style.visibility = '';
       });
     };
     const aoFicarVisivel = () => {
       if (document.visibilityState === 'visible') void conferir(repositorio);
     };
-    if (typeof window !== 'undefined') {
+    if (naWeb()) {
       window.addEventListener('pageshow', aoVoltarDaMemoria);
       document.addEventListener('visibilitychange', aoFicarVisivel);
     }
     return () => {
-      ativo.current = false;
       cancelar();
-      if (typeof window !== 'undefined') {
+      if (naWeb()) {
         window.removeEventListener('pageshow', aoVoltarDaMemoria);
         document.removeEventListener('visibilitychange', aoFicarVisivel);
       }
     };
   }, [repositorio]);
-  return conferindo;
 }

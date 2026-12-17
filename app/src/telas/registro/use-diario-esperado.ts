@@ -1,14 +1,23 @@
 import { useEffect, useRef } from 'react';
-import type { RepositorioDoDiario } from '../../dados/repositorio';
+import {
+  DiarioApagadoErro,
+  type RepositorioDoDiario,
+} from '../../dados/repositorio';
+import { identificadorConhecido } from '../boas-vindas/diario-apagado-em-outra-aba';
+
+type Fonte = Pick<RepositorioDoDiario, 'lerIdentificadorDoDiario'>;
 
 /**
  * Lê o identificador do diário uma vez, ao abrir o fluxo. Quem grava espera
- * `esperado()` e o passa a `guardarRegistro`. Leitura pendente: espera. Leitura
- * com falha: `esperado()` rejeita, a gravação cai na falha de sempre (o texto
- * fica e nada é gravado); nunca vira `undefined`, que desligaria a conferência.
+ * `esperado()` e o passa a `guardarRegistro`. Leitura pendente: espera. Nunca
+ * devolve `undefined`, que desligaria a conferência.
+ * Leitura com falha: o texto fica e nada é gravado. Na tentativa seguinte, uma
+ * nova leitura só vale se igual ao identificador que a aba já conhecia (então o
+ * diário não foi apagado desde que o fluxo abriu); se diferente, o diário foi
+ * apagado; sem identificador conhecido, a falha continua.
  */
 export function useDiarioEsperado(
-  repositorio: Pick<RepositorioDoDiario, 'lerIdentificadorDoDiario'>,
+  repositorio: Fonte,
 ): () => Promise<string | null> {
   const leitura = useRef<Promise<string | null> | null>(null);
   useEffect(() => {
@@ -18,5 +27,17 @@ export function useDiarioEsperado(
     );
     leitura.current.catch(() => {});
   }, [repositorio]);
-  return () => leitura.current ?? Promise.reject(new Error('sem leitura'));
+  return async () => {
+    try {
+      return await leitura.current!;
+    } catch {
+      const atual = await repositorio.lerIdentificadorDoDiario();
+      const conhecido = identificadorConhecido();
+      if (conhecido === undefined)
+        throw new Error('sem identificador conhecido');
+      if (atual !== conhecido) throw new DiarioApagadoErro();
+      leitura.current = Promise.resolve(atual);
+      return atual;
+    }
+  };
 }

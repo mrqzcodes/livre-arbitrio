@@ -89,7 +89,12 @@ try {
     const botaoDeEscolher = pagina.getByRole('button', {
       name: 'Escolher arquivo',
     });
-    await botaoDeEscolher.waitFor();
+    await botaoDeEscolher.waitFor({ timeout: 15_000 }).catch(async (erro) => {
+      // Diagnóstico: banco ainda vazio, então só texto da interface.
+      console.error('url:', pagina.url());
+      console.error((await pagina.locator('body').innerText()).slice(0, 400));
+      throw erro;
+    });
     const [seletor] = await Promise.all([
       pagina.waitForEvent('filechooser'),
       botaoDeEscolher.click(),

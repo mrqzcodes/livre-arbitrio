@@ -1,37 +1,53 @@
 // VF-14: as telas com registros no Chromium real, no build de produção. O
 // jsdom não pega erro do navegador (ex.: estilo em lista dentro de Link asChild).
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from './apoio.mjs';
+import { entrarPeloComecar, fixarDataEHora, fusoDosTestes } from './passos.mjs';
+
+test.use(fusoDosTestes);
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
-const arquivoFicticio = join(
-  mkdtempSync(join(tmpdir(), 'livre-arbitrio-')),
-  'registros.json',
-);
+let pastaTemporaria;
+let arquivoFicticio;
+
 // 200 registros, semente 1: dia final 2026-12-15, com escolhas aguardando
 // (mais de um pedido de retorno) e escolhas antes do prazo.
-execFileSync(
-  process.execPath,
-  [
-    join(raiz, 'scripts', 'gerar-registros-ficticios.mjs'),
-    arquivoFicticio,
-    '200',
-    '1',
-  ],
-  { stdio: 'ignore' },
-);
+test.beforeAll(() => {
+  pastaTemporaria = mkdtempSync(join(tmpdir(), 'livre-arbitrio-'));
+  arquivoFicticio = join(pastaTemporaria, 'registros.json');
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        join(raiz, 'scripts', 'gerar-registros-ficticios.mjs'),
+        arquivoFicticio,
+        '200',
+        '1',
+      ],
+      { stdio: 'pipe' },
+    );
+  } catch (erro) {
+    throw new Error(
+      `O gerador de registros fictícios falhou: ${erro.stderr?.toString() || erro.message}`,
+    );
+  }
+});
+
+test.afterAll(() => {
+  if (pastaTemporaria)
+    rmSync(pastaTemporaria, { recursive: true, force: true });
+});
 
 test('telas com registros abrem, com pedidos de retorno e console limpo', async ({
   page: pagina,
+  context: contexto,
 }) => {
-  await pagina.clock.setFixedTime(new Date('2026-12-16T12:00:00-03:00'));
-  await pagina.goto('/');
-  await pagina.getByRole('button', { name: 'Começar' }).click();
-  await expect(pagina).toHaveURL(/\/meu-diario$/);
+  await fixarDataEHora(contexto, '2026-12-16T12:00:00-03:00');
+  await entrarPeloComecar(pagina);
 
   await pagina.goto('/privacidade-e-dados/importar');
   const [seletor] = await Promise.all([
@@ -49,16 +65,26 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
   await expect(
     pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
   ).toBeVisible();
-  await expect(pagina.getByRole('heading', { level: 2 }).nth(1)).toBeVisible();
+  await expect(
+    pagina
+      .getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / })
+      .first(),
+  ).toBeVisible();
 
   await pagina.getByRole('link', { name: 'Calendário' }).click();
   await expect(pagina).toHaveURL(/\/meu-diario\/calendario$/);
+  await expect(
+    pagina.getByRole('button', { name: 'Mês anterior' }),
+  ).toBeVisible();
   await expect(
     pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
   ).toBeVisible();
 
   await pagina.getByRole('link', { name: 'Evolução' }).click();
   await expect(pagina).toHaveURL(/\/meu-diario\/evolucao$/);
+  await expect(
+    pagina.getByRole('heading', { name: 'Peso por período' }),
+  ).toBeVisible();
   await expect(
     pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
   ).toBeVisible();

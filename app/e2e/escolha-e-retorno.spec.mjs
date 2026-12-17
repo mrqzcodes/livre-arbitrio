@@ -58,7 +58,11 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
   await expect(
     pagina.getByRole('heading', { name: 'Com retorno', level: 2 }),
   ).toBeVisible();
-  await expect(pagina.getByText('Decidi caminhar todo dia.')).toBeVisible();
+  await expect(
+    pagina.getByRole('link', {
+      name: 'Retorno · 18 de dezembro, 09h00. Caminhei quase todos os dias.',
+    }),
+  ).toBeVisible();
   await expect(
     pagina.getByRole('heading', {
       name: 'Aguardando preenchimento do retorno',
@@ -66,7 +70,7 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
   ).toHaveCount(0);
   await pagina
     .getByRole('link', {
-      name: /^Escolha · 15h00\. Decidi caminhar todo dia\./,
+      name: /^Escolha · 10 de dezembro, 15h00\. Decidi caminhar todo dia\./,
     })
     .click();
   await expect(

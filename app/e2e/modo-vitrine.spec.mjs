@@ -18,8 +18,13 @@ const registro = {
 };
 
 async function abrirPeloMenu(pagina) {
-  const abrir = pagina.getByRole('button', { name: 'Abrir menu' });
-  if (await abrir.isVisible()) await abrir.click();
+  // Menu do celular abaixo de 960 px (navegacao.pontoDeDuasColunas). Espera a
+  // troca de layout depois de um redimensionamento.
+  if (pagina.viewportSize().width < 960) {
+    const abrir = pagina.getByRole('button', { name: 'Abrir menu' });
+    await expect(abrir).toBeVisible();
+    await abrir.click();
+  }
   await pagina.getByRole('link', { name: 'Modo vitrine' }).click();
   await expect(
     pagina.getByRole('heading', { name: 'Modo vitrine', level: 1 }),

@@ -6,6 +6,10 @@ import { expect, test } from './apoio.mjs';
 test('Instalar: botão com o pedido, explicação depois de usado, console limpo', async ({
   page: pagina,
 }) => {
+  // Sem registros, o portão mostra as boas-vindas em qualquer rota.
+  await pagina.goto('/');
+  await pagina.getByRole('button', { name: 'Começar' }).click();
+  await expect(pagina).toHaveURL(/\/meu-diario$/);
   await pagina.goto('/privacidade-e-dados/instalar');
   await expect(
     pagina.getByRole('heading', { name: 'Instalar na tela inicial' }),

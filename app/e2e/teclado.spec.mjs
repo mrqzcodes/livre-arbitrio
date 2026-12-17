@@ -211,8 +211,10 @@ test.describe('computador', () => {
       .getByRole('button', { name: /^Apagar (registro|escolha)$/ })
       .focus();
     await pagina.keyboard.press('Enter');
+    // A escolha foi aberta pela área Escolhas e retornos: volta para ela.
+    await expect(pagina).toHaveURL(/\/escolhas-e-retornos$/);
     await expect(
-      pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
+      pagina.getByRole('heading', { name: 'Escolhas e retornos', level: 1 }),
     ).toBeVisible();
     await expect(pagina.getByRole('status')).toContainText(/apagad/);
     await esperarFocoUtil(pagina, 'depois de apagar o registro');

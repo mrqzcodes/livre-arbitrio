@@ -37,7 +37,6 @@ const focoAtual = (pagina) =>
 const focoNoBodyConhecido = new Set([
   'depois de guardar e voltar ao diário',
   'depois de voltar ao diário',
-  'depois de apagar o registro',
 ]);
 
 async function esperarFocoUtil(pagina, tela) {
@@ -272,6 +271,7 @@ test.describe('computador', () => {
     await expect(
       pagina.getByRole('heading', { name: 'Escolhas e retornos', level: 1 }),
     ).toBeVisible();
+    await expect(pagina.getByRole('status')).toContainText(/apagad/);
     await esperarFocoUtil(pagina, 'depois de apagar o registro');
   });
 

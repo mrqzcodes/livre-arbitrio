@@ -1,7 +1,6 @@
-import { PaginaInterna } from '../../../telas/privacidade-e-dados/pagina-interna';
-import { textos } from '../../../telas/privacidade-e-dados/textos';
+import { TelaInstalar } from '../../../telas/privacidade-e-dados/tela-instalar';
 
-// Instalar na tela inicial (PD-04): por ora só o esqueleto.
+// Instalar na tela inicial (PD-04).
 export default function Instalar() {
-  return <PaginaInterna titulo={textos.instalar} />;
+  return <TelaInstalar />;
 }

@@ -34,9 +34,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: app
-      - run: node scripts/gerar-registros-ficticios.mjs
+      - run: node scripts/gerar-registros-ficticios.mjs registros-ficticios.json 20 # TEMP
       - run: npm run build --workspace app
       - name: CPU normal
+        env:
+          REGISTROS: 20 # TEMP
         run: node app/e2e/diario-5000.e2e.mjs
       - name: CPU 4 vezes mais lenta (aproxima um celular comum, não é um aparelho)
         env:

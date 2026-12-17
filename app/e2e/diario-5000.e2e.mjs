@@ -91,6 +91,12 @@ try {
       });
     }
 
+    await pagina.goto(`${base}/meu-diario/linha-do-tempo`); // TEMP: carga direta, banco vazio
+    await pagina.waitForTimeout(3000);
+    console.error(
+      'TEMP vazio:',
+      await pagina.locator('[role="heading"]').count(),
+    );
     // 0. Boas-vindas: o app só abre as telas depois de "Começar".
     await pagina.goto(base);
     await pagina.getByRole('button', { name: 'Começar' }).click();

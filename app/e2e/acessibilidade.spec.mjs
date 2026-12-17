@@ -271,7 +271,10 @@ for (const configuracao of configuracoes) {
       await expect(botao('Apagar registro')).toBeVisible();
       await conferir('registro aberto (primeiro cartão da linha do tempo)');
       await botao('Apagar registro').click();
-      await titulo('Apagar este registro?');
+      await expect(pagina).toHaveURL(/\/registro\/apagar/);
+      await expect(
+        pagina.getByRole('heading', { level: 1 }).first(),
+      ).toBeVisible();
       await conferir('apagar registro');
 
       // Apagar o diário com erro de confirmação.

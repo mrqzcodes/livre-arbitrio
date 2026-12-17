@@ -3,7 +3,10 @@ import {
   DiarioApagadoErro,
   type RepositorioDoDiario,
 } from '../../dados/repositorio';
-import { identificadorConhecido } from '../boas-vindas/diario-apagado-em-outra-aba';
+import {
+  apagamentosDeOutraAbaVistos,
+  identificadorConhecido,
+} from '../boas-vindas/diario-apagado-em-outra-aba';
 
 type Fonte = Pick<RepositorioDoDiario, 'lerIdentificadorDoDiario'>;
 
@@ -20,6 +23,15 @@ export function useDiarioEsperado(
   repositorio: Fonte,
 ): () => Promise<string | null> {
   const leitura = useRef<Promise<string | null> | null>(null);
+  // O que a aba conhecia, e quantos apagamentos tinha visto, quando o fluxo
+  // abriu: a comparação é com isso, não com o valor de quando se guarda.
+  const aoAbrir = useRef<{
+    conhecido: string | null | undefined;
+    vistos: number;
+  }>({
+    conhecido: identificadorConhecido(),
+    vistos: apagamentosDeOutraAbaVistos(),
+  });
   useEffect(() => {
     if (leitura.current) return;
     leitura.current = Promise.resolve().then(() =>
@@ -27,17 +39,26 @@ export function useDiarioEsperado(
     );
     leitura.current.catch(() => {});
   }, [repositorio]);
+  // O aviso pode chegar enquanto a leitura está pendente: o fluxo já saiu da
+  // tela e não pode gravar.
+  const conferirAviso = () => {
+    if (apagamentosDeOutraAbaVistos() !== aoAbrir.current.vistos)
+      throw new DiarioApagadoErro();
+  };
   return async () => {
+    let esperado: string | null;
     try {
-      return await leitura.current!;
+      esperado = await leitura.current!;
     } catch {
       const atual = await repositorio.lerIdentificadorDoDiario();
-      const conhecido = identificadorConhecido();
+      const { conhecido } = aoAbrir.current;
       if (conhecido === undefined)
         throw new Error('sem identificador conhecido');
       if (atual !== conhecido) throw new DiarioApagadoErro();
+      esperado = atual;
       leitura.current = Promise.resolve(atual);
-      return atual;
     }
+    conferirAviso();
+    return esperado;
   };
 }

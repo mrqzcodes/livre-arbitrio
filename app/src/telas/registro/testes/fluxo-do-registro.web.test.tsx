@@ -6,6 +6,7 @@ import { dataDoRetorno } from '@livre-arbitrio/dominio';
 import { DiarioApagadoErro } from '../../../dados/repositorio';
 import {
   adotarIdentificadorAtual,
+  mostrarDiarioApagadoEmOutraAba,
   reiniciarDiarioApagadoEmOutraAba,
 } from '../../boas-vindas/diario-apagado-em-outra-aba';
 import {
@@ -685,7 +686,8 @@ describe('Continuar em novo registro (RG-06)', () => {
 
   it('se gravar falha, fica na revisão e o novo registro não abre; tentar de novo abre', async () => {
     await montar();
-    await preencherNoLimite();
+    await preencher();
+    await escrever('a'.repeat(5000));
     await tocar(botaoPorNome('Continuar em novo registro'));
     (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
     await tocar(botaoPorNome('Guardar para sempre'));
@@ -949,5 +951,80 @@ describe('diário apagado em outra aba (PD-06)', () => {
     expect(repo.guardarRegistro).not.toHaveBeenCalled();
     expect(lerFase()).toBe('mostrar');
     expect(haAvisoDeApagado()).toBe(true);
+  });
+
+  it('o aviso se perde e outra conferência adota o identificador novo: a releitura compara com o do abrir e não grava', async () => {
+    await act(async () => {
+      await adotarIdentificadorAtual(repo);
+    });
+    (repo.lerIdentificadorDoDiario as jest.Mock)
+      .mockRejectedValueOnce(new Error('x'))
+      .mockResolvedValue('diario-novo');
+    await montar();
+    // A aba adota o identificador novo sem aviso (conferência na volta).
+    await act(async () => {
+      await adotarIdentificadorAtual(repo);
+    });
+    await guardarComRascunho();
+    expect(repo.guardarRegistro).not.toHaveBeenCalled();
+    expect(lerFase()).toBe('mostrar');
+  });
+
+  it('o aviso chega com a releitura pendente: o fluxo não grava', async () => {
+    await act(async () => {
+      await adotarIdentificadorAtual(repo);
+    });
+    let terminar!: (valor: string | null) => void;
+    (repo.lerIdentificadorDoDiario as jest.Mock)
+      .mockRejectedValueOnce(new Error('x'))
+      .mockImplementationOnce(
+        () =>
+          new Promise<string | null>((resolver) => {
+            terminar = resolver;
+          }),
+      );
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await act(async () => {
+      mostrarDiarioApagadoEmOutraAba(repo);
+    });
+    await act(async () => terminar(null));
+    expect(repo.guardarRegistro).not.toHaveBeenCalled();
+  });
+
+  it('o aviso chega com a primeira leitura pendente: o fluxo não grava', async () => {
+    let terminar!: (valor: string | null) => void;
+    (repo.lerIdentificadorDoDiario as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise<string | null>((resolver) => {
+          terminar = resolver;
+        }),
+    );
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await act(async () => {
+      mostrarDiarioApagadoEmOutraAba(repo);
+    });
+    await act(async () => terminar(null));
+    expect(repo.guardarRegistro).not.toHaveBeenCalled();
+  });
+
+  it('Continuar em novo registro com a gravação recusada: não abre o novo registro e mostra o aviso', async () => {
+    await montar();
+    await preencher();
+    await escrever('a'.repeat(5000));
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new DiarioApagadoErro(),
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(lerFase()).toBe('mostrar');
+    expect(haAvisoDeApagado()).toBe(true);
+    expect(titulo()?.textContent).not.toBe('Novo registro');
+    expect(await repo.listarRegistros()).toHaveLength(0);
   });
 });

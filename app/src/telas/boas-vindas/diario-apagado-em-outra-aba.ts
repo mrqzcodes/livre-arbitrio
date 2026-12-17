@@ -13,6 +13,13 @@ export type FonteDoIdentificador = Pick<
 // (ou a leitura falhou): a próxima conferência só o adota, sem avisar.
 let conhecido: string | null | undefined;
 let adocaoEmCurso: Promise<void> = Promise.resolve();
+// Cada adoção ganha um número; só a mais recente grava. Uma leitura velha que
+// termina depois não sobrescreve a nova.
+let versaoDaAdocao = 0;
+// Sobe a cada diário apagado em outra aba: o fluxo que começou a gravar antes
+// vê que o número mudou e não grava.
+let apagamentosVistos = 0;
+export const apagamentosDeOutraAbaVistos = () => apagamentosVistos;
 
 /**
  * Passa a conhecer o identificador atual. Também é chamada pela aba que apaga
@@ -21,12 +28,15 @@ let adocaoEmCurso: Promise<void> = Promise.resolve();
 export function adotarIdentificadorAtual(
   repositorio: FonteDoIdentificador,
 ): Promise<void> {
+  const minha = ++versaoDaAdocao;
   const adocao = (async () => {
+    let lido: string | null | undefined;
     try {
-      conhecido = await repositorio.lerIdentificadorDoDiario();
+      lido = await repositorio.lerIdentificadorDoDiario();
     } catch {
-      conhecido = undefined;
+      lido = undefined;
     }
+    if (minha === versaoDaAdocao) conhecido = lido;
   })();
   adocaoEmCurso = adocao;
   return adocao;
@@ -36,12 +46,14 @@ export function adotarIdentificadorAtual(
 export function mostrarDiarioApagadoEmOutraAba(
   repositorio: FonteDoIdentificador,
 ) {
+  apagamentosVistos += 1;
   if (lerFase() !== 'mostrar') definirAvisoDeDiarioApagado();
   void adotarIdentificadorAtual(repositorio);
 }
 
 async function conferir(repositorio: FonteDoIdentificador) {
   await adocaoEmCurso;
+  const versao = versaoDaAdocao;
   let atual: string | null;
   try {
     atual = await repositorio.lerIdentificadorDoDiario();
@@ -49,6 +61,9 @@ async function conferir(repositorio: FonteDoIdentificador) {
     // Sem leitura, nada indica apagamento: a aba segue como estava.
     return;
   }
+  // Uma adoção começou durante a leitura (a aba apagou o diário, ou chegou o
+  // aviso): o valor dela é mais novo que o desta leitura.
+  if (versao !== versaoDaAdocao) return;
   if (conhecido === undefined) conhecido = atual;
   else if (atual !== conhecido) mostrarDiarioApagadoEmOutraAba(repositorio);
 }
@@ -57,6 +72,8 @@ async function conferir(repositorio: FonteDoIdentificador) {
 export function reiniciarDiarioApagadoEmOutraAba() {
   conhecido = undefined;
   adocaoEmCurso = Promise.resolve();
+  versaoDaAdocao += 1;
+  apagamentosVistos = 0;
 }
 
 // No celular nativo `window` existe, mas sem esses eventos.
@@ -67,6 +84,10 @@ const naWeb = () =>
 
 /** Identificador que esta aba conhece, ou `undefined` se não sabe. */
 export const identificadorConhecido = () => conhecido;
+
+// Se a comparação não terminar, a página reaparece como estava; uma resposta
+// que chegue depois ainda leva às boas-vindas. Nunca recarrega a página.
+export const PRAZO_ESCONDIDA_EM_MS = 1000;
 
 /**
  * Um só observador, montado no layout. Na volta da página da memória do
@@ -85,10 +106,26 @@ export function useDiarioApagadoEmOutraAba(
     void adotarIdentificadorAtual(repositorio);
     const aoVoltarDaMemoria = (evento: PageTransitionEvent) => {
       if (!evento.persisted) return;
-      document.documentElement.style.visibility = 'hidden';
-      void conferir(repositorio).finally(() => {
-        document.documentElement.style.visibility = '';
-      });
+      const raiz = document.documentElement;
+      const focado = document.activeElement as HTMLElement | null;
+      raiz.style.visibility = 'hidden';
+      let reapareceu = false;
+      // Volta a mostrar uma vez só: ao terminar a comparação ou no prazo.
+      const reaparecer = () => {
+        if (reapareceu) return;
+        reapareceu = true;
+        clearTimeout(prazo);
+        raiz.style.visibility = '';
+        // Se foi para as boas-vindas, a tela delas decide o foco.
+        if (
+          lerFase() !== 'mostrar' &&
+          focado?.isConnected &&
+          document.activeElement !== focado
+        )
+          focado.focus({ preventScroll: true });
+      };
+      const prazo = setTimeout(reaparecer, PRAZO_ESCONDIDA_EM_MS);
+      void conferir(repositorio).finally(reaparecer);
     };
     const aoFicarVisivel = () => {
       if (document.visibilityState === 'visible') void conferir(repositorio);

@@ -237,7 +237,7 @@ for (const configuracao of configuracoes) {
       await abrirComRegistros('/meu-diario/linha-do-tempo', 'linha do tempo');
       await abrirComRegistros('/meu-diario', 'Meu diário com registros');
       await abrirComRegistros('/meu-diario/calendario', 'calendário');
-      const dia = pagina.getByRole('button', { name: /^15 de dezembro/ });
+      const dia = pagina.getByRole('button', { name: /: Leve \d+%/ }).first();
       await dia.click();
       await expect(dia).toHaveAttribute('aria-pressed', 'true');
       await expect(

@@ -17,6 +17,8 @@ type Props = {
   // Nível do título: 1 na página; 2 quando o título abre uma aba dentro de uma
   // página que já tem o seu (Meu diário).
   nivel?: 1 | 2;
+  // Com `focar`: muda o valor para levar o foco ao título de novo, sem mudar o texto.
+  refocar?: unknown;
 };
 
 // Na web, tudo vem de classes (StyleSheet.create), com a cor pela variável CSS
@@ -41,6 +43,7 @@ export function TituloDaArea({
   focar = false,
   semRolar = false,
   nivel = 1,
+  refocar,
 }: Props) {
   const { cores } = useTema();
   const celular = useLayoutDeCelular();
@@ -51,7 +54,7 @@ export function TituloDaArea({
     (ref.current as unknown as HTMLElement | null)?.focus(
       semRolar ? { preventScroll: true } : undefined,
     );
-  }, [web, focar, semRolar, titulo]);
+  }, [web, focar, semRolar, titulo, refocar]);
   const estilo = celular
     ? estilos.titulo
     : [estilos.titulo, estilos.tituloNoComputador];

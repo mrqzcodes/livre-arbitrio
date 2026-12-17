@@ -5,15 +5,26 @@ import { Platform } from 'react-native';
 // pode disparar antes de a pessoa abrir a página Instalar: o ouvinte nasce com
 // o app e guarda o evento aqui, num lugar só. Cada evento serve uma vez.
 export type EventoDeInstalacao = Event & {
-  prompt: () => Promise<void>;
+  prompt: () => Promise<unknown>;
   userChoice?: Promise<{ outcome: string }>;
 };
 
+// Onde o pedido está:
+// - sem: nenhum evento guardado;
+// - oferecido: evento guardado, ainda não usado;
+// - aberto: o pedido do navegador está na tela, esperando a pessoa;
+// - recusado: a pessoa recusou ou o pedido falhou;
+// - aceito: a pessoa aceitou, ou o navegador avisou `appinstalled`.
+export type SituacaoDoPedido =
+  'sem' | 'oferecido' | 'aberto' | 'recusado' | 'aceito';
+
 let guardado: EventoDeInstalacao | null = null;
+let situacao: SituacaoDoPedido = 'sem';
 let ouvindo = false;
 const assinantes = new Set<() => void>();
 
-function avisar() {
+function mudarPara(nova: SituacaoDoPedido) {
+  situacao = nova;
   assinantes.forEach((assinante) => assinante());
 }
 
@@ -21,7 +32,7 @@ export function guardarPedidoDeInstalacao(evento: Event) {
   // Sem o preventDefault o Chrome mostra a própria barra e o pedido se perde.
   evento.preventDefault();
   guardado = evento as EventoDeInstalacao;
-  avisar();
+  mudarPara('oferecido');
 }
 
 /** Liga o ouvinte uma vez, ao abrir o app. Só na web e no cliente. */
@@ -32,37 +43,48 @@ export function ouvirPedidoDeInstalacao() {
   // Instalado (por aqui ou pelo menu), o pedido guardado não vale mais.
   window.addEventListener('appinstalled', () => {
     guardado = null;
-    avisar();
+    mudarPara('aceito');
   });
 }
 
 /** Só para os testes. */
 export function reiniciarPedidoDeInstalacao() {
   guardado = null;
-  avisar();
+  mudarPara('sem');
 }
 
-/** Mostra o pedido do navegador; o evento é gasto, aceito ou recusado. */
+/**
+ * Mostra o pedido do navegador. O evento é gasto na hora; um segundo toque
+ * enquanto o pedido está aberto não faz nada. O resultado vem de `userChoice`.
+ */
 export async function pedirInstalacao(): Promise<void> {
   const evento = guardado;
-  if (!evento) return;
+  if (!evento || situacao !== 'oferecido') return;
   guardado = null;
-  avisar();
+  mudarPara('aberto');
+  let resultado: SituacaoDoPedido = 'recusado';
   try {
-    await evento.prompt();
+    const resposta = await evento.prompt();
+    const escolha =
+      (await evento.userChoice) ??
+      (resposta as { outcome?: string } | undefined);
+    if (escolha?.outcome === 'accepted') resultado = 'aceito';
   } catch {
-    // Pedido já usado ou bloqueado: a página mostra a explicação.
+    // Pedido já usado ou bloqueado: vale como recusado.
   }
+  // Um evento novo (ou o appinstalled) chegou durante o pedido: ele vale mais.
+  // (`situacao` pode ter mudado durante o await; o tipo estreitado não vê.)
+  if ((situacao as SituacaoDoPedido) === 'aberto') mudarPara(resultado);
 }
 
-export function usePedidoDeInstalacao(): boolean {
+export function useSituacaoDoPedido(): SituacaoDoPedido {
   return useSyncExternalStore(
     (assinante) => {
       assinantes.add(assinante);
       return () => assinantes.delete(assinante);
     },
-    () => guardado !== null,
-    () => false,
+    () => situacao,
+    () => 'sem',
   );
 }
 

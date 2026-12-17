@@ -71,7 +71,6 @@ try {
       acceptDownloads: true,
     });
     const pagina = await contexto.newPage();
-    // Diagnóstico: só erros de página e violações da CSP (sem conteúdo do diário).
     // Erro de página (só a mensagem do motor, sem conteúdo do diário).
     pagina.on('pageerror', (erro) =>
       console.error('pageerror:', erro.message.slice(0, 150)),

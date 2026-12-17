@@ -240,7 +240,9 @@ for (const configuracao of configuracoes) {
       const dia = pagina.getByRole('button', { name: /^15 de dezembro/ });
       await dia.click();
       await expect(dia).toHaveAttribute('aria-pressed', 'true');
-      await expect(cartaoDoDiario(pagina)).toBeVisible();
+      await expect(
+        pagina.getByRole('heading', { name: 'Peso do dia' }),
+      ).toBeVisible();
       await conferir('calendário com dia aberto');
       await abrirComRegistros('/meu-diario/evolucao', 'evolução');
       await abrirComRegistros('/pilares', 'pilares com registros');

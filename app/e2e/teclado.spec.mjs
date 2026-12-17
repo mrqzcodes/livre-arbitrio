@@ -64,6 +64,10 @@ async function esperarFocoUtil(pagina, tela) {
 // estilo do elemento focado difere do dele mesmo sem foco.
 async function percorrerComTab(pagina, tela, { menuPrimeiro = false } = {}) {
   const total = await pagina.evaluate(() => {
+    // O Tab recomeça do topo: a tela pode abrir com foco num campo.
+    document.body.setAttribute('tabindex', '-1');
+    document.body.focus();
+    document.body.removeAttribute('tabindex');
     window.__focados = [];
     document.addEventListener('focusin', (evento) =>
       window.__focados.push(evento.target),

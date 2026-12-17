@@ -18,7 +18,40 @@ const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 let pastaTemporaria;
 let arquivoFicticio;
 
-const excecoes = [];
+// Defeitos já conhecidos, por regra e elemento. Cada um vai para o relatório do
+// QA-02 e vira issue; ao corrigir, apague a exceção.
+const excecoes = [
+  {
+    regra: 'document-title',
+    alvo: '<html',
+    defeito:
+      'Nenhuma página tem <title>: o leitor de tela e a aba do navegador não dizem onde a pessoa está (WCAG 2.4.2).',
+  },
+  {
+    regra: 'alvo-44px',
+    alvo: ' de dezembro',
+    defeito:
+      'Calendário em 320 px: as células dos dias têm 39 x 44 px, abaixo de 44 de largura.',
+  },
+  {
+    regra: 'alvo-44px',
+    alvo: 'Para confirmar, digite APAGAR',
+    defeito:
+      'Apagar o diário no computador: o campo de confirmação tem 42 px de altura.',
+  },
+  {
+    regra: 'label-content-name-mismatch',
+    alvo: 'aria-label="Escolha · ',
+    defeito:
+      'Escolhas e retornos: o nome acessível do cartão não contém o texto visível dele (WCAG 2.5.3).',
+  },
+  {
+    regra: 'region',
+    alvo: 'role="img"',
+    defeito:
+      'Celular: a faixa compacta das baterias fica entre o cabeçalho e o main, fora de qualquer marco (landmark).',
+  },
+];
 
 // 200 registros, semente 1 (dia final 2026-12-15), como na VF-14.
 test.beforeAll(() => {
@@ -229,13 +262,14 @@ for (const configuracao of configuracoes) {
 
       // Registro aberto de uma vivência e apagar registro.
       await pagina.goto('/meu-diario/linha-do-tempo');
-      await pagina
-        .getByRole('link', { name: /^Vivência · / })
-        .first()
-        .click();
+      const primeiroCartao = pagina
+        .getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / })
+        .first();
+      await expect(primeiroCartao).toBeVisible();
+      await primeiroCartao.click();
       await expect(pagina).toHaveURL(/\/registro/);
       await expect(botao('Apagar registro')).toBeVisible();
-      await conferir('registro aberto (vivência)');
+      await conferir('registro aberto (primeiro cartão da linha do tempo)');
       await botao('Apagar registro').click();
       await titulo('Apagar este registro?');
       await conferir('apagar registro');

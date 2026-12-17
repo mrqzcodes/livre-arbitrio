@@ -114,7 +114,7 @@ function MenuLateral({
   const estilos = useEstilos();
   return (
     <View style={estilos.colunas}>
-      <View style={estilos.lateral}>
+      <View role="banner" style={estilos.lateral}>
         <ScrollView contentContainerStyle={estilos.conteudoDaLateral}>
           <View style={estilos.logoDoMenu}>
             <Logo altura={navegacao.alturaDaLogoNoMenu} />
@@ -210,7 +210,7 @@ function Celular({ faixa, children, rolagemPropria }: PropsDoCelular) {
   const escondido = aberto ? 'no-hide-descendants' : 'auto';
   return (
     <View style={estilos.raiz}>
-      <View style={estilos.cabecalho}>
+      <View role="banner" style={estilos.cabecalho}>
         <View ref={logo} importantForAccessibility={escondido}>
           <Logo altura={navegacao.alturaDaLogoNoCabecalho} />
         </View>

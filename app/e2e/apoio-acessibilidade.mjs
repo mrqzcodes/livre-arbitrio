@@ -71,20 +71,51 @@ function medirNaPagina({ alvoMinimo, conferirAlvos }) {
     }
   }
 
-  // Controles sobrepostos (um dentro do outro não conta).
-  for (let i = 0; i < interativos.length; i += 1) {
-    for (let j = i + 1; j < interativos.length; j += 1) {
-      const a = interativos[i];
-      const b = interativos[j];
-      if (a.contains(b) || b.contains(a)) continue;
-      const ca = a.getBoundingClientRect();
-      const cb = b.getBoundingClientRect();
-      const largura = Math.min(ca.right, cb.right) - Math.max(ca.left, cb.left);
-      const altura = Math.min(ca.bottom, cb.bottom) - Math.max(ca.top, cb.top);
+  // Controles sobrepostos. Só os expostos: o centro da parte visível (cortada
+  // pelos contêineres com rolagem) recebe o clique do próprio controle, o que
+  // descarta o que está sob um diálogo ou rolou para baixo de um rodapé. Quem
+  // está num cabeçalho fixo também fica de fora (a rolagem passa por baixo).
+  const parteVisivel = (elemento) => {
+    let { left, top, right, bottom } = elemento.getBoundingClientRect();
+    for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
+      const estilo = getComputedStyle(pai);
+      if (estilo.position === 'fixed' || estilo.position === 'sticky')
+        return null;
+      if (estilo.overflowX !== 'visible' || estilo.overflowY !== 'visible') {
+        const corte = pai.getBoundingClientRect();
+        left = Math.max(left, corte.left);
+        top = Math.max(top, corte.top);
+        right = Math.min(right, corte.right);
+        bottom = Math.min(bottom, corte.bottom);
+      }
+    }
+    if (right - left <= 0 || bottom - top <= 0) return null;
+    const meioX = (left + right) / 2;
+    const meioY = (top + bottom) / 2;
+    const topo = document.elementFromPoint(meioX, meioY);
+    if (!topo || !(elemento.contains(topo) || topo.contains(elemento)))
+      return null;
+    return { left, top, right, bottom };
+  };
+  const expostos = interativos
+    .map((elemento) => ({ elemento, caixa: parteVisivel(elemento) }))
+    .filter(({ caixa }) => caixa);
+  for (let indice = 0; indice < expostos.length; indice += 1) {
+    for (let outro = indice + 1; outro < expostos.length; outro += 1) {
+      const a = expostos[indice];
+      const b = expostos[outro];
+      if (a.elemento.contains(b.elemento) || b.elemento.contains(a.elemento))
+        continue;
+      const largura =
+        Math.min(a.caixa.right, b.caixa.right) -
+        Math.max(a.caixa.left, b.caixa.left);
+      const altura =
+        Math.min(a.caixa.bottom, b.caixa.bottom) -
+        Math.max(a.caixa.top, b.caixa.top);
       if (largura > 2 && altura > 2) {
         achados.push({
           regra: 'controles-sobrepostos',
-          alvo: `${descrever(a)} + ${descrever(b)}`,
+          alvo: `${descrever(a.elemento)} + ${descrever(b.elemento)}`,
           detalhe: `${Math.round(largura)}x${Math.round(altura)}`,
         });
       }

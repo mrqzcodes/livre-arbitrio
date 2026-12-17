@@ -31,7 +31,7 @@ const focoAtual = (pagina) =>
   });
 
 async function esperarFocoUtil(pagina, tela) {
-  await expect
+  await expect.soft
     .poll(() => focoAtual(pagina), {
       message: `${tela}: o foco não pode ficar no body`,
     })
@@ -252,7 +252,9 @@ test.describe('celular', () => {
     await expect(
       pagina.getByRole('button', { name: 'Fechar menu' }),
     ).toBeVisible();
-    await expect(pagina.getByRole('link').first()).toBeFocused();
+    await expect
+      .poll(() => focoAtual(pagina), { message: 'foco ao abrir o menu' })
+      .toMatch(/Meu diário/);
     for (let vez = 0; vez < 12; vez += 1) {
       await pagina.keyboard.press('Tab');
       const permitido = await pagina.evaluate(() => {

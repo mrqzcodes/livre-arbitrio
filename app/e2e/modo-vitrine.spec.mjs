@@ -98,10 +98,10 @@ for (const [nome, janela] of [
     page: pagina,
     context: contexto,
   }) => {
-    await pagina.setViewportSize(janela);
     await fixarDataEHora(contexto, '2026-12-10T15:00:00-03:00');
     await entrarPeloComecar(pagina);
     await guardarRegistro(pagina, registro);
+    await pagina.setViewportSize(janela);
     await abrirPeloMenu(pagina);
     await semCorte(pagina);
     await expect(
@@ -111,6 +111,7 @@ for (const [nome, janela] of [
 }
 
 test('endereço direto: o X leva a Meu diário', async ({ page: pagina }) => {
+  await entrarPeloComecar(pagina);
   await pagina.goto('/modo-vitrine');
   await expect(
     pagina.getByRole('heading', { name: 'Modo vitrine', level: 1 }),

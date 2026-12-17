@@ -244,14 +244,55 @@ export class RepositorioDexie implements RepositorioDoDiario {
     ouvinte: (registros: RegistroCompleto[]) => void,
     aoFalhar?: (erro: unknown) => void,
   ): () => void {
-    const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
-      next: ouvinte,
-      error: aoFalhar,
-    });
-    return () => inscricao.unsubscribe();
+    const observador = { ouvinte, aoFalhar };
+    this.observadores.add(observador);
+    if (this.inscricao === undefined) {
+      // Uma leitura só atende todos: lista, baterias e pedido de retorno
+      // abrem juntos e liam o diário inteiro cada um.
+      const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
+        next: (registros) => {
+          this.ultimaLeitura = registros;
+          for (const quem of [...this.observadores]) quem.ouvinte(registros);
+        },
+        error: (erro) => {
+          this.inscricao?.unsubscribe();
+          this.inscricao = undefined;
+          this.ultimaLeitura = undefined;
+          const quem = [...this.observadores];
+          this.observadores.clear();
+          for (const falho of quem) falho.aoFalhar?.(erro);
+        },
+      });
+      // `error` pode disparar antes de `subscribe` devolver.
+      if (this.observadores.size > 0) this.inscricao = inscricao;
+      else inscricao.unsubscribe();
+    } else if (this.ultimaLeitura !== undefined) {
+      const registros = this.ultimaLeitura;
+      void Promise.resolve().then(() => {
+        if (this.observadores.has(observador)) ouvinte(registros);
+      });
+    }
+    return () => {
+      this.observadores.delete(observador);
+      if (this.observadores.size > 0) return;
+      // Sem ninguém olhando, nada do diário fica em memória.
+      this.inscricao?.unsubscribe();
+      this.inscricao = undefined;
+      this.ultimaLeitura = undefined;
+    };
   }
 
+  private readonly observadores = new Set<{
+    ouvinte: (registros: RegistroCompleto[]) => void;
+    aoFalhar?: (erro: unknown) => void;
+  }>();
+  private inscricao: { unsubscribe(): void } | undefined;
+  private ultimaLeitura: RegistroCompleto[] | undefined;
+
   fechar(): void {
+    this.inscricao?.unsubscribe();
+    this.inscricao = undefined;
+    this.ultimaLeitura = undefined;
     this.banco.close();
   }
 

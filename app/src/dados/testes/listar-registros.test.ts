@@ -194,4 +194,53 @@ describe('observarRegistros', () => {
     await esperarLista(recebidas, 2);
     cancelar();
   });
+
+  it('tres observadores abertos juntos leem o diario uma vez so, com os mesmos valores', async () => {
+    await guardarVarios(3);
+    const leitura = jest.spyOn(repositorio, 'listarRegistros');
+    const recebidas: RegistroCompleto[][][] = [[], [], []];
+    const cancelar = recebidas.map((lista) =>
+      repositorio.observarRegistros((registros) => lista.push(registros)),
+    );
+    await Promise.all(recebidas.map((lista) => esperarLista(lista, 3)));
+    expect(leitura).toHaveBeenCalledTimes(1);
+    expect(recebidas[1]![0]).toEqual(recebidas[0]![0]);
+    // Quem chega depois recebe o último valor sem nova leitura.
+    const tardios: RegistroCompleto[][] = [];
+    const cancelarTardio = repositorio.observarRegistros((registros) =>
+      tardios.push(registros),
+    );
+    await esperarLista(tardios, 3);
+    expect(leitura).toHaveBeenCalledTimes(1);
+    cancelarTardio();
+    cancelar.forEach((cancelarUm) => cancelarUm());
+  });
+
+  it('apagar o diario chega a todos e, sem observadores, nada fica em memoria', async () => {
+    await guardarVarios(2);
+    const leitura = jest.spyOn(repositorio, 'listarRegistros');
+    const primeira: RegistroCompleto[][] = [];
+    const segunda: RegistroCompleto[][] = [];
+    const cancelarPrimeira = repositorio.observarRegistros((lista) =>
+      primeira.push(lista),
+    );
+    const cancelarSegunda = repositorio.observarRegistros((lista) =>
+      segunda.push(lista),
+    );
+    await esperarLista(primeira, 2);
+    await repositorio.apagarDiario();
+    await esperarLista(primeira, 0);
+    await esperarLista(segunda, 0);
+    cancelarPrimeira();
+    cancelarSegunda();
+    // Nova inscricao depois de todos sairem: le de novo, nao reusa a copia.
+    const chamadasAntes = leitura.mock.calls.length;
+    const depois: RegistroCompleto[][] = [];
+    const cancelarDepois = repositorio.observarRegistros((lista) =>
+      depois.push(lista),
+    );
+    await esperarLista(depois, 0);
+    expect(leitura.mock.calls.length).toBe(chamadasAntes + 1);
+    cancelarDepois();
+  });
 });

@@ -39,6 +39,7 @@ jobs:
       - name: CPU normal
         run: node app/e2e/diario-5000.e2e.mjs
       - name: CPU 4 vezes mais lenta (aproxima um celular comum, não é um aparelho)
+        if: ${{ !cancelled() }}
         env:
           LENTIDAO_CPU: 4
         run: node app/e2e/diario-5000.e2e.mjs

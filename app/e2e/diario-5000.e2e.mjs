@@ -55,15 +55,15 @@ function anotar(nome, valores) {
   };
 }
 
+// Um contexto por repetição: banco vazio, depois importa os 5.000.
+const importar = [],
+  abrir = [],
+  baterias = [],
+  quadros = [],
+  exportar = [];
+const trocas = [];
 const navegador = await chromium.launch({ executablePath });
 try {
-  // Um contexto por repetição: banco vazio, depois importa os 5.000.
-  const importar = [],
-    abrir = [],
-    baterias = [],
-    quadros = [],
-    exportar = [];
-  const trocas = [];
   let registrosNaLista = 0;
   for (let vez = 0; vez < repeticoes; vez++) {
     const contexto = await navegador.newContext({

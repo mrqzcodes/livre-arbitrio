@@ -274,18 +274,45 @@ describe('faixa das baterias nas áreas', () => {
     },
   );
 
-  it.each(todasAsAreas)('no computador não há faixa em %s', async (rota) => {
-    janela(navegacao.pontoDeDuasColunas);
-    await renderRouter(pastaDasRotas, { initialUrl: rota });
-    await esperarALeitura();
-    expect(screen.queryByTestId('divisoria')).toBeNull();
-    if (rota.startsWith('/meu-diario')) {
-      expect(screen.getAllByRole('img', { name: /^Leve/ })).toHaveLength(1);
-    } else {
-      expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
-      expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
-    }
-  });
+  // F0-08d: no computador a faixa entra só em Calendário, Evolução e Pilares.
+  const comFaixaNoComputador = [
+    '/meu-diario/calendario',
+    '/meu-diario/evolucao',
+    '/pilares',
+  ];
+  const semFaixaNoComputador = todasAsAreas.filter(
+    (rota) => !comFaixaNoComputador.includes(rota),
+  );
+
+  it.each(comFaixaNoComputador)(
+    'no computador há uma faixa em %s',
+    async (rota) => {
+      janela(navegacao.pontoDeDuasColunas);
+      await renderRouter(pastaDasRotas, { initialUrl: rota });
+      await esperarALeitura();
+      expect(
+        screen.getAllByTestId('faixa-das-baterias', { hidden: true }),
+      ).toHaveLength(1);
+    },
+  );
+
+  it.each(semFaixaNoComputador)(
+    'no computador não há faixa em %s',
+    async (rota) => {
+      janela(navegacao.pontoDeDuasColunas);
+      await renderRouter(pastaDasRotas, { initialUrl: rota });
+      await esperarALeitura();
+      expect(
+        screen.queryByTestId('faixa-das-baterias', { hidden: true }),
+      ).toBeNull();
+      if (rota.startsWith('/meu-diario')) {
+        expect(screen.getAllByRole('img', { name: /^Leve/ })).toHaveLength(1);
+      } else {
+        expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
+        expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();
+      }
+    },
+  );
 });
 
 // Quantos rolos (RCTScrollView) envolvem o nó. Na Linha do tempo a lista

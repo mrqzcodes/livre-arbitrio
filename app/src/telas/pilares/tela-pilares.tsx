@@ -8,6 +8,8 @@ import { Icone } from '../../ui/icone';
 import { estiloDeFoco, useInteracao } from '../../ui/interacao';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
+import { FaixaLigada } from '../../ui/faixa-ligada';
+import { useLayoutDeCelular } from '../../ui/layout';
 import { TituloDaArea } from '../../ui/titulo-da-area';
 import {
   alvoMinimo,
@@ -145,6 +147,7 @@ type Props = {
 // aberto não mostra baterias nem texto (como Meu diário).
 export function TelaPilares({ fonte, repositorio }: Props) {
   const estilos = useEstilos();
+  const celular = useLayoutDeCelular();
   const { cores } = useTema();
   const leitura = useRegistrosDoDiario(fonte);
   const { visiveis, alternar } = usePilaresVisiveis(repositorio);
@@ -158,6 +161,7 @@ export function TelaPilares({ fonte, repositorio }: Props) {
   }, [leitura]);
   return (
     <View>
+      {celular ? null : <FaixaLigada fonte={fonte} />}
       <TituloDaArea titulo={textos.titulo} />
       <Text style={estilos.apoio}>{textos.apoio}</Text>
       <View style={estilos.lista}>

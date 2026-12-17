@@ -158,8 +158,13 @@ export interface RepositorioDoDiario {
    * numa transação: nada que já existe muda; consentimentos nunca entram.
    * Se a gravação falhar, nada fica gravado; o erro não traz conteúdo.
    * Devolve a contagem do plano (entraram, ja_existiam, recusados).
+   * `diarioEsperado`: identificador lido (`lerIdentificadorDoDiario`) quando a
+   * pessoa escolheu o arquivo; mesmo sentido que em `guardarRegistro`. Se o
+   * diário foi apagado desde então, nada é gravado e rejeita como qualquer
+   * falha da importação.
    */
   importarArquivo(
     arquivo: ArquivoExportado,
+    diarioEsperado?: string | null,
   ): Promise<{ entraram: number; ja_existiam: number; recusados: number }>;
 }

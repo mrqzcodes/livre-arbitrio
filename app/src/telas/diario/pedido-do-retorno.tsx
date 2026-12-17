@@ -1,7 +1,14 @@
 import { ordenarEmocoes, ordenarPilares } from '@livre-arbitrio/dominio';
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type PressableProps,
+} from 'react-native';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Etiqueta } from '../../ui/etiqueta';
@@ -85,19 +92,31 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-function LinkDasOutras({ quantas }: { quantas: number }) {
+// O Link com asChild repassa o `style` do filho direto ao DOM, e o navegador
+// recusa uma lista: os estilos em lista ficam neste componente filho.
+function CorpoDoLinkDasOutras({
+  quantas,
+  ...resto
+}: PressableProps & { quantas: number }) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const { focado, eventos } = useInteracao();
   return (
+    <Pressable
+      role="link"
+      {...resto}
+      {...eventos}
+      style={[estilos.link, estiloDeFoco(cores, focado)]}
+    >
+      <Text style={estilos.textoDoLink}>{outrasEscolhas(quantas)}</Text>
+    </Pressable>
+  );
+}
+
+function LinkDasOutras({ quantas }: { quantas: number }) {
+  return (
     <Link href="/escolhas-e-retornos" asChild>
-      <Pressable
-        role="link"
-        {...eventos}
-        style={[estilos.link, estiloDeFoco(cores, focado)]}
-      >
-        <Text style={estilos.textoDoLink}>{outrasEscolhas(quantas)}</Text>
-      </Pressable>
+      <CorpoDoLinkDasOutras quantas={quantas} />
     </Link>
   );
 }

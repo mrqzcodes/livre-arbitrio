@@ -641,6 +641,7 @@ export class RepositorioDexie implements RepositorioDoDiario {
 
   async importarArquivo(
     arquivo: ArquivoExportado,
+    diarioEsperado?: string | null,
     // Só para testes: devolver a vez e medir o tempo sem relógio real.
     opcoes?: { pausa?: () => Promise<void>; agora?: () => number },
   ): Promise<{ entraram: number; ja_existiam: number; recusados: number }> {
@@ -663,6 +664,11 @@ export class RepositorioDexie implements RepositorioDoDiario {
           banco.pedido_retorno,
         ],
         async () => {
+          if (
+            diarioEsperado !== undefined &&
+            (await this.lerIdentificadorDoDiario()) !== diarioEsperado
+          )
+            throw new DiarioApagadoErro();
           const plano = planejarImportacao(
             arquivo,
             {

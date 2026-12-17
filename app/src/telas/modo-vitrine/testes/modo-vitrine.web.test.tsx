@@ -1,0 +1,231 @@
+import axe from 'axe-core';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { calcularBateriaPrincipal } from '../../../dados/bateria-principal';
+import type { RegistroCompleto } from '../../../dados/repositorio';
+import { diaLocalDe } from '../../../dados/dia-local';
+import { ProvedorDeTema, TemaFixo } from '../../../ui/tema';
+import { TelaDoModoVitrine } from '../tela-do-modo-vitrine';
+import { desfazerTelaCheia, pedirTelaCheia } from '../../../ui/tela-cheia';
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mockVoltar = jest.fn();
+const mockSubstituir = jest.fn();
+let mockPodeVoltar = true;
+jest.mock('expo-router', () => ({
+  useRouter: () => ({
+    canGoBack: () => mockPodeVoltar,
+    back: mockVoltar,
+    replace: mockSubstituir,
+  }),
+}));
+
+type Ouvinte = (registros: unknown[]) => void;
+let mockOuvinte: Ouvinte = () => {};
+jest.mock('../../../dados/repositorio-do-app', () => ({
+  repositorioDoApp: {
+    observarRegistros: (ouvinte: Ouvinte) => {
+      mockOuvinte = ouvinte;
+      return () => {};
+    },
+  },
+}));
+
+const registro = (pesoFinal: number) => ({
+  registro: { dia_local: diaLocalDe(new Date()), peso_final: pesoFinal },
+  pilares: [],
+  emocoes: [],
+});
+
+let raiz: HTMLElement;
+let react: Root;
+
+async function montar(tema: 'claro' | 'escuro' = 'claro') {
+  await act(async () => {
+    react.render(
+      <ProvedorDeTema>
+        <TemaFixo nome={tema}>
+          <TelaDoModoVitrine />
+        </TemaFixo>
+      </ProvedorDeTema>,
+    );
+  });
+}
+
+const emitir = (registros: unknown[]) =>
+  act(async () => mockOuvinte(registros));
+const teclar = (tecla: string) =>
+  act(async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: tecla }));
+  });
+const botaoDeSair = () =>
+  document.querySelector<HTMLElement>('[aria-label="Sair do modo vitrine"]');
+
+function simularTelaCheia() {
+  let elemento: Element | null = null;
+  const pedir = jest.fn(async () => {
+    elemento = document.documentElement;
+  });
+  const sair = jest.fn(async () => {
+    elemento = null;
+  });
+  document.documentElement.requestFullscreen = pedir;
+  document.exitFullscreen = sair;
+  Object.defineProperty(document, 'fullscreenElement', {
+    configurable: true,
+    get: () => elemento,
+  });
+  return { pedir, sair };
+}
+
+function limparTelaCheia() {
+  delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+  delete (document.documentElement as { requestFullscreen?: unknown })
+    .requestFullscreen;
+  delete (document as { fullscreenElement?: unknown }).fullscreenElement;
+}
+
+beforeEach(() => {
+  mockVoltar.mockClear();
+  mockSubstituir.mockClear();
+  mockPodeVoltar = true;
+  raiz = document.createElement('div');
+  document.body.appendChild(raiz);
+  react = createRoot(raiz);
+});
+
+afterEach(async () => {
+  await act(async () => react.unmount());
+  raiz.remove();
+  limparTelaCheia();
+});
+
+describe('modo vitrine', () => {
+  it('com registros mostra só Leve e Pesado, com nome e percentual', async () => {
+    await montar();
+    const registros = [registro(100), registro(40), registro(20)];
+    const esperado = calcularBateriaPrincipal(
+      registros as unknown as RegistroCompleto[],
+      diaLocalDe(new Date()),
+    );
+    if (esperado === 'sem-valor') throw new Error('esperava valor');
+    const nomes = () =>
+      Array.from(document.querySelectorAll('[role="img"]')).map((no) =>
+        no.getAttribute('aria-label'),
+      );
+    await emitir(registros);
+    expect(nomes()).toEqual([
+      `Leve ${esperado.leve}%`,
+      `Pesado ${esperado.pesado}%`,
+    ]);
+    expect(document.body.textContent).toContain(`Leve ${esperado.leve}%`);
+    // Muda em outra aba: os valores acompanham.
+    await emitir([registro(100)]);
+    expect(nomes()).not.toEqual([
+      `Leve ${esperado.leve}%`,
+      `Pesado ${esperado.pesado}%`,
+    ]);
+    expect(document.querySelector('h1, [role="heading"]')?.textContent).toBe(
+      'Modo vitrine',
+    );
+    expect(document.querySelectorAll('a, nav')).toHaveLength(0);
+  });
+
+  it('sem registros mostra o estado vazio das baterias', async () => {
+    await montar();
+    await emitir([]);
+    const nomes = Array.from(document.querySelectorAll('[role="img"]')).map(
+      (no) => no.getAttribute('aria-label'),
+    );
+    expect(nomes).toEqual(['Leve: sem registros', 'Pesado: sem registros']);
+  });
+
+  it('o X tem nome acessível e volta à tela anterior', async () => {
+    await montar();
+    await act(async () => botaoDeSair()?.click());
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc sai; outra tecla não', async () => {
+    await montar();
+    await teclar('a');
+    expect(mockVoltar).not.toHaveBeenCalled();
+    await teclar('Escape');
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem histórico, sair leva a /meu-diario', async () => {
+    mockPodeVoltar = false;
+    await montar();
+    await act(async () => botaoDeSair()?.click());
+    expect(mockVoltar).not.toHaveBeenCalled();
+    expect(mockSubstituir).toHaveBeenCalledWith('/meu-diario');
+  });
+
+  it('o foco inicial vai ao título', async () => {
+    await montar();
+    expect(document.activeElement?.textContent).toBe('Modo vitrine');
+  });
+
+  it('sair da tela cheia também sai do modo vitrine', async () => {
+    const tela = simularTelaCheia();
+    await act(async () => pedirTelaCheia());
+    expect(tela.pedir).toHaveBeenCalledTimes(1);
+    await montar();
+    await act(async () => {
+      await document.exitFullscreen();
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('ao sair da tela, desfaz a tela cheia sem sair duas vezes', async () => {
+    const tela = simularTelaCheia();
+    await act(async () => pedirTelaCheia());
+    await montar();
+    await act(async () => botaoDeSair()?.click());
+    await act(async () => react.unmount());
+    expect(tela.sair).toHaveBeenCalledTimes(1);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+    react = createRoot(raiz);
+  });
+
+  it('tela cheia negada: a tela funciona igual, sem erro', async () => {
+    document.documentElement.requestFullscreen = jest.fn(() =>
+      Promise.reject(new Error('negada')),
+    );
+    await act(async () => pedirTelaCheia());
+    await montar();
+    await emitir([registro(1)]);
+    expect(document.querySelectorAll('[role="img"]')).toHaveLength(2);
+    await teclar('Escape');
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('tela cheia inexistente: nada quebra', async () => {
+    expect(document.documentElement.requestFullscreen).toBeUndefined();
+    expect(() => pedirTelaCheia()).not.toThrow();
+    expect(() => desfazerTelaCheia()).not.toThrow();
+    await montar();
+    await teclar('Escape');
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['claro', 'escuro'] as const)(
+    'sem violação do axe no tema %s',
+    async (tema) => {
+      await montar(tema);
+      await emitir([registro(100), registro(30)]);
+      const resultado = await axe.run(document.body, {
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      expect(
+        resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`),
+      ).toEqual([]);
+    },
+  );
+});

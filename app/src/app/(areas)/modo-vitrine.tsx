@@ -1,5 +1,5 @@
-import { TituloDaArea } from '../../ui/titulo-da-area';
+import { TelaDoModoVitrine } from '../../telas/modo-vitrine/tela-do-modo-vitrine';
 
 export default function ModoVitrine() {
-  return <TituloDaArea titulo="Modo vitrine" />;
+  return <TelaDoModoVitrine />;
 }

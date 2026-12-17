@@ -307,6 +307,9 @@ describe('faixa das baterias nas áreas', () => {
       ).toBeNull();
       if (rota.startsWith('/meu-diario')) {
         expect(screen.getAllByRole('img', { name: /^Leve/ })).toHaveLength(1);
+      } else if (rota === '/modo-vitrine') {
+        // As baterias grandes da vitrine; não é a faixa.
+        expect(screen.getAllByRole('img')).toHaveLength(2);
       } else {
         expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
         expect(screen.queryByRole('img', { name: /^Pesado/ })).toBeNull();

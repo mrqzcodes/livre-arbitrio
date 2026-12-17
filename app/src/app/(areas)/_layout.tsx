@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Slot, usePathname } from 'expo-router';
 import { EstruturaDeNavegacao } from '../../ui/estrutura-de-navegacao';
 import { FaixaLigada } from '../../ui/faixa-ligada';
@@ -9,6 +10,18 @@ export default function LayoutDasAreas() {
   const caminho = usePathname();
   const emMeuDiario =
     caminho === '/meu-diario' || caminho.startsWith('/meu-diario/');
+  // Ao sair do modo vitrine o menu volta ao DOM: o foco vai à área principal.
+  const anterior = useRef(caminho);
+  useEffect(() => {
+    const veioDaVitrine = anterior.current === '/modo-vitrine';
+    anterior.current = caminho;
+    if (!veioDaVitrine || typeof document === 'undefined') return;
+    const principal = document.querySelector<HTMLElement>('[role="main"]');
+    principal?.setAttribute('tabindex', '-1');
+    principal?.focus({ preventScroll: true });
+  }, [caminho]);
+  // Modo vitrine: tela cheia do app, sem menu, cabeçalho nem faixa (PV-02).
+  if (caminho === '/modo-vitrine') return <Slot />;
   const emLinhaDoTempo =
     caminho === '/meu-diario' || caminho === '/meu-diario/linha-do-tempo';
   return (

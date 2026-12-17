@@ -10,7 +10,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { auditar, prepararAxe } from './apoio-acessibilidade.mjs';
+import {
+  aguardar,
+  cartaoDoDiario,
+  criarAuditor,
+  prepararAxe,
+} from './apoio-acessibilidade.mjs';
 import { expect, test } from './apoio.mjs';
 import { fixarDataEHora, fusoDosTestes } from './passos.mjs';
 
@@ -18,36 +23,54 @@ const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 let pastaTemporaria;
 let arquivoFicticio;
 
-// Defeitos já conhecidos, por regra e elemento. Cada um vai para o relatório do
-// QA-02 e vira issue; ao corrigir, apague a exceção.
+// Defeitos já conhecidos. Cada exceção vale só para a regra, o elemento, as
+// telas e as larguras que cita, e o teste falha se ela deixar de ser usada
+// (defeito corrigido: apague a exceção). `issue` é onde o defeito está
+// registrado; as que dependem de decisão do Eli citam a #48.
+const todasAsLarguras = [320, 1280];
 const excecoes = [
   {
     regra: 'document-title',
     alvo: '<html',
+    telas: 'todas',
+    larguras: todasAsLarguras,
+    issue: '#48',
     defeito:
-      'Nenhuma página tem <title>: o leitor de tela e a aba do navegador não dizem onde a pessoa está (WCAG 2.4.2).',
+      'Nenhuma página tem <title>: o leitor de tela e a aba do navegador não dizem onde a pessoa está (WCAG 2.4.2). Depende do texto, que é decisão do Eli.',
   },
   {
     regra: 'alvo-44px',
-    alvo: ' de dezembro',
+    alvo: /^button "\d+ de [^":]+(: [^"]*)?"/,
+    telas: ['calendário vazio', 'calendário', 'calendário com dia aberto'],
+    larguras: [320],
+    issue: '#48',
     defeito:
-      'Calendário em 320 px: as células dos dias têm 39 x 44 px, abaixo de 44 de largura.',
+      'Grade do Calendário em 320 px: as células dos dias têm 39 x 44 px, abaixo de 44 de largura. Depende de decisão do Eli (exceção nos documentos ou novo espaço).',
   },
   {
     regra: 'alvo-44px',
     alvo: 'Para confirmar, digite APAGAR',
+    telas: ['apagar o diário com erro'],
+    larguras: [1280],
+    issue: '#255',
     defeito:
       'Apagar o diário no computador: o campo de confirmação tem 42 px de altura.',
   },
   {
     regra: 'label-content-name-mismatch',
     alvo: 'aria-label="Escolha · ',
+    telas: ['escolhas e retornos'],
+    larguras: todasAsLarguras,
+    issue: '#255',
     defeito:
       'Escolhas e retornos: o nome acessível do cartão não contém o texto visível dele (WCAG 2.5.3).',
   },
   {
     regra: 'region',
-    alvo: 'role="img"',
+    alvo: /aria-label="(Leve|Pesado)[ :]/,
+    telas: 'todas',
+    larguras: [320],
+    issue: '#255',
     defeito:
       'Celular: a faixa compacta das baterias fica entre o cabeçalho e o main, fora de qualquer marco (landmark).',
   },
@@ -85,6 +108,8 @@ for (const configuracao of configuracoes) {
     test.use({
       ...fusoDosTestes,
       colorScheme: configuracao.tema,
+      // A onda parada mantém o contraste medido estável.
+      reducedMotion: 'reduce',
       viewport: { width: configuracao.largura, height: configuracao.altura },
     });
     const celular = configuracao.largura < 960;
@@ -96,13 +121,28 @@ for (const configuracao of configuracoes) {
       test.setTimeout(240_000);
       await prepararAxe(contexto);
       await fixarDataEHora(contexto, '2026-12-16T12:00:00-03:00');
-      const conferir = (tela, opcoes) =>
-        auditar(pagina, `${configuracao.nome} · ${tela}`, excecoes, opcoes);
+      const auditor = criarAuditor({
+        pagina,
+        configuracao: configuracao.nome,
+        largura: configuracao.largura,
+        excecoes,
+      });
+      const conferir = (tela, opcoes) => auditor.auditar(tela, opcoes);
       const titulo = (nome, nivel = 1) =>
         expect(
           pagina.getByRole('heading', { name: nome, level: nivel }),
         ).toBeVisible();
-      // Vai à rota e espera o título (a tela carregada) antes de auditar.
+      // Vai à rota e espera a tela carregada (nunca só o título) antes de auditar.
+      const abrirVazio = async (caminho, tela) => {
+        await pagina.goto(caminho);
+        await aguardar.vazio[caminho](pagina);
+        await conferir(tela);
+      };
+      const abrirComRegistros = async (caminho, tela) => {
+        await pagina.goto(caminho);
+        await aguardar.comRegistros[caminho](pagina);
+        await conferir(tela);
+      };
       const abrir = async (caminho, tela, esperar) => {
         await pagina.goto(caminho);
         await esperar();
@@ -117,7 +157,7 @@ for (const configuracao of configuracoes) {
       // Boas-vindas.
       await pagina.goto('/');
       await titulo('Boas-vindas ao Livre Arbítrio');
-      await conferir('boas-vindas');
+      await conferir('boas-vindas', { marcos: false });
       await botao('Começar').click();
       await titulo('Meu diário');
 
@@ -133,21 +173,11 @@ for (const configuracao of configuracoes) {
         await botao('Fechar menu').click();
         await expect(botao('Abrir menu')).toBeVisible();
       }
-      await abrir('/meu-diario/linha-do-tempo', 'linha do tempo vazia', () =>
-        expect(pagina.getByRole('main')).toBeVisible(),
-      );
-      await abrir('/meu-diario/calendario', 'calendário vazio', () =>
-        expect(botao('Mês anterior')).toBeVisible(),
-      );
-      await abrir('/meu-diario/evolucao', 'evolução vazia', () =>
-        titulo('Peso por período', 2),
-      );
-      await abrir('/pilares', 'pilares vazio', () =>
-        expect(pagina.getByRole('heading', { level: 1 }).first()).toBeVisible(),
-      );
-      await abrir('/escolhas-e-retornos', 'escolhas e retornos vazio', () =>
-        titulo('Escolhas e retornos'),
-      );
+      await abrirVazio('/meu-diario/linha-do-tempo', 'linha do tempo vazia');
+      await abrirVazio('/meu-diario/calendario', 'calendário vazio');
+      await abrirVazio('/meu-diario/evolucao', 'evolução vazia');
+      await abrirVazio('/pilares', 'pilares vazio');
+      await abrirVazio('/escolhas-e-retornos', 'escolhas e retornos vazio');
       await abrir('/leituras', 'leituras', () => titulo('Leituras'));
       await abrir('/privacidade-e-dados', 'privacidade e dados', () =>
         titulo('Privacidade e dados'),
@@ -204,35 +234,17 @@ for (const configuracao of configuracoes) {
       await conferir('importar com resultado');
 
       // Telas com registros.
-      const cartao = pagina
-        .getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / })
-        .first();
-      await abrir('/meu-diario/linha-do-tempo', 'linha do tempo', () =>
-        expect(cartao).toBeVisible(),
-      );
-      await pagina.goto('/meu-diario');
-      await expect(cartao).toBeVisible();
-      await conferir('Meu diário com registros');
-      await abrir('/meu-diario/calendario', 'calendário', () =>
-        expect(botao('Mês anterior')).toBeVisible(),
-      );
-      await pagina
-        .getByRole('button', { name: /15 de dezembro/ })
-        .first()
-        .click();
-      await expect(
-        pagina.getByRole('button', { name: /15 de dezembro/ }).first(),
-      ).toHaveAttribute('aria-pressed', 'true');
+      await abrirComRegistros('/meu-diario/linha-do-tempo', 'linha do tempo');
+      await abrirComRegistros('/meu-diario', 'Meu diário com registros');
+      await abrirComRegistros('/meu-diario/calendario', 'calendário');
+      const dia = pagina.getByRole('button', { name: /^15 de dezembro/ });
+      await dia.click();
+      await expect(dia).toHaveAttribute('aria-pressed', 'true');
+      await expect(cartaoDoDiario(pagina)).toBeVisible();
       await conferir('calendário com dia aberto');
-      await abrir('/meu-diario/evolucao', 'evolução', () =>
-        titulo('Peso por período', 2),
-      );
-      await abrir('/pilares', 'pilares com registros', () =>
-        expect(pagina.getByRole('heading', { level: 1 }).first()).toBeVisible(),
-      );
-      await abrir('/escolhas-e-retornos', 'escolhas e retornos', () =>
-        titulo('Antes do prazo', 2),
-      );
+      await abrirComRegistros('/meu-diario/evolucao', 'evolução');
+      await abrirComRegistros('/pilares', 'pilares com registros');
+      await abrirComRegistros('/escolhas-e-retornos', 'escolhas e retornos');
 
       // Registro aberto de uma escolha antes do prazo, retorno e apagar pedido.
       await pagina
@@ -262,11 +274,8 @@ for (const configuracao of configuracoes) {
 
       // Registro aberto de uma vivência e apagar registro.
       await pagina.goto('/meu-diario/linha-do-tempo');
-      const primeiroCartao = pagina
-        .getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / })
-        .first();
-      await expect(primeiroCartao).toBeVisible();
-      await primeiroCartao.click();
+      await aguardar.comRegistros['/meu-diario/linha-do-tempo'](pagina);
+      await cartaoDoDiario(pagina).click();
       await expect(pagina).toHaveURL(/\/registro/);
       await expect(botao('Apagar registro')).toBeVisible();
       await conferir('registro aberto (primeiro cartão da linha do tempo)');
@@ -289,6 +298,7 @@ for (const configuracao of configuracoes) {
         pagina.getByText('Digite APAGAR para confirmar.'),
       ).toBeVisible();
       await conferir('apagar o diário com erro');
+      auditor.concluir();
     });
   });
 }

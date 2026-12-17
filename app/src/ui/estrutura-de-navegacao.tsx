@@ -114,9 +114,9 @@ function MenuLateral({
   const estilos = useEstilos();
   return (
     <View style={estilos.colunas}>
-      <View role="banner" style={estilos.lateral}>
+      <View style={estilos.lateral}>
         <ScrollView contentContainerStyle={estilos.conteudoDaLateral}>
-          <View style={estilos.logoDoMenu}>
+          <View role="banner" style={estilos.logoDoMenu}>
             <Logo altura={navegacao.alturaDaLogoNoMenu} />
           </View>
           <View aria-hidden style={estilos.divisoriaDoMenu} />

@@ -33,6 +33,7 @@ const focoAtual = (pagina) =>
 // Defeito conhecido (QA-02): depois de uma navegação em que o controle focado
 // sai da tela, o foco cai no body e a pessoa recomeça o Tab do topo. Cada tela
 // listada é uma exceção a esta asserção, só para ela.
+// Issue #255.
 const focoNoBodyConhecido = new Set([
   'depois de guardar e voltar ao diário',
   'depois de voltar ao diário',
@@ -40,7 +41,17 @@ const focoNoBodyConhecido = new Set([
 ]);
 
 async function esperarFocoUtil(pagina, tela) {
-  if (focoNoBodyConhecido.has(tela)) return;
+  if (focoNoBodyConhecido.has(tela)) {
+    // A exceção só vale enquanto o defeito existe: foco útil aqui reprova.
+    await pagina.waitForTimeout(500);
+    expect
+      .soft(
+        await focoAtual(pagina),
+        `${tela}: o foco já não cai no body; apague a exceção (#255)`,
+      )
+      .toBe('nada (body)');
+    return;
+  }
   await expect.soft
     .poll(() => focoAtual(pagina), {
       message: `${tela}: o foco não pode ficar no body`,
@@ -48,13 +59,137 @@ async function esperarFocoUtil(pagina, tela) {
     .not.toBe('nada (body)');
 }
 
+// Percorre a tela com Tab e confere: ordem do documento, nome em cada
+// controle, todos os controles alcançados e foco visível. Foco visível = o
+// estilo do elemento focado difere do dele mesmo sem foco.
+async function percorrerComTab(pagina, tela, { menuPrimeiro = false } = {}) {
+  const total = await pagina.evaluate(() => {
+    window.__focados = [];
+    document.addEventListener('focusin', (evento) =>
+      window.__focados.push(evento.target),
+    );
+    return document.querySelectorAll(
+      'a[href], button, input:not([type=hidden]), textarea, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch]',
+    ).length;
+  });
+  const semAnel = [];
+  let verificados = 0;
+  for (let vez = 0; vez < Math.min(total + 3, 80); vez += 1) {
+    await pagina.keyboard.press('Tab');
+    const anel = await pagina.evaluate(async () => {
+      const elemento = document.activeElement;
+      if (!elemento || elemento === document.body) return null;
+      const fotografar = () => {
+        const estilo = getComputedStyle(elemento);
+        return [
+          estilo.outlineStyle,
+          estilo.outlineWidth,
+          estilo.outlineColor,
+          estilo.outlineOffset,
+          estilo.boxShadow,
+        ].join('|');
+      };
+      const quadros = () =>
+        new Promise((resolver) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolver)),
+        );
+      const comFoco = fotografar();
+      elemento.blur();
+      await quadros();
+      const semFoco = fotografar();
+      elemento.focus();
+      await quadros();
+      const nome =
+        elemento.getAttribute('aria-label') ||
+        (elemento.innerText || '').trim().slice(0, 40);
+      return {
+        nome: `${elemento.getAttribute('role') || elemento.tagName.toLowerCase()} "${nome}"`,
+        visivel: comFoco !== semFoco,
+      };
+    });
+    if (!anel) continue;
+    verificados += 1;
+    if (!anel.visivel) semAnel.push(anel.nome);
+  }
+  expect
+    .soft(verificados, `${tela}: controles com foco verificado`)
+    .toBeGreaterThan(5);
+  expect.soft(semAnel, `${tela}: foco sem anel visível`).toEqual([]);
+
+  const relatorio = await pagina.evaluate(() => {
+    const focados = [...new Set(window.__focados)].filter(
+      (elemento) => elemento !== document.body,
+    );
+    const nomeDe = (elemento) => {
+      const rotulado = elemento
+        .getAttribute('aria-labelledby')
+        ?.split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+      const dosRotulos = [...(elemento.labels ?? [])]
+        .map((rotulo) => rotulo.textContent)
+        .join(' ');
+      return (
+        elemento.getAttribute('aria-label') ||
+        rotulado ||
+        elemento.innerText ||
+        dosRotulos ||
+        elemento.getAttribute('placeholder') ||
+        ''
+      ).trim();
+    };
+    const descrever = (elemento) =>
+      `${elemento.getAttribute('role') || elemento.tagName.toLowerCase()} "${nomeDe(elemento).slice(0, 40)}"`;
+    const foraDeOrdem = [];
+    for (let indice = 1; indice < focados.length; indice += 1) {
+      if (
+        !(
+          focados[indice - 1].compareDocumentPosition(focados[indice]) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+      )
+        foraDeOrdem.push(
+          `${descrever(focados[indice - 1])} -> ${descrever(focados[indice])}`,
+        );
+    }
+    const alcancaveis = [
+      ...document.querySelectorAll(
+        'a[href], button, input:not([type=hidden]), textarea, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch]',
+      ),
+    ].filter(
+      (elemento) =>
+        elemento.checkVisibility() &&
+        !elemento.closest('[inert]') &&
+        elemento.tabIndex >= 0,
+    );
+    return {
+      primeiro: focados[0] ? descrever(focados[0]) : '',
+      foraDeOrdem,
+      semNome: focados.filter((elemento) => !nomeDe(elemento)).map(descrever),
+      naoAlcancados: alcancaveis
+        .filter((elemento) => !focados.includes(elemento))
+        .map(descrever),
+    };
+  });
+  expect
+    .soft(relatorio.foraDeOrdem, `${tela}: saltos fora da ordem do documento`)
+    .toEqual([]);
+  expect.soft(relatorio.semNome, `${tela}: controles sem nome`).toEqual([]);
+  expect
+    .soft(relatorio.naoAlcancados, `${tela}: controles que o Tab não alcançou`)
+    .toEqual([]);
+  // No computador, o menu lateral vem antes do conteúdo.
+  if (menuPrimeiro) expect.soft(relatorio.primeiro).toMatch(/Meu diário/);
+}
+
 test.describe('computador', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('Tab segue a ordem da tela, alcança todos os controles e mostra o foco', async ({
+  test('Tab segue a ordem, alcança todos os controles e mostra o foco em Meu diário, Novo registro e Apagar o diário', async ({
     page: pagina,
     context: contexto,
   }) => {
+    test.setTimeout(120_000);
     await fixarDataEHora(contexto, '2026-12-10T15:00:00-03:00');
     await entrarPeloComecar(pagina);
     await guardarRegistro(pagina, escolha);
@@ -62,103 +197,19 @@ test.describe('computador', () => {
     await expect(
       pagina.getByRole('link', { name: /^Escolha · / }).first(),
     ).toBeVisible();
-    await pagina.evaluate(() => {
-      window.__focados = [];
-      document.addEventListener('focusin', (evento) =>
-        window.__focados.push(evento.target),
-      );
-    });
-    for (let vez = 0; vez < 60; vez += 1) await pagina.keyboard.press('Tab');
+    await percorrerComTab(pagina, 'Meu diário', { menuPrimeiro: true });
 
-    const relatorio = await pagina.evaluate(() => {
-      const focados = [...new Set(window.__focados)].filter(
-        (elemento) => elemento !== document.body,
-      );
-      const descrever = (elemento) =>
-        `${elemento.getAttribute('role') || elemento.tagName.toLowerCase()} "${(elemento.getAttribute('aria-label') || elemento.innerText || '').trim().slice(0, 40)}"`;
-      const foraDeOrdem = [];
-      for (let indice = 1; indice < focados.length; indice += 1) {
-        if (
-          !(
-            focados[indice - 1].compareDocumentPosition(focados[indice]) &
-            Node.DOCUMENT_POSITION_FOLLOWING
-          )
-        )
-          foraDeOrdem.push(
-            `${descrever(focados[indice - 1])} -> ${descrever(focados[indice])}`,
-          );
-      }
-      const semNome = focados
-        .filter(
-          (elemento) =>
-            !(
-              elemento.getAttribute('aria-label') ||
-              elemento.innerText ||
-              ''
-            ).trim(),
-        )
-        .map(descrever);
-      const alcancaveis = [
-        ...document.querySelectorAll(
-          'a[href], button, input:not([type=hidden]), textarea, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch]',
-        ),
-      ].filter(
-        (elemento) =>
-          elemento.checkVisibility() &&
-          !elemento.closest('[inert]') &&
-          elemento.tabIndex >= 0,
-      );
-      const naoAlcancados = alcancaveis
-        .filter((elemento) => !focados.includes(elemento))
-        .map(descrever);
-      return {
-        nomes: focados.map(descrever),
-        foraDeOrdem,
-        semNome,
-        naoAlcancados,
-      };
-    });
-    expect(relatorio.nomes.length, 'controles com foco').toBeGreaterThan(5);
-    expect(relatorio.foraDeOrdem, 'saltos fora da ordem do documento').toEqual(
-      [],
-    );
-    expect(relatorio.semNome, 'controles sem nome').toEqual([]);
-    expect(relatorio.naoAlcancados, 'controles que o Tab não alcançou').toEqual(
-      [],
-    );
-    // O menu lateral vem antes do conteúdo.
-    expect(relatorio.nomes[0]).toMatch(/Meu diário/);
-  });
-
-  test('foco visível em cada controle alcançado pelo Tab', async ({
-    page: pagina,
-  }) => {
-    await pagina.goto('/');
+    await pagina.goto('/novo-registro');
     await expect(
-      pagina.getByRole('heading', { name: 'Boas-vindas ao Livre Arbítrio' }),
+      pagina.getByRole('button', { name: 'Revisar registro' }),
     ).toBeVisible();
-    await entrarPeloComecar(pagina);
-    const semAnel = [];
-    for (let vez = 0; vez < 25; vez += 1) {
-      await pagina.keyboard.press('Tab');
-      const anel = await pagina.evaluate(() => {
-        const elemento = document.activeElement;
-        if (!elemento || elemento === document.body) return null;
-        const estilo = getComputedStyle(elemento);
-        const nome =
-          elemento.getAttribute('aria-label') ||
-          (elemento.innerText || '').trim().slice(0, 40);
-        return {
-          nome: `${elemento.getAttribute('role') || elemento.tagName.toLowerCase()} "${nome}"`,
-          visivel:
-            (estilo.outlineStyle !== 'none' &&
-              parseFloat(estilo.outlineWidth) >= 2) ||
-            estilo.boxShadow !== 'none',
-        };
-      });
-      if (anel && !anel.visivel) semAnel.push(anel.nome);
-    }
-    expect(semAnel, 'controles com foco sem anel visível').toEqual([]);
+    await percorrerComTab(pagina, 'Novo registro');
+
+    await pagina.goto('/privacidade-e-dados/apagar');
+    await expect(
+      pagina.getByRole('textbox', { name: 'Para confirmar, digite APAGAR' }),
+    ).toBeVisible();
+    await percorrerComTab(pagina, 'Apagar o diário');
   });
 
   test('Enter abre o cartão e a escolha; o foco fica num lugar útil; apagar devolve o foco ao diário', async ({

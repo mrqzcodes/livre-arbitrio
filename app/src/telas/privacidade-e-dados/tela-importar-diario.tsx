@@ -45,7 +45,10 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 );
 
 type Props = {
-  repositorio?: Pick<RepositorioDoDiario, 'importarArquivo'>;
+  repositorio?: Pick<
+    RepositorioDoDiario,
+    'importarArquivo' | 'lerIdentificadorDoDiario'
+  >;
   // O seletor entra por parâmetro só para os testes.
   escolher?: () => Promise<ArquivoEscolhido | null>;
 };
@@ -99,13 +102,19 @@ export function TelaImportarDiario({
       definirResultado(null);
       let novoResultado: Resultado;
       try {
+        // Antes de ler o arquivo: apagar o diário daqui até gravar cancela a
+        // importação. Falha na leitura é falha da importação.
+        const diarioVisto = await repositorio.lerIdentificadorDoDiario();
         const diario = await lerDiarioValido(arquivo);
         novoResultado =
           diario === null
             ? { tipo: 'naoReconhecido' }
             : {
                 tipo: 'concluida',
-                contagens: await repositorio.importarArquivo(diario),
+                contagens: await repositorio.importarArquivo(
+                  diario,
+                  diarioVisto,
+                ),
               };
       } catch {
         // Falha de leitura ou de gravação de um arquivo válido. O erro não é

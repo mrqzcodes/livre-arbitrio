@@ -1,6 +1,12 @@
 import type { SituacaoDaEscolha } from '@livre-arbitrio/dominio';
 import { Link, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type PressableProps,
+} from 'react-native';
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
@@ -90,6 +96,54 @@ type Props = {
 // Cartão de uma escolha (ou de um retorno) na área (ER-03; D-04): link de 56 px
 // ou mais para o registro, com a linha da situação e a seta. "Responder" fica
 // fora do link, dentro do painel.
+type PropsDoCorpo = PressableProps & Omit<Props, 'comResponder' | 'origem'>;
+
+// O Link com asChild repassa o `style` do filho direto ao DOM, e o navegador
+// recusa uma lista: os estilos em lista ficam neste componente filho.
+function CorpoDoCartao({
+  dados,
+  hoje,
+  situacao,
+  prazo,
+  ...resto
+}: PropsDoCorpo) {
+  const estilos = useEstilos();
+  const { cores } = useTema();
+  const { focado, eventos } = useInteracao();
+  const { registro } = dados;
+  const texto = (registro.texto ?? '').trim();
+  const linha = situacao ? situacaoDaLinha(situacao, prazo, hoje) : undefined;
+  return (
+    <Pressable
+      role="link"
+      // O nome junta tipo, dia, texto e situação (D-04).
+      accessibilityLabel={`${tipoDiaEHora(registro)}. ${texto === '' ? textoSemAnotacao : texto}${linha ? `. ${linha.texto}` : ''}`}
+      {...resto}
+      {...eventos}
+      style={[estilos.link, estiloDeFoco(cores, focado)]}
+    >
+      <Icone nome={iconeDoRegistro(dados)} cor={cores.texto} tamanho={24} />
+      <View aria-hidden style={estilos.divisoria} />
+      <View style={estilos.corpo}>
+        <Text style={estilos.nome}>{tipoDiaEHora(registro)}</Text>
+        <Text
+          numberOfLines={2}
+          style={[estilos.texto, texto === '' && estilos.semAnotacao]}
+        >
+          {texto === '' ? textoSemAnotacao : texto}
+        </Text>
+        {linha ? (
+          <View style={estilos.situacao}>
+            <Icone nome={linha.icone} cor={cores.texto} tamanho={16} />
+            <Text style={estilos.texto}>{linha.texto}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Icone nome="setaParaDireita" cor={cores.texto} tamanho={20} />
+    </Pressable>
+  );
+}
+
 export function CartaoDaEscolha({
   dados,
   origem,
@@ -99,41 +153,17 @@ export function CartaoDaEscolha({
   comResponder = false,
 }: Props) {
   const estilos = useEstilos();
-  const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
   const roteador = useRouter();
   const { registro } = dados;
-  const texto = (registro.texto ?? '').trim();
-  const linha = situacao ? situacaoDaLinha(situacao, prazo, hoje) : undefined;
   return (
     <View style={estilos.painel}>
       <Link href={hrefDoRegistro({ id: registro.id, origem })} asChild>
-        <Pressable
-          role="link"
-          // O nome junta tipo, dia, texto e situação (D-04).
-          accessibilityLabel={`${tipoDiaEHora(registro)}. ${texto === '' ? textoSemAnotacao : texto}${linha ? `. ${linha.texto}` : ''}`}
-          {...eventos}
-          style={[estilos.link, estiloDeFoco(cores, focado)]}
-        >
-          <Icone nome={iconeDoRegistro(dados)} cor={cores.texto} tamanho={24} />
-          <View aria-hidden style={estilos.divisoria} />
-          <View style={estilos.corpo}>
-            <Text style={estilos.nome}>{tipoDiaEHora(registro)}</Text>
-            <Text
-              numberOfLines={2}
-              style={[estilos.texto, texto === '' && estilos.semAnotacao]}
-            >
-              {texto === '' ? textoSemAnotacao : texto}
-            </Text>
-            {linha ? (
-              <View style={estilos.situacao}>
-                <Icone nome={linha.icone} cor={cores.texto} tamanho={16} />
-                <Text style={estilos.texto}>{linha.texto}</Text>
-              </View>
-            ) : null}
-          </View>
-          <Icone nome="setaParaDireita" cor={cores.texto} tamanho={20} />
-        </Pressable>
+        <CorpoDoCartao
+          dados={dados}
+          hoje={hoje}
+          situacao={situacao}
+          prazo={prazo}
+        />
       </Link>
       {comResponder ? (
         <View style={estilos.acao}>

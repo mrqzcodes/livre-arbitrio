@@ -1,5 +1,5 @@
 import { Link, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { estiloDeFoco, useInteracao } from '../../ui/interacao';
 import { useTema } from '../../ui/tema';
@@ -38,19 +38,32 @@ type Props = {
 
 // Link de texto de 44 px ou mais (D-04: "Responder antes do prazo" e "Apagar
 // pedido de retorno").
-export function LinkDeAcao({ rotulo, href, tom = 'comum' }: Props) {
+// O Link com asChild repassa o `style` do filho direto ao DOM, e o navegador
+// recusa uma lista: os estilos em lista ficam neste componente filho.
+function CorpoDoLinkDeAcao({
+  rotulo,
+  tom = 'comum',
+  ...resto
+}: PressableProps & Omit<Props, 'href'>) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const { focado, eventos } = useInteracao();
   return (
+    <Pressable
+      role="link"
+      {...resto}
+      {...eventos}
+      style={[estilos.link, estiloDeFoco(cores, focado)]}
+    >
+      <Text style={[estilos.texto, estilos[tom]]}>{rotulo}</Text>
+    </Pressable>
+  );
+}
+
+export function LinkDeAcao({ rotulo, href, tom = 'comum' }: Props) {
+  return (
     <Link href={href} asChild>
-      <Pressable
-        role="link"
-        {...eventos}
-        style={[estilos.link, estiloDeFoco(cores, focado)]}
-      >
-        <Text style={[estilos.texto, estilos[tom]]}>{rotulo}</Text>
-      </Pressable>
+      <CorpoDoLinkDeAcao rotulo={rotulo} tom={tom} />
     </Link>
   );
 }

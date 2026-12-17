@@ -127,7 +127,19 @@ try {
       );
     }
 
-    // 2. Abrir Meu diário: da navegação até o primeiro registro na tela.
+    // 2. Exportar: do toque em "Baixar arquivo" até o início do download.
+    //    Vem antes do diário para o resultado parcial sair se o diário falhar.
+    await pagina.goto(`${base}/privacidade-e-dados/exportar`);
+    const botao = pagina.getByRole('button', { name: 'Baixar arquivo' });
+    await botao.waitFor();
+    const inicioDaExportacao = Date.now();
+    const [download] = await Promise.all([
+      pagina.waitForEvent('download', { timeout: 300_000 }),
+      botao.click(),
+    ]);
+    exportar.push(Date.now() - inicioDaExportacao);
+    await download.cancel();
+    // 3. Abrir Meu diário: da navegação até o primeiro registro na tela.
     //    O cartão das baterias só aparece depois de ler e calcular os
     //    registros: o tempo até a bateria Leve aparecer é o das baterias.
     const inicioDoDiario = Date.now();
@@ -161,7 +173,7 @@ try {
       throw erro;
     });
 
-    // 3. Rolar: 600 quadros, 1.000 px por quadro, medindo o intervalo entre
+    // 4. Rolar: 600 quadros, 1.000 px por quadro, medindo o intervalo entre
     //    quadros. Conta quantas vezes o primeiro registro visível mudou (só o
     //    número sai, nunca o texto).
     const rolagem = await pagina.evaluate(async () => {
@@ -202,17 +214,6 @@ try {
     quadros.push(rolagem.duracoes);
     trocas.push(rolagem.mudancas);
 
-    // 4. Exportar: do toque em "Baixar arquivo" até o início do download.
-    await pagina.goto(`${base}/privacidade-e-dados/exportar`);
-    const botao = pagina.getByRole('button', { name: 'Baixar arquivo' });
-    await botao.waitFor();
-    const inicioDaExportacao = Date.now();
-    const [download] = await Promise.all([
-      pagina.waitForEvent('download', { timeout: 300_000 }),
-      botao.click(),
-    ]);
-    exportar.push(Date.now() - inicioDaExportacao);
-    await download.cancel();
     await contexto.close();
   }
   anotar('importar_ms', importar);
@@ -238,6 +239,9 @@ try {
     memoria_gb: Math.round(totalmem() / 2 ** 30),
   };
   console.log(JSON.stringify(resultados, null, 2));
+} catch (erro) {
+  console.log(JSON.stringify({ parcial: resultados, importar, exportar }));
+  throw erro;
 } finally {
   await navegador.close();
   servidor.kill();

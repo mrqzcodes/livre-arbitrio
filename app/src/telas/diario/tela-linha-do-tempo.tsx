@@ -32,6 +32,14 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     lista: { flex: 1 },
     conteudo: { paddingBottom: espaco.p24 },
     item: { paddingHorizontal: espaco.p16 },
+    vazia: {
+      paddingHorizontal: espaco.p16,
+      paddingTop: espaco.p16,
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.serifada,
+      fontSize: tamanhoDeTexto.texto.celular,
+    },
+    vaziaNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     dia: {
       paddingTop: espaco.p16,
       paddingBottom: espaco.p8,
@@ -44,6 +52,10 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
   }),
 );
+
+// Texto aprovado do D-08 (C-04).
+const linhaDoTempoVazia =
+  'Os registros aparecem aqui, do mais recente para o mais antigo.';
 
 type Props = { fonte?: FonteDeRegistros; fonteDoPedido?: FonteDoPedido };
 
@@ -140,6 +152,13 @@ export function TelaLinhaDoTempo({ fonte, fonteDoPedido }: Props) {
       renderItem={desenhar}
       keyExtractor={(item) => item.chave}
       ListHeaderComponent={cabecalho}
+      ListEmptyComponent={
+        leitura.estado === 'pronto' ? (
+          <Text style={[estilos.vazia, !celular && estilos.vaziaNoComputador]}>
+            {linhaDoTempoVazia}
+          </Text>
+        ) : undefined
+      }
       initialNumToRender={12}
       maxToRenderPerBatch={12}
       windowSize={7}

@@ -316,3 +316,21 @@ describe('baterias do pilar', () => {
     expect(screen.getByText('Leve 85%')).toBeTruthy();
   });
 });
+
+describe.each<NomeDoTema>(['claro', 'escuro'])(
+  'pilar aberto sem registros, tema %s (D-08)',
+  (tema) => {
+    it('cadeado aberto, frase aprovada e nenhuma pílula no pilar vazio', async () => {
+      const { fonte, emitir } = fonteControlavel();
+      await montar(
+        fonte,
+        repositorioFalso(['estudos', 'lazer']).repositorio,
+        tema,
+      );
+      await emitir(comRegistroDeLazer);
+      expect(cadeado('Estudos')).toHaveProp('aria-pressed', true);
+      expect(screen.getByText('Nenhum registro neste pilar.')).toBeTruthy();
+      expect(screen.getAllByText(/^Pesado /)).toHaveLength(1);
+    });
+  },
+);

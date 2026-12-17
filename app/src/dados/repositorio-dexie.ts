@@ -23,8 +23,10 @@ import {
   type ArquivoExportado,
   type DadosDoDiario,
 } from '@livre-arbitrio/dominio';
+import { avisarDiarioApagado } from './aviso-entre-abas';
 import { diaLocalDe } from './dia-local';
 import { idsComMarcaDeApoio } from './marcas-de-apoio';
+import { DiarioApagadoErro } from './repositorio';
 import type {
   Analise,
   CamposCalculados,
@@ -39,6 +41,8 @@ import type {
 import { uuidV7 } from './uuid-v7';
 
 export const NOME_DO_BANCO = 'livre-arbitrio';
+/** Chave fora da lista de preferências: nem o arquivo nem a API a alcançam. */
+const CHAVE_DO_DIARIO = 'diario_id';
 
 class Banco extends Dexie {
   registro!: Table<Registro, string>;
@@ -251,7 +255,10 @@ export class RepositorioDexie implements RepositorioDoDiario {
     this.banco.close();
   }
 
-  async guardarRegistro(novoRegistro: NovoRegistro): Promise<RegistroCompleto> {
+  async guardarRegistro(
+    novoRegistro: NovoRegistro,
+    diarioEsperado?: string | null,
+  ): Promise<RegistroCompleto> {
     validar(novoRegistro);
     const peso = pesoFinal(
       novoRegistro.emocoes.map((emocaoMarcada) => ({
@@ -309,8 +316,14 @@ export class RepositorioDexie implements RepositorioDoDiario {
         banco.registro_pilar,
         banco.registro_emocao,
         banco.pedido_retorno,
+        banco.preferencia,
       ],
       async () => {
+        if (
+          diarioEsperado !== undefined &&
+          (await this.lerIdentificadorDoDiario()) !== diarioEsperado
+        )
+          throw new DiarioApagadoErro();
         if (novoRegistro.tipo === 'retorno')
           await this.conferirEscolha(novoRegistro.escolha_id!, registro);
         await banco.registro.add(registro);
@@ -319,6 +332,11 @@ export class RepositorioDexie implements RepositorioDoDiario {
       },
     );
     return { registro, pilares, emocoes };
+  }
+
+  async lerIdentificadorDoDiario(): Promise<string | null> {
+    const linha = await this.banco.preferencia.get(CHAVE_DO_DIARIO);
+    return typeof linha?.valor === 'string' ? linha.valor : null;
   }
 
   async preencherCalculados(
@@ -417,8 +435,16 @@ export class RepositorioDexie implements RepositorioDoDiario {
           'boas_vindas_vista',
           'pilares_visiveis',
         ]);
+        // Depois de apagar o resto: quem tinha rascunho aberto não grava mais.
+        // Instante 0: só bits aleatórios, o aparelho não guarda quando apagou.
+        await banco.preferencia.put({
+          chave: CHAVE_DO_DIARIO,
+          valor: uuidV7(0),
+        });
       },
     );
+    // Só depois da transação confirmada; se ela falhar, o await lança antes.
+    avisarDiarioApagado();
   }
 
   /** Dentro de transação: a escolha existe e aceita retorno (R-07b). */
@@ -601,7 +627,9 @@ export class RepositorioDexie implements RepositorioDoDiario {
             data,
           }),
         ),
-        preferencias: await banco.preferencia.toArray(),
+        preferencias: (await banco.preferencia.toArray()).filter(
+          (preferencia) => preferencia.chave !== CHAVE_DO_DIARIO,
+        ),
         pedidos_retorno: await banco.pedido_retorno.toArray(),
       }),
     );

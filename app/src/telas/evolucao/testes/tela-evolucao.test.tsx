@@ -268,3 +268,56 @@ describe('Evolução: estatísticas e estados', () => {
     expect(screen.getByText('Nenhum registro nesta semana.')).toBeTruthy();
   });
 });
+
+describe.each(['claro', 'escuro'] as const)(
+  'Evolução vazia no tema %s (D-08)',
+  (tema) => {
+    const mudarPara = async (nome: string) =>
+      fireEvent.press(screen.getByRole('radio', { name: nome }));
+    const ligarSoEscolhas = async () =>
+      fireEvent.press(screen.getByRole('switch', { name: 'Só escolhas' }));
+    const vivenciaNaSemanaAnterior = registroComPeso(10, 50, { id: 'v' });
+
+    it('Mês, período anterior vazio: frase do mês e barra com "Sem registros"', async () => {
+      await montar([naSemana, outraNaSemana], { tema });
+      await mudarPara('Mês');
+      expect(
+        screen.getByText('Sem comparação: o mês anterior não tem registros.'),
+      ).toBeTruthy();
+      expect(screen.getByText('Sem registros')).toBeTruthy();
+    });
+
+    it('Mês, período atual vazio: frase no lugar do título, sem barras', async () => {
+      await montar([registroComPeso(10, 50, {}, 10)], { tema });
+      await mudarPara('Mês');
+      expect(screen.getByText('Nenhum registro neste mês.')).toBeTruthy();
+      expect(screen.queryByText('Mês anterior')).toBeNull();
+      expect(screen.queryByText('Este mês')).toBeNull();
+    });
+
+    it('Só escolhas, período atual sem escolhas: frase da semana, sem barras', async () => {
+      await montar([naSemana, naSemanaAnterior], { tema });
+      await ligarSoEscolhas();
+      expect(screen.getByText('Nenhum registro nesta semana.')).toBeTruthy();
+      expect(screen.queryByText('Esta semana')).toBeNull();
+    });
+
+    it('Só escolhas, período anterior sem escolhas: frase "Sem comparação" da semana', async () => {
+      await montar([outraNaSemana, vivenciaNaSemanaAnterior], { tema });
+      await ligarSoEscolhas();
+      expect(
+        screen.getByText(
+          'Sem comparação: a semana anterior não tem registros.',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByText('Sem registros')).toBeTruthy();
+    });
+
+    it('Só escolhas no mês, período atual sem escolhas: frase do mês', async () => {
+      await montar([naSemana], { tema });
+      await mudarPara('Mês');
+      await ligarSoEscolhas();
+      expect(screen.getByText('Nenhum registro neste mês.')).toBeTruthy();
+    });
+  },
+);

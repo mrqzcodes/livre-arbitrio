@@ -291,7 +291,7 @@ export function TelaEvolucao({ fonte, hoje: dataDeHoje }: Props) {
   }, [leitura, periodo, soEscolhas, diaDeHoje]);
   return (
     <ScrollView style={estilos.pagina} contentContainerStyle={estilos.conteudo}>
-      <CabecalhoDoDiario fonte={fonte} hoje={dataDeHoje} />
+      <CabecalhoDoDiario fonte={fonte} hoje={dataDeHoje} comBaterias />
       {visao ? (
         <View style={estilos.corpo}>
           <Text role="heading" aria-level={2} style={estilos.titulo}>

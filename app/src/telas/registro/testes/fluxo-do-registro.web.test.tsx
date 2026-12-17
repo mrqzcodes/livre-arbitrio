@@ -3,6 +3,13 @@ import axe from 'axe-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { dataDoRetorno } from '@livre-arbitrio/dominio';
+import { DiarioApagadoErro } from '../../../dados/repositorio';
+import { reiniciarDiarioApagadoEmOutraAba } from '../../boas-vindas/diario-apagado-em-outra-aba';
+import {
+  haAvisoDeApagado,
+  lerFase,
+  reiniciarBoasVindas,
+} from '../../boas-vindas/estado';
 import { diaLocalDe } from '../../../dados/dia-local';
 import { diaPorExtenso } from '../tela-revisar-registro';
 import { useBateriaPrincipal } from '../../../dados/use-bateria-principal';
@@ -260,7 +267,10 @@ describe('fluxo Novo registro e Revisar registro', () => {
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
-    expect(repo.guardarRegistro).toHaveBeenCalledWith(esperadoNoRepositorio);
+    expect(repo.guardarRegistro).toHaveBeenCalledWith(
+      esperadoNoRepositorio,
+      null,
+    );
   });
 
   it('corrigir ao voltar muda a revisão seguinte', async () => {
@@ -373,6 +383,7 @@ describe('Guardar para sempre e Registro guardado', () => {
     await guardar();
     expect(repo.guardarRegistro).toHaveBeenCalledWith(
       expect.objectContaining({ texto: '' }),
+      null,
     );
     expect((await repo.listarRegistros())[0]!.registro.status_ia).toBe(
       'sem_texto',
@@ -616,6 +627,7 @@ describe('Continuar em novo registro (RG-06)', () => {
           { pilar: 'lazer', parte: 'lazer.descanso' },
         ],
       }),
+      null,
     );
     expect(
       (repo.guardarRegistro as jest.Mock).mock.calls[0]![0],
@@ -856,3 +868,56 @@ describe.each(['light', 'dark'] as const)(
     });
   },
 );
+
+describe('diário apagado em outra aba (PD-06)', () => {
+  const guardarComRascunho = async () => {
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+  };
+
+  beforeEach(() => {
+    reiniciarBoasVindas();
+    reiniciarDiarioApagadoEmOutraAba();
+  });
+
+  it('lê o identificador uma vez, ao abrir, e o passa ao guardar', async () => {
+    (repo.lerIdentificadorDoDiario as jest.Mock).mockResolvedValue('diario-a');
+    await montar();
+    await preencher();
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Voltar ao registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(repo.lerIdentificadorDoDiario).toHaveBeenCalledTimes(1);
+    expect(repo.guardarRegistro).toHaveBeenCalledWith(
+      expect.anything(),
+      'diario-a',
+    );
+  });
+
+  it('gravação recusada: descarta o rascunho e mostra as boas-vindas com o aviso, sem tentar de novo', async () => {
+    await montar();
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+      new DiarioApagadoErro(),
+    );
+    await guardarComRascunho();
+    expect(lerFase()).toBe('mostrar');
+    expect(haAvisoDeApagado()).toBe(true);
+    expect(alertas()).toEqual([]);
+    expect(linhas()).not.toContain('Decidi caminhar');
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha ao ler o identificador: nada é gravado, o texto fica e a mensagem de sempre aparece', async () => {
+    (repo.lerIdentificadorDoDiario as jest.Mock).mockRejectedValue(
+      new Error('x'),
+    );
+    await montar();
+    await guardarComRascunho();
+    expect(repo.guardarRegistro).not.toHaveBeenCalled();
+    expect(titulo()?.textContent).toBe('Revisar registro');
+    expect(linhas()).toContain('Decidi caminhar no intervalo.');
+    expect(alertas()).toEqual([mensagemDeFalha]);
+  });
+});

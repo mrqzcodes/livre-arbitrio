@@ -61,12 +61,18 @@ beforeEach(() => {
 });
 
 async function montar(apagarDiario = jest.fn(async () => {})) {
+  const lerIdentificadorDoDiario = jest.fn(async () => null);
   await render(
     <ProvedorDeTema>
-      <TelaApagarDiario repositorio={{ apagarDiario }} />
+      <TelaApagarDiario
+        repositorio={{
+          apagarDiario,
+          lerIdentificadorDoDiario,
+        }}
+      />
     </ProvedorDeTema>,
   );
-  return { apagarDiario };
+  return { apagarDiario, lerIdentificadorDoDiario };
 }
 
 const campo = () => screen.getByLabelText(textos.rotuloDoCampo);
@@ -109,11 +115,13 @@ describe('Apagar o diário inteiro', () => {
       const apagarDiario = jest.fn(async () => {
         avisoAoApagar = haAvisoDeApagado();
       });
-      await montar(apagarDiario);
+      const { lerIdentificadorDoDiario } = await montar(apagarDiario);
       await screen.findByText(textos.tituloDaConfirmacao);
       await fireEvent.changeText(campo(), texto);
       await fireEvent.press(botao());
       await waitFor(() => expect(haAvisoDeApagado()).toBe(true));
+      // O identificador novo passa a ser o conhecido por esta aba.
+      expect(lerIdentificadorDoDiario).toHaveBeenCalledTimes(1);
       expect(apagarDiario).toHaveBeenCalledTimes(1);
       expect(avisoAoApagar).toBe(false);
       expect(lerFase()).toBe('mostrar');

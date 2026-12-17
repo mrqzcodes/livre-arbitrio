@@ -7,11 +7,14 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { diaLocalDe } from '../../dados/dia-local';
-import type {
-  NovoRegistro,
-  RegistroCompleto,
-  RepositorioDoDiario,
+import {
+  DiarioApagadoErro,
+  type NovoRegistro,
+  type RegistroCompleto,
+  type RepositorioDoDiario,
 } from '../../dados/repositorio';
+import { mostrarDiarioApagadoEmOutraAba } from '../boas-vindas/diario-apagado-em-outra-aba';
+import { useDiarioEsperado } from '../registro/use-diario-esperado';
 import { BotaoVoltar } from '../../ui/botao-voltar';
 import { useNoCliente } from '../../ui/layout';
 import { TituloDaArea } from '../../ui/titulo-da-area';
@@ -51,7 +54,7 @@ type Props = {
   // `undefined`: id que não é UUID (a rota já validou).
   id: string | undefined;
   repositorio: FonteDoRegistroAberto &
-    Pick<RepositorioDoDiario, 'guardarRegistro'>;
+    Pick<RepositorioDoDiario, 'guardarRegistro' | 'lerIdentificadorDoDiario'>;
 };
 
 type Etapa = 'retorno' | 'revisao' | 'guardado';
@@ -98,6 +101,8 @@ function rascunhoDaEscolha({
 // pedido apagado) volta a Meu diário, como o registro aberto.
 export function FluxoDoRetorno({ id, repositorio }: Props) {
   const noCliente = useNoCliente();
+  // Lido ao abrir o fluxo, antes da leitura da escolha.
+  const diarioEsperado = useDiarioEsperado(repositorio);
   const roteador = useRouter();
   const leitura = useRegistroAberto(id, repositorio);
   const voltar = useVoltar(origemPadrao as Href);
@@ -140,11 +145,19 @@ export function FluxoDoRetorno({ id, repositorio }: Props) {
     emAndamento.current = true;
     definirFalhou(false);
     try {
-      const gravado = await repositorio.guardarRegistro(paraNovoRetorno(r, id));
+      const gravado = await repositorio.guardarRegistro(
+        paraNovoRetorno(r, id),
+        await diarioEsperado(),
+      );
       definirRascunho(null);
       definirGuardado(gravado);
       ir('guardado');
-    } catch {
+    } catch (erro) {
+      if (erro instanceof DiarioApagadoErro) {
+        definirRascunho(null);
+        mostrarDiarioApagadoEmOutraAba(repositorio);
+        return;
+      }
       // Sem detalhe do erro e sem conteúdo: nada vai para log nem para a
       // mensagem. Fica na revisão com o rascunho, e dá para tentar de novo.
       definirFalhou(true);

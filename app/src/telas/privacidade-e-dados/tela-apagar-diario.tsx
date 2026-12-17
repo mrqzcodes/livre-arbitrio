@@ -14,6 +14,7 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
+import { adotarIdentificadorAtual } from '../boas-vindas/diario-apagado-em-outra-aba';
 import { definirAvisoDeDiarioApagado } from '../boas-vindas/estado';
 import { PaginaInterna } from './pagina-interna';
 import { rotasDePrivacidade } from './rotas';
@@ -37,7 +38,12 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-type Props = { repositorio?: Pick<RepositorioDoDiario, 'apagarDiario'> };
+type Props = {
+  repositorio?: Pick<
+    RepositorioDoDiario,
+    'apagarDiario' | 'lerIdentificadorDoDiario'
+  >;
+};
 
 // A palavra vale com maiúsculas ou minúsculas e sem espaços nas pontas (D-06).
 export const palavraConfere = (digitado: string) =>
@@ -91,7 +97,9 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
       definirFalhou(true);
       return;
     }
-    // Só depois de concluir; o portão mostra as boas-vindas.
+    // Só depois de concluir; o portão mostra as boas-vindas. O identificador
+    // novo é desta aba: não pode virar aviso nela mesma.
+    void adotarIdentificadorAtual(repositorio);
     definirAvisoDeDiarioApagado();
   }
 

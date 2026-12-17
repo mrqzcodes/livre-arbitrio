@@ -30,7 +30,14 @@ describe('Fluxo de apagar o diário com o roteador e o portão', () => {
             </PortaoDasBoasVindas>
           </ProvedorDeTema>
         ),
-        apagar: () => <TelaApagarDiario repositorio={{ apagarDiario }} />,
+        apagar: () => (
+          <TelaApagarDiario
+            repositorio={{
+              apagarDiario,
+              lerIdentificadorDoDiario: async () => null,
+            }}
+          />
+        ),
         'meu-diario': () => <Text>Tela Meu diário</Text>,
       },
       { initialUrl: '/apagar' },

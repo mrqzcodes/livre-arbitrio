@@ -27,9 +27,10 @@ export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
   let sequencia = 0;
   const repositorio: Pick<
     RepositorioDoDiario,
-    'guardarRegistro' | 'listarRegistros'
+    'guardarRegistro' | 'listarRegistros' | 'lerIdentificadorDoDiario'
   > &
     FonteDeRegistros = {
+    lerIdentificadorDoDiario: jest.fn(async () => null),
     guardarRegistro: jest.fn(async (e: NovoRegistro) => {
       const peso = pesoFinal(
         e.emocoes.map((x) => ({

@@ -46,7 +46,8 @@ Com o D-06 aprovado, o C-04 está completo: os textos dos estados vazios vieram 
 - **Por que o aviso:** no iPhone, o app aberto pela tela inicial guarda os dados separado do Safari e começa vazio. O caminho é exportar no Safari e importar no app instalado.
 - **Nomes do iOS:** os passos seguem o iOS 26 (Compartilhar fica dentro de ••• no layout compacto do Safari, Adicionar à Tela de Início e a chave Abrir como app web). Conferir no iOS atual durante o teste da PD-04.
 - **Android e computador:** botão "Instalar", que chama o pedido do navegador (`beforeinstallprompt`), e "O navegador vai pedir a sua confirmação.".
-- **Sem pedido de instalação:** quando o navegador não oferece o pedido, ou não o mostra mais depois de uma recusa, aparece a explicação no painel. Recusar o pedido não muda nada.
+- **Sem pedido de instalação:** quando o navegador não oferece o pedido, ou não o mostra mais depois de uma recusa, aparece a explicação no painel. Recusar o pedido não muda nada: a explicação aparece e o foco vai para ela.
+- **Instalação aceita** (decisão do Eli, 17/12/2026, na #42): depois de aceitar o pedido, ou quando o navegador avisa `appinstalled`, a página mantém o texto de abertura e mostra, abaixo, o sinal de feito com "Instalado na tela inicial". O botão e a explicação saem, e o foco vai para esse resultado. Não há desenho próprio: usa o painel de resultado da página Exportar.
 
 ### Apagar o diário inteiro (PD-05)
 
@@ -108,7 +109,7 @@ As mesmas páginas abrem na área de conteúdo, ao lado do menu lateral, em uma 
 | Contagens | Entraram · Já estavam no diário · Recusados |
 | Só se houver recusados | Recusados são itens com dados que o app não reconhece ou retornos de uma escolha que já tem retorno; eles ficaram de fora. (decisão do Eli, 15/12/2026, na #41; substitui o texto anterior, que citava só dados não reconhecidos) |
 | Sempre | Nada do que já estava no diário mudou. |
-| Arquivo válido, mas a leitura ou a gravação falha | Não foi possível importar o diário. Tente novamente. (decisão do tech lead, 16/12/2026, ainda não vista pelo Eli) |
+| Arquivo válido, mas a leitura ou a gravação falha | Não foi possível importar o diário. Tente novamente. (decisão do tech lead, 16/12/2026; aprovada pelo Eli em 17/12/2026, na #41) |
 | Arquivo inválido | Arquivo não reconhecido · O arquivo precisa ser um diário baixado em Exportar diário, sem alterações. Nada mudou no diário. |
 
 ### Instalar na tela inicial

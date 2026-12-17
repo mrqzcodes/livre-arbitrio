@@ -72,13 +72,9 @@ try {
     });
     const pagina = await contexto.newPage();
     // Diagnóstico: só erros de página e violações da CSP (sem conteúdo do diário).
+    // Erro de página (só a mensagem do motor, sem conteúdo do diário).
     pagina.on('pageerror', (erro) =>
-      console.error(
-        'pageerror em',
-        pagina.url(),
-        erro.message.slice(0, 150),
-        (erro.stack ?? '').split('\n').slice(1, 4).join(' | ').slice(0, 400),
-      ),
+      console.error('pageerror:', erro.message.slice(0, 150)),
     );
     pagina.on('console', (mensagem) => {
       if (mensagem.type() === 'error')
@@ -155,23 +151,7 @@ try {
         .first()
         .waitFor({ timeout: 120_000 })
         .then(() => abrir.push(Date.now() - inicioDoDiario)),
-    ]).catch(async (erro) => {
-      // Diagnóstico: só contagens e títulos da interface, nunca texto de registro.
-      console.error(
-        await pagina.evaluate(() => ({
-          url: location.pathname,
-          titulos: [...document.querySelectorAll('[role="heading"]')]
-            .slice(0, 3)
-            .map((titulo) => titulo.textContent.slice(0, 40)),
-          links: document.querySelectorAll('[role="link"]').length,
-          imagens: document.querySelectorAll('[role="img"]').length,
-          lista: Boolean(
-            document.querySelector('[data-testid="lista-do-diario"]'),
-          ),
-        })),
-      );
-      throw erro;
-    });
+    ]);
 
     // 4. Rolar: 600 quadros, 1.000 px por quadro, medindo o intervalo entre
     //    quadros. Conta quantas vezes o primeiro registro visível mudou (só o

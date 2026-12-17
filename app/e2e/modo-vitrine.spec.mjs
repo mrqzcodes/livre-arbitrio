@@ -26,22 +26,36 @@ async function abrirPeloMenu(pagina) {
   ).toBeAttached();
 }
 
-// Cada bateria inteira dentro da janela e sem rolagem lateral.
-async function semCorte(pagina) {
+// Cada bateria inteira dentro da janela na largura (na altura também, salvo se
+// empilhadas: aí a página rola na vertical) e sem rolagem lateral. O rótulo
+// nunca fica abaixo de 16 px de tamanho efetivo (fonte vezes a escala).
+async function semCorte(pagina, { rolaNaVertical }) {
   const { leve, pesado } = baterias(pagina);
   await expect(leve).toBeVisible();
   const janela = pagina.viewportSize();
   for (const bateria of [leve, pesado]) {
     const caixa = await bateria.boundingBox();
     expect(caixa.x).toBeGreaterThanOrEqual(0);
-    expect(caixa.y).toBeGreaterThanOrEqual(0);
     expect(caixa.x + caixa.width).toBeLessThanOrEqual(janela.width);
-    expect(caixa.y + caixa.height).toBeLessThanOrEqual(janela.height);
+    if (!rolaNaVertical) {
+      expect(caixa.y).toBeGreaterThanOrEqual(0);
+      expect(caixa.y + caixa.height).toBeLessThanOrEqual(janela.height);
+    }
   }
   const sobra = await pagina.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(sobra).toBeLessThanOrEqual(0);
+  for (const rotulo of [/^Leve \d+%$/, /^Pesado \d+%$/]) {
+    const efetivo = await pagina
+      .getByText(rotulo)
+      .evaluate(
+        (no) =>
+          parseFloat(getComputedStyle(no).fontSize) *
+          (no.getBoundingClientRect().width / no.offsetWidth),
+      );
+    expect(efetivo).toBeGreaterThanOrEqual(15.9);
+  }
 }
 
 test('entra pelo menu, sai por Esc e pelo X e volta à tela anterior', async ({
@@ -88,11 +102,11 @@ test('entra pelo menu, sai por Esc e pelo X e volta à tela anterior', async ({
     .toBe(true);
 });
 
-for (const [nome, janela] of [
-  ['320 px', { width: 320, height: 640 }],
-  ['1280 px', { width: 1280, height: 800 }],
-  ['celular deitado', { width: 667, height: 320 }],
-  ['zoom de 200% em 320 px', { width: 160, height: 320 }],
+for (const [nome, janela, rolaNaVertical] of [
+  ['320 px', { width: 320, height: 640 }, true],
+  ['1280 px', { width: 1280, height: 800 }, false],
+  ['celular deitado', { width: 667, height: 320 }, false],
+  ['zoom de 200% em 320 px', { width: 160, height: 320 }, true],
 ]) {
   test(`baterias sem corte em ${nome}`, async ({
     page: pagina,
@@ -103,7 +117,7 @@ for (const [nome, janela] of [
     await guardarRegistro(pagina, registro);
     await pagina.setViewportSize(janela);
     await abrirPeloMenu(pagina);
-    await semCorte(pagina);
+    await semCorte(pagina, { rolaNaVertical });
     await expect(
       pagina.getByRole('button', { name: 'Sair do modo vitrine' }),
     ).toBeVisible();

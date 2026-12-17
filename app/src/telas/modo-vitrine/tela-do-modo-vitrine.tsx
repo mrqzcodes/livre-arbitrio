@@ -1,6 +1,13 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
 import { Bateria } from '../../ui/bateria';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
@@ -16,17 +23,18 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { desfazerTelaCheia } from '../../ui/tela-cheia';
+import { calcularDisposicao, type Medida } from './disposicao';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     painel: { flex: 1, backgroundColor: paleta.painel },
-    // Reserva o canto do X dos dois lados, para o conteúdo ficar centrado.
+    // A folga extra fica só no topo, onde está o X.
     area: {
       flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: alvoMinimo + espaco.p16,
       alignSelf: 'stretch',
+      paddingTop: alvoMinimo + espaco.p16,
+      paddingHorizontal: espaco.p16,
+      paddingBottom: espaco.p16,
     },
     botao: {
       position: 'absolute',
@@ -47,9 +55,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       color: coresPorVariavel.texto,
       fontFamily: familiaDeFonte.serifada,
     },
-    livre: {
-      flex: 1,
-      alignSelf: 'stretch',
+    livre: { flex: 1 },
+    conteudoDaRolagem: {
+      flexGrow: 1,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -59,13 +67,17 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       alignItems: 'flex-start',
       gap: espaco.p32 * 2,
     },
+    naturalEmColuna: {
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: espaco.p32,
+    },
   }),
 );
 
-type Medida = { largura: number; altura: number };
-
 // As duas baterias no tamanho `grande`, ampliadas na proporção do espaço livre
-// (a escala preserva as proporções do token). Sem medida (testes), escala 1.
+// (a escala preserva as proporções do token). Em janela estreita ficam uma
+// sobre a outra e a página rola na vertical. Sem medida (testes), escala 1.
 function Baterias({
   leve,
   pesado,
@@ -75,14 +87,14 @@ function Baterias({
 }) {
   const estilos = useEstilos();
   const [livre, definirLivre] = useState<Medida | null>(null);
-  const [natural, definirNatural] = useState<Medida | null>(null);
-  const escala =
-    livre && natural && natural.largura > 0 && natural.altura > 0
-      ? Math.min(livre.largura / natural.largura, livre.altura / natural.altura)
-      : 1;
+  const [emLinha, definirEmLinha] = useState<Medida | null>(null);
+  const [emColuna, definirEmColuna] = useState<Medida | null>(null);
+  const { empilhado, escala } = calcularDisposicao(livre, emLinha, emColuna);
+  const natural = empilhado ? emColuna : emLinha;
   return (
-    <View
+    <ScrollView
       style={estilos.livre}
+      contentContainerStyle={estilos.conteudoDaRolagem}
       onLayout={({ nativeEvent: { layout } }) =>
         definirLivre({ largura: layout.width, altura: layout.height })
       }
@@ -97,17 +109,20 @@ function Baterias({
           testID="baterias-da-vitrine"
           style={[
             estilos.natural,
+            empilhado && estilos.naturalEmColuna,
             { transformOrigin: 'top left', transform: [{ scale: escala }] },
           ]}
-          onLayout={({ nativeEvent: { layout } }) =>
-            definirNatural({ largura: layout.width, altura: layout.height })
-          }
+          onLayout={({ nativeEvent: { layout } }) => {
+            const medida = { largura: layout.width, altura: layout.height };
+            if (empilhado) definirEmColuna(medida);
+            else definirEmLinha(medida);
+          }}
         >
           <Bateria tipo="leve" percentual={leve} tamanho="grande" />
           <Bateria tipo="pesado" percentual={pesado} tamanho="grande" />
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -133,10 +148,14 @@ export function TelaDoModoVitrine() {
   const web = Platform.OS === 'web';
 
   // Sem histórico (endereço direto), sai para Meu diário.
-  const sair = () =>
-    roteador.canGoBack()
-      ? roteador.back()
-      : roteador.replace('/meu-diario' as Href);
+  // Esc e fullscreenchange podem chegar juntos: sai uma vez só.
+  const jaSaiu = useRef(false);
+  const sair = () => {
+    if (jaSaiu.current) return;
+    jaSaiu.current = true;
+    if (roteador.canGoBack()) roteador.back();
+    else roteador.replace('/meu-diario' as Href);
+  };
   const sairAtual = useRef(sair);
   sairAtual.current = sair;
 

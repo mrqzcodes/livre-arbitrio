@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Slot, usePathname } from 'expo-router';
 import { EstruturaDeNavegacao } from '../../ui/estrutura-de-navegacao';
+import { focarTituloDaTela } from '../../ui/foco-ao-voltar';
 import { FaixaLigada } from '../../ui/faixa-ligada';
 
 // Meu diário e suas abas não mostram a faixa das baterias (decisão do Eli em
@@ -10,15 +11,13 @@ export default function LayoutDasAreas() {
   const caminho = usePathname();
   const emMeuDiario =
     caminho === '/meu-diario' || caminho.startsWith('/meu-diario/');
-  // Ao sair do modo vitrine o menu volta ao DOM: o foco vai à área principal.
+  // Ao sair do modo vitrine o menu volta ao DOM: o foco vai ao título da tela.
   const anterior = useRef(caminho);
   useEffect(() => {
     const veioDaVitrine = anterior.current === '/modo-vitrine';
     anterior.current = caminho;
     if (!veioDaVitrine || typeof document === 'undefined') return;
-    const principal = document.querySelector<HTMLElement>('[role="main"]');
-    principal?.setAttribute('tabindex', '-1');
-    principal?.focus({ preventScroll: true });
+    focarTituloDaTela();
   }, [caminho]);
   // Modo vitrine: tela cheia do app, sem menu, cabeçalho nem faixa (PV-02).
   if (caminho === '/modo-vitrine') return <Slot />;

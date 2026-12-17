@@ -123,11 +123,18 @@ describe('modo vitrine', () => {
     ]);
     expect(document.body.textContent).toContain(`Leve ${esperado.leve}%`);
     // Muda em outra aba: os valores acompanham.
-    await emitir([registro(100)]);
-    expect(nomes()).not.toEqual([
-      `Leve ${esperado.leve}%`,
-      `Pesado ${esperado.pesado}%`,
+    const outros = [registro(100)];
+    const depois = calcularBateriaPrincipal(
+      outros as unknown as RegistroCompleto[],
+      diaLocalDe(new Date()),
+    );
+    if (depois === 'sem-valor') throw new Error('esperava valor');
+    await emitir(outros);
+    expect(nomes()).toEqual([
+      `Leve ${depois.leve}%`,
+      `Pesado ${depois.pesado}%`,
     ]);
+    expect(depois.leve).not.toBe(esperado.leve);
     expect(document.querySelector('h1, [role="heading"]')?.textContent).toBe(
       'Modo vitrine',
     );
@@ -155,6 +162,35 @@ describe('modo vitrine', () => {
     expect(mockVoltar).not.toHaveBeenCalled();
     await teclar('Escape');
     expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc seguido de fullscreenchange, sem desmontar, sai uma vez só', async () => {
+    simularTelaCheia();
+    await montar();
+    await teclar('Escape');
+    await act(async () => {
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    await act(async () => botaoDeSair()?.click());
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('fullscreenchange de entrada (com elemento em tela cheia) não sai', async () => {
+    simularTelaCheia();
+    await act(async () => pedirTelaCheia());
+    await montar();
+    await act(async () => {
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    expect(mockVoltar).not.toHaveBeenCalled();
+  });
+
+  it('ao desmontar, o keydown é removido', async () => {
+    await montar();
+    await act(async () => react.unmount());
+    await teclar('Escape');
+    expect(mockVoltar).not.toHaveBeenCalled();
+    react = createRoot(raiz);
   });
 
   it('sem histórico, sair leva a /meu-diario', async () => {
@@ -224,7 +260,9 @@ describe('modo vitrine', () => {
         rules: { 'color-contrast': { enabled: false } },
       });
       expect(
-        resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`),
+        resultado.violations.map(
+          (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+        ),
       ).toEqual([]);
     },
   );

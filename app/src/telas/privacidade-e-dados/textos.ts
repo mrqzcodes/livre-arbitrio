@@ -58,4 +58,21 @@ export const textos = {
     'O arquivo precisa ser um diário baixado em Exportar diário, sem alterações. Nada mudou no diário.',
   // Decisão do techlead (16/12/2026); o Eli ainda vai conferir.
   falhaAoImportar: 'Não foi possível importar o diário. Tente novamente.',
+  textoDeInstalar:
+    'Instalado, o Livre Arbítrio abre direto da tela inicial, como um app. Instalar também ajuda a manter os dados guardados neste aparelho.',
+  botaoInstalar: 'Instalar',
+  navegadorVaiPedir: 'O navegador vai pedir a sua confirmação.',
+  avisoDoIphone:
+    'No iPhone, o app instalado começa vazio: os registros feitos no Safari continuam no Safari. Se você já registrou aqui, exporte o diário antes e importe o arquivo no app instalado.',
+  noSafari: 'No Safari',
+  // Cada passo é uma lista de partes; o ícone entra entre as partes.
+  passo1: ['Toque em Compartilhar', '. Se não aparecer, toque antes em •••.'],
+  passo2: [
+    'Escolha Adicionar à Tela de Início',
+    '. Talvez seja preciso rolar a lista.',
+  ],
+  passo3: 'Deixe ligado Abrir como app web, se aparecer, e toque em Adicionar.',
+  depoisAbra: 'Depois, abra o Livre Arbítrio pelo ícone na tela inicial.',
+  semPedidoDeInstalacao:
+    'Este navegador não mostrou o pedido de instalação. Procure no menu do navegador a opção Instalar app ou Adicionar à tela inicial.',
 } as const;

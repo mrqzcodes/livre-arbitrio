@@ -114,6 +114,10 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   it('sem registros (cartão com baterias sem valor) sem violações', async () => {
     const { raiz, desmontar } = await montar([]);
     expect(raiz.textContent).toContain('Seu diário em duas baterias');
+    expect(raiz.textContent).toContain('Nenhum registro guardado ainda.');
+    expect(raiz.textContent).toContain(
+      'Os registros aparecem aqui, do mais recente para o mais antigo.',
+    );
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });

@@ -96,3 +96,19 @@ describe('movimento da onda no cartão', () => {
     expect(ultimas()).toEqual([false, false]);
   });
 });
+
+describe('leitura do cartão', () => {
+  it('faz uma única assinatura em observarRegistros e a cancela ao sair', async () => {
+    const cancelar = jest.fn();
+    const observarRegistros = jest.fn(() => cancelar);
+    const { unmount } = await render(
+      <ProvedorDeTema>
+        <CartaoDoDiario fonte={{ observarRegistros }} />
+      </ProvedorDeTema>,
+    );
+    expect(observarRegistros).toHaveBeenCalledTimes(1);
+    expect(cancelar).not.toHaveBeenCalled();
+    await unmount();
+    expect(cancelar).toHaveBeenCalledTimes(1);
+  });
+});

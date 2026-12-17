@@ -4,10 +4,10 @@
 // QA-03: medições com 5.000 registros fictícios, em Chromium real.
 // Mede: importar o arquivo, abrir Meu diário (linha do tempo), rolar a linha
 // do tempo e exportar. Só o tempo e o número de registros saem; nada do
-// conteúdo. Como rodar (na raiz):
+// conteúdo. Fora do CI: roda à mão (o job e2e só roda os *.spec.mjs). Como rodar (na raiz):
 //   1. npm run build                       (gera app/dist)
 //   2. node scripts/gerar-registros-ficticios.mjs
-//   3. npm i --no-save playwright          (não entra no package.json)
+//   3. (o playwright já é dependência de app; nada a instalar)
 //   4. npx playwright install chromium     (ou CHROMIUM_PATH=/caminho/do/chrome)
 //   5. node app/e2e/diario-5000.e2e.mjs [registros-ficticios.json]
 // Serve app/dist neste processo, em http://localhost:PORTA (PORTA=8099).

@@ -131,7 +131,27 @@ try {
     //    O cartão das baterias só aparece depois de ler e calcular os
     //    registros: o tempo até a bateria Leve aparecer é o das baterias.
     const inicioDoDiario = Date.now();
-    await pagina.getByRole('link', { name: 'Meu diário' }).first().click(); // TEMP nav no cliente
+    for (const rota of ['calendario', 'evolucao']) {
+      // TEMP
+      await pagina.goto(`${base}/meu-diario/${rota}`);
+      await pagina.waitForTimeout(4000);
+      console.error(
+        'TEMP',
+        rota,
+        await pagina.locator('[role="heading"]').count(),
+      );
+    }
+    for (const rota of ['pilares', 'leituras', 'escolhas-e-retornos']) {
+      // TEMP
+      await pagina.goto(`${base}/${rota}`);
+      await pagina.waitForTimeout(4000);
+      console.error(
+        'TEMP',
+        rota,
+        await pagina.locator('[role="heading"]').count(),
+      );
+    }
+    await pagina.goto(`${base}/meu-diario/linha-do-tempo`);
     await Promise.all([
       pagina
         .getByRole('img', { name: /^Leve/ })

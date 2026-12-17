@@ -120,7 +120,7 @@ describe('importarArquivo: análise antes da transação (DA-11)', () => {
       return transacaoOriginal(...argumentos);
     }) as typeof banco.transaction;
     let leituras = 0;
-    await destino.importarArquivo(validacao.arquivo, {
+    await destino.importarArquivo(validacao.arquivo, undefined, {
       pausa: async () => {
         eventos.push('pausa');
       },
@@ -142,7 +142,7 @@ describe('importarArquivo: análise antes da transação (DA-11)', () => {
     const destino = new RepositorioDexie('marcas-interrompe-destino');
     let leituras = 0;
     const erro = await destino
-      .importarArquivo(validacao.arquivo, {
+      .importarArquivo(validacao.arquivo, undefined, {
         pausa: async () => {
           throw new Error(`falha-ficticia ${FRASES[0]}`);
         },

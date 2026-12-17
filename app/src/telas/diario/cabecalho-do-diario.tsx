@@ -47,7 +47,8 @@ type Props = {
   // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
   focarTitulo?: boolean;
   // Calendário e Evolução, no computador: baterias à direita do título
-  // (F0-08d; guia, p. 12 e 13). A Linha do tempo só tem o cartão grande.
+  // (F0-08d; guia, p. 12 e 13), no lugar do cartão. A Linha do tempo só tem
+  // o cartão grande.
   comBaterias?: boolean;
 };
 
@@ -68,6 +69,9 @@ export function CabecalhoDoDiario({
   // CSP) não podem ir no HTML estático: entram depois da hidratação.
   const noCliente = useNoCliente();
   const celular = useLayoutDeCelular();
+  // No computador, Calendário e Evolução trocam o cartão grande pelas baterias
+  // do cabeçalho (decisão do Eli, 17/12/2026): o cartão nem é montado.
+  const baterias = comBaterias && !celular;
   return (
     <View>
       {noCliente ? (
@@ -81,7 +85,7 @@ export function CabecalhoDoDiario({
             semRolar
           />
         </View>
-        {comBaterias && !celular ? (
+        {baterias ? (
           <View style={estilos.baterias}>
             <FaixaLigada fonte={fonte} noCabecalho />
           </View>
@@ -100,7 +104,7 @@ export function CabecalhoDoDiario({
           aoSumirDepoisDeAgoraNao={() => definirFocoPorAgoraNao(true)}
         />
       ) : null}
-      <CartaoDoDiario fonte={fonte} />
+      {baterias ? null : <CartaoDoDiario fonte={fonte} />}
       <View style={estilos.espaco} />
       <AbasDoDiario />
     </View>

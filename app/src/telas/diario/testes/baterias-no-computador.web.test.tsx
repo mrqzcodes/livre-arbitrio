@@ -99,6 +99,14 @@ async function montar(
   });
   return {
     raiz,
+    redesenhar: async (novaLargura: number) => {
+      mockLargura.mockReturnValue(novaLargura);
+      await act(async () => {
+        react.render(
+          <ProvedorDeTema>{telas[nomeDaTela](fonte)}</ProvedorDeTema>,
+        );
+      });
+    },
     desmontar: async () => {
       await act(async () => react.unmount());
       raiz.remove();
@@ -218,6 +226,109 @@ describe('onde as baterias do cabeçalho aparecem', () => {
       await desmontar();
     },
   );
+
+  // O cabeçalho é o bloco das abas; o detalhe do dia do Calendário tem as
+  // baterias do peso do dia, que são outra coisa.
+  const leitoras = (raiz: Element, prefixo: 'Leve' | 'Pesado') =>
+    nomesDasImagens(
+      raiz.querySelector('[role="navigation"]')!.parentElement!,
+    ).filter((nome) => nome?.startsWith(prefixo));
+  const abasDoDiario = ['Calendário', 'Evolução', 'Linha do tempo'] as const;
+
+  describe.each(['com-registros', 'sem-registros'] as const)(
+    'cada aba, %s',
+    (emissao) => {
+      it.each(abasDoDiario)(
+        '%s no computador: Leve e Pesado uma vez só na tela, e o cartão só na Linha do tempo',
+        async (nomeDaTela) => {
+          const { raiz, desmontar } = await montar(
+            nomeDaTela,
+            larguraDoComputador,
+            emissao,
+          );
+          expect(leitoras(raiz, 'Leve')).toHaveLength(1);
+          expect(leitoras(raiz, 'Pesado')).toHaveLength(1);
+          const comCartao = raiz.textContent!.includes(
+            'Seu diário em duas baterias',
+          );
+          expect(comCartao).toBe(nomeDaTela === 'Linha do tempo');
+          await desmontar();
+        },
+      );
+
+      it.each(abasDoDiario)(
+        '%s no celular: só o cartão, uma bateria de cada',
+        async (nomeDaTela) => {
+          const { raiz, desmontar } = await montar(
+            nomeDaTela,
+            larguraDoCelular,
+            emissao,
+          );
+          expect(raiz.textContent).toContain('Seu diário em duas baterias');
+          expect(leitoras(raiz, 'Leve')).toHaveLength(1);
+          expect(leitoras(raiz, 'Pesado')).toHaveLength(1);
+          expect(divisorias(raiz)).toHaveLength(0);
+          await desmontar();
+        },
+      );
+    },
+  );
+
+  it('Pilares no computador: Leve e Pesado uma vez só na tela', async () => {
+    const { raiz, desmontar } = await montar('Pilares', larguraDoComputador);
+    expect(
+      nomesDasImagens(raiz).filter((nome) => nome?.startsWith('Leve')),
+    ).toHaveLength(1);
+    expect(
+      nomesDasImagens(raiz).filter((nome) => nome?.startsWith('Pesado')),
+    ).toHaveLength(1);
+    await desmontar();
+  });
+
+  it('Calendário: cruzar os 960 px não perde o mês nem o dia escolhidos', async () => {
+    const { raiz, redesenhar, desmontar } = await montar(
+      'Calendário',
+      larguraDoComputador,
+    );
+    const diaEscolhido = () =>
+      raiz.querySelector('[aria-pressed="true"]')?.getAttribute('aria-label');
+    const botaoDoMes = raiz.querySelector('[aria-label="Mês anterior"]')!;
+    await act(async () => (botaoDoMes as HTMLElement).click());
+    const mesAntes = raiz.textContent!.match(/\w+ de 20\d\d/)?.[0];
+    const dia = raiz.querySelector(
+      '[aria-current="date"], [aria-label^="15 de"]',
+    );
+    expect(dia).not.toBeNull();
+    await act(async () => (dia as HTMLElement).click());
+    const antes = diaEscolhido();
+    await redesenhar(larguraDoCelular);
+    expect(raiz.textContent).toContain('Seu diário em duas baterias');
+    expect(raiz.textContent).toContain(mesAntes);
+    expect(diaEscolhido()).toBe(antes);
+    await redesenhar(larguraDoComputador);
+    expect(raiz.textContent).not.toContain('Seu diário em duas baterias');
+    expect(raiz.textContent).toContain(mesAntes);
+    expect(diaEscolhido()).toBe(antes);
+    await desmontar();
+  });
+
+  it('Evolução: cruzar os 960 px não perde o período escolhido', async () => {
+    const { raiz, redesenhar, desmontar } = await montar(
+      'Evolução',
+      larguraDoComputador,
+    );
+    const mes = Array.from(
+      raiz.querySelectorAll<HTMLElement>('[role="radio"], [role="button"]'),
+    ).find((controle) => controle.textContent === 'Mês');
+    expect(mes).toBeDefined();
+    await act(async () => mes!.click());
+    expect(raiz.textContent).toContain('Leve neste mês');
+    await redesenhar(larguraDoCelular);
+    expect(raiz.textContent).toContain('Leve neste mês');
+    await redesenhar(larguraDoComputador);
+    expect(raiz.textContent).toContain('Leve neste mês');
+    await desmontar();
+  });
 
   it('Meu diário: título, baterias e abas, nessa ordem', async () => {
     const { raiz, desmontar } = await montar('Calendário', larguraDoComputador);

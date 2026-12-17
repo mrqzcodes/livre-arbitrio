@@ -315,6 +315,12 @@ function DiaDaGrade({
   );
 }
 
+// Sem o cartão (h2) no cabeçalho do computador, os títulos do Calendário sobem
+// um nível para não pular de h1 para h3 (F0-08d).
+function nivelDosTitulos(celular: boolean) {
+  return celular ? 3 : 2;
+}
+
 function Grade({
   mes,
   dias,
@@ -323,7 +329,9 @@ function Grade({
   aoSelecionar,
   aoMudarDeMes,
   aoEscolherDia,
+  celular,
 }: {
+  celular: boolean;
   mes: MesVisivel;
   dias: DiaDoCalendario[];
   selecionado: string | null;
@@ -334,6 +342,7 @@ function Grade({
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
+  const nivelDoMes = nivelDosTitulos(celular);
   const celulas = celulasDoMes(mes);
   const semanas: (number | null)[][] = [];
   for (let inicio = 0; inicio < celulas.length; inicio += 7) {
@@ -349,7 +358,7 @@ function Grade({
           rotulo={textos.mesAnterior}
           aoPressionar={() => aoMudarDeMes(-1)}
         />
-        <View role="heading" aria-level={3}>
+        <View role="heading" aria-level={nivelDoMes}>
           <BotaoDoMes
             mes={mes}
             diaAberto={selecionado}
@@ -419,12 +428,13 @@ function Detalhe({
   const estilos = useEstilos();
   const { cores } = useTema();
   const { marcador, emocao_predominante: predominante } = dados;
+  const nivelDoDia = nivelDosTitulos(celular);
   const emMovimento = useMovimentoTemporario(
     marcador ? `${dados.dia}/${marcador.leve}/${marcador.pesado}` : null,
   );
   return (
     <View style={estilos.detalhe}>
-      <Text role="heading" aria-level={3} style={estilos.tituloDoDia}>
+      <Text role="heading" aria-level={nivelDoDia} style={estilos.tituloDoDia}>
         {rotulo}
       </Text>
       {registros.length === 0 ? (
@@ -433,7 +443,11 @@ function Detalhe({
         <>
           {marcador ? (
             <View style={estilos.painel}>
-              <Text role="heading" aria-level={4} style={estilos.secao}>
+              <Text
+                role="heading"
+                aria-level={nivelDoDia + 1}
+                style={estilos.secao}
+              >
                 {textos.pesoDoDia}
               </Text>
               <View style={estilos.baterias}>
@@ -456,7 +470,11 @@ function Detalhe({
             <View style={estilos.emocao}>
               <Icone nome="lotus" cor={cores.texto} tamanho={24} />
               <View style={estilos.textoDaEmocao}>
-                <Text role="heading" aria-level={4} style={estilos.secao}>
+                <Text
+                  role="heading"
+                  aria-level={nivelDoDia + 1}
+                  style={estilos.secao}
+                >
                   {textos.emocaoPredominante}
                 </Text>
                 <Text style={estilos.detalheDaEmocao}>
@@ -582,6 +600,7 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
               aoSelecionar={definirSelecionado}
               aoMudarDeMes={mudarDeMes}
               aoEscolherDia={escolherDia}
+              celular={celular}
             />
           </View>
           <View

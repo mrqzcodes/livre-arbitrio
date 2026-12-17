@@ -5,7 +5,7 @@
 // Playwright precisar de /api, trocar por um servidor de verdade.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
@@ -41,7 +41,7 @@ function arquivoDaRota(caminho) {
   for (const candidato of candidatos) {
     const completo = join(pastaDoSite, candidato);
     if (
-      completo.startsWith(pastaDoSite) &&
+      completo.startsWith(pastaDoSite + sep) &&
       existsSync(completo) &&
       statSync(completo).isFile()
     ) {
@@ -52,8 +52,17 @@ function arquivoDaRota(caminho) {
 }
 
 createServer((requisicao, resposta) => {
-  const caminho = new URL(requisicao.url, 'http://localhost').pathname;
-  const arquivo = arquivoDaRota(caminho);
+  let caminho;
+  let arquivo;
+  try {
+    caminho = new URL(requisicao.url, 'http://localhost').pathname;
+    arquivo = arquivoDaRota(caminho);
+  } catch {
+    // Endereço malformado (/%zz, //): responde 400 sem derrubar o servidor.
+    resposta.statusCode = 400;
+    resposta.end();
+    return;
+  }
   const achado = arquivo ?? join(pastaDoSite, '+not-found.html');
   for (const regra of regrasDeCabecalho) {
     if (!regra.padrao.test(caminho)) continue;

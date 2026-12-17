@@ -98,3 +98,51 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
   ).toBeVisible();
   await expect(pagina.getByText('Caminhei quase todos os dias.')).toBeVisible();
 });
+
+test('apagar escolha com retorno na área Escolhas e retornos: aviso no topo e os dois registros somem', async ({
+  page: pagina,
+  context: contexto,
+}) => {
+  await fixarDataEHora(contexto, '2026-12-10T15:00:00-03:00');
+  await entrarPeloComecar(pagina);
+  await guardarRegistro(pagina, {
+    texto: 'Decidi caminhar todo dia.',
+    pilar: 'Trabalho',
+    parte: 'Carreira',
+    emocao: 'Esperança',
+    prazo: '7 dias',
+  });
+  await fixarDataEHora(contexto, '2026-12-17T09:00:00-03:00');
+  await pagina.goto('/meu-diario');
+  await pagina.getByRole('button', { name: 'Responder' }).click();
+  await pagina.getByRole('textbox').fill('Caminhei quase todos os dias.');
+  await pagina.getByRole('button', { name: 'Revisar retorno' }).click();
+  await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
+  await expect(
+    pagina.getByRole('heading', { name: 'Retorno guardado', level: 1 }),
+  ).toBeVisible();
+
+  await pagina.getByRole('link', { name: 'Escolhas e retornos' }).click();
+  const linkDaEscolha = pagina.getByRole('link', {
+    name: /^Escolha · 10 de dezembro, 15h00\. Decidi caminhar todo dia\./,
+  });
+  const linkDoRetorno = pagina.getByRole('link', {
+    name: 'Retorno · 17 de dezembro, 09h00. Caminhei quase todos os dias.',
+  });
+  await expect(linkDoRetorno).toBeVisible();
+  await linkDaEscolha.click();
+  await pagina.getByRole('button', { name: 'Apagar registro' }).click();
+  await pagina.getByRole('button', { name: 'Apagar escolha' }).click();
+
+  await expect(
+    pagina.getByRole('heading', { name: 'Escolhas e retornos', level: 1 }),
+  ).toBeVisible();
+  await expect(pagina.getByRole('status')).toContainText(
+    'Escolha e retorno apagados.',
+  );
+  await expect(
+    pagina.getByText('Nenhuma escolha registrada ainda.'),
+  ).toBeVisible();
+  await expect(linkDaEscolha).toHaveCount(0);
+  await expect(linkDoRetorno).toHaveCount(0);
+});

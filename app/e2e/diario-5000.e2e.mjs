@@ -10,7 +10,10 @@
 //   2. node scripts/gerar-registros-ficticios.mjs
 //   3. npx playwright install chromium   (ou CHROMIUM_PATH=/caminho/do/chrome)
 //   4. node app/e2e/diario-5000.e2e.mjs [registros-ficticios.json]
-// REPETICOES (padrão 3) repete cada medida; LENTIDAO_CPU (padrão 1) desacelera
+// Use só o arquivo fictício do gerador, nunca um diário real: um erro do
+// Playwright ou do app pode mostrar um trecho do arquivo no terminal.
+// REGISTROS (padrão 5000) é quantos registros o arquivo tem; abaixo de 1.000
+// o roteiro é um controle (sem rolagem). REPETICOES (padrão 3) repete cada medida; LENTIDAO_CPU (padrão 1) desacelera
 // a CPU pelo protocolo do Chromium (Emulation.setCPUThrottlingRate).
 import { spawn } from 'node:child_process';
 import { cpus, totalmem } from 'node:os';
@@ -27,6 +30,14 @@ const registrosEsperados = Number(process.env.REGISTROS ?? 5000);
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const base = `http://127.0.0.1:${porta}`;
 
+if (
+  await fetch(base).then(
+    () => true,
+    () => false,
+  )
+) {
+  throw new Error(`A porta ${porta} já está ocupada; use PORTA_E2E.`);
+}
 const servidor = spawn(
   process.execPath,
   [resolve(raiz, 'app', 'e2e', 'servidor-de-producao.mjs')],
@@ -59,9 +70,18 @@ function anotar(nome, valores) {
 const importar = [],
   abrir = [],
   baterias = [],
-  quadros = [],
-  exportar = [];
-const trocas = [];
+  exportar = [],
+  marcosDoRegistro = [],
+  marcosDaBateria = [],
+  leiturasDoBanco = [];
+const rolagens = {
+  dedo: { quadros: [], trocas: [] },
+  estresse: { quadros: [], trocas: [] },
+};
+const comRolagem = registrosEsperados >= 1000;
+// Links de registro (href /registro/...); as abas do diário também são role=link.
+const seletorDeRegistro =
+  '[data-testid="lista-do-diario"] a[href^="/registro/"]';
 const navegador = await chromium.launch({ executablePath });
 try {
   let registrosNaLista = 0;
@@ -78,6 +98,24 @@ try {
     pagina.on('console', (mensagem) => {
       if (mensagem.type() === 'error')
         console.error('console:', mensagem.text().slice(0, 200));
+    });
+    // Marca, dentro da página, quando o 1.º registro e a bateria Leve entram no
+    // DOM (ms desde o início da navegação). Só tempos; nada do conteúdo.
+    await pagina.addInitScript(() => {
+      window.__marcos = {};
+      const procurar = [
+        ['registro', 'a[href^="/registro/"]'],
+        ['bateria', '[role="img"][aria-label^="Leve"]'],
+      ];
+      new MutationObserver(() => {
+        for (const [nome, seletor] of procurar) {
+          if (
+            window.__marcos[nome] === undefined &&
+            document.querySelector(seletor)
+          )
+            window.__marcos[nome] = performance.now();
+        }
+      }).observe(document, { childList: true, subtree: true });
     });
     if (lentidaoDaCpu > 1) {
       const protocolo = await contexto.newCDPSession(pagina);
@@ -134,9 +172,10 @@ try {
     ]);
     exportar.push(Date.now() - inicioDaExportacao);
     await download.cancel();
-    // 3. Abrir Meu diário: da navegação até o primeiro registro na tela.
-    //    O cartão das baterias só aparece depois de ler e calcular os
-    //    registros: o tempo até a bateria Leve aparecer é o das baterias.
+    // 3. Abrir Meu diário: da navegação até o primeiro REGISTRO na tela (as
+    //    abas também são links, por isso o filtro por href de registro) e até
+    //    a bateria Leve. O cartão das baterias só aparece depois de ler e
+    //    calcular os registros.
     const inicioDoDiario = Date.now();
     await pagina.goto(`${base}/meu-diario/linha-do-tempo`);
     await Promise.all([
@@ -146,52 +185,124 @@ try {
         .waitFor({ timeout: 120_000 })
         .then(() => baterias.push(Date.now() - inicioDoDiario)),
       pagina
-        .locator('[data-testid="lista-do-diario"] [role="link"]')
+        .locator(seletorDeRegistro)
         .first()
         .waitFor({ timeout: 120_000 })
         .then(() => abrir.push(Date.now() - inicioDoDiario)),
     ]);
-
-    // 4. Rolar: 600 quadros, 1.000 px por quadro, medindo o intervalo entre
-    //    quadros. Conta quantas vezes o primeiro registro visível mudou (só o
-    //    número sai, nunca o texto).
-    const rolagem = await pagina.evaluate(async () => {
-      const alvo = document.querySelector('[data-testid="lista-do-diario"]');
-      const primeiroVisivel = () => {
-        for (const link of alvo.querySelectorAll('[role="link"]')) {
-          const caixa = link.getBoundingClientRect();
-          if (caixa.bottom > 0) return link.getAttribute('aria-label');
-        }
-        return null;
-      };
-      const duracoes = [];
-      let anterior = performance.now();
-      let ultimo = primeiroVisivel();
-      let mudancas = 0;
-      for (let quadro = 0; quadro < 600; quadro++) {
-        alvo.scrollTop += 1000;
-        await new Promise((pronto) => requestAnimationFrame(pronto));
-        const agora = performance.now();
-        duracoes.push(agora - anterior);
-        anterior = agora;
-        const atual = primeiroVisivel();
-        if (atual !== ultimo) mudancas++;
-        ultimo = atual;
-      }
-      return {
-        duracoes,
-        mudancas,
-        rolado: alvo.scrollTop,
-        altura: alvo.scrollHeight,
-      };
-    });
-    if (rolagem.mudancas < 50 || rolagem.rolado < 100_000) {
+    const marcos = await pagina.evaluate(() => ({
+      ...window.__marcos,
+      // Confere que o seletor de registro não casa com as abas.
+      registrosNasAbas: document.querySelectorAll(
+        '[role="navigation"] a[href^="/registro/"]',
+      ).length,
+      registrosNaLista: document.querySelectorAll(
+        '[data-testid="lista-do-diario"] a[href^="/registro/"]',
+      ).length,
+    }));
+    if (marcos.registrosNasAbas !== 0 || marcos.registrosNaLista === 0) {
       throw new Error(
-        `A lista não rolou de verdade: ${rolagem.mudancas} trocas, ${rolagem.rolado} px de ${rolagem.altura}.`,
+        'O seletor de registro não separa as abas dos registros.',
       );
     }
-    quadros.push(rolagem.duracoes);
-    trocas.push(rolagem.mudancas);
+    marcosDoRegistro.push(marcos.registro);
+    marcosDaBateria.push(marcos.bateria);
+
+    // Custo bruto de ler o banco (todas as lojas, uma transação), na própria
+    // página, para separar leitura de cálculo e desenho. Só números.
+    leiturasDoBanco.push(
+      await pagina.evaluate(async () => {
+        const [{ name }] = await indexedDB.databases();
+        const banco = await new Promise((pronto, falhou) => {
+          const pedido = indexedDB.open(name);
+          pedido.onsuccess = () => pronto(pedido.result);
+          pedido.onerror = () => falhou(pedido.error);
+        });
+        const lojas = [...banco.objectStoreNames];
+        const inicio = performance.now();
+        const transacao = banco.transaction(lojas, 'readonly');
+        const linhas = await Promise.all(
+          lojas.map(
+            (loja) =>
+              new Promise((pronto, falhou) => {
+                const pedido = transacao.objectStore(loja).getAll();
+                pedido.onsuccess = () => pronto(pedido.result.length);
+                pedido.onerror = () => falhou(pedido.error);
+              }),
+          ),
+        );
+        const duracao = performance.now() - inicio;
+        banco.close();
+        return {
+          ms: duracao,
+          linhas: linhas.reduce((soma, quantidade) => soma + quantidade, 0),
+        };
+      }),
+    );
+
+    // 4. Rolar. "dedo": 75 px por quadro (ritmo de dedo). "estresse": 1.000 px
+    //    por quadro. 600 quadros cada, medindo o intervalo entre quadros e
+    //    contando quantas vezes o primeiro registro visível mudou (só o número
+    //    sai, nunca o texto). Cada rolagem começa do topo, com um registro
+    //    desenhado.
+    if (comRolagem) {
+      for (const [nome, passo, minimoDePixels] of [
+        ['dedo', 75, 20_000],
+        ['estresse', 1000, 100_000],
+      ]) {
+        const rolagem = await pagina.evaluate(
+          async ({ passo }) => {
+            const alvo = document.querySelector(
+              '[data-testid="lista-do-diario"]',
+            );
+            alvo.scrollTop = 0;
+            await new Promise((pronto) => requestAnimationFrame(pronto));
+            const primeiroVisivel = () => {
+              for (const link of alvo.querySelectorAll(
+                'a[href^="/registro/"]',
+              )) {
+                if (link.getBoundingClientRect().bottom > 0)
+                  return link.getAttribute('aria-label');
+              }
+              return null;
+            };
+            const duracoes = [];
+            let anterior = performance.now();
+            let ultimo = primeiroVisivel();
+            if (ultimo === null) return { semRegistro: true };
+            let mudancas = 0;
+            for (let quadro = 0; quadro < 600; quadro++) {
+              alvo.scrollTop += passo;
+              await new Promise((pronto) => requestAnimationFrame(pronto));
+              const agora = performance.now();
+              duracoes.push(agora - anterior);
+              anterior = agora;
+              const atual = primeiroVisivel();
+              if (atual !== ultimo) mudancas++;
+              ultimo = atual;
+            }
+            return {
+              duracoes,
+              mudancas,
+              rolado: alvo.scrollTop,
+              altura: alvo.scrollHeight,
+            };
+          },
+          { passo },
+        );
+        if (
+          rolagem.semRegistro ||
+          rolagem.mudancas < 50 ||
+          rolagem.rolado < minimoDePixels
+        ) {
+          throw new Error(
+            `A rolagem "${nome}" não rolou de verdade: ${rolagem.mudancas} trocas, ${rolagem.rolado} px de ${rolagem.altura}.`,
+          );
+        }
+        rolagens[nome].quadros.push(rolagem.duracoes);
+        rolagens[nome].trocas.push(rolagem.mudancas);
+      }
+    }
 
     await contexto.close();
   }
@@ -199,15 +310,27 @@ try {
   anotar('abrir_meu_diario_ms', abrir);
   anotar('baterias_ms', baterias);
   anotar('exportar_ms', exportar);
-  const todos = ordenar(quadros.flat());
-  resultados.rolagem_quadros = {
-    quadros: todos.length,
-    mediana_ms: Math.round(todos[Math.floor(todos.length / 2)] * 10) / 10,
-    p95_ms: Math.round(todos[Math.floor(todos.length * 0.95)] * 10) / 10,
-    maximo_ms: Math.round(todos.at(-1) * 10) / 10,
-    acima_de_50_ms: todos.filter((duracao) => duracao > 50).length,
-    trocas_do_primeiro_registro_visivel: trocas,
-  };
+  anotar('registro_no_dom_ms_na_pagina', marcosDoRegistro);
+  anotar('bateria_no_dom_ms_na_pagina', marcosDaBateria);
+  anotar(
+    'leitura_bruta_do_banco_ms',
+    leiturasDoBanco.map((leitura) => leitura.ms),
+  );
+  resultados.linhas_lidas_do_banco = leiturasDoBanco.map(
+    (leitura) => leitura.linhas,
+  );
+  for (const [nome, { quadros, trocas }] of Object.entries(rolagens)) {
+    if (!comRolagem) break;
+    const todos = ordenar(quadros.flat());
+    resultados[`rolagem_${nome}`] = {
+      quadros: todos.length,
+      mediana_ms: Math.round(todos[Math.floor(todos.length / 2)] * 10) / 10,
+      p95_ms: Math.round(todos[Math.floor(todos.length * 0.95)] * 10) / 10,
+      maximo_ms: Math.round(todos.at(-1) * 10) / 10,
+      acima_de_50_ms: todos.filter((duracao) => duracao > 50).length,
+      trocas_do_primeiro_registro_visivel: trocas,
+    };
+  }
   resultados.registros_importados = registrosNaLista;
   resultados.repeticoes = repeticoes;
   resultados.lentidao_da_cpu = lentidaoDaCpu;
@@ -219,7 +342,15 @@ try {
   };
   console.log(JSON.stringify(resultados, null, 2));
 } catch (erro) {
-  console.log(JSON.stringify({ parcial: resultados, importar, exportar }));
+  console.log(
+    JSON.stringify({
+      parcial: resultados,
+      importar,
+      exportar,
+      abrir,
+      baterias,
+    }),
+  );
   throw erro;
 } finally {
   await navegador.close();

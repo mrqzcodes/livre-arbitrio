@@ -166,6 +166,7 @@ __pycache__/
 
 # QA-03: diário fictício gerado por scripts/gerar-registros-ficticios.mjs
 registros-ficticios*.json
+registros-controle.json
 
 # QA-01: saída do Playwright
 playwright-report/

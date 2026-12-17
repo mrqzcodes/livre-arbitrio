@@ -35,6 +35,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: app
       - run: node scripts/gerar-registros-ficticios.mjs
+      - run: node scripts/gerar-registros-ficticios.mjs registros-controle.json 20
       - run: npm run build --workspace app
       - name: CPU normal
         run: node app/e2e/diario-5000.e2e.mjs
@@ -43,3 +44,8 @@ jobs:
         env:
           LENTIDAO_CPU: 4
         run: node app/e2e/diario-5000.e2e.mjs
+      - name: Controle, 20 registros em CPU normal (compara com o de 5.000)
+        if: ${{ !cancelled() }}
+        env:
+          REGISTROS: 20
+        run: node app/e2e/diario-5000.e2e.mjs registros-controle.json

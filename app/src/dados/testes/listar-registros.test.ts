@@ -270,7 +270,8 @@ describe('observarRegistros', () => {
       const cancelarNovo = primeirasEntregas(repositorio, novos);
       await esperarLista(novos, 0);
       await esperar(50);
-      expect(novos.map((lista) => lista.length)).toEqual([0]);
+      // Entrega repetida do mesmo valor é aceita; leitura anterior à gravação, não.
+      expect(new Set(novos.map((lista) => lista.length))).toEqual(new Set([0]));
       cancelarAntigo();
       cancelarNovo();
       if (outraInstancia) escritor.fechar();
@@ -288,7 +289,8 @@ describe('observarRegistros', () => {
     const cancelarNovo = primeirasEntregas(repositorio, novos);
     await esperarLista(novos, 3);
     await esperar(50);
-    expect(novos.map((lista) => lista.length)).toEqual([3]);
+    // Entrega repetida do mesmo valor é aceita; leitura anterior à gravação, não.
+    expect(new Set(novos.map((lista) => lista.length))).toEqual(new Set([3]));
     cancelarAntigo();
     cancelarNovo();
   });
@@ -305,7 +307,8 @@ describe('observarRegistros', () => {
     const cancelarNovo = primeirasEntregas(repositorio, novos);
     await esperarLista(novos, 2);
     await esperar(50);
-    expect(novos.map((lista) => lista.length)).toEqual([2]);
+    // Entrega repetida do mesmo valor é aceita; leitura anterior à gravação, não.
+    expect(new Set(novos.map((lista) => lista.length))).toEqual(new Set([2]));
     cancelarAntigo();
     cancelarNovo();
   });

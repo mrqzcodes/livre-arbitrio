@@ -56,25 +56,33 @@ for (const { largura, rota } of casos) {
     await pagina.goto(rota);
     const controle = pagina.getByRole('main').locator('a, button').first();
     const faixa = pagina.getByRole('img', { name: /^Leve \d+%/ });
+    const soltar = () =>
+      pagina.evaluate(() => {
+        window.__soltar = true;
+      });
 
-    // Leitura travada: a faixa não existe. Se a área já aparece, é ela que
-    // depois se desloca (o defeito).
-    await pagina.getByRole('main').waitFor();
-    const apareceuAntes = await controle
-      .waitFor({ timeout: 1500 })
-      .then(() => true)
-      .catch(() => false);
-    expect(await faixa.count()).toBe(0);
-    const antes = apareceuAntes ? await posicaoDe(controle) : undefined;
+    try {
+      // Leitura travada: a faixa não existe. Se a área já aparece, é ela que
+      // depois se desloca (o defeito).
+      await pagina.getByRole('main').waitFor();
+      const apareceuAntes = await controle
+        .waitFor({ timeout: 1500 })
+        .then(() => true)
+        .catch(() => false);
+      expect(await faixa.count()).toBe(0);
+      const antes = apareceuAntes ? await posicaoDe(controle) : undefined;
 
-    await pagina.evaluate(() => {
-      window.__soltar = true;
-    });
-    await expect(faixa.first()).toBeVisible();
-    await expect(controle).toBeVisible();
-    const depois = await posicaoDe(controle);
+      await soltar();
+      await expect(faixa.first()).toBeVisible();
+      await expect(controle).toBeVisible();
+      const depois = await posicaoDe(controle);
 
-    expect(apareceuAntes, 'a área apareceu antes da faixa').toBe(false);
-    expect(antes ?? depois, 'posição antes e depois da faixa').toBe(depois);
+      expect(apareceuAntes, 'a área apareceu antes da faixa').toBe(false);
+      expect(antes ?? depois, 'posição antes e depois da faixa').toBe(depois);
+    } finally {
+      // Solta a leitura mesmo se o teste falhar, para a transação não ficar
+      // presa até o fim do contexto.
+      await soltar().catch(() => {});
+    }
   });
 }

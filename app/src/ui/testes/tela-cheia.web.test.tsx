@@ -1,0 +1,39 @@
+import { desfazerTelaCheia, pedirTelaCheia } from '../tela-cheia';
+
+afterEach(() => {
+  delete (document.documentElement as { requestFullscreen?: unknown })
+    .requestFullscreen;
+});
+
+describe('pedirTelaCheia', () => {
+  it('pede a tela cheia ao elemento raiz, uma vez', () => {
+    const pedir = jest.fn(async () => {});
+    document.documentElement.requestFullscreen = pedir;
+    pedirTelaCheia();
+    expect(pedir).toHaveBeenCalledTimes(1);
+  });
+
+  it('pedido que rejeita não deixa rejeição sem tratamento', async () => {
+    const naoTratadas = jest.fn();
+    process.on('unhandledRejection', naoTratadas);
+    document.documentElement.requestFullscreen = jest.fn(() =>
+      Promise.reject(new Error('negada')),
+    );
+    expect(() => pedirTelaCheia()).not.toThrow();
+    await new Promise((resolver) => setTimeout(resolver, 20));
+    process.off('unhandledRejection', naoTratadas);
+    expect(naoTratadas).not.toHaveBeenCalled();
+  });
+
+  it('pedido que lança de forma síncrona é engolido', () => {
+    document.documentElement.requestFullscreen = jest.fn(() => {
+      throw new Error('proibida');
+    });
+    expect(() => pedirTelaCheia()).not.toThrow();
+  });
+
+  it('sem a API, nada acontece', () => {
+    expect(() => pedirTelaCheia()).not.toThrow();
+    expect(() => desfazerTelaCheia()).not.toThrow();
+  });
+});

@@ -31,18 +31,19 @@ for (const rota of ['/privacidade-e-dados', '/privacidade-e-dados/importar']) {
     });
 
     // Atrasa só a leitura dos registros: uma transação de escrita fica aberta
-    // por 1,5 s na tabela `registro`, e a leitura da faixa espera por ela. A
-    // leitura das boas-vindas (tabela `preferencia`) não espera.
+    // na tabela `registro` (por um número fixo de leituras, porque o relógio do
+    // teste é fixo), e a leitura da faixa espera por ela. A leitura das
+    // boas-vindas (tabela `preferencia`) não espera.
     await pagina.addInitScript((nomeDoBanco) => {
       const abrir = indexedDB.open(nomeDoBanco);
       abrir.onsuccess = () => {
-        const inicio = Date.now();
         const tabela = abrir.result
           .transaction('registro', 'readwrite')
           .objectStore('registro');
+        let restantes = 15000;
         const manter = () => {
-          if (Date.now() - inicio < 1500)
-            tabela.get('inexistente').onsuccess = manter;
+          restantes -= 1;
+          if (restantes > 0) tabela.get('inexistente').onsuccess = manter;
         };
         manter();
       };

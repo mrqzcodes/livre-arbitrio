@@ -1,5 +1,7 @@
 # D-05 · Menu aberto no celular
 
+> **Substituído em parte em 18/12/2026 (N1, RD-00):** no celular, a barra inferior (Diário, Evolução, Escolhas e Mais) substitui o menu recolhido; o que não cabe na barra fica em Mais. Este desenho fica como histórico. Ver `../redesenho/LEIAME.md`.
+
 Situação: aprovado por Eli em 02/12/2026. Prancha no projeto do claude.ai: "Livre Arbítrio — D-05 Menu aberto no celular".
 
 ## Arquivo

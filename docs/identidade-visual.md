@@ -28,7 +28,7 @@
 | 2 | Opção selecionada | **Verde de seleção #4A6C57**, com texto branco (5,88:1) e sinal de marcado, nos modos claro e escuro. O guia usava texto branco sobre o Verde Leve (4,25:1, abaixo do AA) |
 | 3 | Paleta | **Os 8 códigos do guia passam a ser os oficiais** (tokens), mais o Verde de seleção |
 | 4 | Ícone de Lazer | **Sol de contorno em todo lugar**: tela Pilares, campo do registro e etiquetas. A bicicleta da prancha de Pilares (p. 14) sai |
-| 5 | Movimento das baterias | **A onda se move por até 5 s nas telas do diário e é contínua só no modo vitrine.** Revisto por Eli em 01/12/2026 e refeito em 02/12/2026: a regra dos 5 s deixou de existir; a onda se move sempre, em todas as baterias, exceto na faixa do cabeçalho (parada) e com "reduzir movimento" ligado (parada em todo lugar). Detalhes na seção "Movimento das baterias" |
+| 5 | Movimento das baterias | **A onda se move por até 5 s nas telas do diário e é contínua só no modo vitrine.** Revisto por Eli em 01/12/2026 e refeito em 02/12/2026: a regra dos 5 s deixou de existir; a onda se move sempre, em todas as baterias, exceto na faixa do cabeçalho (parada) e com "reduzir movimento" ligado (parada em todo lugar). Detalhes na seção "Movimento das baterias". **Substituído em parte em 18/12/2026 (V5, RD-00):** na web a onda passa a se mover por cerca de 5 s ao abrir o diário e ao guardar, e depois para; ver "Redesenho de 18/12/2026" |
 | 6 | Tema | **Segue o tema do aparelho, e a pessoa pode escolher Automático, Claro ou Escuro** em Privacidade e dados, num grupo novo "Aparência", como desenhado no canvas. A escolha fica guardada no aparelho |
 
 Notas para a Fundação (propostas do Claude, 24/11):
@@ -64,10 +64,10 @@ Pontos que o Claude levantou em 27/11, sem mudar a decisão:
 | Marca | Bifurcação com folhas dos dois lados (sálvia e terracota: perspectivas com a mesma importância). Desde 27/11, a logo é o símbolo com a sigla L.A embaixo, no cabeçalho e no menu lateral; símbolo isolado no ícone e em espaços quadrados. O nome do app continua Livre Arbítrio |
 | Voz | Português do Brasil. Dar nome ao que a pessoa registrou e à ação disponível; a interpretação das escolhas cabe a ela |
 | Ilustração | Caderno aberto (páginas marfim, marcador sálvia) no cartão principal; sol de contorno para Lazer e Descanso |
-| Ícones | Contorno simples (livro = diário, calendário = data, cadeado = privacidade; cadeado aberto e fechado para a visibilidade dos pilares). Lazer usa o sol (decidido em 24/11) |
-| Tipografia | Aparência editorial: serifada nos títulos e rótulos, sans-serif nos textos auxiliares. Famílias: Source Serif 4 e Source Sans 3 (decididas em 24/11; o guia usava Georgia e Segoe UI como referência). Faixas do guia (p. 5), celular: título 32–40 px, seção 22–28 px, texto 16–18 px, auxiliar 14–16 px. Nota: o título da página vale 30 px no celular e 36 px no computador, por decisão do Eli de 05/12/2026 (#157, decisão 4), e fica em negrito (700, decisão 5); o título de seção vale 22 px nos dois (LEIAME do D-02; o D-03 traz 19 px e o painel do D-06 mede cerca de 20 px). Valores em `app/src/ui/tokens.ts` (VF-05) |
+| Ícones | Contorno simples (livro = diário, calendário = data, cadeado = privacidade; cadeado aberto e fechado para a visibilidade dos pilares; **na tela Pilares o cadeado sai e entra um interruptor, P1, 18/12/2026**). Lazer usa o sol (decidido em 24/11) |
+| Tipografia | Aparência editorial: serifada nos títulos e rótulos, sans-serif nos textos auxiliares (**substituído em 18/12/2026, V4: serifa só nos títulos e no que a pessoa escreve; Source Sans 3 em toda a interface, menus e botões incluídos**). Famílias: Source Serif 4 e Source Sans 3 (decididas em 24/11; o guia usava Georgia e Segoe UI como referência). Faixas do guia (p. 5), celular: título 32–40 px, seção 22–28 px, texto 16–18 px, auxiliar 14–16 px. Nota: o título da página vale 30 px no celular e 36 px no computador, por decisão do Eli de 05/12/2026 (#157, decisão 4), e fica em negrito (700, decisão 5); o título de seção vale 22 px nos dois (LEIAME do D-02; o D-03 traz 19 px e o painel do D-06 mede cerca de 20 px). Valores em `app/src/ui/tokens.ts` (VF-05) |
 | Grade | Escala 4, 8, 12, 16, 24 e 32 px. Desktop: menu com cerca de um quinto da largura. Celular: uma coluna, margem de 16 px, menu recolhido |
-| Navegação | Menu lateral com seis áreas: Meu diário (abas Linha do tempo, Calendário e Evolução), Escolhas e retornos, Leituras (com o Resumo para a terapia), Pilares, Modo vitrine, Privacidade e dados. No celular: logo à esquerda, menu recolhido à direita e faixa compacta das baterias |
+| Navegação | Menu lateral com seis áreas: Meu diário (abas Linha do tempo, Calendário e Evolução), Escolhas e retornos, Leituras (com o Resumo para a terapia), Pilares, Modo vitrine, Privacidade e dados. No celular: logo à esquerda, menu recolhido à direita e faixa compacta das baterias. **Substituído em 18/12/2026 (N1, N2, V1, RD-00): no celular, barra inferior com Diário, Evolução, Escolhas e Mais, e Novo registro no centro; Evolução vira área, e o diário fica com Lista e Calendário; no computador, o menu lateral ganha Evolução; as baterias abrem o diário e encolhem para o cabeçalho ao rolar. Ver "Redesenho de 18/12/2026"** |
 | Acessibilidade | WCAG 2.1 AA, teclado e leitor de tela, foco visível, ampliação de texto, alvo de toque de 44 × 44 px |
 
 Paleta do modo claro (oficial desde 24/11/2026; o guia chamava os códigos de aproximados):
@@ -88,9 +88,11 @@ Contrastes conferidos pelo Claude em 24/11 (fórmula da WCAG): carvão sobre mar
 
 Baterias no guia: Leve à esquerda e Pesado à direita; contorno, terminal superior e superfície ondulada; nome e percentual sempre visíveis, mesmo em miniatura; movimento discreto, respeitando o movimento reduzido do sistema.
 
-Textos aprovados no guia: "Seu diário em duas baterias" e "Um retrato das escolhas e vivências que você guardou aqui."; Novo registro · Revisar registro · Guardar para sempre; Registro guardado · Salvo neste aparelho · Voltar ao diário; É uma escolha · Como foram suas escolhas?; Permitir leitura · Usar só as emoções.
+Textos aprovados no guia: "Seu diário em duas baterias" e "Um retrato das escolhas e vivências que você guardou aqui."; Novo registro · Revisar registro · Guardar para sempre; Registro guardado · Salvo neste aparelho · Voltar ao diário; É uma escolha · Como foram suas escolhas? (**"Seu diário em duas baterias" e o caderno saem do diário e "Como foram suas escolhas?" vira "Como foi sua escolha de 9 de dezembro?", V1 e T1, 18/12/2026**); Permitir leitura · Usar só as emoções.
 
 ## Movimento das baterias (estilo da rodada 3; refeito pelo Eli em 02/12/2026)
+
+> **Substituído em parte em 18/12/2026 (V5, RD-00):** a onda deixa de ser contínua e passa a se mover por cerca de 5 s ao abrir o diário e ao guardar, e depois para. A técnica (CSS na web, decisão de 02/12), os ciclos, a crista e as alturas continuam. O texto abaixo é o histórico. A tabela de movimento do redesenho (botões, folhas, trocas de área, números que contam), aprovada em 18/12/2026, fica na seção "Redesenho de 18/12/2026".
 
 A onda foi refeita do zero pela referência que rodou sem travar nas pranchas da rodada 3. Vale acima das decisões anteriores (ciclos de 7 s e 9 s, amplitude de 4% ou 3 px, oscilação da compacta e segunda onda).
 
@@ -161,6 +163,17 @@ Mesmas famílias de cor do guia, em novos papéis: o carvão vira fundo e o marf
 | 24/11/2026 | Canvas "Decisões da fundação" com as opções desenhadas. Eli escolheu: Source Serif 4 e Source Sans 3; Verde de seleção na opção selecionada; paleta do guia como oficial; sol para Lazer; onda por até 5 s nas telas do diário e contínua no modo vitrine; tema do aparelho, com escolha no app |
 | 24/11/2026 | Kit da marca recebido em PNG: logo horizontal, símbolo e favicon |
 | 27/11/2026 | Logo com a sigla L.A embaixo da bifurcação com folhas, já na fase 1; o nome continua Livre Arbítrio e o ícone continua sendo o símbolo. A logo horizontal do kit deixa de valer |
+| 18/12/2026 | Eli aprovou, inteira, a proposta de redesenho do frontend (N1 a N3, V1 a V5, F1, F2, P1, C1 e T1) e pediu mais transições. Registrado na RD-00 (#276); ver a seção "Redesenho de 18/12/2026" |
+
+## Redesenho de 18/12/2026
+
+O Eli aprovou, inteira, a proposta de nova versão do frontend, e pediu mais transições. As tabelas de mudanças (N1 a N3, V1 a V5, F1, F2, P1, C1 e T1) e de movimento (tempos e curvas), com o protótipo, estão em `desenhos/redesenho/LEIAME.md`. Resumo do que toca a identidade:
+
+- **V3:** emoção marcada em verde nas leves e na neutra e em `#A25B4C` nas pesadas; desmarcadas, todas iguais. A terracota só aparece depois de marcar.
+- **V4:** serifa (Source Serif 4) para títulos e para o que a pessoa escreve; Source Sans 3 para a interface. Substitui a decisão da #157 de serifa em rótulos, menus e botões.
+- **V5:** a onda se move por cerca de 5 s ao abrir o diário e ao guardar, depois para; na web continua em CSS. Substitui a onda contínua de 01/12 e 02/12. Alternativa citada na proposta, sem decisão: manter contínua só no Modo vitrine.
+- **Movimento:** a tabela de movimento (tempos, deslocamentos e curvas), com a intensidade aprovada pelo Eli em 18/12/2026, está no LEIAME. Com "reduzir movimento", nada se desloca nem conta.
+- **Faixa compacta nas outras áreas do celular:** em aberto, aguardando o Eli.
 
 ## Regras do produto que valem para o visual
 

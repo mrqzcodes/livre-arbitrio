@@ -34,7 +34,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 
 - **Arquitetura (20/11):** Expo com Expo Router, web primeiro como PWA; regras num pacote TypeScript puro; IndexedDB com Dexie no navegador; FastAPI em Vercel Functions; Supabase (São Paulo) só para contadores da IA e lembretes. Ver "Arquitetura da fase 1 (sem login)".
 - **Produto (17/11 a 20/11):** documento "Ideação da versão para produção".
-- **Identidade (23/11, 24/11 e 27/11):** guia "Design system e telas"; Source Serif 4 e Source Sans 3; paleta do guia como oficial, com o Verde de seleção na opção selecionada; sol para Lazer; onda contínua em todas as baterias (revisto pelo Eli em 01/12); tema do aparelho, com escolha Automático, Claro ou Escuro; logo com a bifurcação e a sigla L.A embaixo, ícone com o símbolo isolado e nome do app Livre Arbítrio. Ver "Identidade visual".
+- **Identidade (23/11, 24/11 e 27/11):** guia "Design system e telas"; Source Serif 4 e Source Sans 3; paleta do guia como oficial, com o Verde de seleção na opção selecionada; sol para Lazer; onda contínua em todas as baterias (revisto pelo Eli em 01/12; **substituído em parte em 18/12/2026, V5: a onda se move por cerca de 5 s ao abrir o diário e ao guardar, depois para**); tema do aparelho, com escolha Automático, Claro ou Escuro; logo com a bifurcação e a sigla L.A embaixo, ícone com o símbolo isolado e nome do app Livre Arbítrio. Ver "Identidade visual".
 - **Etapa 1a (24/11):**
   1. Retorno: os pilares e as emoções já vêm marcados da escolha original, e a pessoa pode mudar.
   2. Exportar e importar: arquivo JSON; a importação só acrescenta registros com ID novo e nunca substitui um registro guardado.
@@ -70,7 +70,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 | Etapa | O que entrega | Tarefas |
 | --- | --- | --- |
 | 0 · Fundação | Repositório, CI, app Expo publicado, tokens, fontes, componentes base, bateria, navegação e PWA | F0-01 a F0-10 |
-| 1a · App sem IA | Registrar, Meu diário, escolhas e retornos, pilares, modo vitrine, privacidade e dados, primeiro uso e qualidade | R, DA, RG, MD, ER, PV, PD, PU e QA |
+| 1a · App sem IA | Registrar, Meu diário, escolhas e retornos, pilares, modo vitrine, privacidade e dados, primeiro uso e qualidade; redesenho do frontend (18/12/2026) | R, DA, RG, MD, ER, PV, PD, PU, QA e RD-00 a RD-09 |
 | 1b · IA e lembretes | API, leituras pela IA, consentimento, limites e notificações | B-01 a B-10 (épicos) |
 | Fora do código | Desenhos, textos, teste da IA e revisão jurídica | D-01 a D-11, C-01 a C-05, IA-01 a IA-05 e J-01 |
 
@@ -81,6 +81,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 3. **Regras e dados**, que podem começar logo depois de F0-01: R-01 a R-10 e DA-01 a DA-03.
 4. **Telas da 1a**, na ordem do fluxo principal: registrar (RG), Meu diário (MD), pilares e vitrine (PV), escolhas e retornos (ER), privacidade e dados (PD), primeiro uso e estados vazios (PU). Cada tela começa quando o desenho dela estiver aprovado.
 5. **Qualidade (QA)** no fim da 1a.
+   - **Redesenho do frontend (RD-00 a RD-09), aprovado em 18/12/2026:** substitui, onde diverge, o que as telas acima descrevem. Ordem e dependências na seção "Redesenho do frontend"; tabelas em `desenhos/redesenho/LEIAME.md`.
 6. **Etapa 1b** depois do teste da IA (IA-01 a IA-05). A abertura ao público depende da revisão jurídica (J-01).
 
 ## Etapa 0 · Fundação
@@ -377,7 +378,7 @@ Pronto quando:
 #### MD-01 · Cartão principal e linha do tempo
 **Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-07, F0-08, DA-01, R-04, D-01
 
-Cartão "Seu diário em duas baterias" com a ilustração do caderno e as duas baterias; linha do tempo agrupada por dia, do mais recente para o mais antigo, com descrição, horário, tipo, etiquetas e o ícone do primeiro pilar (p. 11 e 19).
+**Substituído em 18/12/2026 (V1, V2 e T1, RD-04):** as baterias abrem o diário e a vista "Linha do tempo" vira "Lista"; ver `desenhos/redesenho/LEIAME.md`. Cartão "Seu diário em duas baterias" com a ilustração do caderno e as duas baterias; linha do tempo agrupada por dia, do mais recente para o mais antigo, com descrição, horário, tipo, etiquetas e o ícone do primeiro pilar (p. 11 e 19).
 
 Pronto quando:
 - [ ] Registro sem texto aparece como "Nenhuma anotação feita no registro".
@@ -439,7 +440,7 @@ Pronto quando:
 #### PV-01 · Pilares
 **Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-06, R-04, D-08
 
-Os sete pilares com ícone (Lazer com o sol) e cadeado fechado por padrão; abrir mostra Leve e Pesado do pilar; a escolha fica guardada no aparelho (p. 14).
+**Cadeado substituído em 18/12/2026 (P1, RD-08) por interruptor, desligado por padrão.** Os sete pilares com ícone (Lazer com o sol) e cadeado fechado por padrão; abrir mostra Leve e Pesado do pilar; a escolha fica guardada no aparelho (p. 14).
 
 Pronto quando:
 - [ ] Cadeado aberto e fechado têm nome acessível.
@@ -448,7 +449,7 @@ Pronto quando:
 #### PV-02 · Modo vitrine
 **Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-07, F0-08
 
-Só as duas baterias com nome e percentual, em tela cheia quando o navegador permitir, com a onda contínua.
+Só as duas baterias com nome e percentual, em tela cheia quando o navegador permitir, com a onda contínua (alternativa citada em 18/12/2026, sem decisão: só aqui a onda continua contínua, V5).
 
 Pronto quando:
 - [ ] Sai pelo teclado (Esc) e por botão.
@@ -556,6 +557,171 @@ Com poucas pessoas e conteúdo fictício, antes de investir na 1b.
 Pronto quando:
 - [ ] Eli decide se faz o teste; se fizer, os achados viram issues.
 
+### Redesenho do frontend (18/12/2026)
+
+O Eli aprovou, inteira, a proposta de nova versão do frontend e pediu mais transições (Lista e Calendário; na Evolução, números que contam e barra que anda). Tabelas de mudanças (N1 a N3, V1 a V5, F1, F2, P1, C1 e T1), tabela de movimento (tempos e curvas aprovados pelo Eli em 18/12/2026; os critérios abaixo apontam para ela, sem repetir valores), o que não se move, o que fica igual e o protótipo: `desenhos/redesenho/LEIAME.md`. As tarefas abaixo substituem, onde divergem, o que MD-01 a MD-04, RG, PV e o menu do F0-08 descrevem; essas tarefas ficam como histórico.
+
+Ordem de entrega: 1. RD-01, teste do Reanimated (política de segurança, peso e hidratação); 2. RD-02, tipografia, estados de toque e foco, áreas seguras; 3. RD-03, barra inferior e área Evolução; 4. RD-04 e RD-05, diário e Evolução; 5. RD-06, registro em três passos e rascunho em memória; 6. RD-07, RD-08 e RD-09, guardado, Pilares, Escolhas e as três colunas do computador. A RD-01 corre em paralelo com a RD-00.
+
+Em aberto, aguardando o Eli (não é decisão): a faixa compacta das baterias, que não aparece, no protótipo, nas outras áreas do celular (Evolução, Escolhas e Pilares). Não estava na tabela aprovada.
+
+#### RD-00 · Registrar o redesenho nos documentos
+**Rótulos:** `documentation` `etapa-1a` `design` · **Quem:** Claude Code · **Depende de:** nada · **Issue:** #276
+
+Registrar em `docs/` as decisões N1 a N3, V1 a V5, F1, F2, P1, C1 e T1, com a data de 18/12/2026, e guardar o protótipo aprovado no repositório.
+
+Pronto quando:
+- [ ] `docs/desenhos/redesenho/` tem o protótipo (abre sozinho, com as fontes e os logos do projeto) e um LEIAME com as tabelas de mudanças e de movimento.
+- [ ] `identidade-visual.md`, `cobertura-guia-visual.md`, `ideacao-producao.md`, `arquitetura-fase-1.md` e `backlog-fase-1.md` apontam para as decisões novas onde elas substituem as antigas. O histórico das antigas fica.
+- [ ] As tarefas RD estão no backlog, em ordem.
+- [ ] Nada além do aprovado é registrado como decisão.
+
+#### RD-01 · Provar o Reanimated na web e no app antes do redesenho
+**Rótulos:** `etapa-1a` `front` `infra` `qualidade` · **Quem:** Claude Code · **Depende de:** nada · **Issue:** #277
+
+Teste pequeno, antes de mudar qualquer tela. Dependências: `react-native-reanimated`, `react-native-worklets` e `react-native-gesture-handler`, nas versões que o Expo 58 pede (uso aprovado pelo Eli em 18/12/2026).
+
+Pronto quando:
+- [ ] Uma demonstração na rota de catálogo (só desenvolvimento) prova: pressão; folha que sobe; entrada com fade; barra Leve/Pesado que anda; número que conta; valor ligado à rolagem.
+- [ ] No build de produção, com a CSP real, nenhum erro de CSP no console e nenhum afrouxamento da política. Se a CSP bloquear algum recurso, o PR diz qual e o que funciona sem ele.
+- [ ] HTML estático sem atributo `style` novo e sem erro de hidratação.
+- [ ] Peso medido: JavaScript de cada rota antes e depois, bruto e gzip.
+- [ ] "Reduzir movimento" é respeitado.
+- [ ] Jest e e2e seguem verdes com as bibliotecas.
+- [ ] A onda das baterias continua em CSS na web (decisão de 02/12).
+- [ ] Tokens de duração e curva ficam num só lugar, em `app/src/ui`.
+
+Se a prova falhar, o PR para com os números e as opções; nenhuma tela muda.
+
+#### RD-02 · Base: duas vozes de fonte, estados de toque e áreas seguras
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-01 (#277) · **Issue:** #278
+
+V4 e a resposta ao toque. Serifa para títulos e para o que a pessoa escreve; Source Sans 3 para a interface.
+
+Pronto quando:
+- [ ] Botões e opções encolhem ao toque; passar o mouse e focar têm estado próprio.
+- [ ] Interruptores e emoções mudam cor e posição, no movimento da tabela de movimento do LEIAME.
+- [ ] Diálogos entram e saem, no movimento da tabela de movimento do LEIAME.
+- [ ] No celular: `viewport-fit=cover`, áreas seguras, sem realce de toque do navegador.
+- [ ] V3: emoções marcadas em verde nas leves e na neutra, `#A25B4C` nas pesadas; desmarcadas, todas iguais.
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+#### RD-03 · Barra inferior no celular e Evolução como área
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-02 (#278) · **Issue:** #279
+
+N1 e N2. Diário, Evolução, Escolhas e Mais, com Novo registro no centro. Pilares, Leituras, Modo vitrine e Privacidade e dados ficam em Mais. No computador, o menu lateral ganha Evolução.
+
+Pronto quando:
+- [ ] A barra aparece abaixo de 960 px e some durante o registro.
+- [ ] Evolução tem endereço próprio; o endereço antigo leva ao novo.
+- [ ] O diário fica com Lista e Calendário.
+- [ ] Ao trocar de área, o conteúdo muda como na tabela de movimento do LEIAME.
+- [ ] O foco vai ao título da área, como hoje.
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+#### RD-04 · Diário: baterias no topo, retorno em uma linha, Lista e Calendário
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-03 (#279) · **Issue:** #280
+
+N3, V1, V2 e V5.
+
+Pronto quando:
+- [ ] As baterias abrem a tela e encolhem para o cabeçalho conforme a rolagem.
+- [ ] O pedido de retorno ocupa uma linha com a pergunta, o trecho e Responder.
+- [ ] A lista mostra o dia na margem, o texto em serifa e o filete com o peso.
+- [ ] Ao trocar Lista e Calendário, o conteúdo muda como na tabela de movimento do LEIAME.
+- [ ] Ao escolher um dia, os registros dele entram como na tabela de movimento do LEIAME.
+- [ ] A onda se move por cerca de 5 s ao abrir o diário e ao guardar, depois para.
+- [ ] Com registros, o primeiro aparece na primeira tela em 390 × 844.
+- [ ] Nenhuma animação por linha da lista; com 5.000 registros, a rolagem não piora em relação à `dev` (#260).
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+#### RD-05 · Evolução: números que contam e barras que andam
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-03 (#279) · **Issue:** #281
+
+Pedido do Eli em 18/12/2026.
+
+Pronto quando:
+- [ ] Ao trocar Semana, Mês ou Só escolhas, os percentuais e as contagens vão do valor antigo ao novo, e a divisa da barra anda para o verde ou para o vermelho, juntos, como na tabela de movimento do LEIAME.
+- [ ] Na primeira abertura, a barra e os percentuais partem do meio.
+- [ ] Sem mudança de valor, nada se move.
+- [ ] Os textos que mudam entram como na tabela de movimento do LEIAME.
+- [ ] O leitor de tela lê só o valor final.
+- [ ] Período sem registros mostra o texto de hoje, sem barra.
+- [ ] "Relacionamento" não quebra no meio a 320 px.
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+#### RD-06 · Novo registro em três passos, com rascunho em memória
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-02 (#278) · **Issue:** #282
+
+F1 e F2. Escrever, Marcar e Revisar, numa folha que sobe do rodapé. Vale também para o retorno.
+
+Pronto quando:
+- [ ] O registro mínimo é guardado em até 7 toques.
+- [ ] A anotação ocupa a tela; pilares, partes, emoções, intensidade e prazo ficam na própria página, sem Confirmar.
+- [ ] Os passos e a folha se movem como na tabela de movimento do LEIAME.
+- [ ] O rascunho volta ao fechar e reabrir, e ao usar o "voltar" do navegador. Novo registro e cada retorno têm rascunhos separados.
+- [ ] Descartar apaga o rascunho. Apagar o diário ou a escolha também.
+- [ ] O rascunho fica só em memória: nada em URL, armazenamento, log ou mensagem de erro.
+- [ ] A revisão antes de guardar e o aviso de que não dá para editar continuam.
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+#### RD-07 · Registro guardado e o nível que assenta
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-04 (#280), RD-06 (#282) · **Issue:** #283
+
+Pronto quando:
+- [ ] O visto se desenha e a barra de peso se abre, como na tabela de movimento do LEIAME.
+- [ ] Na volta ao diário, o nível das baterias vai do valor antigo ao novo, o número conta junto e o registro novo fica marcado por instantes, como na tabela de movimento do LEIAME.
+- [ ] Ao apagar um registro, o nível e o número também assentam.
+- [ ] O leitor de tela ouve só o resultado final.
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+#### RD-08 · Pilares com interruptor, Escolhas ligadas ao retorno e Modo vitrine
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-03 (#279) · **Issue:** #284
+
+P1 e as telas restantes do protótipo.
+
+Pronto quando:
+- [ ] Pilares: interruptor no lugar do cadeado; ligado, mostra Leve e Pesado na linha. Continua desligado por padrão.
+- [ ] Escolhas e retornos: escolha e retorno ligados por uma linha, com as seções e os textos de hoje.
+- [ ] Modo vitrine: as duas baterias cabem inteiras a 320 px.
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+#### RD-09 · Computador: lista e registro lado a lado
+**Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-04 (#280) · **Issue:** #285
+
+C1.
+
+Pronto quando:
+- [ ] A partir de 1.200 px, Meu diário tem menu, lista e registro em três colunas.
+- [ ] Ao escolher um registro, ele entra como na tabela de movimento do LEIAME; a lista mantém a posição e o foco.
+- [ ] O endereço do registro abre direto, e o "voltar" do navegador funciona.
+- [ ] Entre 960 e 1.199 px, o registro abre em tela própria.
+- [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
 ## Desenho e textos (no projeto do claude.ai)
 
 Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
@@ -563,10 +729,10 @@ Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
 | ID | O que | Quem | Bloqueia |
 | --- | --- | --- | --- |
 | D-01 | Logo em vetor com a bifurcação e a sigla L.A embaixo (27/11), com versão para o modo escuro e o encaixe no cabeçalho do celular, no menu lateral e na faixa das baterias; símbolo isolado e ilustração do caderno em vetor; ícones do app com o símbolo (192 px, 512 px e adaptável) | Claude desenha; Eli aprova | F0-08, F0-09, MD-01 |
-| D-02 | Seletores do registro: pilar e parte, emoções e intensidade | Claude desenha; Eli aprova | RG-01, RG-02 |
+| D-02 | Seletores do registro: pilar e parte, emoções e intensidade (em 18/12/2026, F1: passam para a página do passo Marcar, sem Confirmar; RD-06) | Claude desenha; Eli aprova | RG-01, RG-02 |
 | D-03 | Registro aberto, com apagar | Claude desenha; Eli aprova | MD-02 |
 | D-04 | Escolhas e retornos: área, responder o retorno, retorno antes do prazo e prazo vencido | Claude desenha; Eli aprova | ER-02, ER-03 |
-| D-05 | Menu aberto no celular | Claude desenha; Eli aprova | F0-08 |
+| D-05 | Menu aberto no celular (em 18/12/2026, N1: barra inferior e Mais; RD-03) | Claude desenha; Eli aprova | F0-08 |
 | D-06 | Privacidade e dados por dentro: exportar, importar, instalar, Aparência, aviso de que não é terapia e apagar o diário com APAGAR | Claude desenha; Eli aprova | PD-01, PD-05 |
 | D-07 | Boas-vindas do primeiro uso | Claude desenha; Eli aprova | PU-01 |
 | D-08 | Estados vazios: baterias, pilar, dia e Evolução | Claude desenha; Eli aprova | F0-07, MD-04, PV-01, PU-02 |

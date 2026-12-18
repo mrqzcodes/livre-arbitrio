@@ -46,6 +46,16 @@ Fluxo de um registro:
 4. A API chama o Haiku, valida a resposta (nível 1–5, descrição neutra, sinal de apoio) e devolve. Nada é gravado no servidor.
 5. O app grava a nota da IA, a descrição e o **peso final** (60% IA + 40% emoções). Se a IA falhar, o registro fica na fila do próprio aparelho e é recalculado depois.
 
+## Redesenho do frontend (18/12/2026)
+
+O Eli aprovou, inteira, a proposta de nova versão do frontend (RD-00, #276). Tabelas, protótipo e tarefas: `desenhos/redesenho/LEIAME.md` e a seção "Redesenho do frontend" do backlog. O que toca a arquitetura:
+
+- **Três bibliotecas aprovadas pelo Eli, nas versões que o Expo 58 pede:** `react-native-reanimated` (proposta: 4.7.1), `react-native-worklets` (0.13.0) e `react-native-gesture-handler` (3.3). Funcionam na web e no app nativo. **Condicionadas à prova da RD-01 (#277):** o Reanimated pode criar `<style>` em tempo de execução na web, e a CSP do app bloqueia isso; falta medir o peso do JavaScript por rota e a hidratação do HTML estático. Se a prova falhar, nenhuma tela muda e o PR traz as opções. Sem GSAP, Motion nem componentes do React Bits.
+- **A onda das baterias continua em CSS na web** (decisão de 02/12); só o resto do movimento usa o Reanimated. Tokens de duração e curva num só lugar, em `app/src/ui`.
+- **Rota própria para a Evolução (N2):** deixa de ser aba de `app/src/app/(areas)/meu-diario` e ganha endereço de área; o endereço antigo leva ao novo. O diário fica com Lista e Calendário.
+- **Rascunho do registro (F2) só em memória:** nada em URL, armazenamento, log ou mensagem de erro; a camada de dados não muda.
+- **Em aberto, aguardando o Eli:** a faixa compacta das baterias nas outras áreas do celular (ver `desenhos/redesenho/LEIAME.md`).
+
 ## Por que cada escolha (e o que se perde)
 
 - **Regras num pacote separado:** as contas (notas, baterias, meia-vida, evolução) não dependem de tela nem de banco. Ficam testadas à parte e são as mesmas na web e nos apps. Custo: um pacote a mais no repositório.

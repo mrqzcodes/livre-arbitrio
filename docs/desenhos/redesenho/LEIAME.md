@@ -74,10 +74,10 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
 - O cálculo das baterias, os pilares e as 22 emoções.
 - O desenho da bateria e a velocidade da onda.
 
-## Em aberto, aguardando o Eli
+## Decidido depois da tabela
 
-- **Faixa compacta das baterias nas outras áreas do celular.** No protótipo, a faixa não aparece em Evolução, Escolhas nem Pilares. Isso não estava na tabela aprovada. Até o Eli decidir, vale o que está em `cobertura-guia-visual.md` (decisão 18 da #157).
-- **Alternativa da V5:** a tabela cita "manter a onda contínua só no Modo vitrine". Não foi decidida; a RD-04 só trata do diário.
+- **Faixa compacta das baterias (Eli, 18/12/2026):** no celular, a faixa sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine. No computador, nada muda quanto à faixa. Substitui, no celular, a decisão de 05/12 (#157, decisão 18). Entra na RD-03.
+- **V5, alternativa citada na tabela:** "manter a onda contínua só no Modo vitrine" não faz parte de nenhuma tarefa RD; a RD-04 só trata do diário.
 
 ## Tarefas
 
@@ -88,7 +88,7 @@ Ordem de entrega: 1. teste do Reanimated (política de segurança, peso e hidrat
 | RD-00 | #276 | Este registro |
 | RD-01 | #277 | Prova do Reanimated e tokens de duração e curva |
 | RD-02 | #278 | V3, V4, toque e foco, interruptores e emoções, diálogos, áreas seguras |
-| RD-03 | #279 | N1, N2, troca de área na barra |
+| RD-03 | #279 | N1, N2, troca de área na barra, saída da faixa compacta no celular |
 | RD-04 | #280 | N3, V1, V2, V5, cabeçalho do diário, Lista e Calendário, dia do calendário |
 | RD-05 | #281 | Evolução: números que contam e barras que andam (pedido do Eli) |
 | RD-06 | #282 | F1, F2, folha e passos do registro, partes do pilar e prazo |

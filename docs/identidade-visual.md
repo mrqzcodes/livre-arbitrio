@@ -173,7 +173,7 @@ O Eli aprovou, inteira, a proposta de nova versão do frontend, e pediu mais tra
 - **V4:** serifa (Source Serif 4) para títulos e para o que a pessoa escreve; Source Sans 3 para a interface. Substitui a decisão da #157 de serifa em rótulos, menus e botões.
 - **V5:** a onda se move por cerca de 5 s ao abrir o diário e ao guardar, depois para; na web continua em CSS. Substitui a onda contínua de 01/12 e 02/12. Alternativa citada na proposta, sem decisão: manter contínua só no Modo vitrine.
 - **Movimento:** a tabela de movimento (tempos, deslocamentos e curvas), com a intensidade aprovada pelo Eli em 18/12/2026, está no LEIAME. Com "reduzir movimento", nada se desloca nem conta.
-- **Faixa compacta nas outras áreas do celular:** em aberto, aguardando o Eli.
+- **Faixa compacta das baterias:** no celular, sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine. No computador, nada muda. Decisão do Eli de 18/12/2026; substitui, no celular, a faixa da D-01 (decisão 18 da #157, 05/12), que fica como histórico.
 
 ## Regras do produto que valem para o visual
 

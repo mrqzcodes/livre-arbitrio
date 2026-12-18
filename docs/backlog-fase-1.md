@@ -563,7 +563,7 @@ O Eli aprovou, inteira, a proposta de nova versão do frontend e pediu mais tran
 
 Ordem de entrega: 1. RD-01, teste do Reanimated (política de segurança, peso e hidratação); 2. RD-02, tipografia, estados de toque e foco, áreas seguras; 3. RD-03, barra inferior e área Evolução; 4. RD-04 e RD-05, diário e Evolução; 5. RD-06, registro em três passos e rascunho em memória; 6. RD-07, RD-08 e RD-09, guardado, Pilares, Escolhas e as três colunas do computador. A RD-01 corre em paralelo com a RD-00.
 
-Em aberto, aguardando o Eli (não é decisão): a faixa compacta das baterias, que não aparece, no protótipo, nas outras áreas do celular (Evolução, Escolhas e Pilares). Não estava na tabela aprovada.
+Decisão do Eli (18/12/2026): no celular, a faixa compacta das baterias sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine. No computador, nada muda quanto à faixa. Entra na RD-03.
 
 #### RD-00 · Registrar o redesenho nos documentos
 **Rótulos:** `documentation` `etapa-1a` `design` · **Quem:** Claude Code · **Depende de:** nada · **Issue:** #276
@@ -624,6 +624,7 @@ Pronto quando:
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+- [ ] Abaixo de 960 px, nenhuma área mostra a faixa compacta das baterias (sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine), e o conteúdo não se desloca ao carregar. No computador, a faixa não muda.
 
 #### RD-04 · Diário: baterias no topo, retorno em uma linha, Lista e Calendário
 **Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-03 (#279) · **Issue:** #280

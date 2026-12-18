@@ -54,7 +54,7 @@ O Eli aprovou, inteira, a proposta de nova versão do frontend (RD-00, #276). Ta
 - **A onda das baterias continua em CSS na web** (decisão de 02/12); só o resto do movimento usa o Reanimated. Tokens de duração e curva num só lugar, em `app/src/ui`.
 - **Rota própria para a Evolução (N2):** deixa de ser aba de `app/src/app/(areas)/meu-diario` e ganha endereço de área; o endereço antigo leva ao novo. O diário fica com Lista e Calendário.
 - **Rascunho do registro (F2) só em memória:** nada em URL, armazenamento, log ou mensagem de erro; a camada de dados não muda.
-- **Em aberto, aguardando o Eli:** a faixa compacta das baterias nas outras áreas do celular (ver `desenhos/redesenho/LEIAME.md`).
+- **Faixa compacta das baterias (decisão do Eli, 18/12/2026):** no celular, sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine. No computador, nada muda. Entra na RD-03 (ver `desenhos/redesenho/LEIAME.md`).
 
 ## Por que cada escolha (e o que se perde)
 

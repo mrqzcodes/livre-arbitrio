@@ -171,3 +171,6 @@ registros-controle.json
 # QA-01: saída do Playwright
 playwright-report/
 test-results/
+
+# PROC-01: saída de npm run capturas
+capturas/

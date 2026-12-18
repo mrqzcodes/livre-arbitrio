@@ -11,7 +11,9 @@ export function focarTituloDaTela() {
   alvo.focus({ preventScroll: true });
 }
 
-const tentativasMaximas = 60;
+// 60 quadros, cerca de 1 s a 60 Hz. O requestAnimationFrame pausa com a aba em
+// segundo plano: o tempo real pode passar disso, e a espera retoma na volta.
+const quadrosMaximosDeEspera = 60;
 
 // Ao mudar de tela, se o foco se perdeu (caiu no body), ele vai ao título da
 // tela de destino. A tela pode carregar depois: espera até ~1 s pelo h1 e, se
@@ -25,7 +27,7 @@ export function focarTituloSeFocoPerdido(): () => void {
     const ativo = document.activeElement;
     if (ativo && ativo !== document.body) return;
     tentativa += 1;
-    if (document.querySelector('h1') || tentativa >= tentativasMaximas) {
+    if (document.querySelector('h1') || tentativa >= quadrosMaximosDeEspera) {
       focarTituloDaTela();
       return;
     }

@@ -117,7 +117,7 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     it('ordem dentro das seções: prazo mais próximo e escolha mais recente', async () => {
       await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema, largura);
       // Os links vêm na ordem do documento: as quatro seções, uma depois da outra.
-      const nomes = screen.getAllByRole('link').map((l) => nomeDoLink(l));
+      const nomes = screen.getAllByRole('link').map(nomeDoLink);
       expect(nomes).toHaveLength(9);
       // Aguardando e Antes do prazo: o prazo mais próximo primeiro.
       expect(nomes[0]).toContain('Aguardando primeira.');

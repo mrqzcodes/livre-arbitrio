@@ -54,6 +54,37 @@ describe('focarTituloSeFocoPerdido', () => {
     expect(document.activeElement?.getAttribute('role')).toBe('main');
   });
 
+  it('sem h1, antes do limite, o foco não vai ao main', () => {
+    document.body.innerHTML = '<main role="main"></main>';
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(500);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('a pessoa foca um elemento durante a espera: o h1 não rouba o foco', () => {
+    document.body.innerHTML =
+      '<main role="main"><button id="b">b</button></main>';
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(50);
+    document.getElementById('b')?.focus();
+    document.body.innerHTML =
+      '<main role="main"><h1>x</h1><button id="b">b</button></main>';
+    document.getElementById('b')?.focus();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('b');
+  });
+
+  it('o aviso toma o foco depois da chamada: o h1 não rouba o foco', () => {
+    document.body.innerHTML = '<main role="main"></main>';
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(50);
+    document.body.innerHTML =
+      '<main role="main"><h1>x</h1><p id="aviso" tabindex="-1">ok</p></main>';
+    document.getElementById('aviso')?.focus();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('aviso');
+  });
+
   it('o cancelamento impede o foco', () => {
     document.body.innerHTML = '<main role="main"><h1>x</h1></main>';
     focarTituloSeFocoPerdido()();

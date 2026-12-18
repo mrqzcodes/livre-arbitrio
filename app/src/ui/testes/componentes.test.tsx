@@ -319,11 +319,11 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
   });
 
   it.each([
-    ['sem erro', undefined, 46],
-    ['com erro', 'Erro', 44],
+    ['sem erro', undefined, campoDeTexto.borda],
+    ['com erro', 'Erro', campoDeTexto.bordaDeErro],
   ])(
     'uma linha %s: o campo ocupa a caixa de 48 px (alvo de 44 px)',
-    async (_nome, erro, esperado) => {
+    async (_nome, erro, borda) => {
       await noTema(
         tema,
         <CampoDeTexto
@@ -336,7 +336,8 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
       const estilo = StyleSheet.flatten(
         screen.getByLabelText('Descrição').props.style,
       );
-      expect(estilo.minHeight).toBeGreaterThanOrEqual(esperado);
+      // 46 sem erro (borda de 1 px) e 44 com erro (borda de 2 px).
+      expect(estilo.minHeight).toBe(campoDeTexto.alturaMinima - 2 * borda);
       expect(estilo.minHeight).toBeGreaterThanOrEqual(alvoMinimo);
     },
   );

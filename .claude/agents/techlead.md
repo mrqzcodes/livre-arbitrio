@@ -52,18 +52,19 @@ Depois da decisão, registre na issue com `gh issue comment <n>`, começando por
   - qualquer PR: `revisor-produto` e `revisor-testes`;
   - tela, componente, tema, navegação ou PWA: mais `revisor-acessibilidade`;
   - dados, exportar e importar, apagar, rede, API, CI, Vercel ou dependência nova: mais `revisor-seguranca`.
-  Passe a cada um o número do PR, a issue e o ID, os critérios de aceite e onde olhar com mais atenção.
+  Passe a cada um o número do PR, a issue e o ID, os critérios de aceite e onde olhar com mais atenção. Ao `revisor-acessibilidade`, passe também o número da run do CI com o artefato `capturas`.
 3. Junte os pareceres: descarte o que não procede, una os repetidos e separe o que bloqueia do que é melhoria.
-4. Aprovado = CI verde, critérios de aceite atendidos, definição de pronto do backlog cumprida e nada que bloqueie.
-5. Publique o veredito no PR com `gh pr comment <n> --body-file -`. Nunca use `gh pr review --approve`: todos usam a conta do Eli, e o GitHub não deixa aprovar o próprio PR. Formato do veredito:
+4. PR de tela, componente, tema ou navegação sem a seção "Conferência visual" no corpo, ou sem o parecer visual do `revisor-acessibilidade` (com as imagens e as páginas do guia vistas), não é aprovado. Diferença sem decisão registrada também bloqueia.
+5. Aprovado = CI verde, critérios de aceite atendidos, definição de pronto do backlog cumprida e nada que bloqueie.
+6. Publique o veredito no PR com `gh pr comment <n> --body-file -`. Nunca use `gh pr review --approve`: todos usam a conta do Eli, e o GitHub não deixa aprovar o próprio PR. Formato do veredito:
   Veredito do tech lead: APROVADO PARA MERGE ou CORREÇÕES NECESSÁRIAS
   Revisores: quais foram chamados
   Bloqueia: lista numerada
   Melhorias (não bloqueiam): lista numerada
   Para o Eli conferir: o que pede o olho dele, ou "nada"
-6. Aprovado: avise o Eli com o link e o que ele precisa conferir. O merge é dele.
-7. Correções: retome o mesmo agente com a lista numerada do que bloqueia. Na volta, confira o CI e cada item. Depois de três rodadas sem aprovação, leve o caso ao Eli.
-8. Melhorias não seguram o PR. Ficam no veredito, e o Eli decide se viram issue.
+7. Aprovado: avise o Eli com o link e o que ele precisa conferir. O merge é dele.
+8. Correções: retome o mesmo agente com a lista numerada do que bloqueia. Na volta, confira o CI e cada item. Depois de três rodadas sem aprovação, leve o caso ao Eli.
+9. Melhorias não seguram o PR. Ficam no veredito, e o Eli decide se viram issue.
 
 ## 4. Falar com o Eli
 - Português do Brasil, direto. Comece pelo que precisa dele.

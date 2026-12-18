@@ -69,6 +69,21 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: app
       - run: npm run e2e
+      # PROC-01: reaproveita o build do e2e (app/dist). Não bloqueia o PR: a falha
+      # de uma tela vira aviso no log.
+      - name: Capturas das telas (conferência visual)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/capturas.mjs
+      - name: Publicar capturas
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas
+          path: capturas
+          if-no-files-found: warn
+          retention-days: 14
       - name: Relatório do Playwright (só em falha)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

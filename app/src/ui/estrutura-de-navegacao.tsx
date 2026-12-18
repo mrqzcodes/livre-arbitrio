@@ -132,11 +132,17 @@ function MenuLateral({
 
 type PropsDoCelular = {
   faixa?: ReactNode;
+  conteudoPronto: boolean;
   children: ReactNode;
   rolagemPropria: boolean;
 };
 
-function Celular({ faixa, children, rolagemPropria }: PropsDoCelular) {
+function Celular({
+  faixa,
+  conteudoPronto,
+  children,
+  rolagemPropria,
+}: PropsDoCelular) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const caminho = usePathname();
@@ -240,7 +246,9 @@ function Celular({ faixa, children, rolagemPropria }: PropsDoCelular) {
       >
         <View role="main" style={estilos.conteudo}>
           {faixa}
-          <Rolagem propria={rolagemPropria}>{children}</Rolagem>
+          {conteudoPronto ? (
+            <Rolagem propria={rolagemPropria}>{children}</Rolagem>
+          ) : null}
         </View>
       </View>
       {aberto && (
@@ -257,6 +265,10 @@ function Celular({ faixa, children, rolagemPropria }: PropsDoCelular) {
 type Props = {
   // Faixa compacta das baterias (só no celular), abaixo do cabeçalho.
   faixa?: ReactNode;
+  // Falso enquanto a faixa espera a primeira leitura do diário: a área não
+  // aparece antes dela, para a tela não se deslocar quando a faixa entra
+  // (VF-20). Vale só no celular; no computador a faixa fica no cabeçalho da tela.
+  conteudoPronto?: boolean;
   // A página tem uma lista virtualizada que é o seu rolador (Linha do tempo).
   rolagemPropria?: boolean;
   children: ReactNode;
@@ -266,6 +278,7 @@ type Props = {
 // com a logo e o botão do menu, que abre por cima da tela.
 export function EstruturaDeNavegacao({
   faixa,
+  conteudoPronto = true,
   rolagemPropria = false,
   children,
 }: Props) {
@@ -275,7 +288,11 @@ export function EstruturaDeNavegacao({
     );
   }
   return (
-    <Celular faixa={faixa} rolagemPropria={rolagemPropria}>
+    <Celular
+      faixa={faixa}
+      conteudoPronto={conteudoPronto}
+      rolagemPropria={rolagemPropria}
+    >
       {children}
     </Celular>
   );

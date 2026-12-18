@@ -235,8 +235,8 @@ function Celular({ faixa, children, rolagemPropria }: PropsDoCelular) {
         importantForAccessibility={escondido}
         style={estilos.conteudo}
       >
-        {faixa}
         <View role="main" style={estilos.conteudo}>
+          {faixa}
           <Rolagem propria={rolagemPropria}>{children}</Rolagem>
         </View>
       </View>

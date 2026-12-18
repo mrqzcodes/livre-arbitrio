@@ -116,8 +116,8 @@ function CorpoDoCartao({
   return (
     <Pressable
       role="link"
-      // O nome junta tipo, dia, texto e situação (D-04).
-      accessibilityLabel={`${tipoDiaEHora(registro)}. ${texto === '' ? textoSemAnotacao : texto}${linha ? `. ${linha.texto}` : ''}`}
+      // Sem accessibilityLabel: o nome vem do conteúdo (tipo, dia, texto e
+      // situação, D-04) e por isso contém o texto visível (WCAG 2.5.3).
       {...resto}
       {...eventos}
       style={[estilos.link, estiloDeFoco(cores, focado)]}

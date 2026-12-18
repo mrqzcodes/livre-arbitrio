@@ -34,7 +34,15 @@ async function abrirPeloMenu(pagina) {
 // Cada bateria inteira dentro da janela na largura (na altura também, salvo se
 // empilhadas: aí a página rola na vertical) e sem rolagem lateral. O rótulo
 // nunca fica abaixo de 16 px de tamanho efetivo (fonte vezes a escala).
-async function semCorte(pagina, { rolaNaVertical }) {
+// Depois de setViewportSize o layout assenta um instante depois: a medida
+// repete até passar (toPass), em vez de oscilar.
+async function semCorte(pagina, opcoes) {
+  await expect(() => medirSemCorte(pagina, opcoes)).toPass({
+    timeout: 10_000,
+  });
+}
+
+async function medirSemCorte(pagina, { rolaNaVertical }) {
   const { leve, pesado } = baterias(pagina);
   await expect(leve).toBeVisible();
   const janela = pagina.viewportSize();

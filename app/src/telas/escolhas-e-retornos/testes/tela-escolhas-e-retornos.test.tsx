@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
@@ -116,9 +117,7 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     it('ordem dentro das seções: prazo mais próximo e escolha mais recente', async () => {
       await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema, largura);
       // Os links vêm na ordem do documento: as quatro seções, uma depois da outra.
-      const nomes = screen
-        .getAllByRole('link')
-        .map((l) => l.props.accessibilityLabel as string);
+      const nomes = screen.getAllByRole('link').map(nomeDoLink);
       expect(nomes).toHaveLength(9);
       // Aguardando e Antes do prazo: o prazo mais próximo primeiro.
       expect(nomes[0]).toContain('Aguardando primeira.');
@@ -139,8 +138,9 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     const link = screen.getByRole('link', {
       name: /Aguardando primeira\./,
     });
-    expect(link.props.accessibilityLabel).toBe(
-      'Escolha · 10 de novembro, 09h00. Aguardando primeira.. Prazo: 17 de novembro',
+    expect(link.props.accessibilityLabel).toBeUndefined();
+    expect(nomeDoLink(link)).toBe(
+      'Escolha · 10 de novembro, 09h00 Aguardando primeira. Prazo: 17 de novembro',
     );
     expect(link.props.href).toEqual({
       pathname: '/registro',
@@ -198,11 +198,19 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
   it('o retorno não tem linha de situação nem "Responder"', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
     const retorno = screen.getByRole('link', { name: /Retorno da recente\./ });
-    expect(retorno.props.accessibilityLabel).toBe(
-      'Retorno · 16 de novembro, 09h00. Retorno da recente.',
+    expect(nomeDoLink(retorno)).toBe(
+      'Retorno · 16 de novembro, 09h00 Retorno da recente.',
     );
   });
 });
+
+// Sem accessibilityLabel, o nome vem do conteúdo: os textos visíveis do link,
+// na ordem, separados por espaço (como o navegador monta o nome).
+const nomeDoLink = (link: Parameters<typeof within>[0]) =>
+  within(link)
+    .getAllByText(/./)
+    .map((texto) => [texto.props.children].flat().join(''))
+    .join(' ');
 
 describe('Seções que somem e área vazia', () => {
   it('seção sem escolhas não aparece', async () => {

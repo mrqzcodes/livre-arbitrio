@@ -31,7 +31,7 @@ describe('fontes dentro do app', () => {
 
   it('todo url() do @font-face é caminho da própria origem e o arquivo existe', () => {
     const urls = [...cssDasFontes.matchAll(/url\('([^']+)'\)/g)].map(
-      (m) => m[1] ?? '',
+      (correspondencia) => correspondencia[1] ?? '',
     );
     expect(urls).toHaveLength(3);
     for (const url of urls) {

@@ -30,41 +30,41 @@ function dependencias(
 
 describe('iniciarPwa', () => {
   it('registra o service worker e pede quando a preferência não existe', async () => {
-    const d = dependencias(async () => undefined);
-    await iniciarPwa(d);
-    expect(d.registrar).toHaveBeenCalledTimes(1);
-    expect(d.repositorio.lerPreferencia).toHaveBeenCalledWith(
+    const dependenciasFalsas = dependencias(async () => undefined);
+    await iniciarPwa(dependenciasFalsas);
+    expect(dependenciasFalsas.registrar).toHaveBeenCalledTimes(1);
+    expect(dependenciasFalsas.repositorio.lerPreferencia).toHaveBeenCalledWith(
       'armazenamento_persistente',
     );
-    expect(d.pedir).toHaveBeenCalledTimes(1);
+    expect(dependenciasFalsas.pedir).toHaveBeenCalledTimes(1);
   });
 
   it('pede quando a preferência vale false', async () => {
-    const d = dependencias(async () => false);
-    await iniciarPwa(d);
-    expect(d.pedir).toHaveBeenCalledTimes(1);
+    const dependenciasFalsas = dependencias(async () => false);
+    await iniciarPwa(dependenciasFalsas);
+    expect(dependenciasFalsas.pedir).toHaveBeenCalledTimes(1);
   });
 
   it('não pede quando a preferência vale true', async () => {
-    const d = dependencias(async () => true);
-    await iniciarPwa(d);
-    expect(d.registrar).toHaveBeenCalledTimes(1);
-    expect(d.pedir).not.toHaveBeenCalled();
+    const dependenciasFalsas = dependencias(async () => true);
+    await iniciarPwa(dependenciasFalsas);
+    expect(dependenciasFalsas.registrar).toHaveBeenCalledTimes(1);
+    expect(dependenciasFalsas.pedir).not.toHaveBeenCalled();
   });
 
   it('nada quebra se a leitura falhar, e não pede', async () => {
-    const d = dependencias(async () => {
+    const dependenciasFalsas = dependencias(async () => {
       throw new Error('falha');
     });
-    await expect(iniciarPwa(d)).resolves.toBeUndefined();
-    expect(d.pedir).not.toHaveBeenCalled();
+    await expect(iniciarPwa(dependenciasFalsas)).resolves.toBeUndefined();
+    expect(dependenciasFalsas.pedir).not.toHaveBeenCalled();
   });
 
   it('nada quebra se o registro falhar, e ainda cuida do pedido', async () => {
-    const d = dependencias(async () => undefined);
-    d.registrar.mockRejectedValue(new Error('falha'));
-    await expect(iniciarPwa(d)).resolves.toBeUndefined();
-    expect(d.pedir).toHaveBeenCalledTimes(1);
+    const dependenciasFalsas = dependencias(async () => undefined);
+    dependenciasFalsas.registrar.mockRejectedValue(new Error('falha'));
+    await expect(iniciarPwa(dependenciasFalsas)).resolves.toBeUndefined();
+    expect(dependenciasFalsas.pedir).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -88,14 +88,16 @@ const botao = () =>
 const itens = () => Array.from(document.querySelectorAll<HTMLElement>('a'));
 const emInerte = () =>
   Array.from(document.querySelectorAll('[inert]')).map(
-    (e) => e.textContent ?? '',
+    (item) => item.textContent ?? '',
   );
 
 async function violacoes() {
   const resultado = await axe.run(document.body, {
     rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 describe('faixa das baterias no celular', () => {
@@ -131,7 +133,7 @@ describe('menu do celular na web', () => {
     await act(async () => usuario.keyboard('{Enter}'));
     expect(botao().getAttribute('aria-label')).toBe('Fechar menu');
     expect(botao().getAttribute('aria-expanded')).toBe('true');
-    expect(itens().map((a) => a.textContent)).toEqual([
+    expect(itens().map((item) => item.textContent)).toEqual([
       'Meu diário',
       'Escolhas e retornos',
       'Leituras',
@@ -150,9 +152,9 @@ describe('menu do celular na web', () => {
     await act(async () => usuario.click(botao()));
     const ordem = [botao(), ...itens()];
     // Do primeiro item até o último, e daí de volta ao botão.
-    for (let i = 1; i < itens().length; i++) {
+    for (let indice = 1; indice < itens().length; indice++) {
       await act(async () => usuario.tab());
-      expect(document.activeElement).toBe(itens()[i]);
+      expect(document.activeElement).toBe(itens()[indice]);
     }
     await act(async () => usuario.tab());
     expect(document.activeElement).toBe(botao());
@@ -212,7 +214,7 @@ describe('menu lateral na web', () => {
           ?.getAttribute('aria-label'),
       ).toBe('Menu');
       const logos = Array.from(document.querySelectorAll('img'));
-      expect(logos.map((i) => i.getAttribute('alt'))).toEqual([
+      expect(logos.map((logo) => logo.getAttribute('alt'))).toEqual([
         'Livre Arbítrio',
         'Livre Arbítrio',
       ]);

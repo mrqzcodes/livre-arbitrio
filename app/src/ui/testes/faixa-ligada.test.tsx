@@ -26,15 +26,15 @@ function fonteFalsa() {
   let ouvinte: Ouvinte = () => {};
   let falhar: (e: unknown) => void = () => {};
   const fonte: FonteDeRegistros = {
-    observarRegistros: (o, f) => {
-      ouvinte = o;
-      falhar = f ?? (() => {});
+    observarRegistros: (ouvinteRecebido, aoFalhar) => {
+      ouvinte = ouvinteRecebido;
+      falhar = aoFalhar ?? (() => {});
       return () => {};
     },
   };
   return {
     fonte,
-    emitir: (r: RegistroCompleto[]) => act(() => ouvinte(r)),
+    emitir: (registros: RegistroCompleto[]) => act(() => ouvinte(registros)),
     falhar: () => act(() => falhar(new Error('texto do registro'))),
   };
 }
@@ -55,7 +55,7 @@ function esperado(registros: RegistroCompleto[]) {
   return valor;
 }
 
-const nomeLeve = (n: number) => ({ name: `Leve ${n}%` });
+const nomeLeve = (percentual: number) => ({ name: `Leve ${percentual}%` });
 
 describe('faixa ligada aos dados', () => {
   it('mostra os percentuais das regras da R-04 para os mesmos registros', async () => {
@@ -107,13 +107,13 @@ describe('faixa ligada aos dados', () => {
 
   it('falha: nada aparece e nada vai ao console', async () => {
     const espioes = (['log', 'warn', 'error', 'info', 'debug'] as const).map(
-      (m) => jest.spyOn(console, m).mockImplementation(() => {}),
+      (metodo) => jest.spyOn(console, metodo).mockImplementation(() => {}),
     );
     const { fonte, falhar } = fonteFalsa();
     await montar(fonte);
     await falhar();
     expect(screen.queryAllByRole('img')).toHaveLength(0);
-    for (const e of espioes) expect(e).not.toHaveBeenCalled();
-    espioes.forEach((e) => e.mockRestore());
+    for (const espiao of espioes) expect(espiao).not.toHaveBeenCalled();
+    espioes.forEach((espiao) => espiao.mockRestore());
   });
 });

@@ -38,13 +38,13 @@ async function ler(navegador, { reduzir, tema }) {
   const ondas = await pagina.evaluate(() =>
     [...document.querySelectorAll('[data-testid="onda"]')].map((onda) => {
       const animacoes = onda.getAnimations();
-      const a = animacoes[0];
+      const animacao = animacoes[0];
       return {
         largura: Math.round(onda.getBoundingClientRect().width),
         quantas: animacoes.length,
-        estado: a ? a.playState : null,
-        ciclo: a ? a.effect.getTiming().duration : null,
-        repeticoes: a ? a.effect.getTiming().iterations : null,
+        estado: animacao ? animacao.playState : null,
+        ciclo: animacao ? animacao.effect.getTiming().duration : null,
+        repeticoes: animacao ? animacao.effect.getTiming().iterations : null,
         rotulo: onda.closest('[role="img"]')?.getAttribute('aria-label'),
       };
     }),
@@ -60,33 +60,33 @@ try {
     const solto = await ler(navegador, { reduzir: false, tema });
     const parado = await ler(navegador, { reduzir: true, tema });
 
-    const larguras = new Set(solto.map((o) => o.largura));
+    const larguras = new Set(solto.map((onda) => onda.largura));
     if (larguras.size < 3)
       falhas.push(`${tema}: só ${larguras.size} tamanhos de onda`);
 
     // Algumas baterias do catálogo são as do caso emMovimento={false}.
-    const pausadas = solto.filter((o) => o.estado === 'paused');
-    const rodando = solto.filter((o) => o.estado === 'running');
+    const pausadas = solto.filter((onda) => onda.estado === 'paused');
+    const rodando = solto.filter((onda) => onda.estado === 'running');
     if (pausadas.length === 0)
       falhas.push(`${tema}: nenhuma onda pausada (emMovimento={false})`);
     if (rodando.length === 0) falhas.push(`${tema}: nenhuma onda rodando`);
     if (rodando.length + pausadas.length !== solto.length)
       falhas.push(`${tema}: onda sem animação com o movimento ligado`);
 
-    for (const o of solto) {
-      if (o.quantas !== 1)
-        falhas.push(`${tema}: ${o.rotulo}: ${o.quantas} animações`);
-      if (o.repeticoes !== Infinity)
-        falhas.push(`${tema}: ${o.rotulo}: animação não é infinita`);
-      const esperado = o.rotulo?.startsWith('Leve') ? 4400 : 5800;
-      if (o.ciclo !== esperado)
+    for (const onda of solto) {
+      if (onda.quantas !== 1)
+        falhas.push(`${tema}: ${onda.rotulo}: ${onda.quantas} animações`);
+      if (onda.repeticoes !== Infinity)
+        falhas.push(`${tema}: ${onda.rotulo}: animação não é infinita`);
+      const esperado = onda.rotulo?.startsWith('Leve') ? 4400 : 5800;
+      if (onda.ciclo !== esperado)
         falhas.push(
-          `${tema}: ${o.rotulo}: ciclo ${o.ciclo} ms, esperado ${esperado}`,
+          `${tema}: ${onda.rotulo}: ciclo ${onda.ciclo} ms, esperado ${esperado}`,
         );
     }
-    for (const o of parado)
-      if (o.quantas !== 0)
-        falhas.push(`${tema}: ${o.rotulo}: animação com reduzir movimento`);
+    for (const onda of parado)
+      if (onda.quantas !== 0)
+        falhas.push(`${tema}: ${onda.rotulo}: animação com reduzir movimento`);
 
     console.log(
       `${tema}: ${solto.length} ondas, ${rodando.length} rodando, ${pausadas.length} pausadas`,

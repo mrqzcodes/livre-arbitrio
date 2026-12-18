@@ -73,7 +73,9 @@ export function abaEstaAtiva(aba: Aba, caminho: string) {
 let ultimoDestino = '/meu-diario';
 
 export function guardarAba(caminho: string) {
-  const aba = abasDoDiario.find((a) => abaEstaAtiva(a, caminho));
+  const aba = abasDoDiario.find((abaDoDiario) =>
+    abaEstaAtiva(abaDoDiario, caminho),
+  );
   if (aba) ultimoDestino = aba.href;
 }
 

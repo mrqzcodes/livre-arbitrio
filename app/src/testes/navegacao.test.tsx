@@ -74,7 +74,7 @@ describe('celular', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
     const ordem = screen
       .getAllByRole('link')
-      .map((l) => within(l).getByText(/./).props.children);
+      .map((link) => within(link).getByText(/./).props.children);
     expect(ordem).toEqual(nomesDasAreas);
     expect(
       screen.getByRole('link', { name: 'Pilares' }).props['aria-current'],
@@ -217,7 +217,7 @@ describe('320 px', () => {
 // está na tela.
 async function esperarALeitura() {
   await act(async () => {
-    for (let i = 0; i < 20; i += 1) {
+    for (let indice = 0; indice < 20; indice += 1) {
       jest.runOnlyPendingTimers();
       await Promise.resolve();
     }
@@ -236,8 +236,12 @@ const todasAsAreas = [
   '/privacidade-e-dados',
 ];
 
-const areasDoDiario = todasAsAreas.filter((r) => r.startsWith('/meu-diario'));
-const outrasAreas = todasAsAreas.filter((r) => !r.startsWith('/meu-diario'));
+const areasDoDiario = todasAsAreas.filter((rota) =>
+  rota.startsWith('/meu-diario'),
+);
+const outrasAreas = todasAsAreas.filter(
+  (rota) => !rota.startsWith('/meu-diario'),
+);
 
 describe('faixa das baterias nas áreas', () => {
   it.each(outrasAreas)('no celular aparece uma vez em %s', async (rota) => {
@@ -259,7 +263,7 @@ describe('faixa das baterias nas áreas', () => {
     expect(screen.getAllByRole('img', { name: /^Pesado/ })).toHaveLength(1);
     const alturas = screen
       .getAllByTestId('corpo', { hidden: true })
-      .map((c) => StyleSheet.flatten(c.props.style).height);
+      .map((corpo) => StyleSheet.flatten(corpo.props.style).height);
     expect(alturas).toEqual([114, 114]);
     expect(screen.queryByTestId('divisoria')).toBeNull();
   }
@@ -322,13 +326,13 @@ describe('faixa das baterias nas áreas', () => {
 // virtualizada é o único rolador (`rolagemPropria`); com um ScrollView por fora
 // ela renderizaria os 5.000 registros de uma vez.
 function rolosAcima(no: { parent: unknown } | null) {
-  let n = 0;
+  let quantidadeDeRolos = 0;
   let atual = no?.parent as { type?: unknown; parent: unknown } | null;
   while (atual) {
-    if (atual.type === 'RCTScrollView') n += 1;
+    if (atual.type === 'RCTScrollView') quantidadeDeRolos += 1;
     atual = atual.parent as typeof atual;
   }
-  return n;
+  return quantidadeDeRolos;
 }
 
 describe.each([390, 1280])(

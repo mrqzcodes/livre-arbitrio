@@ -14,14 +14,14 @@ const semC2pa = (svg: string) =>
 // Pedaços (chunks) de um PNG: [tipo, bytes].
 function pedacos(arquivo: Buffer): [string, Buffer][] {
   const saida: [string, Buffer][] = [];
-  let p = 8;
-  while (p < arquivo.length) {
-    const tamanho = arquivo.readUInt32BE(p);
+  let posicao = 8;
+  while (posicao < arquivo.length) {
+    const tamanho = arquivo.readUInt32BE(posicao);
     saida.push([
-      arquivo.subarray(p + 4, p + 8).toString('latin1'),
-      arquivo.subarray(p + 8, p + 8 + tamanho),
+      arquivo.subarray(posicao + 4, posicao + 8).toString('latin1'),
+      arquivo.subarray(posicao + 8, posicao + 8 + tamanho),
     ]);
-    p += 12 + tamanho;
+    posicao += 12 + tamanho;
   }
   return saida;
 }
@@ -49,11 +49,12 @@ describe.each([
   const copia = readFileSync(noApp(nome));
   const original = readFileSync(noD01(nome));
   it('não tem o pedaço C2PA (caBX) nem o texto c2pa', () => {
-    expect(pedacos(copia).map(([t]) => t)).not.toContain('caBX');
+    expect(pedacos(copia).map(([tipo]) => tipo)).not.toContain('caBX');
     expect(copia.toString('latin1')).not.toMatch(/c2pa|jumb/i);
   });
   it('os pixels (IHDR e IDAT) são idênticos ao original', () => {
-    const util = (b: Buffer) => pedacos(b).filter(([t]) => t !== 'caBX');
+    const util = (arquivoPng: Buffer) =>
+      pedacos(arquivoPng).filter(([tipo]) => tipo !== 'caBX');
     expect(util(copia)).toEqual(util(original));
   });
 });
@@ -76,22 +77,26 @@ describe('manifesto', () => {
     expect(manifesto.display).toBe('standalone');
   });
   it('tem os ícones de 192, 512 e o adaptável, todos existentes', () => {
-    const porFinalidade = (f: string) =>
-      manifesto.icons.filter((i: { purpose: string }) => i.purpose === f);
-    expect(porFinalidade('any').map((i: { sizes: string }) => i.sizes)).toEqual(
-      ['192x192', '512x512'],
-    );
+    const porFinalidade = (finalidade: string) =>
+      manifesto.icons.filter(
+        (icone: { purpose: string }) => icone.purpose === finalidade,
+      );
+    expect(
+      porFinalidade('any').map((icone: { sizes: string }) => icone.sizes),
+    ).toEqual(['192x192', '512x512']);
     expect(porFinalidade('maskable')).toHaveLength(1);
-    for (const i of manifesto.icons) {
+    for (const icone of manifesto.icons) {
       expect(() =>
-        readFileSync(join(raiz, 'app', 'public', i.src)),
+        readFileSync(join(raiz, 'app', 'public', icone.src)),
       ).not.toThrow();
     }
   });
   it('o sizes de cada ícone bate com o tamanho real do PNG', () => {
-    for (const i of manifesto.icons) {
-      const png = readFileSync(join(raiz, 'app', 'public', i.src));
-      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(i.sizes);
+    for (const icone of manifesto.icons) {
+      const png = readFileSync(join(raiz, 'app', 'public', icone.src));
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(
+        icone.sizes,
+      );
     }
   });
 });

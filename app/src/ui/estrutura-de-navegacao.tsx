@@ -149,7 +149,10 @@ function Celular({ faixa, children, rolagemPropria }: PropsDoCelular) {
   const jaAbriu = useRef(false);
   const web = Platform.OS === 'web';
 
-  const alternar = useCallback(() => definirAberto((v) => !v), []);
+  const alternar = useCallback(
+    () => definirAberto((estavaAberto) => !estavaAberto),
+    [],
+  );
 
   // Mudou de área: o menu fecha.
   useEffect(() => definirAberto(false), [caminho]);

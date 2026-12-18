@@ -30,9 +30,9 @@ function simularEsquema(escuro: boolean, reduzirMovimento: boolean) {
 const montadas: { react: Root; raiz: HTMLElement }[] = [];
 
 afterEach(async () => {
-  for (const m of montadas.splice(0)) {
-    await act(async () => m.react.unmount());
-    m.raiz.remove();
+  for (const montada of montadas.splice(0)) {
+    await act(async () => montada.react.unmount());
+    montada.raiz.remove();
   }
 });
 
@@ -75,7 +75,7 @@ describe('bateria sem valor no web', () => {
       ).not.toBeNull();
       const tracos = Array.from(
         raiz.querySelectorAll('[aria-hidden="true"]'),
-      ).filter((e) => e.textContent === 'Leve —');
+      ).filter((elemento) => elemento.textContent === 'Leve —');
       expect(tracos).toHaveLength(1);
     },
   );
@@ -132,8 +132,8 @@ describe('bateria sem valor no web', () => {
         </>,
         escuro,
       );
-      const r = await axe.run(raiz);
-      expect(r.violations).toEqual([]);
+      const resultadoDoAxe = await axe.run(raiz);
+      expect(resultadoDoAxe.violations).toEqual([]);
     },
   );
 });

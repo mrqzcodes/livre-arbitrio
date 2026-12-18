@@ -26,11 +26,12 @@ export function selecaoDeEmocoesValida(
 // Instrução e contador: na tela Novo registro ficam no título e no rodapé fixo
 // do diálogo (D-02); sozinho, o seletor os traz no corpo.
 export const instrucaoDeEmocoes = 'Marque uma ou mais emoções.';
-export const contadorDeEmocoes = (n: number) =>
-  `${n} ${n === 1 ? 'emoção marcada' : 'emoções marcadas'}`;
+export const contadorDeEmocoes = (quantidade: number) =>
+  `${quantidade} ${quantidade === 1 ? 'emoção marcada' : 'emoções marcadas'}`;
 
 // Nomes do catálogo vêm em minúscula; a interface mostra com inicial maiúscula.
-const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const maiuscula = (texto: string) =>
+  texto.charAt(0).toUpperCase() + texto.slice(1);
 
 const GRUPOS = [
   { grupo: 'leve', titulo: 'Leves' },
@@ -59,11 +60,11 @@ export function SeletorDeEmocoes({
   const { cores } = useTema();
 
   const alternar = (codigo: string) => {
-    const existe = valor.some((v) => v.emocao === codigo);
+    const existe = valor.some((marcacao) => marcacao.emocao === codigo);
     aoMudar(
       ordenarEmocoes(
         existe
-          ? valor.filter((v) => v.emocao !== codigo)
+          ? valor.filter((marcacao) => marcacao.emocao !== codigo)
           : [...valor, { emocao: codigo }],
       ),
     );
@@ -105,14 +106,16 @@ export function SeletorDeEmocoes({
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}
           >
             {CATALOGO.emocoes
-              .filter((e) => e.grupo === grupo)
-              .map((e) => (
+              .filter((emocaoDoCatalogo) => emocaoDoCatalogo.grupo === grupo)
+              .map((emocaoDoCatalogo) => (
                 <Pilula
-                  key={e.codigo}
+                  key={emocaoDoCatalogo.codigo}
                   papel="botao"
-                  rotulo={maiuscula(e.nome)}
-                  selecionada={valor.some((v) => v.emocao === e.codigo)}
-                  aoAlternar={() => alternar(e.codigo)}
+                  rotulo={maiuscula(emocaoDoCatalogo.nome)}
+                  selecionada={valor.some(
+                    (marcacao) => marcacao.emocao === emocaoDoCatalogo.codigo,
+                  )}
+                  aoAlternar={() => alternar(emocaoDoCatalogo.codigo)}
                 />
               ))}
           </View>
@@ -140,10 +143,15 @@ export function SeletorDeEmocoes({
 // "Intensidade (opcional)" é da tela Novo registro (RG-03).
 export function IntensidadeDasEmocoes({ valor, aoMudar }: Props) {
   const { cores } = useTema();
-  const nomes = new Map(CATALOGO.emocoes.map((e) => [e.codigo, e.nome]));
-  const opcoes = CATALOGO.intensidades.map((i) => ({
-    valor: i.codigo,
-    rotulo: maiuscula(i.nome),
+  const nomes = new Map(
+    CATALOGO.emocoes.map((emocaoDoCatalogo) => [
+      emocaoDoCatalogo.codigo,
+      emocaoDoCatalogo.nome,
+    ]),
+  );
+  const opcoes = CATALOGO.intensidades.map((intensidadeDoCatalogo) => ({
+    valor: intensidadeDoCatalogo.codigo,
+    rotulo: maiuscula(intensidadeDoCatalogo.nome),
   }));
 
   return (
@@ -183,12 +191,12 @@ export function IntensidadeDasEmocoes({ valor, aoMudar }: Props) {
                 valor={item.intensidade}
                 aoMudar={(intensidade) =>
                   aoMudar(
-                    valor.map((v) =>
-                      v.emocao === item.emocao
+                    valor.map((marcacao) =>
+                      marcacao.emocao === item.emocao
                         ? intensidade === undefined
-                          ? { emocao: v.emocao }
-                          : { emocao: v.emocao, intensidade }
-                        : v,
+                          ? { emocao: marcacao.emocao }
+                          : { emocao: marcacao.emocao, intensidade }
+                        : marcacao,
                     ),
                   )
                 }

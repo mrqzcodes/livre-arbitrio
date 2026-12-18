@@ -12,20 +12,21 @@ type Ambiente = {
 function executar({ guardado, escuroNoAparelho, semMatchMedia }: Ambiente) {
   const atributos: Record<string, string> = {};
   const html = {
-    setAttribute: (k: string, v: string) => void (atributos[k] = v),
+    setAttribute: (chave: string, valor: string) =>
+      void (atributos[chave] = valor),
     style: { colorScheme: '' },
   };
   const localStorageFalso = {
-    getItem: (k: string) => {
+    getItem: (chave: string) => {
       if (guardado === 'erro') throw new Error('bloqueado');
-      return k === chaveDaPreferencia ? (guardado ?? null) : null;
+      return chave === chaveDaPreferencia ? (guardado ?? null) : null;
     },
   };
   const janela = semMatchMedia
     ? {}
     : {
-        matchMedia: (q: string) => ({
-          matches: q.includes('dark') && !!escuroNoAparelho,
+        matchMedia: (consulta: string) => ({
+          matches: consulta.includes('dark') && !!escuroNoAparelho,
         }),
       };
   new Function('localStorage', 'window', 'document', scriptDoTema)(

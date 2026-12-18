@@ -38,12 +38,13 @@ export function selecaoDePilarValida(valor: readonly ParteMarcada[]): boolean {
   return valor.length >= 1;
 }
 
-const contadorDoPilar = (n: number) => `${n} marcada${n === 1 ? '' : 's'}`;
+const contadorDoPilar = (quantidade: number) =>
+  `${quantidade} marcada${quantidade === 1 ? '' : 's'}`;
 // Instrução e contador: na tela Novo registro ficam no título e no rodapé fixo
 // do diálogo (D-02); sozinho, o seletor os traz no corpo.
 export const instrucaoDePilar = 'Marque uma ou mais partes.';
-export const contadorDePartes = (n: number) =>
-  `${n} ${n === 1 ? 'parte marcada' : 'partes marcadas'}`;
+export const contadorDePartes = (quantidade: number) =>
+  `${quantidade} ${quantidade === 1 ? 'parte marcada' : 'partes marcadas'}`;
 
 function LinhaDeParte({
   nome,
@@ -216,7 +217,7 @@ export function SeletorDePilarEParte({
   const { cores } = useTema();
   // Ao abrir, ficam abertos os pilares que já têm parte marcada.
   const [abertos, definirAbertos] = useState<ReadonlySet<string>>(
-    () => new Set(valor.map((v) => v.pilar)),
+    () => new Set(valor.map((marcacao) => marcacao.pilar)),
   );
 
   const alternarPilar = (codigo: string) =>
@@ -228,11 +229,16 @@ export function SeletorDePilarEParte({
     });
 
   const alternarParte = (pilar: string, parte: string) => {
-    const existe = valor.some((v) => v.pilar === pilar && v.parte === parte);
+    const existe = valor.some(
+      (marcacao) => marcacao.pilar === pilar && marcacao.parte === parte,
+    );
     aoMudar(
       ordenarPilares(
         existe
-          ? valor.filter((v) => !(v.pilar === pilar && v.parte === parte))
+          ? valor.filter(
+              (marcacao) =>
+                !(marcacao.pilar === pilar && marcacao.parte === parte),
+            )
           : [...valor, { pilar, parte }],
       ),
     );
@@ -254,7 +260,9 @@ export function SeletorDePilarEParte({
       )}
       {CATALOGO.pilares.map((pilar) => {
         const aberto = abertos.has(pilar.codigo);
-        const marcadas = valor.filter((v) => v.pilar === pilar.codigo).length;
+        const marcadas = valor.filter(
+          (marcacao) => marcacao.pilar === pilar.codigo,
+        ).length;
         return (
           <View
             key={pilar.codigo}
@@ -278,8 +286,9 @@ export function SeletorDePilarEParte({
                     nome={parte.nome}
                     ajuda={parte.ajuda}
                     marcada={valor.some(
-                      (v) =>
-                        v.pilar === pilar.codigo && v.parte === parte.codigo,
+                      (marcacao) =>
+                        marcacao.pilar === pilar.codigo &&
+                        marcacao.parte === parte.codigo,
                     )}
                     aoAlternar={() => alternarParte(pilar.codigo, parte.codigo)}
                   />

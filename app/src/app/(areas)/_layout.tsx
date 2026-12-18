@@ -12,18 +12,22 @@ export default function LayoutDasAreas() {
   const caminho = usePathname();
   const emMeuDiario =
     caminho === '/meu-diario' || caminho.startsWith('/meu-diario/');
-  // Ao mudar de tela, se o foco se perdeu, ele vai ao título da tela nova
-  // (WCAG 2.4.3); vale também ao sair do modo vitrine, quando o menu volta.
-  const anterior = useRef(caminho);
-  useEffect(() => {
-    if (anterior.current === caminho) return;
-    anterior.current = caminho;
-    return focarTituloSeFocoPerdido();
-  }, [caminho]);
   // No celular a faixa e a área entram juntas, quando a primeira leitura do
-  // diário chega (VF-20). Meu diário não tem a faixa e não espera.
+  // diário chega (VF-20). Meu diário não tem a faixa e não espera; no
+  // computador a faixa fica na tela e a área não espera por esta leitura.
   const emCelular = useLayoutDeCelular();
   const leitura = useLeituraDaFaixa(emCelular && caminho !== '/modo-vitrine');
+  const conteudoPronto =
+    !emCelular || emMeuDiario || leitura.estado !== 'carregando';
+  // Ao mudar de tela, se o foco se perdeu, ele vai ao título da tela nova
+  // (WCAG 2.4.3); vale também ao sair do modo vitrine, quando o menu volta. Só
+  // com a área já na tela: antes disso não há título para receber o foco.
+  const anterior = useRef(caminho);
+  useEffect(() => {
+    if (!conteudoPronto || anterior.current === caminho) return;
+    anterior.current = caminho;
+    return focarTituloSeFocoPerdido();
+  }, [caminho, conteudoPronto]);
   // Modo vitrine: tela cheia do app, sem menu, cabeçalho nem faixa (PV-02).
   if (caminho === '/modo-vitrine') return <Slot />;
   const emLinhaDoTempo =
@@ -31,7 +35,7 @@ export default function LayoutDasAreas() {
   return (
     <EstruturaDeNavegacao
       faixa={emMeuDiario ? undefined : <FaixaDaLeitura leitura={leitura} />}
-      conteudoPronto={emMeuDiario || leitura.estado !== 'carregando'}
+      conteudoPronto={conteudoPronto}
       rolagemPropria={emLinhaDoTempo}
     >
       <Slot />

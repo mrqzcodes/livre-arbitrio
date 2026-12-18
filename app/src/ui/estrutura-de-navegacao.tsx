@@ -106,9 +106,11 @@ function Rolagem({
 
 function MenuLateral({
   children,
+  conteudoPronto,
   rolagemPropria,
 }: {
   children: ReactNode;
+  conteudoPronto: boolean;
   rolagemPropria: boolean;
 }) {
   const estilos = useEstilos();
@@ -124,7 +126,9 @@ function MenuLateral({
         </ScrollView>
       </View>
       <View role="main" style={estilos.principal}>
-        <Rolagem propria={rolagemPropria}>{children}</Rolagem>
+        {conteudoPronto ? (
+          <Rolagem propria={rolagemPropria}>{children}</Rolagem>
+        ) : null}
       </View>
     </View>
   );
@@ -267,7 +271,8 @@ type Props = {
   faixa?: ReactNode;
   // Falso enquanto a faixa espera a primeira leitura do diário: a área não
   // aparece antes dela, para a tela não se deslocar quando a faixa entra
-  // (VF-20). Vale só no celular; no computador a faixa fica no cabeçalho da tela.
+  // (VF-20). O layout das áreas só o deixa falso no celular; no computador a
+  // faixa é da tela e ela mesma espera a leitura.
   conteudoPronto?: boolean;
   // A página tem uma lista virtualizada que é o seu rolador (Linha do tempo).
   rolagemPropria?: boolean;
@@ -284,7 +289,12 @@ export function EstruturaDeNavegacao({
 }: Props) {
   if (!useLayoutDeCelular()) {
     return (
-      <MenuLateral rolagemPropria={rolagemPropria}>{children}</MenuLateral>
+      <MenuLateral
+        conteudoPronto={conteudoPronto}
+        rolagemPropria={rolagemPropria}
+      >
+        {children}
+      </MenuLateral>
     );
   }
   return (

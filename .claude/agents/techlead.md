@@ -52,7 +52,7 @@ Depois da decisão, registre na issue com `gh issue comment <n>`, começando por
   - qualquer PR: `revisor-produto` e `revisor-testes`;
   - tela, componente, tema, navegação ou PWA: mais `revisor-acessibilidade`;
   - dados, exportar e importar, apagar, rede, API, CI, Vercel ou dependência nova: mais `revisor-seguranca`.
-  Passe a cada um o número do PR, a issue e o ID, os critérios de aceite e onde olhar com mais atenção. Ao `revisor-acessibilidade`, passe também o número da run do CI com o artefato `capturas`.
+  Passe a cada um o número do PR, a issue e o ID, os critérios de aceite e onde olhar com mais atenção. Só chame o `revisor-acessibilidade` depois que o CI terminar (o artefato `capturas` só existe então). Passe a ele também o número da run do CI com o artefato `capturas`.
 3. Junte os pareceres: descarte o que não procede, una os repetidos e separe o que bloqueia do que é melhoria.
 4. PR de tela, componente, tema ou navegação sem a seção "Conferência visual" no corpo, ou sem o parecer visual do `revisor-acessibilidade` (com as imagens e as páginas do guia vistas), não é aprovado. Diferença sem decisão registrada também bloqueia.
 5. Aprovado = CI verde, critérios de aceite atendidos, definição de pronto do backlog cumprida e nada que bloqueie.

@@ -2,6 +2,8 @@
 // PROC-01: fotografa as telas do build de produção (app/dist) para a conferência
 // visual contra o guia. Uso: npm run capturas [-- tela ...]   (sem tela: todas)
 // Saída: capturas/<tela>-<largura>-<tema>-<estado>.png (pasta ignorada pelo git).
+// O gerador de registros fictícios só recebe o arquivo de saída (o script não
+// passa conteúdo nenhum para ele).
 // Reaproveita dos e2e o servidor de produção, a entrada pelas boas-vindas, as
 // esperas de tela carregada e o gerador de registros fictícios.
 // Uma tela que falha é avisada no log e as outras seguem; sai com 1 só se
@@ -17,7 +19,9 @@ import {
   entrarPeloComecar,
   fixarDataEHora,
   fusoDosTestes,
+  preencherRegistro,
 } from '../app/e2e/passos.mjs';
+import { portaEmUso } from './porta-em-uso.mjs';
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..');
 const pastaDeSaida = join(raiz, 'capturas');
@@ -25,7 +29,8 @@ const porta = Number(process.env.PORTA_E2E ?? 4173);
 const endereco = `http://127.0.0.1:${porta}`;
 const instanteFixo = '2026-12-16T12:00:00-03:00';
 
-// Altura grande: o app rola dentro do contêiner, então o fullPage não alcança o fim da tela.
+// A altura de cada foto cresce até o fim do contêiner que rola (o app rola
+// dentro dele, e o fullPage não chega lá); estas são as alturas de partida.
 const larguras = [
   { largura: 320, altura: 1600 },
   { largura: 1280, altura: 1000 },
@@ -49,7 +54,7 @@ const rotaSimples =
     await esperar(pagina);
   };
 // Do Escolhas e retornos ao registro aberto de uma escolha antes do prazo.
-const registrosEscolha = async (pagina) => {
+const abrirRegistroDeUmaEscolha = async (pagina) => {
   await pagina.goto('/escolhas-e-retornos');
   await aguardar.comRegistros['/escolhas-e-retornos'](pagina);
   await pagina
@@ -60,6 +65,19 @@ const registrosEscolha = async (pagina) => {
     pagina.getByRole('link', { name: 'Responder antes do prazo' }),
   ).toBeVisible();
 };
+
+// Primeiro cartão da linha do tempo que é vivência, sem escolha.
+async function abrirRegistroSemEscolha(pagina) {
+  await pagina.goto('/meu-diario/linha-do-tempo');
+  await aguardar.comRegistros['/meu-diario/linha-do-tempo'](pagina);
+  await pagina
+    .getByRole('link', { name: /^Vivência · / })
+    .first()
+    .click();
+  await expect(
+    pagina.getByRole('button', { name: 'Apagar registro' }),
+  ).toBeVisible();
+}
 
 const telas = [
   { nome: 'boas-vindas', estados: ['vazio'] }, // tratada à parte: antes de entrar
@@ -106,12 +124,85 @@ const telas = [
       ).toBeVisible();
     }),
   },
-  { nome: 'registro', estados: ['registros'], abrir: registrosEscolha },
+  {
+    nome: 'novo-registro-preenchido',
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
+      await pagina.getByRole('button', { name: 'Novo registro' }).click();
+      await pagina.getByRole('textbox').fill('Caminhei no intervalo.');
+      await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
+      await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
+      await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
+      await pagina.getByRole('button', { name: 'Confirmar' }).click();
+      await pagina.getByRole('button', { name: /^Emoções/ }).click();
+      await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
+      await pagina.getByRole('button', { name: 'Confirmar' }).click();
+      await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
+      await pagina.getByRole('radio', { name: '7 dias' }).click();
+    },
+  },
+  {
+    nome: 'revisao',
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
+      await preencherRegistro(pagina, {
+        texto: 'Caminhei no intervalo.',
+        pilar: 'Lazer',
+        parte: 'Descanso',
+        emocao: 'Calma',
+        prazo: '7 dias',
+      });
+    },
+  },
+  {
+    nome: 'menu-aberto',
+    soCelular: true,
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
+      await pagina.getByRole('button', { name: 'Abrir menu' }).click();
+      await expect(
+        pagina.getByRole('button', { name: 'Fechar menu' }),
+      ).toBeVisible();
+    },
+  },
+  { nome: 'modo-vitrine', abrir: rotaSimples('/modo-vitrine') },
+  {
+    nome: 'registro-sem-escolha',
+    estados: ['registros'],
+    abrir: abrirRegistroSemEscolha,
+  },
+  {
+    nome: 'apagar-registro',
+    estados: ['registros'],
+    abrir: async (pagina) => {
+      await abrirRegistroSemEscolha(pagina);
+      await pagina.getByRole('button', { name: 'Apagar registro' }).click();
+      await expect(pagina).toHaveURL(/\/registro\/apagar/);
+      await titulo(pagina);
+    },
+  },
+  {
+    nome: 'apagar-pedido',
+    estados: ['registros'],
+    abrir: async (pagina) => {
+      await abrirRegistroDeUmaEscolha(pagina);
+      await pagina
+        .getByRole('link', { name: 'Apagar pedido de retorno' })
+        .click();
+      await expect(pagina).toHaveURL(/apagar-pedido/);
+      await titulo(pagina);
+    },
+  },
+  {
+    nome: 'registro',
+    estados: ['registros'],
+    abrir: abrirRegistroDeUmaEscolha,
+  },
   {
     nome: 'registro-retorno',
     estados: ['registros'],
     abrir: async (pagina) => {
-      await registrosEscolha(pagina);
+      await abrirRegistroDeUmaEscolha(pagina);
       await pagina
         .getByRole('link', { name: 'Responder antes do prazo' })
         .click();
@@ -156,17 +247,16 @@ execFileSync(
 rmSync(pastaDeSaida, { recursive: true, force: true });
 mkdirSync(pastaDeSaida, { recursive: true });
 
+if (await portaEmUso(porta)) {
+  console.error(`A porta ${porta} já está em uso (PORTA_E2E). Use outra.`);
+  process.exit(2);
+}
 const servidor = spawn(
   process.execPath,
   [join(raiz, 'app', 'e2e', 'servidor-de-producao.mjs')],
   { env: { ...process.env, PORTA_E2E: String(porta) }, stdio: 'inherit' },
 );
 for (let tentativa = 0; ; tentativa++) {
-  // Porta ocupada: o servidor cai, e a captura não pode ler o de outra pessoa.
-  if (servidor.exitCode !== null) {
-    console.error(`O servidor não subiu na porta ${porta} (PORTA_E2E).`);
-    process.exit(2);
-  }
   try {
     await fetch(`${endereco}/`);
     break;
@@ -194,14 +284,39 @@ try {
         pagina.setDefaultTimeout(15_000);
         const configuracao = `${largura}-${nomeDoTema[tema]}-${estado}`;
         const fotografar = async (nome) => {
-          await pagina.evaluate(() => document.fonts.ready);
+          await pagina.evaluate(() => {
+            document.activeElement?.blur(); // o app foca o h1 depois de navegar
+            return document.fonts.ready;
+          });
+          const alturaExtra = await pagina.evaluate(() =>
+            Math.max(
+              0,
+              ...[...document.querySelectorAll('*')]
+                .filter((elemento) =>
+                  /auto|scroll/.test(getComputedStyle(elemento).overflowY),
+                )
+                .map(
+                  (elemento) => elemento.scrollHeight - elemento.clientHeight,
+                ),
+            ),
+          );
+          await pagina.setViewportSize({
+            width: largura,
+            height: altura + alturaExtra,
+          });
+          await pagina.evaluate(
+            () =>
+              new Promise((pronto) =>
+                requestAnimationFrame(() => requestAnimationFrame(pronto)),
+              ),
+          );
           await pagina.screenshot({
             path: join(pastaDeSaida, `${nome}-${configuracao}.png`),
-            fullPage: true,
           });
+          await pagina.setViewportSize({ width: largura, height: altura });
           geradas++;
         };
-        const tentar = async (nome, passo) => {
+        const tentarFotografar = async (nome, passo) => {
           try {
             await passo();
           } catch (erro) {
@@ -213,12 +328,13 @@ try {
         };
         try {
           await fixarDataEHora(contexto, instanteFixo);
-          const quer = (tela) =>
+          const deveFotografar = (tela) =>
             escolhidas.includes(tela) &&
-            (tela.estados ?? ['vazio', 'registros']).includes(estado);
+            (tela.estados ?? ['vazio', 'registros']).includes(estado) &&
+            (!tela.soCelular || largura < 960);
           const boasVindas = telas[0];
-          if (quer(boasVindas)) {
-            await tentar(boasVindas.nome, async () => {
+          if (deveFotografar(boasVindas)) {
+            await tentarFotografar(boasVindas.nome, async () => {
               await pagina.goto('/');
               await expect(
                 pagina.getByRole('heading', {
@@ -242,16 +358,18 @@ try {
             ).toBeVisible();
           }
           for (const tela of escolhidas.filter(
-            (tela) => tela !== telas[0] && quer(tela),
+            (tela) => tela !== telas[0] && deveFotografar(tela),
           )) {
-            await tentar(tela.nome, async () => {
+            await tentarFotografar(tela.nome, async () => {
               await tela.abrir(pagina, estado);
               // Com registros, a faixa das baterias entra depois e desloca a tela (VF-19).
-              // shortcut: sem faixa na tela, segue após 3 s; trocar por espera exata se isso mascarar atraso.
+              // shortcut: sem faixa na tela, segue após 3 s (só o timeout é ignorado); trocar por espera exata se isso mascarar atraso.
               if (estado === 'registros' && largura < 960) {
                 await bateriaComValor(pagina)
                   .waitFor({ timeout: 3000 })
-                  .catch(() => {});
+                  .catch((erro) => {
+                    if (erro.name !== 'TimeoutError') throw erro;
+                  });
               }
               await fotografar(tela.nome);
             });

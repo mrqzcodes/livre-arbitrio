@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { CATALOGO } from '@livre-arbitrio/dominio';
+import Dexie from 'dexie';
 import { RepositorioDexie } from '../repositorio-dexie';
 import type { NovoRegistro, RegistroCompleto } from '../repositorio';
 
@@ -24,10 +25,12 @@ const registroBase: NovoRegistro = {
 let relogio = new Date(2026, 0, 10, 12, 0);
 let repositorio: RepositorioDexie;
 let contador = 0;
+let nomeDoBanco = '';
 
 beforeEach(() => {
   relogio = new Date(2026, 0, 10, 12, 0);
-  repositorio = new RepositorioDexie(`listar-${contador++}`, () => relogio);
+  nomeDoBanco = `listar-${contador++}`;
+  repositorio = new RepositorioDexie(nomeDoBanco, () => relogio);
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -245,10 +248,12 @@ describe('observarRegistros', () => {
     cancelarDepois();
   });
 
-  const primeirasEntregas = (
+  const inscreverGuardandoEntregas = (
     observador: RepositorioDexie,
-    nesta: RegistroCompleto[][],
-  ) => observador.observarRegistros((lista) => nesta.push(lista));
+    entregas: RegistroCompleto[][],
+  ) => observador.observarRegistros((lista) => entregas.push(lista));
+  const tamanhosDistintos = (entregas: RegistroCompleto[][]) =>
+    new Set(entregas.map((lista) => lista.length));
   const esperar = (milissegundos: number) =>
     new Promise((resolver) => setTimeout(resolver, milissegundos));
 
@@ -260,18 +265,18 @@ describe('observarRegistros', () => {
     async (_nome, outraInstancia) => {
       await guardarVarios(2);
       const antigos: RegistroCompleto[][] = [];
-      const cancelarAntigo = primeirasEntregas(repositorio, antigos);
+      const cancelarAntigo = inscreverGuardandoEntregas(repositorio, antigos);
       await esperarLista(antigos, 2);
       const escritor = outraInstancia
-        ? new RepositorioDexie(repositorio['banco'].name, () => relogio)
+        ? new RepositorioDexie(nomeDoBanco, () => relogio)
         : repositorio;
       await escritor.apagarDiario();
       const novos: RegistroCompleto[][] = [];
-      const cancelarNovo = primeirasEntregas(repositorio, novos);
+      const cancelarNovo = inscreverGuardandoEntregas(repositorio, novos);
       await esperarLista(novos, 0);
       await esperar(50);
       // Entrega repetida do mesmo valor é aceita; leitura anterior à gravação, não.
-      expect(new Set(novos.map((lista) => lista.length))).toEqual(new Set([0]));
+      expect(tamanhosDistintos(novos)).toEqual(new Set([0]));
       cancelarAntigo();
       cancelarNovo();
       if (outraInstancia) escritor.fechar();
@@ -281,16 +286,16 @@ describe('observarRegistros', () => {
   it('quem se inscreve depois de guardar recebe o registro novo, nunca a copia anterior', async () => {
     await guardarVarios(1);
     const antigos: RegistroCompleto[][] = [];
-    const cancelarAntigo = primeirasEntregas(repositorio, antigos);
+    const cancelarAntigo = inscreverGuardandoEntregas(repositorio, antigos);
     await esperarLista(antigos, 1);
     await guardarVarios(1);
     await repositorio.guardarRegistro(registroBase);
     const novos: RegistroCompleto[][] = [];
-    const cancelarNovo = primeirasEntregas(repositorio, novos);
+    const cancelarNovo = inscreverGuardandoEntregas(repositorio, novos);
     await esperarLista(novos, 3);
     await esperar(50);
     // Entrega repetida do mesmo valor é aceita; leitura anterior à gravação, não.
-    expect(new Set(novos.map((lista) => lista.length))).toEqual(new Set([3]));
+    expect(tamanhosDistintos(novos)).toEqual(new Set([3]));
     cancelarAntigo();
     cancelarNovo();
   });
@@ -300,15 +305,15 @@ describe('observarRegistros', () => {
     const arquivo = await repositorio.exportarDiario(relogio.toISOString());
     await repositorio.apagarDiario();
     const antigos: RegistroCompleto[][] = [];
-    const cancelarAntigo = primeirasEntregas(repositorio, antigos);
+    const cancelarAntigo = inscreverGuardandoEntregas(repositorio, antigos);
     await esperarLista(antigos, 0);
     await repositorio.importarArquivo(arquivo);
     const novos: RegistroCompleto[][] = [];
-    const cancelarNovo = primeirasEntregas(repositorio, novos);
+    const cancelarNovo = inscreverGuardandoEntregas(repositorio, novos);
     await esperarLista(novos, 2);
     await esperar(50);
     // Entrega repetida do mesmo valor é aceita; leitura anterior à gravação, não.
-    expect(new Set(novos.map((lista) => lista.length))).toEqual(new Set([2]));
+    expect(tamanhosDistintos(novos)).toEqual(new Set([2]));
     cancelarAntigo();
     cancelarNovo();
   });
@@ -339,9 +344,67 @@ describe('observarRegistros', () => {
     expect(falhas).toHaveLength(2);
     const chamadasAntes = leitura.mock.calls.length;
     const depois: RegistroCompleto[][] = [];
-    const cancelar = primeirasEntregas(repositorio, depois);
+    const cancelar = inscreverGuardandoEntregas(repositorio, depois);
     await esperarLista(depois, 0);
     expect(leitura.mock.calls.length).toBeGreaterThan(chamadasAntes);
     cancelar();
+  });
+
+  it.each([
+    [
+      'preferencia',
+      async () => {},
+      () => repositorio.gravarPreferencia('boas_vindas_vista', true),
+    ],
+    [
+      'pedido de retorno',
+      async () =>
+        (
+          await repositorio.guardarRegistro({
+            ...registroBase,
+            tipo: 'escolha',
+            prazo_retorno: CATALOGO.prazos[0]!.codigo,
+          })
+        ).registro.id,
+      (escolhaId: string) => repositorio.marcarAgoraNao(escolhaId),
+    ],
+  ])(
+    'gravar %s nao deixa quem se inscreve depois sem a lista',
+    async (_nome, preparar, gravar) => {
+      const escolhaId = (await preparar()) as string;
+      const antigos: RegistroCompleto[][] = [];
+      const cancelarAntigo = inscreverGuardandoEntregas(repositorio, antigos);
+      await esperarLista(antigos, escolhaId ? 1 : 0);
+      await gravar(escolhaId);
+      await esperar(50);
+      const novos: RegistroCompleto[][] = [];
+      const cancelarNovo = inscreverGuardandoEntregas(repositorio, novos);
+      await esperarLista(novos, escolhaId ? 1 : 0);
+      cancelarAntigo();
+      cancelarNovo();
+    },
+  );
+
+  it('o ouvinte de storagemutated sai na falha, no ultimo cancelamento e em fechar()', async () => {
+    const sair = jest.spyOn(Dexie.on.storagemutated, 'unsubscribe');
+    // O próprio liveQuery também sai do evento; conta só o ouvinte do repositório.
+    const saidas = () =>
+      sair.mock.calls.filter(([ouvinte]) =>
+        String(ouvinte).includes('ultimaLeitura'),
+      ).length;
+    const cancelar = repositorio.observarRegistros(jest.fn());
+    cancelar();
+    expect(saidas()).toBe(1);
+
+    jest
+      .spyOn(repositorio, 'listarRegistros')
+      .mockImplementationOnce(() => Promise.reject(new Error('falha')));
+    repositorio.observarRegistros(jest.fn(), jest.fn());
+    await esperar(100);
+    expect(saidas()).toBe(2);
+
+    repositorio.observarRegistros(jest.fn());
+    repositorio.fechar();
+    expect(saidas()).toBe(3);
   });
 });

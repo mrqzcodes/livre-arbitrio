@@ -234,12 +234,15 @@ export class RepositorioDexie implements RepositorioDoDiario {
   }>();
   private inscricao: { unsubscribe(): void } | undefined;
   private ultimaLeitura: RegistroCompleto[] | undefined;
+  /** Já houve leitura: sem cópia, então, ela foi invalidada por uma gravação. */
+  private jaLeu = false;
   private invalidarCopia: (() => void) | undefined;
   // Campo, não método: o teste de interface sem edição lista o protótipo.
   private readonly encerrarObservacao = (): void => {
     this.inscricao?.unsubscribe();
     this.inscricao = undefined;
     this.ultimaLeitura = undefined;
+    this.jaLeu = false;
     this.observadores.clear();
     if (this.invalidarCopia)
       Dexie.on.storagemutated.unsubscribe(this.invalidarCopia);
@@ -272,27 +275,42 @@ export class RepositorioDexie implements RepositorioDoDiario {
         this.ultimaLeitura = undefined;
       };
       Dexie.on.storagemutated.subscribe(this.invalidarCopia);
-      const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
-        next: (registros) => {
-          this.ultimaLeitura = registros;
-          for (const inscrito of [...this.observadores]) {
-            if (this.observadores.has(inscrito)) inscrito.ouvinte(registros);
-          }
-        },
-        error: (erro) => {
-          const inscritosNaFalha = [...this.observadores];
-          this.encerrarObservacao();
-          for (const inscrito of inscritosNaFalha) inscrito.aoFalhar?.(erro);
-        },
-      });
-      // `error` pode disparar antes de `subscribe` devolver.
-      if (this.observadores.size > 0) this.inscricao = inscricao;
-      else inscricao.unsubscribe();
+      const falhar = (erro: unknown) => {
+        const inscritosNaFalha = [...this.observadores];
+        this.encerrarObservacao();
+        for (const inscrito of inscritosNaFalha) inscrito.aoFalhar?.(erro);
+      };
+      try {
+        const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
+          next: (registros) => {
+            this.ultimaLeitura = registros;
+            this.jaLeu = true;
+            for (const inscrito of [...this.observadores]) {
+              if (this.observadores.has(inscrito)) inscrito.ouvinte(registros);
+            }
+          },
+          error: falhar,
+        });
+        // `error` pode disparar antes de `subscribe` devolver.
+        if (this.observadores.size > 0) this.inscricao = inscricao;
+        else inscricao.unsubscribe();
+      } catch (erro) {
+        falhar(erro);
+      }
     } else {
-      void Promise.resolve().then(() => {
-        const registros = this.ultimaLeitura;
-        if (registros !== undefined && this.observadores.has(observador))
-          ouvinte(registros);
+      void Promise.resolve().then(async () => {
+        if (!this.observadores.has(observador)) return;
+        // Antes da primeira leitura, ela chega a todos: nada a fazer aqui.
+        if (this.ultimaLeitura === undefined && !this.jaLeu) return;
+        try {
+          // Gravação em outra tabela apaga a cópia sem o `liveQuery` reler:
+          // sem cópia, quem chega depois lê por conta própria.
+          const registros =
+            this.ultimaLeitura ?? (await this.listarRegistros());
+          if (this.observadores.has(observador)) ouvinte(registros);
+        } catch (erro) {
+          if (this.observadores.has(observador)) aoFalhar?.(erro);
+        }
       });
     }
     return () => {

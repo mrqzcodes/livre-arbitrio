@@ -31,6 +31,8 @@ Cada linha contraria ou completa uma decisão registrada em `docs/`. As decisõe
 | C1. Lista e registro lado a lado | Coluna de cerca de 600 px em Escolhas e Novo registro; painéis esticados no diário | Menu, lista e registro em três colunas a partir de 1.200 px | Espaço vazio à direita; abrir um registro tira a pessoa da lista | Uma disposição a mais para manter e testar |
 | T1. Textos novos | “Linha do tempo”, “Como foram suas escolhas?” | “Lista”, “Como foi sua escolha de 9 de dezembro?”, “Mais”, “Marcar”, “Escrever”, “Continuar”, “Descartar” | Rótulos curtos para a barra e os passos | Textos já aprovados |
 
+Nota da T1: "Como foi sua escolha de 9 de dezembro?" muda a pergunta só no cartão de retorno do diário. A mensagem fixa do lembrete da 1b ("Como foram suas escolhas?") não muda.
+
 ## Movimento
 
 **Aprovada pelo Eli em 18/12/2026**, com a intensidade já ajustada: ele achou as transições pouco perceptíveis, e o protótipo foi refeito com deslocamentos e tempos maiores. A tabela vale como está. As tarefas RD apontam para ela em vez de repetir tempos e distâncias.
@@ -77,7 +79,7 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
 ## Decidido depois da tabela
 
 - **Faixa compacta das baterias (Eli, 18/12/2026):** no celular, a faixa sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine. No computador, nada muda quanto à faixa. Substitui, no celular, a decisão de 05/12 (#157, decisão 18). Entra na RD-03.
-- **V5, alternativa citada na tabela:** "manter a onda contínua só no Modo vitrine" não faz parte de nenhuma tarefa RD; a RD-04 só trata do diário.
+- **V5 no Modo vitrine (Eli, 18/12/2026):** a onda também descansa após cerca de 5 s ao abrir o Modo vitrine; a alternativa de mantê-la contínua ali foi descartada. A linha V5 da tabela de mudanças fica como foi aprovada, com a alternativa que ela cita. O critério está na RD-08.
 
 ## Tarefas
 

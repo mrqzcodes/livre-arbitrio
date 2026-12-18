@@ -76,7 +76,7 @@
 ### Escolhas com retorno (mantida, confirmado em 17/11)
 
 - A pessoa marca um registro como "É uma escolha" e define um prazo (7 dias, 30 dias ou 3 meses). No prazo, o app pergunta "Como foram suas escolhas?"; a resposta é o retorno, ligado à escolha original, e a IA descreve o que mudou.
-- **Lembrete (20/11):** notificação no aparelho quando a pessoa permitir, com a mensagem fixa "Como foram suas escolhas?", sem conteúdo do registro; quem não permitir (ou usar o iPhone sem o app na tela inicial) vê o pedido ao abrir o app.
+- **Lembrete (20/11):** notificação no aparelho quando a pessoa permitir, com a mensagem fixa "Como foram suas escolhas?" (a T1 de 18/12/2026 muda a pergunta só no cartão de retorno do diário; esta mensagem não muda), sem conteúdo do registro; quem não permitir (ou usar o iPhone sem o app na tela inicial) vê o pedido ao abrir o app.
 - **Apagar uma escolha apaga o retorno ligado a ela** (17/11; confirmado por Eli em 20/11, junto com a regra "só o registro é apagado").
 
 ### Calendário

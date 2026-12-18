@@ -16,7 +16,7 @@ App de autoanálise: a pessoa registra escolhas e vivências; o app classifica p
 - `docs/arquitetura-fase-1.md`: stack e pastas.
 - `docs/ideacao-producao.md`: regras do produto.
 - `docs/identidade-visual.md` e `docs/guia-design-system-e-telas.pdf`: cores, fontes, tokens, movimento e telas.
-- `docs/desenhos/redesenho/LEIAME.md`: redesenho do frontend aprovado em 18/12/2026 (tabelas de mudanças e de movimento, protótipo, tarefas RD-00 a RD-09). Onde diverge dos documentos acima, vale ele.
+- `docs/desenhos/redesenho/LEIAME.md`: redesenho do frontend aprovado em 18/12/2026 (tabelas de mudanças e de movimento, protótipo, tarefas RD-00 a RD-09). Onde os documentos acima marcam uma decisão como substituída em 18/12/2026, vale ele. As regras que nunca mudam continuam acima dele.
 - `docs/cobertura-guia-visual.md`: o que o guia cobre, o que falta desenhar e as divergências já decididas.
 - `docs/ia-do-analista.md`: a IA da 1b.
 - `docs/termos-aviso-de-apoio.md`: aviso de apoio (C-02): método do detector, lista e frases de teste. Método aprovado; lista em rascunho.

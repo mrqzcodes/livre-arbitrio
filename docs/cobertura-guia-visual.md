@@ -62,7 +62,7 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Funcionalidade                                              | Guia  | Situação | Observação                                                                                                                 |
 | ----------------------------------------------------------- | ----- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Pilares fechados por padrão; a pessoa escolhe quais mostrar | p. 14 | Coberta  | O pilar aberto mostra os percentuais em pílulas; o texto da página fala em mini baterias. Lazer passa a usar o sol (24/11) **Em 18/12/2026 (P1, RD-00) o cadeado de cada linha vira um interruptor; ligado, mostra Leve e Pesado na linha. Continua desligado por padrão. Ver `desenhos/redesenho/LEIAME.md`.** |
-| Modo vitrine: só as baterias, em tela cheia                 | p. 14 | Coberta  | Só as duas baterias principais (o exemplar também mostrava os pilares abertos). Onda contínua aqui (24/11) **Em 18/12/2026 (V5, RD-00) a onda passa a se mover por cerca de 5 s ao abrir e ao guardar; manter contínua só aqui é alternativa citada na proposta, sem decisão. Ver `desenhos/redesenho/LEIAME.md`.** |
+| Modo vitrine: só as baterias, em tela cheia                 | p. 14 | Coberta  | Só as duas baterias principais (o exemplar também mostrava os pilares abertos). Onda contínua aqui (24/11) **Em 18/12/2026 (V5, RD-00) a onda passa a se mover por cerca de 5 s ao abrir e depois para, também aqui; a alternativa de mantê-la contínua foi descartada. Ver `desenhos/redesenho/LEIAME.md`.** |
 
 ### Leituras (1b)
 

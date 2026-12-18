@@ -414,7 +414,7 @@ Pronto quando:
 #### ER-01 · Pedido "Como foram suas escolhas?"
 **Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** MD-01, R-07
 
-Cartão em Meu diário quando chega a data do retorno, com a escolha original (p. 16).
+Cartão em Meu diário quando chega a data do retorno, com a escolha original (p. 16). **Em 18/12/2026 (T1, RD-00):** a pergunta do cartão de retorno do diário passa a "Como foi sua escolha de 9 de dezembro?" (RD-04 e RD-06); a mensagem fixa do lembrete da 1b ("Como foram suas escolhas?") não muda.
 
 Pronto quando:
 - [ ] O cartão aparece ao abrir o app no dia do prazo ou depois.
@@ -449,7 +449,7 @@ Pronto quando:
 #### PV-02 · Modo vitrine
 **Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-07, F0-08
 
-Só as duas baterias com nome e percentual, em tela cheia quando o navegador permitir, com a onda contínua (alternativa citada em 18/12/2026, sem decisão: só aqui a onda continua contínua, V5).
+Só as duas baterias com nome e percentual, em tela cheia quando o navegador permitir, com a onda contínua. **Substituído em 18/12/2026 (V5, RD-08):** a onda se move por cerca de 5 s ao abrir o Modo vitrine, depois para; a alternativa de mantê-la contínua foi descartada.
 
 Pronto quando:
 - [ ] Sai pelo teclado (Esc) e por botão.
@@ -686,7 +686,7 @@ Pronto quando:
 
 Pronto quando:
 - [ ] O visto se desenha e a barra de peso se abre, como na tabela de movimento do LEIAME.
-- [ ] Na volta ao diário, o nível das baterias vai do valor antigo ao novo, o número conta junto e o registro novo fica marcado por instantes, como na tabela de movimento do LEIAME.
+- [ ] Na volta ao diário, o nível das baterias vai do valor antigo ao novo, o número conta junto e o registro novo fica marcado, como na linha "Volta ao diário" da tabela de movimento do LEIAME.
 - [ ] Ao apagar um registro, o nível e o número também assentam.
 - [ ] O leitor de tela ouve só o resultado final.
 - [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
@@ -703,6 +703,7 @@ Pronto quando:
 - [ ] Pilares: interruptor no lugar do cadeado; ligado, mostra Leve e Pesado na linha. Continua desligado por padrão.
 - [ ] Escolhas e retornos: escolha e retorno ligados por uma linha, com as seções e os textos de hoje.
 - [ ] Modo vitrine: as duas baterias cabem inteiras a 320 px.
+- [ ] A onda se move por cerca de 5 s ao abrir o Modo vitrine, depois para.
 - [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.

@@ -116,7 +116,7 @@ describe.each(['claro', 'escuro'] as const)('Boas-vindas, tema %s', (tema) => {
     ];
     const todos = screen
       .getAllByText(/./)
-      .map((elemento) => elemento.props.children as unknown);
+      .map((noDeTexto) => noDeTexto.props.children as unknown);
     const posicoes = ordem.map((trecho) => todos.indexOf(trecho));
     expect(posicoes.every((posicao) => posicao >= 0)).toBe(true);
     expect(

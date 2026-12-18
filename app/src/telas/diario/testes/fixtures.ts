@@ -32,7 +32,7 @@ export function registroEm(
     },
     pilares: (
       extras.pilares ?? [{ pilar: 'lazer', parte: 'lazer.descanso' }]
-    ).map((pilar) => ({ registro_id: id, ...pilar })),
+    ).map((marcacao) => ({ registro_id: id, ...marcacao })),
     emocoes: (extras.emocoes ?? ['calma']).map((emocao) => ({
       registro_id: id,
       emocao,
@@ -42,15 +42,15 @@ export function registroEm(
 
 // Muitos registros espalhados em muitos dias, para a prova de volume.
 export function muitosRegistros(quantidade: number): RegistroCompleto[] {
-  return Array.from({ length: quantidade }, (elemento, posicao) => {
-    const dia = new Date(2026, 10, 20 - Math.floor(posicao / 5));
+  return Array.from({ length: quantidade }, (_valor, indice) => {
+    const dia = new Date(2026, 10, 20 - Math.floor(indice / 5));
     return registroEm(
       dia.getFullYear(),
       dia.getMonth() + 1,
       dia.getDate(),
-      8 + (posicao % 5),
-      posicao % 60,
-      { id: `r-${posicao}`, texto: `Registro ${posicao}` },
+      8 + (indice % 5),
+      indice % 60,
+      { id: `r-${indice}`, texto: `Registro ${indice}` },
     );
   });
 }

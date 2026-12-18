@@ -156,14 +156,14 @@ describe.each(['claro', 'escuro'] as const)(
       const titulos = screen
         .getAllByRole('heading')
         .map((titulo) => titulo.props.children as string);
-      const iHoje = titulos.findIndex((titulo) =>
+      const posicaoDeHoje = titulos.findIndex((titulo) =>
         String(titulo).startsWith('Hoje, '),
       );
-      const iOntem = titulos.findIndex((titulo) =>
+      const posicaoDeOntem = titulos.findIndex((titulo) =>
         String(titulo).startsWith('Ontem, '),
       );
-      expect(iHoje).toBeGreaterThan(-1);
-      expect(iOntem).toBeGreaterThan(iHoje);
+      expect(posicaoDeHoje).toBeGreaterThan(-1);
+      expect(posicaoDeOntem).toBeGreaterThan(posicaoDeHoje);
       expect(screen.getByText('Fiz uma pausa para caminhar.')).toBeTruthy();
       expect(screen.getByText('09h20 · Vivência')).toBeTruthy();
       expect(screen.getByText('Lazer · Descanso')).toBeTruthy();
@@ -423,7 +423,7 @@ describe('volume: 5.000 registros', () => {
     await emitir(muitosRegistros(5000));
     const textos = screen
       .getAllByText(/^(Registro \d+|Hoje, .*|Ontem, .*|\d+ de .*)$/)
-      .map((elemento) => elemento.props.children as string);
+      .map((noDeTexto) => noDeTexto.props.children as string);
     // Cinco registros por dia, o das 12h antes o das 8h.
     expect(textos.slice(0, 8)).toEqual([
       'Hoje, 20 de novembro',
@@ -464,7 +464,7 @@ describe('Linha do tempo com o pedido do retorno', () => {
     await montar(fonte, 'claro', 390, fonteDoPedido);
     await emitir([]);
     const titulos = (await screen.findAllByRole('heading')).map(
-      (texto) => texto.props.children,
+      (noDeTexto) => noDeTexto.props.children,
     );
     expect(titulos.indexOf('Como foram suas escolhas?')).toBeGreaterThan(-1);
     expect(titulos.indexOf('Como foram suas escolhas?')).toBeLessThan(

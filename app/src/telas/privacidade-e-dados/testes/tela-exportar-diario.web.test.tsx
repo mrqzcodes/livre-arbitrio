@@ -288,8 +288,8 @@ describe('Exportar diário', () => {
 // dados do diário são JSON puro.
 beforeAll(() => {
   (globalThis as { structuredClone?: unknown }).structuredClone = (
-    violacao: unknown,
-  ) => JSON.parse(JSON.stringify(violacao));
+    dados: unknown,
+  ) => JSON.parse(JSON.stringify(dados));
 });
 
 describe('ida e volta com o banco de verdade', () => {
@@ -325,7 +325,7 @@ describe('ida e volta com o banco de verdade', () => {
     });
     await tocar();
     // O banco simulado responde fora do ciclo do React: espera o download.
-    for (let contador = 0; contador < 100 && !baixado; contador++)
+    for (let tentativa = 0; tentativa < 100 && !baixado; tentativa++)
       await act(
         async () =>
           new Promise((resolverPromessa) => setTimeout(resolverPromessa, 20)),

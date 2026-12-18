@@ -19,10 +19,10 @@ export function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
     <View style={{ gap: espaco.p8 }}>
       {valor.map(({ pilar, parte }) => {
         const pilarDoCatalogo = CATALOGO.pilares.find(
-          (item) => item.codigo === pilar,
+          (pilarNoCatalogo) => pilarNoCatalogo.codigo === pilar,
         );
-        const pa = pilarDoCatalogo?.partes.find(
-          (item) => item.codigo === parte,
+        const parteDoCatalogo = pilarDoCatalogo?.partes.find(
+          (parteNoCatalogo) => parteNoCatalogo.codigo === parte,
         );
         return (
           <View
@@ -47,7 +47,7 @@ export function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
                   fontWeight: '700',
                 }}
               >
-                {`${pilarDoCatalogo?.nome ?? pilar} · ${pa?.nome ?? parte}`}
+                {`${pilarDoCatalogo?.nome ?? pilar} · ${parteDoCatalogo?.nome ?? parte}`}
               </Text>
               <Text
                 style={{
@@ -56,7 +56,7 @@ export function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
                   fontSize: tamanhoDeTexto.textoAuxiliar.celular,
                 }}
               >
-                {pa?.ajuda ?? ''}
+                {parteDoCatalogo?.ajuda ?? ''}
               </Text>
             </View>
           </View>

@@ -49,9 +49,9 @@ function escolha(
   } as RegistroCompleto;
 }
 
-const ID_A = '00000000-0000-4000-8000-00000000000a';
-const ID_B = '00000000-0000-4000-8000-00000000000b';
-const ID_C = '00000000-0000-4000-8000-00000000000c';
+const ID_PRIMEIRA_ESCOLHA = '00000000-0000-4000-8000-00000000000a';
+const ID_SEGUNDA_ESCOLHA = '00000000-0000-4000-8000-00000000000b';
+const ID_TERCEIRA_ESCOLHA = '00000000-0000-4000-8000-00000000000c';
 
 function fonteFalsa(registros: RegistroCompleto[]) {
   const marcas: MarcaDaEscolha[] = [];
@@ -125,8 +125,10 @@ describe.each(['claro', 'escuro'] as const)(
   (tema) => {
     it('mostra a escolha que aguarda há mais tempo, com os textos do D-04', async () => {
       const { fonte } = fonteFalsa([
-        escolha(ID_B, 2026, 11, 22, { texto: 'Segunda escolha.' }),
-        escolha(ID_A, 2026, 11, 18, {
+        escolha(ID_SEGUNDA_ESCOLHA, 2026, 11, 22, {
+          texto: 'Segunda escolha.',
+        }),
+        escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18, {
           texto: 'Vou conversar com meu irmão sobre a viagem.',
         }),
       ]);
@@ -153,7 +155,7 @@ describe.each(['claro', 'escuro'] as const)(
     });
 
     it('não aparece antes do prazo nem sem escolhas', async () => {
-      const { fonte } = fonteFalsa([escolha(ID_C, 2026, 12, 1)]);
+      const { fonte } = fonteFalsa([escolha(ID_TERCEIRA_ESCOLHA, 2026, 12, 1)]);
       await montar(fonte, tema);
       await waitFor(() => expect(fonte.listarMarcas).toHaveBeenCalled());
       await semCartao();
@@ -164,7 +166,7 @@ describe.each(['claro', 'escuro'] as const)(
 describe('Pedido do retorno', () => {
   it('aparece no dia do prazo', async () => {
     // 24/11 + 7 dias = 1º de dezembro, o dia de hoje.
-    const { fonte } = fonteFalsa([escolha(ID_A, 2026, 11, 24)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 24)]);
     await montar(fonte);
     expect(await screen.findByText('Prazo: 1 de dezembro')).toBeTruthy();
     expect(
@@ -173,7 +175,7 @@ describe('Pedido do retorno', () => {
   });
 
   it('leva o ano quando a data é de outro ano', async () => {
-    const { fonte } = fonteFalsa([escolha(ID_A, 2025, 11, 18)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, 2025, 11, 18)]);
     await montar(fonte);
     expect(
       await screen.findByText('Sua escolha de 18 de novembro de 2025'),
@@ -183,9 +185,9 @@ describe('Pedido do retorno', () => {
 
   it('usa o plural a partir de duas outras escolhas', async () => {
     const { fonte } = fonteFalsa([
-      escolha(ID_A, 2026, 11, 18),
-      escolha(ID_B, 2026, 11, 19),
-      escolha(ID_C, 2026, 11, 20),
+      escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18),
+      escolha(ID_SEGUNDA_ESCOLHA, 2026, 11, 19),
+      escolha(ID_TERCEIRA_ESCOLHA, 2026, 11, 20),
     ]);
     await montar(fonte);
     expect(
@@ -197,8 +199,8 @@ describe('Pedido do retorno', () => {
 
   it('o link das outras leva à área Escolhas e retornos', async () => {
     const { fonte } = fonteFalsa([
-      escolha(ID_A, 2026, 11, 18),
-      escolha(ID_B, 2026, 11, 19),
+      escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18),
+      escolha(ID_SEGUNDA_ESCOLHA, 2026, 11, 19),
     ]);
     await montar(fonte);
     const link = await screen.findByRole('link', {
@@ -209,7 +211,7 @@ describe('Pedido do retorno', () => {
 
   it('"Responder" abre o retorno só com o id da escolha', async () => {
     const { fonte } = fonteFalsa([
-      escolha(ID_A, 2026, 11, 18, { texto: 'Sigiloso' }),
+      escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18, { texto: 'Sigiloso' }),
     ]);
     await montar(fonte);
     await fireEvent.press(
@@ -217,20 +219,20 @@ describe('Pedido do retorno', () => {
     );
     expect(mockEmpurrar).toHaveBeenCalledWith({
       pathname: '/registro/retorno',
-      params: { id: ID_A },
+      params: { id: ID_PRIMEIRA_ESCOLHA },
     });
   });
 
   it('"Agora não" guarda a marca e mostra a outra escolha no lugar', async () => {
     const { fonte, marcar } = fonteFalsa([
-      escolha(ID_A, 2026, 11, 18, { texto: 'Primeira.' }),
-      escolha(ID_B, 2026, 11, 22, { texto: 'Segunda.' }),
+      escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18, { texto: 'Primeira.' }),
+      escolha(ID_SEGUNDA_ESCOLHA, 2026, 11, 22, { texto: 'Segunda.' }),
     ]);
     await montar(fonte);
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Agora não' }),
     );
-    expect(marcar).toHaveBeenCalledWith(ID_A);
+    expect(marcar).toHaveBeenCalledWith(ID_PRIMEIRA_ESCOLHA);
     expect(await screen.findByText('“Segunda.”')).toBeTruthy();
     expect(screen.queryByText('“Primeira.”')).toBeNull();
     expect(screen.getByText('Sua escolha de 22 de novembro')).toBeTruthy();
@@ -243,7 +245,7 @@ describe('Pedido do retorno', () => {
   });
 
   it('sem outra aguardando, "Agora não" tira o cartão', async () => {
-    const { fonte } = fonteFalsa([escolha(ID_A, 2026, 11, 18)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18)]);
     await montar(fonte);
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Agora não' }),
@@ -252,7 +254,7 @@ describe('Pedido do retorno', () => {
   });
 
   it('na falha da leitura, não mostra o cartão nem o erro', async () => {
-    const { fonte } = fonteFalsa([escolha(ID_A, 2026, 11, 18)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18)]);
     const erro = jest.spyOn(console, 'error').mockImplementation(() => {});
     const aviso = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const ler = jest.fn(async () => {
@@ -267,7 +269,7 @@ describe('Pedido do retorno', () => {
   });
 
   it('no computador (1280 px) mostra o mesmo cartão', async () => {
-    const { fonte } = fonteFalsa([escolha(ID_A, 2026, 11, 18)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18)]);
     await montar(fonte, 'claro', 1280);
     expect(await screen.findByText('Prazo: 25 de novembro')).toBeTruthy();
   });
@@ -275,7 +277,7 @@ describe('Pedido do retorno', () => {
   it('"Agora não" que falha mantém o cartão, não relê e não registra erro', async () => {
     const erro = jest.spyOn(console, 'error').mockImplementation(() => {});
     const aviso = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const { fonte } = fonteFalsa([escolha(ID_A, 2026, 11, 18)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18)]);
     fonte.marcarAgoraNao = jest.fn(async () => {
       throw new Error('texto do registro');
     });
@@ -293,7 +295,7 @@ describe('Pedido do retorno', () => {
   });
 
   it('dois toques seguidos em "Agora não" gravam uma vez só', async () => {
-    const { fonte } = fonteFalsa([escolha(ID_A, 2026, 11, 18)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18)]);
     let liberar: () => void = () => {};
     const porta = new Promise<void>((resolver) => (liberar = resolver));
     const gravar = fonte.marcarAgoraNao;
@@ -312,8 +314,12 @@ describe('Pedido do retorno', () => {
   });
 
   it('só a leitura mais recente atualiza o cartão, mesmo resolvida fora de ordem', async () => {
-    const velha = [escolha(ID_A, 2026, 11, 18, { texto: 'Velha.' })];
-    const nova = [escolha(ID_B, 2026, 11, 22, { texto: 'Nova.' })];
+    const velha = [
+      escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18, { texto: 'Velha.' }),
+    ];
+    const nova = [
+      escolha(ID_SEGUNDA_ESCOLHA, 2026, 11, 22, { texto: 'Nova.' }),
+    ];
     let emitir: (r: RegistroCompleto[]) => void = () => {};
     const resolvers: (() => void)[] = [];
     const fonte: FonteDoPedido = {
@@ -349,7 +355,7 @@ describe('Pedido do retorno', () => {
     ['no dia do prazo', 2026, 11, 24, true],
     ['um dia depois do prazo', 2026, 11, 23, true],
   ])('%s', async (_nome, ano, mes, dia, aparece) => {
-    const { fonte } = fonteFalsa([escolha(ID_A, ano, mes, dia)]);
+    const { fonte } = fonteFalsa([escolha(ID_PRIMEIRA_ESCOLHA, ano, mes, dia)]);
     await montar(fonte);
     if (aparece) {
       expect(
@@ -365,7 +371,7 @@ describe('Pedido do retorno', () => {
 
   it('escolha sem texto (null) mostra a frase de sem anotação', async () => {
     const { fonte } = fonteFalsa([
-      escolha(ID_A, 2026, 11, 18, { texto: null }),
+      escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18, { texto: null }),
     ]);
     await montar(fonte);
     expect(

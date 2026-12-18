@@ -71,7 +71,10 @@ const novaEscolha = (extras: Parameters<typeof registro>[0] | object = {}) =>
       { pilar: 'trabalho', parte: 'trabalho.carreira' },
       { pilar: 'lazer', parte: 'lazer.descanso' },
     ],
-    emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'cansaco' }],
+    emocoes: [
+      { marcacaoDaEmocao: 'calma', intensidade: 'media' },
+      { marcacaoDaEmocao: 'cansaco' },
+    ],
     quando: [2026, 11, 22, 9, 0],
     ...extras,
   } as Parameters<typeof registro>[0]);

@@ -126,8 +126,8 @@ const vivencia = registro({
     { pilar: 'trabalho', parte: 'trabalho.expectativas' },
   ],
   emocoes: [
-    { emocao: 'ansiedade', intensidade: 'alta' },
-    { emocao: 'esperanca', intensidade: 'media' },
+    { marcacaoDaEmocao: 'ansiedade', intensidade: 'alta' },
+    { marcacaoDaEmocao: 'esperanca', intensidade: 'media' },
   ],
   peso_final: 43,
 });
@@ -138,7 +138,7 @@ const escolha = registro({
   prazo_retorno: '30_dias',
   data_retorno: '2026-12-20',
   peso_final: 75,
-  emocoes: [{ emocao: 'calma' }],
+  emocoes: [{ marcacaoDaEmocao: 'calma' }],
 });
 const retorno = registro({
   id: 'r',
@@ -245,7 +245,7 @@ describe.each(['claro', 'escuro'] as const)(
       expect(screen.getByText('Pedi aumento hoje.')).toBeTruthy();
       const textos = screen
         .getAllByText(/^(Trabalho ·|Esperança ·|Ansiedade ·)/)
-        .map((texto) => texto.props.children as string);
+        .map((noDeTexto) => noDeTexto.props.children as string);
       expect(textos).toEqual([
         'Trabalho · Expectativas',
         'Trabalho · Salário',

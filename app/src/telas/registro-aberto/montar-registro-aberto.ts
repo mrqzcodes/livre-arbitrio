@@ -39,8 +39,13 @@ export function montarRegistroAberto(
   const { registro } = dados;
   const minimos = todos.map((registroCompleto) => registroCompleto.registro);
   const ligacoes: Ligacao[] = [];
-  const porData = (primeiro: RegistroCompleto, segundo: RegistroCompleto) =>
-    primeiro.registro.criado_em.localeCompare(segundo.registro.criado_em);
+  const porData = (
+    registroAnterior: RegistroCompleto,
+    registroSeguinte: RegistroCompleto,
+  ) =>
+    registroAnterior.registro.criado_em.localeCompare(
+      registroSeguinte.registro.criado_em,
+    );
 
   if (registro.tipo === 'escolha') {
     for (const registroCompleto of todos

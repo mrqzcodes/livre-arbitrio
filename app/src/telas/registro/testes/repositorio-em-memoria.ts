@@ -33,9 +33,9 @@ export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
     lerIdentificadorDoDiario: jest.fn(async () => null),
     guardarRegistro: jest.fn(async (novoRegistro: NovoRegistro) => {
       const peso = pesoFinal(
-        novoRegistro.emocoes.map((emocao) => ({
-          codigo: emocao.emocao,
-          intensidade: emocao.intensidade,
+        novoRegistro.emocoes.map((marcacaoDaEmocao) => ({
+          codigo: marcacaoDaEmocao.emocao,
+          intensidade: marcacaoDaEmocao.intensidade,
         })),
       );
       const data = agora();
@@ -67,16 +67,20 @@ export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
       } as Registro;
       const completo: RegistroCompleto = {
         registro,
-        pilares: ordenarPilares(novoRegistro.pilares).map((pilar) => ({
+        pilares: ordenarPilares(novoRegistro.pilares).map((marcacao) => ({
           registro_id: registro.id,
-          pilar: pilar.pilar,
-          parte: pilar.parte,
+          pilar: marcacao.pilar,
+          parte: marcacao.parte,
         })),
-        emocoes: ordenarEmocoes(novoRegistro.emocoes).map((emocao) => ({
-          registro_id: registro.id,
-          emocao: emocao.emocao,
-          ...(emocao.intensidade ? { intensidade: emocao.intensidade } : {}),
-        })),
+        emocoes: ordenarEmocoes(novoRegistro.emocoes).map(
+          (marcacaoDaEmocao) => ({
+            registro_id: registro.id,
+            emocao: marcacaoDaEmocao.emocao,
+            ...(marcacaoDaEmocao.intensidade
+              ? { intensidade: marcacaoDaEmocao.intensidade }
+              : {}),
+          }),
+        ),
       };
       registros.push(completo);
       avisar();

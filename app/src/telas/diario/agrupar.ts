@@ -79,10 +79,14 @@ export function agruparPorDia(
   hoje: string,
 ): ItemDaLinha[] {
   const ordenados = [...registros].sort(
-    (primeiro, segundo) =>
-      segundo.registro.dia_local.localeCompare(primeiro.registro.dia_local) ||
-      segundo.registro.criado_em.localeCompare(primeiro.registro.criado_em) ||
-      segundo.registro.id.localeCompare(primeiro.registro.id),
+    (registroAnterior, registroSeguinte) =>
+      registroSeguinte.registro.dia_local.localeCompare(
+        registroAnterior.registro.dia_local,
+      ) ||
+      registroSeguinte.registro.criado_em.localeCompare(
+        registroAnterior.registro.criado_em,
+      ) ||
+      registroSeguinte.registro.id.localeCompare(registroAnterior.registro.id),
   );
   const itens: ItemDaLinha[] = [];
   let diaAtual: string | undefined;

@@ -50,10 +50,12 @@ const maiuscula = (texto: string) =>
 
 export function rotuloDaParte(pilar: string, parte: string) {
   const pilarDoCatalogo = CATALOGO.pilares.find(
-    (item) => item.codigo === pilar,
+    (pilarNoCatalogo) => pilarNoCatalogo.codigo === pilar,
   );
-  const pa = pilarDoCatalogo?.partes.find((item) => item.codigo === parte);
-  return `${pilarDoCatalogo?.nome ?? pilar} · ${pa?.nome ?? parte}`;
+  const parteDoCatalogo = pilarDoCatalogo?.partes.find(
+    (parteNoCatalogo) => parteNoCatalogo.codigo === parte,
+  );
+  return `${pilarDoCatalogo?.nome ?? pilar} · ${parteDoCatalogo?.nome ?? parte}`;
 }
 
 export function rotuloDaEmocao(emocao: string, intensidade?: string) {

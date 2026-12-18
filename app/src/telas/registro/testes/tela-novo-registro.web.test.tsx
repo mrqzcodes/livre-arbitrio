@@ -116,11 +116,11 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
 
   it.each(['Pilar e parte', 'Emoções'])(
     'com a lista %s aberta',
-    async (registroCompleto) => {
+    async (rotuloDaLista) => {
       await montar();
-      await tocar(campoPorRotulo(registroCompleto));
+      await tocar(campoPorRotulo(rotuloDaLista));
       const dialogo = document.querySelector('[role="dialog"]')!;
-      expect(dialogo.getAttribute('aria-label')).toBe(registroCompleto);
+      expect(dialogo.getAttribute('aria-label')).toBe(rotuloDaLista);
       expect(await violacoes()).toEqual([]);
     },
   );
@@ -154,11 +154,11 @@ describe('teclado', () => {
     await montar();
     await tocar(campoPorRotulo('Emoções'));
     const dialogo = document.querySelector('[role="dialog"]')!;
-    for (let contador = 0; contador < 40; contador += 1) {
+    for (let tentativa = 0; tentativa < 40; tentativa += 1) {
       await act(async () => usuario.tab());
       expect(dialogo.contains(ativo())).toBe(true);
     }
-    for (let contador = 0; contador < 40; contador += 1) {
+    for (let tentativa = 0; tentativa < 40; tentativa += 1) {
       await act(async () => usuario.tab({ shift: true }));
       expect(dialogo.contains(ativo())).toBe(true);
     }

@@ -167,9 +167,9 @@ describe('Privacidade e dados', () => {
       await montar(<TelaPrivacidadeEDados />);
       expect(
         Array.from(grupo().querySelectorAll('[role="radio"]')).map(
-          (ouvinte) => [
-            ouvinte.getAttribute('aria-label'),
-            ouvinte.getAttribute('aria-checked'),
+          (campoDeOpcao) => [
+            campoDeOpcao.getAttribute('aria-label'),
+            campoDeOpcao.getAttribute('aria-checked'),
           ],
         ),
       ).toEqual([

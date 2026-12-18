@@ -104,9 +104,9 @@ export function useEscolhasERetornos(
                     registroCompleto.registro.tipo === 'retorno' &&
                     registroCompleto.registro.escolha_id === minimo.id,
                 )
-                .sort((primeiro, segundo) =>
-                  primeiro.registro.criado_em.localeCompare(
-                    segundo.registro.criado_em,
+                .sort((registroAnterior, registroSeguinte) =>
+                  registroAnterior.registro.criado_em.localeCompare(
+                    registroSeguinte.registro.criado_em,
                   ),
                 )[0];
             return [item];

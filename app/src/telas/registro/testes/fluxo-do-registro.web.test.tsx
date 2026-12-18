@@ -503,7 +503,7 @@ describe('Guardar para sempre e Registro guardado', () => {
     let recusar!: () => void;
     (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
       () =>
-        new Promise((elemento, rejeitar) => {
+        new Promise((_resolverPromessa, rejeitar) => {
           recusar = () => rejeitar(new Error('x'));
         }),
     );
@@ -775,19 +775,20 @@ describe('Continuar em novo registro (RG-06)', () => {
     expect(titulo()?.textContent).toBe('Registro guardado');
     const chamadas = (repo.guardarRegistro as jest.Mock).mock.calls;
     expect(chamadas).toHaveLength(3);
-    const [registroA, registroB] = await Promise.all(
-      [0, 1].map(async (posicao) => {
+    const [primeiraContinuacao, segundaContinuacao] = await Promise.all(
+      [0, 1].map(async (indiceDaChamada) => {
         const todos = await repo.listarRegistros();
         return todos.find(
           (registroCompleto) =>
-            registroCompleto.registro.texto === chamadas[posicao]![0].texto,
+            registroCompleto.registro.texto ===
+            chamadas[indiceDaChamada]![0].texto,
         )!.registro;
       }),
     );
     expect(chamadas[0]![0]).not.toHaveProperty('continuacao_de');
-    expect(chamadas[1]![0].continuacao_de).toBe(registroA!.id);
-    expect(chamadas[2]![0].continuacao_de).toBe(registroB!.id);
-    expect(registroA!.id).not.toBe(registroB!.id);
+    expect(chamadas[1]![0].continuacao_de).toBe(primeiraContinuacao!.id);
+    expect(chamadas[2]![0].continuacao_de).toBe(segundaContinuacao!.id);
+    expect(primeiraContinuacao!.id).not.toBe(segundaContinuacao!.id);
   });
 
   it('a continuação mostra pilar, emoção e intensidade marcados nas listas', async () => {

@@ -119,7 +119,7 @@ export function TelaRegistroAberto({
   useFocusEffect(
     useCallback(() => {
       if (primeiroFoco.current) primeiroFoco.current = false;
-      else definirLeituras((valorAtual) => valorAtual + 1);
+      else definirLeituras((leituraAtual) => leituraAtual + 1);
       definirAviso(consumirAvisoDeApagado(avisoDoPedidoApagado));
       return () => definirAviso(null);
     }, []),
@@ -175,10 +175,10 @@ export function TelaRegistroAberto({
         {sentimentos.length > 0 ? (
           <LinhaDeInformacao
             icone="lotus"
-            textos={sentimentos.map((etiqueta) =>
+            textos={sentimentos.map((sentimento) =>
               rotuloDaEmocao(
-                etiqueta.emocao,
-                etiqueta.intensidade ?? undefined,
+                sentimento.emocao,
+                sentimento.intensidade ?? undefined,
               ),
             )}
           />

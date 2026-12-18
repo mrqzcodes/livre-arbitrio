@@ -142,7 +142,7 @@ describe('caderno do cartão', () => {
     expect(imagens).toHaveLength(2);
     imagens.forEach((img) => expect(img.getAttribute('alt')).toBe(''));
     expect(
-      Array.from(imagens).map((posicao) => posicao.getAttribute('src')),
+      Array.from(imagens).map((imagem) => imagem.getAttribute('src')),
     ).toEqual(['/caderno/caderno-claro.svg', '/caderno/caderno-escuro.svg']);
     await desmontar();
   });

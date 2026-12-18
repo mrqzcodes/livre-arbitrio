@@ -16,7 +16,7 @@ type Campos = {
   peso_final?: number | null;
   alerta_apoio?: boolean;
   pilares?: { pilar: string; parte: string }[];
-  emocoes?: { emocao: string; intensidade?: string }[];
+  emocoes?: { marcacaoDaEmocao: string; intensidade?: string }[];
   quando?: [number, number, number, number, number];
 };
 
@@ -43,11 +43,13 @@ export function registro(campos: Campos): RegistroCompleto {
         : { alerta_apoio: campos.alerta_apoio }),
     },
     pilares: base.pilares,
-    emocoes: (campos.emocoes ?? [{ emocao: 'calma' }]).map((emocao) => ({
-      registro_id: campos.id,
-      emocao: emocao.emocao,
-      ...(emocao.intensidade ? { intensidade: emocao.intensidade } : {}),
-    })),
+    emocoes: (campos.emocoes ?? [{ marcacaoDaEmocao: 'calma' }]).map(
+      (emocao) => ({
+        registro_id: campos.id,
+        emocao: emocao.marcacaoDaEmocao,
+        ...(emocao.intensidade ? { intensidade: emocao.intensidade } : {}),
+      }),
+    ),
   } as RegistroCompleto;
 }
 

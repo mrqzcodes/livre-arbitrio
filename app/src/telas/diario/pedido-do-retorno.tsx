@@ -154,13 +154,16 @@ function Cartao({ pedido, focar, aoAgoraNao }: PropsDoCartao) {
   const { registro } = dados;
   const texto = (registro.texto ?? '').trim();
   const etiquetas = [
-    ...ordenarPilares(dados.pilares).map((pilar) => ({
-      chave: `p-${pilar.pilar}/${pilar.parte}`,
-      rotulo: rotuloDaParte(pilar.pilar, pilar.parte),
+    ...ordenarPilares(dados.pilares).map((marcacao) => ({
+      chave: `p-${marcacao.pilar}/${marcacao.parte}`,
+      rotulo: rotuloDaParte(marcacao.pilar, marcacao.parte),
     })),
-    ...ordenarEmocoes(dados.emocoes).map((emocao) => ({
-      chave: `e-${emocao.emocao}`,
-      rotulo: rotuloDaEmocao(emocao.emocao, emocao.intensidade ?? undefined),
+    ...ordenarEmocoes(dados.emocoes).map((marcacaoDaEmocao) => ({
+      chave: `e-${marcacaoDaEmocao.emocao}`,
+      rotulo: rotuloDaEmocao(
+        marcacaoDaEmocao.emocao,
+        marcacaoDaEmocao.intensidade ?? undefined,
+      ),
     })),
   ];
   return (

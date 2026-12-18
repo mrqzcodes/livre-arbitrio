@@ -116,10 +116,11 @@ const retorno = registro({
 const frasesNaTela = () =>
   screen
     .getAllByText(/\.$/)
-    .map((texto) => texto.props.children as string)
+    .map((noDeTexto) => noDeTexto.props.children as string)
     .filter(
-      (texto) =>
-        typeof texto === 'string' && !/^(Pedi|Decidi|Estudei)/.test(texto),
+      (conteudo) =>
+        typeof conteudo === 'string' &&
+        !/^(Pedi|Decidi|Estudei)/.test(conteudo),
     );
 
 describe.each(['claro', 'escuro'] as const)('Confirmação, tema %s', (tema) => {
@@ -233,8 +234,8 @@ describe('Confirmação, ações', () => {
   });
 
   it('escolha sem retorno: "Escolha apagada."', async () => {
-    const registroA = repositorioFalso([escolhaEsperando]);
-    await abrir(registroA, 'e');
+    const repositorioComEscolhaEsperando = repositorioFalso([escolhaEsperando]);
+    await abrir(repositorioComEscolhaEsperando, 'e');
     fireEvent.press(screen.getByRole('button', { name: 'Apagar escolha' }));
     await waitFor(() =>
       expect(definirAvisoDeApagado).toHaveBeenCalledWith('Escolha apagada.'),

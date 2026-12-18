@@ -177,7 +177,7 @@ export function TelaNovoRegistro({
   const seguir = (entregar: (r: RascunhoDoRegistro) => void) => {
     definirTentou(true);
     if (!selecaoDePilarValida(pilares) || !selecaoDeEmocoesValida(emocoes)) {
-      definirTentativas((valorAtual) => valorAtual + 1);
+      definirTentativas((tentativaAtual) => tentativaAtual + 1);
       return;
     }
     entregar(rascunho());

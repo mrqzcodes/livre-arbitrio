@@ -80,7 +80,7 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
     definirFalhou(false);
     if (!palavraConfere(digitado)) {
       definirComErro(true);
-      definirTentativa((n) => n + 1);
+      definirTentativa((tentativaAtual) => tentativaAtual + 1);
       campo.current?.focus();
       return;
     }

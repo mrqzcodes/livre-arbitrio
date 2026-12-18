@@ -52,7 +52,7 @@ async function montar(tela: ReactElement) {
     react.render(<ProvedorDeTema>{tela}</ProvedorDeTema>);
   });
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 0));
   });
   return {
     raiz,

@@ -22,7 +22,7 @@ export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
   const ouvintes = new Set<(r: RegistroCompleto[]) => void>();
   const avisar = () => {
     const lista = [...registros].reverse();
-    ouvintes.forEach((o) => o(lista));
+    ouvintes.forEach((ouvinte) => ouvinte(lista));
   };
   let sequencia = 0;
   const repositorio: Pick<
@@ -31,30 +31,30 @@ export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
   > &
     FonteDeRegistros = {
     lerIdentificadorDoDiario: jest.fn(async () => null),
-    guardarRegistro: jest.fn(async (e: NovoRegistro) => {
+    guardarRegistro: jest.fn(async (novoRegistro: NovoRegistro) => {
       const peso = pesoFinal(
-        e.emocoes.map((x) => ({
-          codigo: x.emocao,
-          intensidade: x.intensidade,
+        novoRegistro.emocoes.map((marcacaoDaEmocao) => ({
+          codigo: marcacaoDaEmocao.emocao,
+          intensidade: marcacaoDaEmocao.intensidade,
         })),
       );
       const data = agora();
       const dia_local = diaLocalDe(data);
-      const texto = e.texto ?? '';
+      const texto = novoRegistro.texto ?? '';
       sequencia += 1;
       const registro = {
         id: `registro-${sequencia}`,
         criado_em: data.toISOString(),
         dia_local,
-        tipo: e.tipo,
+        tipo: novoRegistro.tipo,
         texto,
-        escolha_id: e.escolha_id ?? null,
-        prazo_retorno: e.prazo_retorno ?? null,
+        escolha_id: novoRegistro.escolha_id ?? null,
+        prazo_retorno: novoRegistro.prazo_retorno ?? null,
         data_retorno:
-          e.tipo === 'escolha' && e.prazo_retorno
-            ? dataDoRetorno(dia_local, e.prazo_retorno)
+          novoRegistro.tipo === 'escolha' && novoRegistro.prazo_retorno
+            ? dataDoRetorno(dia_local, novoRegistro.prazo_retorno)
             : null,
-        continuacao_de: e.continuacao_de ?? null,
+        continuacao_de: novoRegistro.continuacao_de ?? null,
         nota_emocoes: peso.nota_emocoes,
         nivel_ia: null,
         nota_ia: null,
@@ -67,16 +67,20 @@ export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
       } as Registro;
       const completo: RegistroCompleto = {
         registro,
-        pilares: ordenarPilares(e.pilares).map((p) => ({
+        pilares: ordenarPilares(novoRegistro.pilares).map((marcacao) => ({
           registro_id: registro.id,
-          pilar: p.pilar,
-          parte: p.parte,
+          pilar: marcacao.pilar,
+          parte: marcacao.parte,
         })),
-        emocoes: ordenarEmocoes(e.emocoes).map((x) => ({
-          registro_id: registro.id,
-          emocao: x.emocao,
-          ...(x.intensidade ? { intensidade: x.intensidade } : {}),
-        })),
+        emocoes: ordenarEmocoes(novoRegistro.emocoes).map(
+          (marcacaoDaEmocao) => ({
+            registro_id: registro.id,
+            emocao: marcacaoDaEmocao.emocao,
+            ...(marcacaoDaEmocao.intensidade
+              ? { intensidade: marcacaoDaEmocao.intensidade }
+              : {}),
+          }),
+        ),
       };
       registros.push(completo);
       avisar();

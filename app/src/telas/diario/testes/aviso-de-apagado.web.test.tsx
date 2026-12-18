@@ -67,36 +67,39 @@ async function montar() {
 
 afterEach(() => limparAvisoDeApagado());
 
-describe.each(['light', 'dark'] as const)('painel de apagado, tema %s', (e) => {
-  beforeEach(() => simularEsquema(e));
+describe.each(['light', 'dark'] as const)(
+  'painel de apagado, tema %s',
+  (tema) => {
+    beforeEach(() => simularEsquema(tema));
 
-  it('o painel é status, não recebe o foco, e o foco vai ao título sem rolar', async () => {
-    const focar = jest.spyOn(HTMLElement.prototype, 'focus');
-    definirAvisoDeApagado('Escolha e retorno apagados.');
-    const { raiz, desmontar } = await montar();
-    const painel = raiz.querySelector('[role="status"]') as HTMLElement;
-    expect(painel.textContent).toBe('Escolha e retorno apagados.');
-    const titulo = raiz.querySelector('h1') as HTMLElement;
-    expect(titulo.textContent).toBe('Meu diário');
-    expect(document.activeElement).toBe(titulo);
-    expect(painel.contains(document.activeElement)).toBe(false);
-    expect(painel.getAttribute('tabindex')).toBeNull();
-    expect(focar).toHaveBeenCalledWith({ preventScroll: true });
-    const resultado = await axe.run(raiz, {
-      rules: {
-        'color-contrast': { enabled: false },
-        region: { enabled: false },
-      },
+    it('o painel é status, não recebe o foco, e o foco vai ao título sem rolar', async () => {
+      const focar = jest.spyOn(HTMLElement.prototype, 'focus');
+      definirAvisoDeApagado('Escolha e retorno apagados.');
+      const { raiz, desmontar } = await montar();
+      const painel = raiz.querySelector('[role="status"]') as HTMLElement;
+      expect(painel.textContent).toBe('Escolha e retorno apagados.');
+      const titulo = raiz.querySelector('h1') as HTMLElement;
+      expect(titulo.textContent).toBe('Meu diário');
+      expect(document.activeElement).toBe(titulo);
+      expect(painel.contains(document.activeElement)).toBe(false);
+      expect(painel.getAttribute('tabindex')).toBeNull();
+      expect(focar).toHaveBeenCalledWith({ preventScroll: true });
+      const resultado = await axe.run(raiz, {
+        rules: {
+          'color-contrast': { enabled: false },
+          region: { enabled: false },
+        },
+      });
+      expect(resultado.violations.map((violacao) => violacao.id)).toEqual([]);
+      await desmontar();
+      focar.mockRestore();
     });
-    expect(resultado.violations.map((v) => v.id)).toEqual([]);
-    await desmontar();
-    focar.mockRestore();
-  });
 
-  it('sem aviso, o foco não vai ao título', async () => {
-    const { raiz, desmontar } = await montar();
-    expect(raiz.querySelector('[role="status"]')).toBeNull();
-    expect(document.activeElement).not.toBe(raiz.querySelector('h1'));
-    await desmontar();
-  });
-});
+    it('sem aviso, o foco não vai ao título', async () => {
+      const { raiz, desmontar } = await montar();
+      expect(raiz.querySelector('[role="status"]')).toBeNull();
+      expect(document.activeElement).not.toBe(raiz.querySelector('h1'));
+      await desmontar();
+    });
+  },
+);

@@ -50,7 +50,7 @@ let react: Root;
 beforeEach(() => {
   localStorage.clear();
   reiniciarPreferenciaEmMemoria();
-  Object.values(mockRoteador).forEach((f) => f.mockClear());
+  Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
   mockRoteador.canGoBack.mockReturnValue(true);
   simularAparelho({});
   raiz = document.createElement('div');
@@ -72,7 +72,7 @@ async function montar(elemento: ReactElement) {
 
 const porPapel = (papel: string, nome: string) =>
   Array.from(document.querySelectorAll(`[role="${papel}"]`)).find(
-    (e) => e.getAttribute('aria-label') === nome,
+    (elemento) => elemento.getAttribute('aria-label') === nome,
   ) as HTMLElement;
 
 async function violacoes() {
@@ -82,7 +82,9 @@ async function violacoes() {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 describe('Privacidade e dados', () => {
@@ -96,8 +98,10 @@ describe('Privacidade e dados', () => {
       'Aparência',
       'Apagar o diário inteiro',
     ].map((trecho) => texto.indexOf(trecho));
-    expect(ordem.every((i) => i >= 0)).toBe(true);
-    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+    expect(ordem.every((posicao) => posicao >= 0)).toBe(true);
+    expect([...ordem].sort((primeiro, segundo) => primeiro - segundo)).toEqual(
+      ordem,
+    );
     expect(raiz.querySelector('h1')?.textContent).toBe('Privacidade e dados');
     expect(texto).not.toContain('Termos de uso');
   });
@@ -162,10 +166,12 @@ describe('Privacidade e dados', () => {
     it('é um radiogroup com as três opções, Automático marcado, de 44 px', async () => {
       await montar(<TelaPrivacidadeEDados />);
       expect(
-        Array.from(grupo().querySelectorAll('[role="radio"]')).map((o) => [
-          o.getAttribute('aria-label'),
-          o.getAttribute('aria-checked'),
-        ]),
+        Array.from(grupo().querySelectorAll('[role="radio"]')).map(
+          (campoDeOpcao) => [
+            campoDeOpcao.getAttribute('aria-label'),
+            campoDeOpcao.getAttribute('aria-checked'),
+          ],
+        ),
       ).toEqual([
         ['Automático', 'true'],
         ['Claro', 'false'],

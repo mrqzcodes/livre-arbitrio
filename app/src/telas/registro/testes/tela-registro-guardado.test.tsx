@@ -24,13 +24,19 @@ function registro(
   } as unknown as RegistroCompleto;
 }
 
-async function montar(r: RegistroCompleto, tema: NomeDoTema = 'claro') {
+async function montar(
+  registroCompleto: RegistroCompleto,
+  tema: NomeDoTema = 'claro',
+) {
   jest
     .spyOn(ReactNative, 'useColorScheme')
     .mockReturnValue(tema === 'escuro' ? 'dark' : 'light');
   await render(
     <ProvedorDeTema>
-      <TelaRegistroGuardado registro={r} aoVoltarAoDiario={aoVoltarAoDiario} />
+      <TelaRegistroGuardado
+        registro={registroCompleto}
+        aoVoltarAoDiario={aoVoltarAoDiario}
+      />
     </ProvedorDeTema>,
   );
 }

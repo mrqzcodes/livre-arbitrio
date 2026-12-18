@@ -177,7 +177,7 @@ export function TelaNovoRegistro({
   const seguir = (entregar: (r: RascunhoDoRegistro) => void) => {
     definirTentou(true);
     if (!selecaoDePilarValida(pilares) || !selecaoDeEmocoesValida(emocoes)) {
-      definirTentativas((n) => n + 1);
+      definirTentativas((tentativaAtual) => tentativaAtual + 1);
       return;
     }
     entregar(rascunho());
@@ -209,7 +209,9 @@ export function TelaNovoRegistro({
 
         <AvisoDoLimite
           noLimite={noLimite}
-          aoContinuar={() => seguir((r) => aoContinuar?.(r))}
+          aoContinuar={() =>
+            seguir((rascunhoPronto) => aoContinuar?.(rascunhoPronto))
+          }
         />
 
         {ajuda ? (

@@ -31,7 +31,7 @@ jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
   const roteador = {
     push: () => {},
-    replace: (...a: unknown[]) => mockReplace(...a),
+    replace: (...argumentos: unknown[]) => mockReplace(...argumentos),
     back: () => mockVoltar(),
     canGoBack: () => true,
   };
@@ -144,7 +144,7 @@ async function montar(id: string | undefined | null = idDaEscolha) {
     );
   });
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 0));
   });
 }
 
@@ -152,16 +152,17 @@ const botoes = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[role="button"]'));
 const botaoPorNome = (nome: string) =>
   botoes().find(
-    (b) => b.textContent === nome || b.getAttribute('aria-label') === nome,
+    (botao) =>
+      botao.textContent === nome || botao.getAttribute('aria-label') === nome,
   );
 const campoPorRotulo = (rotulo: string) =>
   Array.from(
     document.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]'),
-  ).find((b) => b.textContent?.startsWith(rotulo));
+  ).find((botao) => botao.textContent?.startsWith(rotulo));
 const titulo = () => document.querySelector('[role="heading"][aria-level="1"]');
 const alertas = () =>
   Array.from(document.querySelectorAll('[role="alert"]')).map(
-    (a) => a.textContent,
+    (alerta) => alerta.textContent,
   );
 const ativo = () => document.activeElement as HTMLElement | null;
 const linhas = () => document.body.textContent ?? '';
@@ -192,7 +193,9 @@ async function violacoes() {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 const retornoEsperado = {
@@ -222,9 +225,11 @@ describe('tela Retorno', () => {
       'Emoções',
       'Intensidade (opcional)',
       'Revisar retorno',
-    ].map((t) => tudo.indexOf(t));
-    expect(ordem.every((i) => i >= 0)).toBe(true);
-    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+    ].map((trecho) => tudo.indexOf(trecho));
+    expect(ordem.every((posicao) => posicao >= 0)).toBe(true);
+    expect([...ordem].sort((primeiro, segundo) => primeiro - segundo)).toEqual(
+      ordem,
+    );
     expect(botaoPorNome('Voltar')).toBeDefined();
     expect(document.querySelector('textarea')!.value).toBe('');
   });
@@ -243,8 +248,8 @@ describe('tela Retorno', () => {
     )!;
     expect(
       Array.from(grupo.querySelectorAll('[role="button"]'))
-        .filter((b) => b.getAttribute('aria-pressed') === 'true')
-        .map((b) => b.textContent),
+        .filter((botao) => botao.getAttribute('aria-pressed') === 'true')
+        .map((botao) => botao.textContent),
     ).toEqual(['Média']);
     expect(linhas()).not.toContain('É uma escolha');
     expect(document.querySelector('[role="switch"]')).toBeNull();
@@ -261,12 +266,16 @@ describe('tela Retorno', () => {
     await montar();
     await tocar(campoPorRotulo('Pilar e parte'));
     for (const nome of ['Trabalho', 'Lazer']) {
-      const pilar = botoes().find((b) => b.textContent?.startsWith(nome));
+      const pilar = botoes().find((botao) =>
+        botao.textContent?.startsWith(nome),
+      );
       if (pilar?.getAttribute('aria-expanded') !== 'true') await tocar(pilar);
-      for (const c of Array.from(
+      for (const opcao of Array.from(
         document.querySelectorAll<HTMLElement>('[role="checkbox"]'),
-      ).filter((c) => c.getAttribute('aria-checked') === 'true'))
-        await tocar(c);
+      ).filter(
+        (opcaoMarcada) => opcaoMarcada.getAttribute('aria-checked') === 'true',
+      ))
+        await tocar(opcao);
     }
     await tocar(botaoPorNome('Confirmar'));
     await tocar(botaoPorNome('Revisar retorno'));
@@ -306,8 +315,8 @@ describe('Revisar retorno', () => {
 
   it('"Voltar ao retorno" volta sem perder nada, quantas vezes for', async () => {
     await montar();
-    for (let i = 0; i < 2; i += 1) {
-      if (i === 0) await escrever('Deu certo.');
+    for (let contador = 0; contador < 2; contador += 1) {
+      if (contador === 0) await escrever('Deu certo.');
       await tocar(botaoPorNome('Revisar retorno'));
       await tocar(botaoPorNome('Voltar ao retorno'));
       expect(titulo()?.textContent).toBe('Retorno');
@@ -352,7 +361,9 @@ describe('Guardar para sempre e Retorno guardado', () => {
     await guardar();
     const link = Array.from(
       document.querySelectorAll<HTMLElement>('[role="link"]'),
-    ).find((l) => l.getAttribute('aria-label')?.startsWith('Escolha deste'))!;
+    ).find((elemento) =>
+      elemento.getAttribute('aria-label')?.startsWith('Escolha deste'),
+    )!;
     const href = link.getAttribute('href')!;
     expect(href).toContain(idDaEscolha);
     expect(href).not.toContain('caminhar');
@@ -374,11 +385,11 @@ describe('Guardar para sempre e Retorno guardado', () => {
     ).getMockImplementation()!;
     let liberar!: () => void;
     (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
-      async (e: unknown) => {
+      async (erro: unknown) => {
         await new Promise<void>((resolver) => {
           liberar = resolver;
         });
-        return original(e);
+        return original(erro);
       },
     );
     const botao = botaoPorNome('Guardar para sempre');
@@ -391,8 +402,9 @@ describe('Guardar para sempre e Retorno guardado', () => {
   });
 
   it('se a gravação falha, fica na revisão com tudo, sem log nem vazamento, e dá para tentar de novo', async () => {
-    const consoles = (['error', 'warn', 'log', 'info'] as const).map((n) =>
-      jest.spyOn(console, n).mockImplementation(() => {}),
+    const consoles = (['error', 'warn', 'log', 'info'] as const).map(
+      (nomeDoMetodo) =>
+        jest.spyOn(console, nomeDoMetodo).mockImplementation(() => {}),
     );
     await montar();
     await escrever('Deu certo.');
@@ -408,9 +420,13 @@ describe('Guardar para sempre e Retorno guardado', () => {
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Retorno guardado');
     expect(alertas()).toEqual([]);
-    for (const c of consoles) {
-      expect(JSON.stringify(c.mock.calls)).not.toContain('Deu certo.');
-      expect(JSON.stringify(c.mock.calls)).not.toContain('caminhar');
+    for (const espiaoDoConsole of consoles) {
+      expect(JSON.stringify(espiaoDoConsole.mock.calls)).not.toContain(
+        'Deu certo.',
+      );
+      expect(JSON.stringify(espiaoDoConsole.mock.calls)).not.toContain(
+        'caminhar',
+      );
     }
   });
 
@@ -436,11 +452,11 @@ describe('voltar com a gravação pendente e o alerta de falha', () => {
     ).getMockImplementation()!;
     let liberar!: () => void;
     (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
-      async (e: unknown) => {
+      async (erro: unknown) => {
         await new Promise<void>((resolver) => {
           liberar = resolver;
         });
-        return original(e);
+        return original(erro);
       },
     );
     await tocar(botaoPorNome('Guardar para sempre'));
@@ -489,7 +505,7 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
     )!;
     expect(daEscolha.situacao).toBe('com_retorno');
     const ligado = daEscolha.ligacoes.find(
-      (l) => l.papel === 'retorno_desta_escolha',
+      (ligacao) => ligacao.papel === 'retorno_desta_escolha',
     )!;
     expect(ligado.dados.registro.tipo).toBe('retorno');
     expect(ligado.dados.registro.escolha_id).toBe(idDaEscolha);
@@ -501,9 +517,9 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
     )!;
     expect(
       doRetorno.ligacoes.some(
-        (l) =>
-          l.papel === 'escolha_deste_retorno' &&
-          l.dados.registro.id === idDaEscolha,
+        (ligacao) =>
+          ligacao.papel === 'escolha_deste_retorno' &&
+          ligacao.dados.registro.id === idDaEscolha,
       ),
     ).toBe(true);
 
@@ -614,12 +630,15 @@ describe('antes do prazo e em outro ano', () => {
 });
 
 describe('celular e computador', () => {
-  it.each([320, 390, 1024])('em %s px mostra a tela inteira', async (l) => {
-    mockLargura.mockReturnValue(l);
-    await montar();
-    expect(titulo()?.textContent).toBe('Retorno');
-    expect(botaoPorNome('Revisar retorno')).toBeDefined();
-  });
+  it.each([320, 390, 1024])(
+    'em %s px mostra a tela inteira',
+    async (largura) => {
+      mockLargura.mockReturnValue(largura);
+      await montar();
+      expect(titulo()?.textContent).toBe('Retorno');
+      expect(botaoPorNome('Revisar retorno')).toBeDefined();
+    },
+  );
 });
 
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {

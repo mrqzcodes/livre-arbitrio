@@ -54,7 +54,7 @@ beforeEach(() => {
       'performance',
     ],
   });
-  Object.values(mockRoteador).forEach((f) => f.mockClear());
+  Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
   mockRoteador.canGoBack.mockReturnValue(true);
   (definirAvisoDeApagado as jest.Mock).mockClear();
 });
@@ -116,8 +116,12 @@ const retorno = registro({
 const frasesNaTela = () =>
   screen
     .getAllByText(/\.$/)
-    .map((t) => t.props.children as string)
-    .filter((t) => typeof t === 'string' && !/^(Pedi|Decidi|Estudei)/.test(t));
+    .map((noDeTexto) => noDeTexto.props.children as string)
+    .filter(
+      (conteudo) =>
+        typeof conteudo === 'string' &&
+        !/^(Pedi|Decidi|Estudei)/.test(conteudo),
+    );
 
 describe.each(['claro', 'escuro'] as const)('Confirmação, tema %s', (tema) => {
   it('vivência: só "Não há como desfazer."', async () => {
@@ -230,8 +234,8 @@ describe('Confirmação, ações', () => {
   });
 
   it('escolha sem retorno: "Escolha apagada."', async () => {
-    const a = repositorioFalso([escolhaEsperando]);
-    await abrir(a, 'e');
+    const repositorioComEscolhaEsperando = repositorioFalso([escolhaEsperando]);
+    await abrir(repositorioComEscolhaEsperando, 'e');
     fireEvent.press(screen.getByRole('button', { name: 'Apagar escolha' }));
     await waitFor(() =>
       expect(definirAvisoDeApagado).toHaveBeenCalledWith('Escolha apagada.'),

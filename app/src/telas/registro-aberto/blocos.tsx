@@ -215,9 +215,9 @@ export function LinhaDeInformacao({
       <Icone nome={icone} cor={cores.texto} tamanho={24} />
       <View aria-hidden style={estilos.divisoria} />
       <View style={estilos.textosDaLinha}>
-        {textos.map((t) => (
-          <Text key={t} style={estilos.texto}>
-            {t}
+        {textos.map((texto) => (
+          <Text key={texto} style={estilos.texto}>
+            {texto}
           </Text>
         ))}
       </View>

@@ -66,14 +66,14 @@ afterEach(async () => {
 });
 
 function SondaDasBaterias() {
-  const b = useBateriaPrincipal(repo);
+  const bateria = useBateriaPrincipal(repo);
   return (
     <div data-testid="sonda">
-      {b.estado === 'valor'
-        ? b.valor === 'sem-valor'
+      {bateria.estado === 'valor'
+        ? bateria.valor === 'sem-valor'
           ? 'sem-valor'
-          : `${b.valor.leve}/${b.valor.pesado}`
-        : b.estado}
+          : `${bateria.valor.leve}/${bateria.valor.pesado}`
+        : bateria.estado}
     </div>
   );
 }
@@ -98,21 +98,22 @@ const botoes = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[role="button"]'));
 const botaoPorNome = (nome: string) =>
   botoes().find(
-    (b) => b.textContent === nome || b.getAttribute('aria-label') === nome,
+    (botao) =>
+      botao.textContent === nome || botao.getAttribute('aria-label') === nome,
   );
 const campoPorRotulo = (rotulo: string) =>
   Array.from(
     document.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]'),
-  ).find((b) => b.textContent?.startsWith(rotulo));
+  ).find((botao) => botao.textContent?.startsWith(rotulo));
 const caixaDeMarcar = (inicio: string) =>
   Array.from(document.querySelectorAll<HTMLElement>('[role="checkbox"]')).find(
-    (c) => c.textContent?.startsWith(inicio),
+    (opcao) => opcao.textContent?.startsWith(inicio),
   );
 const titulo = () => document.querySelector('[role="heading"][aria-level="1"]');
 const mensagemDeFalha = 'Não foi possível guardar o registro. Tente novamente.';
 const alertas = () =>
   Array.from(document.querySelectorAll('[role="alert"]')).map(
-    (a) => a.textContent,
+    (alerta) => alerta.textContent,
   );
 const ativo = () => document.activeElement as HTMLElement | null;
 
@@ -149,13 +150,13 @@ async function preencher() {
   const grupo = document.querySelector('[aria-label="Intensidade de calma"]')!;
   await tocar(
     Array.from(grupo.querySelectorAll<HTMLElement>('[role="button"]')).find(
-      (b) => b.textContent === 'Média',
+      (botao) => botao.textContent === 'Média',
     ),
   );
   await tocar(document.querySelector<HTMLElement>('[role="switch"]')!);
   await tocar(
     Array.from(document.querySelectorAll<HTMLElement>('[role="radio"]')).find(
-      (r) => r.textContent === '30 dias',
+      (opcao) => opcao.textContent === '30 dias',
     ),
   );
 }
@@ -169,7 +170,9 @@ async function violacoes() {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 const esperadoNoRepositorio = {
@@ -256,16 +259,16 @@ describe('fluxo Novo registro e Revisar registro', () => {
       )!;
       expect(
         Array.from(grupo.querySelectorAll('[role="button"]'))
-          .filter((b) => b.getAttribute('aria-pressed') === 'true')
-          .map((b) => b.textContent),
+          .filter((botao) => botao.getAttribute('aria-pressed') === 'true')
+          .map((botao) => botao.textContent),
       ).toEqual(['Média']);
       expect(
         document.querySelector('[role="switch"]')?.getAttribute('aria-checked'),
       ).toBe('true');
       expect(
         Array.from(document.querySelectorAll('[role="radio"]'))
-          .filter((r) => r.getAttribute('aria-checked') === 'true')
-          .map((r) => r.textContent),
+          .filter((opcao) => opcao.getAttribute('aria-checked') === 'true')
+          .map((opcao) => opcao.textContent),
       ).toEqual(['30 dias']);
     }
     await tocar(botaoPorNome('Revisar registro'));
@@ -403,11 +406,11 @@ describe('Guardar para sempre e Registro guardado', () => {
     ).getMockImplementation()!;
     let liberar!: () => void;
     (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
-      async (e: unknown) => {
+      async (erro: unknown) => {
         await new Promise<void>((resolver) => {
           liberar = resolver;
         });
-        return original(e);
+        return original(erro);
       },
     );
     const botao = botaoPorNome('Guardar para sempre');
@@ -439,8 +442,9 @@ describe('Guardar para sempre e Registro guardado', () => {
   });
 
   it('se a gravação falha, fica na revisão com tudo, sem vazar o texto, e dá para tentar de novo', async () => {
-    const consoles = (['error', 'warn', 'log', 'info'] as const).map((n) =>
-      jest.spyOn(console, n).mockImplementation(() => {}),
+    const consoles = (['error', 'warn', 'log', 'info'] as const).map(
+      (nomeDoMetodo) =>
+        jest.spyOn(console, nomeDoMetodo).mockImplementation(() => {}),
     );
     await montar();
     await preencher();
@@ -458,10 +462,12 @@ describe('Guardar para sempre e Registro guardado', () => {
     expect(titulo()?.textContent).toBe('Registro guardado');
     expect(alertas()).toEqual([]);
     expect(await repo.listarRegistros()).toHaveLength(1);
-    for (const c of consoles) {
-      expect(JSON.stringify(c.mock.calls)).not.toContain('Decidi caminhar');
+    for (const espiaoDoConsole of consoles) {
+      expect(JSON.stringify(espiaoDoConsole.mock.calls)).not.toContain(
+        'Decidi caminhar',
+      );
     }
-    consoles.forEach((c) => c.mockRestore());
+    consoles.forEach((espiaoDoConsole) => espiaoDoConsole.mockRestore());
   });
 
   it('a falha mostra o alerta e a nova tentativa o apaga ao começar', async () => {
@@ -476,11 +482,11 @@ describe('Guardar para sempre e Registro guardado', () => {
     ).getMockImplementation()!;
     let liberar!: () => void;
     (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
-      async (e: unknown) => {
+      async (erro: unknown) => {
         await new Promise<void>((resolver) => {
           liberar = resolver;
         });
-        return original(e);
+        return original(erro);
       },
     );
     await tocar(botaoPorNome('Guardar para sempre'));
@@ -497,7 +503,7 @@ describe('Guardar para sempre e Registro guardado', () => {
     let recusar!: () => void;
     (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
       () =>
-        new Promise((_, rejeitar) => {
+        new Promise((_resolverPromessa, rejeitar) => {
           recusar = () => rejeitar(new Error('x'));
         }),
     );
@@ -668,11 +674,11 @@ describe('Continuar em novo registro (RG-06)', () => {
     ).getMockImplementation()!;
     let liberar!: () => void;
     (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
-      async (e: unknown) => {
+      async (erro: unknown) => {
         await new Promise<void>((resolver) => {
           liberar = resolver;
         });
-        return original(e);
+        return original(erro);
       },
     );
     const botao = botaoPorNome('Guardar para sempre');
@@ -720,8 +726,8 @@ describe('Continuar em novo registro (RG-06)', () => {
     ).getMockImplementation()!;
     let liberar!: () => void;
     (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
-      async (e: unknown) => {
-        const gravado = await original(e);
+      async (erro: unknown) => {
+        const gravado = await original(erro);
         await new Promise<void>((resolver) => {
           liberar = resolver;
         });
@@ -732,7 +738,7 @@ describe('Continuar em novo registro (RG-06)', () => {
     // A gravação termina e o toque chega antes de o React desenhar a tela nova.
     await act(async () => {
       liberar();
-      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 0));
       botao!.click();
     });
     expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
@@ -769,17 +775,20 @@ describe('Continuar em novo registro (RG-06)', () => {
     expect(titulo()?.textContent).toBe('Registro guardado');
     const chamadas = (repo.guardarRegistro as jest.Mock).mock.calls;
     expect(chamadas).toHaveLength(3);
-    const [a, b] = await Promise.all(
-      [0, 1].map(async (i) => {
+    const [primeiraContinuacao, segundaContinuacao] = await Promise.all(
+      [0, 1].map(async (indiceDaChamada) => {
         const todos = await repo.listarRegistros();
-        return todos.find((r) => r.registro.texto === chamadas[i]![0].texto)!
-          .registro;
+        return todos.find(
+          (registroCompleto) =>
+            registroCompleto.registro.texto ===
+            chamadas[indiceDaChamada]![0].texto,
+        )!.registro;
       }),
     );
     expect(chamadas[0]![0]).not.toHaveProperty('continuacao_de');
-    expect(chamadas[1]![0].continuacao_de).toBe(a!.id);
-    expect(chamadas[2]![0].continuacao_de).toBe(b!.id);
-    expect(a!.id).not.toBe(b!.id);
+    expect(chamadas[1]![0].continuacao_de).toBe(primeiraContinuacao!.id);
+    expect(chamadas[2]![0].continuacao_de).toBe(segundaContinuacao!.id);
+    expect(primeiraContinuacao!.id).not.toBe(segundaContinuacao!.id);
   });
 
   it('a continuação mostra pilar, emoção e intensidade marcados nas listas', async () => {
@@ -804,8 +813,8 @@ describe('Continuar em novo registro (RG-06)', () => {
     )!;
     expect(
       Array.from(grupo.querySelectorAll('[role="button"]'))
-        .filter((b) => b.getAttribute('aria-pressed') === 'true')
-        .map((b) => b.textContent),
+        .filter((botao) => botao.getAttribute('aria-pressed') === 'true')
+        .map((botao) => botao.textContent),
     ).toEqual(['Média']);
   });
 
@@ -819,11 +828,11 @@ describe('Continuar em novo registro (RG-06)', () => {
       ).getMockImplementation()!;
       let liberar!: () => void;
       (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
-        async (e: unknown) => {
+        async (erro: unknown) => {
           await new Promise<void>((resolver) => {
             liberar = resolver;
           });
-          return original(e);
+          return original(erro);
         },
       );
       await tocar(botaoPorNome('Guardar para sempre'));

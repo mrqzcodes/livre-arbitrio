@@ -101,13 +101,13 @@ function CorpoDaLinha({ dados, celular, ...resto }: PropsDoCorpo) {
   const texto = (registro.texto ?? '').trim();
   const pilar = pilarDoIcone(pilares);
   const etiquetas = [
-    ...ordenarPilares(pilares).map((p) => ({
-      chave: `p-${p.pilar}/${p.parte}`,
-      rotulo: rotuloDaParte(p.pilar, p.parte),
+    ...ordenarPilares(pilares).map((marcacao) => ({
+      chave: `p-${marcacao.pilar}/${marcacao.parte}`,
+      rotulo: rotuloDaParte(marcacao.pilar, marcacao.parte),
     })),
-    ...ordenarEmocoes(emocoes).map((e) => ({
-      chave: `e-${e.emocao}`,
-      rotulo: rotuloDaEmocao(e.emocao),
+    ...ordenarEmocoes(emocoes).map((marcacaoDaEmocao) => ({
+      chave: `e-${marcacaoDaEmocao.emocao}`,
+      rotulo: rotuloDaEmocao(marcacaoDaEmocao.emocao),
     })),
   ];
   return (
@@ -147,8 +147,8 @@ function CorpoDaLinha({ dados, celular, ...resto }: PropsDoCorpo) {
         <View
           style={[estilos.etiquetas, !celular && estilos.etiquetasNoComputador]}
         >
-          {etiquetas.map((e) => (
-            <Etiqueta key={e.chave} rotulo={e.rotulo} />
+          {etiquetas.map((etiqueta) => (
+            <Etiqueta key={etiqueta.chave} rotulo={etiqueta.rotulo} />
           ))}
         </View>
       </View>

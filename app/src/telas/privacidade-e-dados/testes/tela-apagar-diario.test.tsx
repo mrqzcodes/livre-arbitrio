@@ -56,7 +56,7 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
 
 beforeEach(() => {
   reiniciarBoasVindas();
-  Object.values(mockRoteador).forEach((f) => f.mockClear());
+  Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
   mockRoteador.canGoBack.mockReturnValue(true);
 });
 
@@ -82,8 +82,8 @@ describe('Apagar o diário inteiro', () => {
   it('mostra título, lista, link, campo e botões', async () => {
     await montar();
     expect(await screen.findByText(textos.tituloDaConfirmacao)).toBeTruthy();
-    textos.oQueAcontece.forEach((l) =>
-      expect(screen.getByText(l)).toBeTruthy(),
+    textos.oQueAcontece.forEach((linha) =>
+      expect(screen.getByText(linha)).toBeTruthy(),
     );
     expect(screen.getByText(textos.copiaLink)).toBeTruthy();
     expect(campo().props.autoCapitalize).toBe('characters');
@@ -144,7 +144,8 @@ describe('Apagar o diário inteiro', () => {
   it('toque duplo apaga uma vez só; Cancelar e o link não fazem nada enquanto apaga', async () => {
     let concluir: () => void = () => {};
     const apagarDiario = jest.fn(
-      () => new Promise<void>((r) => (concluir = r)),
+      () =>
+        new Promise<void>((resolverPromessa) => (concluir = resolverPromessa)),
     );
     await montar(apagarDiario);
     await screen.findByText(textos.tituloDaConfirmacao);

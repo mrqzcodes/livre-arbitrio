@@ -72,7 +72,7 @@ export function TelaEscolhasERetornos({ fonte }: Props) {
   // "apagar" reencontrarem a área.
   const pronta = leitura.estado === 'pronto';
   const secoes = pronta
-    ? ordemDasSecoes.filter((s) => leitura.secoes[s].length > 0)
+    ? ordemDasSecoes.filter((secao) => leitura.secoes[secao].length > 0)
     : [];
   return (
     <View>

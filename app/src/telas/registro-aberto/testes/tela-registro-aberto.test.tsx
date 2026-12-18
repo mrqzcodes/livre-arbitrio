@@ -83,7 +83,7 @@ beforeEach(() => {
     ],
   });
   mockFocos.length = 0;
-  Object.values(mockRoteador).forEach((f) => f.mockClear());
+  Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
   mockRoteador.canGoBack.mockReturnValue(true);
 });
 afterEach(() => {
@@ -245,7 +245,7 @@ describe.each(['claro', 'escuro'] as const)(
       expect(screen.getByText('Pedi aumento hoje.')).toBeTruthy();
       const textos = screen
         .getAllByText(/^(Trabalho ·|Esperança ·|Ansiedade ·)/)
-        .map((t) => t.props.children as string);
+        .map((noDeTexto) => noDeTexto.props.children as string);
       expect(textos).toEqual([
         'Trabalho · Expectativas',
         'Trabalho · Salário',
@@ -373,7 +373,9 @@ describe('Registro aberto, ações', () => {
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
     expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
     expect(
-      screen.getAllByRole('button').map((b) => b.props.accessibilityLabel),
+      screen
+        .getAllByRole('button')
+        .map((botao) => botao.props.accessibilityLabel),
     ).toEqual(['Voltar', 'Apagar registro']);
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByText(/editar|alterar/i)).toBeNull();

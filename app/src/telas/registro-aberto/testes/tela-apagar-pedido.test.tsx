@@ -54,7 +54,7 @@ beforeEach(() => {
       'performance',
     ],
   });
-  Object.values(mockRoteador).forEach((f) => f.mockClear());
+  Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
   mockRoteador.canGoBack.mockReturnValue(true);
   (definirAvisoDeApagado as jest.Mock).mockClear();
 });
@@ -203,8 +203,8 @@ describe('Apagar o pedido, ações', () => {
       .accessibilityState.disabled;
 
   it('se falha: botão ocupado na espera, liberado depois, com a mensagem aprovada, sem aviso, sem navegar e sem log', async () => {
-    const espioes = (['log', 'warn', 'error'] as const).map((m) =>
-      jest.spyOn(console, m).mockImplementation(() => {}),
+    const espioes = (['log', 'warn', 'error'] as const).map((metodo) =>
+      jest.spyOn(console, metodo).mockImplementation(() => {}),
     );
     const repositorio = repositorioFalso([aguardando]);
     let rejeitar: (erro: Error) => void = () => {};
@@ -227,7 +227,7 @@ describe('Apagar o pedido, ações', () => {
         'Não foi possível apagar o pedido de retorno. Tente novamente.',
       ),
     ).toBeTruthy();
-    espioes.forEach((e) => expect(e).not.toHaveBeenCalled());
+    espioes.forEach((espiao) => expect(espiao).not.toHaveBeenCalled());
     await fireEvent.press(
       screen.getByRole('button', { name: 'Apagar pedido' }),
     );

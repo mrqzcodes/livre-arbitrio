@@ -25,20 +25,23 @@ function fonteFalsa() {
   const ouvintes = new Set<Ouvinte>();
   const falhas = new Set<(e: unknown) => void>();
   const fonte: FonteDeRegistros = {
-    observarRegistros: (o, f) => {
-      ouvintes.add(o);
-      if (f) falhas.add(f);
+    observarRegistros: (ouvinte, aoFalhar) => {
+      ouvintes.add(ouvinte);
+      if (aoFalhar) falhas.add(aoFalhar);
       return () => {
-        ouvintes.delete(o);
-        if (f) falhas.delete(f);
+        ouvintes.delete(ouvinte);
+        if (aoFalhar) falhas.delete(aoFalhar);
       };
     },
   };
   return {
     fonte,
-    emitir: (r: RegistroCompleto[]) => act(() => ouvintes.forEach((o) => o(r))),
+    emitir: (registros: RegistroCompleto[]) =>
+      act(() => ouvintes.forEach((ouvinte) => ouvinte(registros))),
     falhar: () =>
-      act(() => falhas.forEach((f) => f(new Error('texto do registro')))),
+      act(() =>
+        falhas.forEach((aoFalhar) => aoFalhar(new Error('texto do registro'))),
+      ),
   };
 }
 
@@ -152,11 +155,15 @@ describe.each(['claro', 'escuro'] as const)(
       ]);
       const titulos = screen
         .getAllByRole('heading')
-        .map((h) => h.props.children as string);
-      const iHoje = titulos.findIndex((t) => String(t).startsWith('Hoje, '));
-      const iOntem = titulos.findIndex((t) => String(t).startsWith('Ontem, '));
-      expect(iHoje).toBeGreaterThan(-1);
-      expect(iOntem).toBeGreaterThan(iHoje);
+        .map((titulo) => titulo.props.children as string);
+      const posicaoDeHoje = titulos.findIndex((titulo) =>
+        String(titulo).startsWith('Hoje, '),
+      );
+      const posicaoDeOntem = titulos.findIndex((titulo) =>
+        String(titulo).startsWith('Ontem, '),
+      );
+      expect(posicaoDeHoje).toBeGreaterThan(-1);
+      expect(posicaoDeOntem).toBeGreaterThan(posicaoDeHoje);
       expect(screen.getByText('Fiz uma pausa para caminhar.')).toBeTruthy();
       expect(screen.getByText('09h20 · Vivência')).toBeTruthy();
       expect(screen.getByText('Lazer · Descanso')).toBeTruthy();
@@ -173,20 +180,41 @@ describe.each(['claro', 'escuro'] as const)(
     it('registro sem texto aparece como "Nenhuma anotação feita no registro"', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
-      const h = AGORA;
+      const hoje = AGORA;
       await emitir([
-        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
-          id: 'a',
-          texto: '',
-        }),
-        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 11, 0, {
-          id: 'b',
-          texto: null,
-        }),
-        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 12, 0, {
-          id: 'c',
-          texto: '   ',
-        }),
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          10,
+          0,
+          {
+            id: 'a',
+            texto: '',
+          },
+        ),
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          11,
+          0,
+          {
+            id: 'b',
+            texto: null,
+          },
+        ),
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          12,
+          0,
+          {
+            id: 'c',
+            texto: '   ',
+          },
+        ),
       ]);
       expect(
         screen.getAllByText('Nenhuma anotação feita no registro'),
@@ -197,11 +225,18 @@ describe.each(['claro', 'escuro'] as const)(
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
       const longa = 'Anotação muito longa. '.repeat(200).trim();
-      const h = AGORA;
+      const hoje = AGORA;
       await emitir([
-        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
-          texto: longa,
-        }),
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          10,
+          0,
+          {
+            texto: longa,
+          },
+        ),
       ]);
       const no = screen.getByText(longa);
       expect(no.props.numberOfLines).toBe(3);
@@ -283,11 +318,18 @@ describe.each(['claro', 'escuro'] as const)(
     it('as baterias mostram o Leve e o Pesado dos registros', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
-      const h = AGORA;
+      const hoje = AGORA;
       await emitir([
-        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
-          peso_final: 100,
-        }),
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          10,
+          0,
+          {
+            peso_final: 100,
+          },
+        ),
       ]);
       expect(screen.getByRole('img', { name: 'Leve 100%' })).toBeTruthy();
       expect(screen.getByRole('img', { name: 'Pesado 0%' })).toBeTruthy();
@@ -295,7 +337,7 @@ describe.each(['claro', 'escuro'] as const)(
 
     it('carregando e falha: as baterias e a lista não aparecem, sem log', async () => {
       const espioes = (['log', 'warn', 'error', 'info', 'debug'] as const).map(
-        (m) => jest.spyOn(console, m).mockImplementation(() => {}),
+        (metodo) => jest.spyOn(console, metodo).mockImplementation(() => {}),
       );
       const { fonte, falhar } = fonteFalsa();
       await montar(fonte, tema);
@@ -306,7 +348,7 @@ describe.each(['claro', 'escuro'] as const)(
       expect(
         screen.getByRole('heading', { name: 'Seu diário em duas baterias' }),
       ).toBeTruthy();
-      for (const e of espioes) expect(e).not.toHaveBeenCalled();
+      for (const espiao of espioes) expect(espiao).not.toHaveBeenCalled();
     });
 
     it('"Novo registro" leva à rota do registro, sem conteúdo na URL', async () => {
@@ -320,9 +362,15 @@ describe.each(['claro', 'escuro'] as const)(
     it('não há caminho para editar: nenhum botão de editar nas linhas', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
-      const h = AGORA;
+      const hoje = AGORA;
       await emitir([
-        registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0),
+        registroEm(
+          hoje.getFullYear(),
+          hoje.getMonth() + 1,
+          hoje.getDate(),
+          10,
+          0,
+        ),
       ]);
       expect(screen.queryByRole('button', { name: /edit/i })).toBeNull();
       expect(
@@ -337,11 +385,18 @@ describe('Linha do tempo no computador', () => {
   it('desenha o cartão e as linhas em duas colunas sem perder nada', async () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte, 'claro', 1280);
-    const h = AGORA;
+    const hoje = AGORA;
     await emitir([
-      registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 9, 20, {
-        texto: 'Fiz uma pausa para caminhar.',
-      }),
+      registroEm(
+        hoje.getFullYear(),
+        hoje.getMonth() + 1,
+        hoje.getDate(),
+        9,
+        20,
+        {
+          texto: 'Fiz uma pausa para caminhar.',
+        },
+      ),
     ]);
     expect(
       screen.getByRole('heading', { name: 'Seu diário em duas baterias' }),
@@ -368,7 +423,7 @@ describe('volume: 5.000 registros', () => {
     await emitir(muitosRegistros(5000));
     const textos = screen
       .getAllByText(/^(Registro \d+|Hoje, .*|Ontem, .*|\d+ de .*)$/)
-      .map((n) => n.props.children as string);
+      .map((noDeTexto) => noDeTexto.props.children as string);
     // Cinco registros por dia, o das 12h antes o das 8h.
     expect(textos.slice(0, 8)).toEqual([
       'Hoje, 20 de novembro',
@@ -409,7 +464,7 @@ describe('Linha do tempo com o pedido do retorno', () => {
     await montar(fonte, 'claro', 390, fonteDoPedido);
     await emitir([]);
     const titulos = (await screen.findAllByRole('heading')).map(
-      (t) => t.props.children,
+      (noDeTexto) => noDeTexto.props.children,
     );
     expect(titulos.indexOf('Como foram suas escolhas?')).toBeGreaterThan(-1);
     expect(titulos.indexOf('Como foram suas escolhas?')).toBeLessThan(

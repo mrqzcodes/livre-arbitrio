@@ -10,15 +10,20 @@ import {
 import { useTema } from '../../ui/tema';
 import { espaco, familiaDeFonte, tamanhoDeTexto } from '../../ui/tokens';
 
-const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const maiuscula = (texto: string) =>
+  texto.charAt(0).toUpperCase() + texto.slice(1);
 
 export function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
   const { cores } = useTema();
   return (
     <View style={{ gap: espaco.p8 }}>
       {valor.map(({ pilar, parte }) => {
-        const p = CATALOGO.pilares.find((x) => x.codigo === pilar);
-        const pa = p?.partes.find((x) => x.codigo === parte);
+        const pilarDoCatalogo = CATALOGO.pilares.find(
+          (pilarNoCatalogo) => pilarNoCatalogo.codigo === pilar,
+        );
+        const parteDoCatalogo = pilarDoCatalogo?.partes.find(
+          (parteNoCatalogo) => parteNoCatalogo.codigo === parte,
+        );
         return (
           <View
             key={`${pilar}/${parte}`}
@@ -42,7 +47,7 @@ export function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
                   fontWeight: '700',
                 }}
               >
-                {`${p?.nome ?? pilar} · ${pa?.nome ?? parte}`}
+                {`${pilarDoCatalogo?.nome ?? pilar} · ${parteDoCatalogo?.nome ?? parte}`}
               </Text>
               <Text
                 style={{
@@ -51,7 +56,7 @@ export function PartesMarcadas({ valor }: { valor: readonly ParteMarcada[] }) {
                   fontSize: tamanhoDeTexto.textoAuxiliar.celular,
                 }}
               >
-                {pa?.ajuda ?? ''}
+                {parteDoCatalogo?.ajuda ?? ''}
               </Text>
             </View>
           </View>
@@ -69,7 +74,9 @@ export function EmocoesMarcadas({
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}>
       {valor.map(({ emocao }) => {
-        const nome = CATALOGO.emocoes.find((e) => e.codigo === emocao)?.nome;
+        const nome = CATALOGO.emocoes.find(
+          (emocaoDoCatalogo) => emocaoDoCatalogo.codigo === emocao,
+        )?.nome;
         return <Etiqueta key={emocao} rotulo={maiuscula(nome ?? emocao)} />;
       })}
     </View>

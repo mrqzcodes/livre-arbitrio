@@ -21,30 +21,32 @@ type Campos = {
 };
 
 // Registro de teste com os campos que o registro aberto usa.
-export function registro(c: Campos): RegistroCompleto {
-  const [ano, mes, dia, hora, minuto] = c.quando ?? [2026, 11, 20, 9, 20];
+export function registro(campos: Campos): RegistroCompleto {
+  const [ano, mes, dia, hora, minuto] = campos.quando ?? [2026, 11, 20, 9, 20];
   const base = registroEm(ano, mes, dia, hora, minuto, {
-    id: c.id,
-    tipo: c.tipo,
-    texto: c.texto,
-    peso_final: c.peso_final,
-    pilares: c.pilares,
+    id: campos.id,
+    tipo: campos.tipo,
+    texto: campos.texto,
+    peso_final: campos.peso_final,
+    pilares: campos.pilares,
     emocoes: [],
   });
   return {
     registro: {
       ...base.registro,
-      escolha_id: c.escolha_id ?? null,
-      continuacao_de: c.continuacao_de ?? null,
-      prazo_retorno: c.prazo_retorno ?? null,
-      data_retorno: c.data_retorno ?? null,
-      ...(c.alerta_apoio === undefined ? {} : { alerta_apoio: c.alerta_apoio }),
+      escolha_id: campos.escolha_id ?? null,
+      continuacao_de: campos.continuacao_de ?? null,
+      prazo_retorno: campos.prazo_retorno ?? null,
+      data_retorno: campos.data_retorno ?? null,
+      ...(campos.alerta_apoio === undefined
+        ? {}
+        : { alerta_apoio: campos.alerta_apoio }),
     },
     pilares: base.pilares,
-    emocoes: (c.emocoes ?? [{ emocao: 'calma' }]).map((e) => ({
-      registro_id: c.id,
-      emocao: e.emocao,
-      ...(e.intensidade ? { intensidade: e.intensidade } : {}),
+    emocoes: (campos.emocoes ?? [{ emocao: 'calma' }]).map((emocao) => ({
+      registro_id: campos.id,
+      emocao: emocao.emocao,
+      ...(emocao.intensidade ? { intensidade: emocao.intensidade } : {}),
     })),
   } as RegistroCompleto;
 }

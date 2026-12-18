@@ -59,12 +59,13 @@ async function montar() {
 
 const botaoPorNome = (nome: string) =>
   Array.from(document.querySelectorAll<HTMLElement>('[role="button"]')).find(
-    (b) => b.textContent === nome || b.getAttribute('aria-label') === nome,
+    (botao) =>
+      botao.textContent === nome || botao.getAttribute('aria-label') === nome,
   );
 const campoPorRotulo = (rotulo: string) =>
   Array.from(
     document.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]'),
-  ).find((b) => b.textContent?.startsWith(rotulo));
+  ).find((botao) => botao.textContent?.startsWith(rotulo));
 const ativo = () => document.activeElement as HTMLElement | null;
 
 async function violacoes() {
@@ -74,7 +75,9 @@ async function violacoes() {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 async function tocar(no: HTMLElement | undefined) {
@@ -111,13 +114,16 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     expect(await violacoes()).toEqual([]);
   });
 
-  it.each(['Pilar e parte', 'Emoções'])('com a lista %s aberta', async (r) => {
-    await montar();
-    await tocar(campoPorRotulo(r));
-    const dialogo = document.querySelector('[role="dialog"]')!;
-    expect(dialogo.getAttribute('aria-label')).toBe(r);
-    expect(await violacoes()).toEqual([]);
-  });
+  it.each(['Pilar e parte', 'Emoções'])(
+    'com a lista %s aberta',
+    async (rotuloDaLista) => {
+      await montar();
+      await tocar(campoPorRotulo(rotuloDaLista));
+      const dialogo = document.querySelector('[role="dialog"]')!;
+      expect(dialogo.getAttribute('aria-label')).toBe(rotuloDaLista);
+      expect(await violacoes()).toEqual([]);
+    },
+  );
 });
 
 describe('teclado', () => {
@@ -148,11 +154,11 @@ describe('teclado', () => {
     await montar();
     await tocar(campoPorRotulo('Emoções'));
     const dialogo = document.querySelector('[role="dialog"]')!;
-    for (let i = 0; i < 40; i += 1) {
+    for (let tentativa = 0; tentativa < 40; tentativa += 1) {
       await act(async () => usuario.tab());
       expect(dialogo.contains(ativo())).toBe(true);
     }
-    for (let i = 0; i < 40; i += 1) {
+    for (let tentativa = 0; tentativa < 40; tentativa += 1) {
       await act(async () => usuario.tab({ shift: true }));
       expect(dialogo.contains(ativo())).toBe(true);
     }
@@ -186,8 +192,8 @@ describe('teclado', () => {
   it('no instante do foco, o campo já tem aria-describedby apontando para a mensagem, em cada tentativa', async () => {
     await montar();
     const vistos: (string | null)[] = [];
-    const aoFocar = (e: FocusEvent) => {
-      const alvo = e.target as HTMLElement;
+    const aoFocar = (evento: FocusEvent) => {
+      const alvo = evento.target as HTMLElement;
       if (alvo.getAttribute('aria-haspopup') !== 'dialog') return;
       const id = alvo.getAttribute('aria-describedby');
       vistos.push(
@@ -215,7 +221,7 @@ describe('teclado', () => {
     await tocar(
       Array.from(
         document.querySelectorAll<HTMLElement>('[role="checkbox"]'),
-      ).find((c) => c.textContent?.startsWith('Carreira')),
+      ).find((opcao) => opcao.textContent?.startsWith('Carreira')),
     );
     await tocar(botaoPorNome('Confirmar'));
     await tocar(botaoPorNome('Revisar registro'));

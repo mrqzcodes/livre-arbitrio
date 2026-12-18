@@ -89,8 +89,8 @@ afterEach(async () => {
 });
 
 const botao = () =>
-  Array.from(raiz.querySelectorAll('[role="button"]')).find((e) =>
-    e.textContent?.includes(textos.baixarArquivo),
+  Array.from(raiz.querySelectorAll('[role="button"]')).find((elemento) =>
+    elemento.textContent?.includes(textos.baixarArquivo),
   ) as HTMLElement;
 const tocar = () => act(async () => userEvent.click(botao()));
 
@@ -98,7 +98,9 @@ async function violacoes() {
   const resultado = await axe.run(raiz, {
     rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 describe('nome do arquivo', () => {
@@ -116,9 +118,9 @@ describe('nome do arquivo', () => {
   });
 });
 
-describe.each(['light', 'dark'] as const)('Exportar no tema %s', (e) => {
+describe.each(['light', 'dark'] as const)('Exportar no tema %s', (tema) => {
   it('sem resultado, com sucesso e com falha: sem violações do axe', async () => {
-    await montar(e, { agora: () => new Date(2026, 11, 2, 10) });
+    await montar(tema, { agora: () => new Date(2026, 11, 2, 10) });
     expect(await violacoes()).toEqual([]);
     await tocar();
     expect(raiz.querySelector('[role="status"]')?.textContent).toContain(
@@ -143,9 +145,11 @@ describe('Exportar diário', () => {
       textos.rotuloDoNomeDoArquivo,
       'livre-arbitrio-diario-2026-12-02.json',
       textos.baixarArquivo,
-    ].map((t) => texto.indexOf(t));
-    expect(ordem.every((i) => i >= 0)).toBe(true);
-    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+    ].map((trecho) => texto.indexOf(trecho));
+    expect(ordem.every((posicao) => posicao >= 0)).toBe(true);
+    expect([...ordem].sort((primeiro, segundo) => primeiro - segundo)).toEqual(
+      ordem,
+    );
     expect(raiz.querySelector('[role="alert"]')).toBeNull();
     expect(raiz.querySelector('[role="status"]')?.textContent).toBe('');
   });
@@ -238,7 +242,10 @@ describe('Exportar diário', () => {
   it('toque duplo: um só arquivo', async () => {
     let liberar: (a: ArquivoExportado) => void = () => {};
     exportarDiario.mockImplementation(
-      () => new Promise<ArquivoExportado>((r) => (liberar = r)),
+      () =>
+        new Promise<ArquivoExportado>(
+          (resolverPromessa) => (liberar = resolverPromessa),
+        ),
     );
     await montar('light');
     await act(async () => {
@@ -281,8 +288,8 @@ describe('Exportar diário', () => {
 // dados do diário são JSON puro.
 beforeAll(() => {
   (globalThis as { structuredClone?: unknown }).structuredClone = (
-    v: unknown,
-  ) => JSON.parse(JSON.stringify(v));
+    dados: unknown,
+  ) => JSON.parse(JSON.stringify(dados));
 });
 
 describe('ida e volta com o banco de verdade', () => {
@@ -310,27 +317,34 @@ describe('ida e volta com o banco de verdade', () => {
     let nomeBaixado = '';
     await montar('light', {
       repositorio: origem,
-      baixar: (c, n) => {
-        baixado = c;
-        nomeBaixado = n;
+      baixar: (conteudo, nomeDoDownload) => {
+        baixado = conteudo;
+        nomeBaixado = nomeDoDownload;
       },
       agora: () => new Date(2026, 11, 2, 23, 30),
     });
     await tocar();
     // O banco simulado responde fora do ciclo do React: espera o download.
-    for (let i = 0; i < 100 && !baixado; i++)
-      await act(async () => new Promise((r) => setTimeout(r, 20)));
+    for (let tentativa = 0; tentativa < 100 && !baixado; tentativa++)
+      await act(
+        async () =>
+          new Promise((resolverPromessa) => setTimeout(resolverPromessa, 20)),
+      );
     expect(nomeBaixado).toBe('livre-arbitrio-diario-2026-12-02.json');
     const validacao = validarArquivo(JSON.parse(baixado));
     if (!validacao.valido) throw new Error('arquivo baixado inválido');
     const resumo = await destino.importarArquivo(validacao.arquivo);
     expect(resumo).toEqual({ entraram: 2, ja_existiam: 0, recusados: 0 });
-    const a = await origem.lerDadosDoDiario();
-    const b = await destino.lerDadosDoDiario();
-    expect(b.registros).toEqual(a.registros);
-    expect(b.registro_pilares).toEqual(a.registro_pilares);
-    expect(b.registro_emocoes).toEqual(a.registro_emocoes);
-    expect(b.registros.length).toBe(2);
+    const dadosDaOrigem = await origem.lerDadosDoDiario();
+    const dadosDoDestino = await destino.lerDadosDoDiario();
+    expect(dadosDoDestino.registros).toEqual(dadosDaOrigem.registros);
+    expect(dadosDoDestino.registro_pilares).toEqual(
+      dadosDaOrigem.registro_pilares,
+    );
+    expect(dadosDoDestino.registro_emocoes).toEqual(
+      dadosDaOrigem.registro_emocoes,
+    );
+    expect(dadosDoDestino.registros.length).toBe(2);
     origem.fechar();
     destino.fechar();
   });

@@ -10,7 +10,7 @@ import { espaco } from '../../ui/tokens';
 
 let aviso: string | null = null;
 const ouvintes = new Set<() => void>();
-const avisar = () => ouvintes.forEach((o) => o());
+const avisar = () => ouvintes.forEach((ouvinte) => ouvinte());
 
 export function definirAvisoDeApagado(texto: string) {
   aviso = texto;

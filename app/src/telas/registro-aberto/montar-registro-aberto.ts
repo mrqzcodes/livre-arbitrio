@@ -32,42 +32,58 @@ export function montarRegistroAberto(
   marcas: readonly MarcaDaEscolha[],
   hoje: string,
 ): RegistroAberto | undefined {
-  const dados = todos.find((r) => r.registro.id === id);
+  const dados = todos.find(
+    (registroCompleto) => registroCompleto.registro.id === id,
+  );
   if (!dados) return undefined;
   const { registro } = dados;
-  const minimos = todos.map((r) => r.registro);
+  const minimos = todos.map((registroCompleto) => registroCompleto.registro);
   const ligacoes: Ligacao[] = [];
-  const porData = (a: RegistroCompleto, b: RegistroCompleto) =>
-    a.registro.criado_em.localeCompare(b.registro.criado_em);
+  const porData = (
+    registroAnterior: RegistroCompleto,
+    registroSeguinte: RegistroCompleto,
+  ) =>
+    registroAnterior.registro.criado_em.localeCompare(
+      registroSeguinte.registro.criado_em,
+    );
 
   if (registro.tipo === 'escolha') {
-    for (const r of todos
+    for (const registroCompleto of todos
       .filter(
-        (x) => x.registro.tipo === 'retorno' && x.registro.escolha_id === id,
+        (outroRegistro) =>
+          outroRegistro.registro.tipo === 'retorno' &&
+          outroRegistro.registro.escolha_id === id,
       )
       .sort(porData))
-      ligacoes.push({ papel: 'retorno_desta_escolha', dados: r });
+      ligacoes.push({
+        papel: 'retorno_desta_escolha',
+        dados: registroCompleto,
+      });
   }
   if (registro.tipo === 'retorno' && registro.escolha_id) {
-    const escolha = todos.find((x) => x.registro.id === registro.escolha_id);
+    const escolha = todos.find(
+      (registroCompleto) =>
+        registroCompleto.registro.id === registro.escolha_id,
+    );
     if (escolha)
       ligacoes.push({ papel: 'escolha_deste_retorno', dados: escolha });
   }
   if (registro.continuacao_de) {
     const anterior = todos.find(
-      (x) => x.registro.id === registro.continuacao_de,
+      (registroCompleto) =>
+        registroCompleto.registro.id === registro.continuacao_de,
     );
     if (anterior) ligacoes.push({ papel: 'continuacao_de', dados: anterior });
   }
-  for (const r of todos
-    .filter((x) => x.registro.continuacao_de === id)
+  for (const registroCompleto of todos
+    .filter((outroRegistro) => outroRegistro.registro.continuacao_de === id)
     .sort(porData))
-    ligacoes.push({ papel: 'continua_em', dados: r });
+    ligacoes.push({ papel: 'continua_em', dados: registroCompleto });
 
   let situacao: SituacaoDaEscolha | undefined;
   if (registro.tipo === 'escolha') {
     const comRetorno = ligacoes.some(
-      (l) => l.papel === 'retorno_desta_escolha',
+      (ligacao) => ligacao.papel === 'retorno_desta_escolha',
     );
     if (comRetorno || registro.prazo_retorno)
       situacao = situacaoDaEscolha(registro, minimos, marcas, hoje);
@@ -75,10 +91,10 @@ export function montarRegistroAberto(
 
   const apagados = idsParaApagar(registro, minimos);
   const temContinuacaoQueFica = todos.some(
-    (r) =>
-      !apagados.includes(r.registro.id) &&
-      !!r.registro.continuacao_de &&
-      apagados.includes(r.registro.continuacao_de),
+    (registroCompleto) =>
+      !apagados.includes(registroCompleto.registro.id) &&
+      !!registroCompleto.registro.continuacao_de &&
+      apagados.includes(registroCompleto.registro.continuacao_de),
   );
   return { dados, ligacoes, situacao, temContinuacaoQueFica };
 }

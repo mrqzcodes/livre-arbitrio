@@ -13,6 +13,7 @@ test.use({
   viewport: { width: 320, height: 640 },
 });
 
+const NOME_DO_BANCO = 'livre-arbitrio';
 const posicaoDe = async (localizador) => (await localizador.boundingBox()).y;
 
 for (const rota of ['/privacidade-e-dados', '/privacidade-e-dados/importar']) {
@@ -29,6 +30,23 @@ for (const rota of ['/privacidade-e-dados', '/privacidade-e-dados/importar']) {
       emocao: 'Calma',
     });
 
+    // Atrasa só a leitura dos registros: uma transação de escrita fica aberta
+    // por 1,5 s na tabela `registro`, e a leitura da faixa espera por ela. A
+    // leitura das boas-vindas (tabela `preferencia`) não espera.
+    await pagina.addInitScript((nomeDoBanco) => {
+      const abrir = indexedDB.open(nomeDoBanco);
+      abrir.onsuccess = () => {
+        const inicio = Date.now();
+        const tabela = abrir.result
+          .transaction('registro', 'readwrite')
+          .objectStore('registro');
+        const manter = () => {
+          if (Date.now() - inicio < 1500)
+            tabela.get('inexistente').onsuccess = manter;
+        };
+        manter();
+      };
+    }, NOME_DO_BANCO);
     await pagina.goto(rota);
     // O primeiro controle da tela, medido assim que ele aparece.
     const controle = pagina.getByRole('main').locator('a, button').first();

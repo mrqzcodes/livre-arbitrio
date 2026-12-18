@@ -127,6 +127,10 @@ try {
     // 0. Boas-vindas: o app só abre as telas depois de "Começar".
     await pagina.goto(base);
     await pagina.getByRole('button', { name: 'Começar' }).click();
+    // Espera a chegada a Meu diário: o título das boas-vindas já está na tela
+    // antes de a marca de vista ser gravada, e navegar antes disso as mostra
+    // de novo no lugar de Importar.
+    await pagina.waitForURL('**/meu-diario', { timeout: 30_000 });
     await pagina
       .locator('[role="heading"]')
       .first()

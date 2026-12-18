@@ -34,7 +34,7 @@ async function montar(elemento: React.ReactElement) {
 
 function porNome(papel: string, nome: string) {
   return Array.from(document.querySelectorAll(`[role="${papel}"]`)).find(
-    (e) => e.getAttribute('aria-label') === nome,
+    (elemento) => elemento.getAttribute('aria-label') === nome,
   ) as HTMLElement;
 }
 
@@ -56,7 +56,7 @@ describe('teclado na web', () => {
       </>,
     );
     const ordem: (string | null | undefined)[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let indice = 0; indice < 3; indice++) {
       await act(async () => usuario.tab());
       ordem.push(focado());
     }
@@ -154,11 +154,11 @@ describe('diálogo de confirmação na web', () => {
     expect(dialogo.getAttribute('aria-label')).toBe('Título');
     expect(focado()).toBe('Cancelar');
 
-    for (let i = 0; i < 5; i++) {
+    for (let indice = 0; indice < 5; indice++) {
       await act(async () => usuario.tab());
       expect(dialogo.contains(document.activeElement)).toBe(true);
     }
-    for (let i = 0; i < 5; i++) {
+    for (let indice = 0; indice < 5; indice++) {
       await act(async () => usuario.tab({ shift: true }));
       expect(dialogo.contains(document.activeElement)).toBe(true);
     }

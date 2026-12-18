@@ -41,14 +41,14 @@ it('alvo mínimo é de 44 px', () => {
 });
 
 describe.each(temas)('botões no tema %s', (tema) => {
-  const c = cores[tema];
+  const coresDoTema = cores[tema];
 
   it('principal usa a ação principal e dispara ao pressionar', async () => {
     const aoPressionar = jest.fn();
     await noTema(tema, <Botao rotulo="Salvar" aoPressionar={aoPressionar} />);
     const botao = screen.getByRole('button', { name: 'Salvar' });
     expect(botao).toHaveStyle({
-      backgroundColor: c.acaoPrincipal,
+      backgroundColor: coresDoTema.acaoPrincipal,
       minHeight: 48,
     });
     await fireEvent.press(botao);
@@ -61,7 +61,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
       <Botao rotulo="Apagar" variante="apagar" aoPressionar={() => {}} />,
     );
     expect(screen.getByRole('button', { name: 'Apagar' })).toHaveStyle({
-      backgroundColor: c.apagar,
+      backgroundColor: coresDoTema.apagar,
     });
   });
 
@@ -72,7 +72,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
     );
     expect(screen.getByRole('button', { name: 'Voltar' })).toHaveStyle({
       backgroundColor: 'transparent',
-      borderColor: c.acaoSecundaria,
+      borderColor: coresDoTema.acaoSecundaria,
       borderWidth: 1,
     });
   });
@@ -109,11 +109,11 @@ describe.each(temas)('botões no tema %s', (tema) => {
     });
     expect(botao).toHaveStyle({
       backgroundColor: 'transparent',
-      borderColor: c.erro,
+      borderColor: coresDoTema.erro,
       borderWidth: 1,
     });
     expect(screen.getByText('Apagar o diário inteiro')).toHaveStyle({
-      color: c.erro,
+      color: coresDoTema.erro,
     });
   });
 
@@ -180,8 +180,8 @@ describe.each(temas)('botões no tema %s', (tema) => {
     expect(botao).toHaveStyle({
       outlineWidth: 2,
       outlineOffset: anelDeFoco.afastamento,
-      outlineColor: c.anelDeFoco,
-      boxShadow: `0 0 0 2px ${c.fundo}`,
+      outlineColor: coresDoTema.anelDeFoco,
+      boxShadow: `0 0 0 2px ${coresDoTema.fundo}`,
     });
     await fireEvent(botao, 'blur');
     expect(botao).not.toHaveStyle({ outlineWidth: 2 });
@@ -200,7 +200,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
     const estilo = ReactNative.StyleSheet.flatten(
       screen.getByRole('button', { name: 'Voltar' }).props.style,
     );
-    expect(estilo.outlineColor).toBe(c.anelDeFoco);
+    expect(estilo.outlineColor).toBe(coresDoTema.anelDeFoco);
     expect(estilo.outlineOffset).toBe(anelDeFoco.afastamento);
     expect(estilo.boxShadow).toBeUndefined();
   });
@@ -255,8 +255,8 @@ describe('textoDoContador', () => {
     [5000, '5.000 / 5.000'],
     [5001, '5.001 / 5.000'],
     [1234567, '1.234.567 / 5.000'],
-  ])('%i', (n, esperado) => {
-    expect(textoDoContador(n, 5000)).toBe(esperado);
+  ])('%i', (quantidade, esperado) => {
+    expect(textoDoContador(quantidade, 5000)).toBe(esperado);
   });
 });
 
@@ -458,12 +458,13 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
 
   it('borda mais preenchimento somam o mesmo com e sem erro', async () => {
     const soma = (erro?: string) => {
-      const c = estilo(caixaDoCampo());
-      const i = estilo(screen.getByLabelText('Descrição'));
+      const estiloDaCaixa = estilo(caixaDoCampo());
+      const estiloDoCampo = estilo(screen.getByLabelText('Descrição'));
       return {
-        horizontal: c.borderWidth! + i.paddingHorizontal!,
-        topo: c.borderWidth! + i.paddingTop!,
-        altura: c.minHeight,
+        horizontal:
+          estiloDaCaixa.borderWidth! + estiloDoCampo.paddingHorizontal!,
+        topo: estiloDaCaixa.borderWidth! + estiloDoCampo.paddingTop!,
+        altura: estiloDaCaixa.minHeight,
         erro,
       };
     };
@@ -687,13 +688,15 @@ describe.each(temas)('seleção no tema %s', (tema) => {
         aoMudar={aoMudar}
       />,
     );
-    const a = screen.getByRole('radio', { name: 'Semana' });
-    const b = screen.getByRole('radio', { name: 'Mês' });
-    expect(a).toBeChecked();
-    expect(b).not.toBeChecked();
-    expect(a).toHaveStyle({ backgroundColor: cores[tema].selecionada });
-    expect(a).toHaveStyle({ minHeight: alvoMinimo });
-    await fireEvent.press(b);
+    const radioSemana = screen.getByRole('radio', { name: 'Semana' });
+    const radioMes = screen.getByRole('radio', { name: 'Mês' });
+    expect(radioSemana).toBeChecked();
+    expect(radioMes).not.toBeChecked();
+    expect(radioSemana).toHaveStyle({
+      backgroundColor: cores[tema].selecionada,
+    });
+    expect(radioSemana).toHaveStyle({ minHeight: alvoMinimo });
+    await fireEvent.press(radioMes);
     expect(aoMudar).toHaveBeenCalledWith('b');
   });
 
@@ -741,7 +744,7 @@ describe.each(temas)('seleção no tema %s', (tema) => {
         />
       </>,
     );
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     for (const opcao of [
       screen.getByRole('checkbox', { name: 'Livre' }),
       screen.getByRole('radio', { name: 'Mês' }),
@@ -750,12 +753,12 @@ describe.each(temas)('seleção no tema %s', (tema) => {
         minHeight: 44,
         borderRadius: raio.pilula,
         borderWidth: 1.5,
-        borderColor: c.bordaDaOpcao,
-        backgroundColor: c.fundo,
+        borderColor: coresDoTema.bordaDaOpcao,
+        backgroundColor: coresDoTema.fundo,
       });
     }
     expect(screen.getByText('Livre')).toHaveStyle({
-      color: c.texto,
+      color: coresDoTema.texto,
       fontWeight: '400',
     });
   });
@@ -774,7 +777,7 @@ describe.each(temas)('seleção no tema %s', (tema) => {
         aoMudar={() => {}}
       />,
     );
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     for (const nome of ['Baixa', 'Média', 'Alta']) {
       expect(screen.getByRole('radio', { name: nome })).toHaveStyle({
         flexGrow: 1,
@@ -785,8 +788,8 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     expect(screen.getByRole('radio', { name: 'Média' })).toHaveStyle({
       borderRadius: raio.pilula,
       borderWidth: 1.5,
-      borderColor: c.selecionada,
-      backgroundColor: c.selecionada,
+      borderColor: coresDoTema.selecionada,
+      backgroundColor: coresDoTema.selecionada,
     });
     expect(screen.getByText('Média')).toHaveStyle({ fontWeight: '400' });
   });
@@ -831,7 +834,9 @@ describe.each(temas)('seleção no tema %s', (tema) => {
         if (proprio) dentro = true;
         if (dentro && /svg/i.test(no.type) && no.props.width !== undefined)
           achados.push(no);
-        (no.children ?? []).forEach((f) => typeof f === 'object' && andar(f));
+        (no.children ?? []).forEach(
+          (filho) => typeof filho === 'object' && andar(filho),
+        );
         if (proprio) dentro = false;
       };
       andar(screen.toJSON() as No);
@@ -854,15 +859,15 @@ describe.each(temas)('seleção no tema %s', (tema) => {
       tema,
       <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />,
     );
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     expect(screen.getByRole('checkbox', { name: 'Marcada' })).toHaveStyle({
       minHeight: 44,
       borderWidth: 1.5,
-      borderColor: c.selecionada,
-      backgroundColor: c.selecionada,
+      borderColor: coresDoTema.selecionada,
+      backgroundColor: coresDoTema.selecionada,
     });
     expect(screen.getByText('Marcada')).toHaveStyle({
-      color: c.textoSobreSelecionada,
+      color: coresDoTema.textoSobreSelecionada,
       fontWeight: '400',
     });
   });
@@ -1106,11 +1111,11 @@ describe.each(temas)('diálogo de confirmação no tema %s', (tema) => {
 });
 
 describe('focoDeveMostrarAnel', () => {
-  const alvo = (r: boolean | 'erro') => ({
+  const alvo = (resultadoDoMatches: boolean | 'erro') => ({
     target: {
       matches: () => {
-        if (r === 'erro') throw new Error('sem suporte');
-        return r;
+        if (resultadoDoMatches === 'erro') throw new Error('sem suporte');
+        return resultadoDoMatches;
       },
     },
   });

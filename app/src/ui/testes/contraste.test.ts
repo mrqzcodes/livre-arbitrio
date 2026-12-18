@@ -1,20 +1,20 @@
 import { cores, type Cores, type NomeDoTema } from '../tokens';
 
 function luminancia(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const [vermelho, verde, azul] = [1, 3, 5].map((inicio) => {
+    const canal = parseInt(hex.slice(inicio, inicio + 2), 16) / 255;
+    return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * vermelho + 0.7152 * verde + 0.0722 * azul;
 }
 
 // Razão de contraste da WCAG 2.1.
-function razaoDeContraste(a: string, b: string): number {
-  const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m) as [
-    number,
-    number,
-  ];
-  return (x + 0.05) / (y + 0.05);
+function razaoDeContraste(primeiraCor: string, segundaCor: string): number {
+  const [maisClara, maisEscura] = [
+    luminancia(primeiraCor),
+    luminancia(segundaCor),
+  ].sort((primeira, segunda) => segunda - primeira) as [number, number];
+  return (maisClara + 0.05) / (maisEscura + 0.05);
 }
 
 type Par = {
@@ -88,19 +88,24 @@ describe('trilha do interruptor: a borda de 2 px dá o 3:1 (VF-06)', () => {
     ['escuro', 'fundo'],
     ['escuro', 'painel'],
   ] as const)('borda no %s sobre %s', (tema, superficie) => {
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     expect(
-      razaoDeContraste(c.bordaDoInterruptor, c[superficie]),
+      razaoDeContraste(coresDoTema.bordaDoInterruptor, coresDoTema[superficie]),
     ).toBeGreaterThanOrEqual(3);
   });
 
   it.each(['claro', 'escuro'] as const)(
     'ligado e desligado diferem pela cor da trilha no %s',
     (tema) => {
-      const c = cores[tema];
-      expect(c.selecionada).not.toBe(c.trilhaDoInterruptorDesligado);
+      const coresDoTema = cores[tema];
+      expect(coresDoTema.selecionada).not.toBe(
+        coresDoTema.trilhaDoInterruptorDesligado,
+      );
       expect(
-        razaoDeContraste(c.selecionada, c.trilhaDoInterruptorDesligado),
+        razaoDeContraste(
+          coresDoTema.selecionada,
+          coresDoTema.trilhaDoInterruptorDesligado,
+        ),
       ).toBeGreaterThanOrEqual(3);
     },
   );
@@ -114,8 +119,10 @@ describe('botão de apagar de contorno (texto, ícone e borda em erro)', () => {
     ['claro', 'painel'],
     ['escuro', 'fundo'],
   ] as const)('%s sobre %s', (tema, superficie) => {
-    const c = cores[tema];
-    expect(razaoDeContraste(c.erro, c[superficie])).toBeGreaterThanOrEqual(4.5);
+    const coresDoTema = cores[tema];
+    expect(
+      razaoDeContraste(coresDoTema.erro, coresDoTema[superficie]),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -128,17 +135,20 @@ describe('anel de foco', () => {
     ['escuro', 'fundo'],
     ['escuro', 'painel'],
   ] as const)('%s sobre %s', (tema, superficie) => {
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     expect(
-      razaoDeContraste(c.anelDeFoco, c[superficie]),
+      razaoDeContraste(coresDoTema.anelDeFoco, coresDoTema[superficie]),
     ).toBeGreaterThanOrEqual(3);
   });
 });
 
 describe('pares de contraste da Identidade visual', () => {
   it.each(pares)('$tema: $nome', (par) => {
-    const c = cores[par.tema];
-    const razao = razaoDeContraste(c[par.primeiro], c[par.segundo]);
+    const coresDoTema = cores[par.tema];
+    const razao = razaoDeContraste(
+      coresDoTema[par.primeiro],
+      coresDoTema[par.segundo],
+    );
     // O documento arredonda para 1 ou 2 casas.
     expect(razao).toBeCloseTo(par.documentado, 1);
     expect(razao).toBeGreaterThanOrEqual(par.minimo);

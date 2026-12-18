@@ -50,9 +50,14 @@ function noTema(nome: NomeDoTema, inicial?: EmocaoMarcada[]) {
 
 afterEach(() => jest.restoreAllMocks());
 
-const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const maiuscula = (texto: string) =>
+  texto.charAt(0).toUpperCase() + texto.slice(1);
 const emocao = (codigo: string) =>
-  maiuscula(CATALOGO.emocoes.find((e) => e.codigo === codigo)!.nome);
+  maiuscula(
+    CATALOGO.emocoes.find(
+      (emocaoDoCatalogo) => emocaoDoCatalogo.codigo === codigo,
+    )!.nome,
+  );
 const pilula = (codigo: string) =>
   screen.getByRole('button', { name: emocao(codigo) });
 
@@ -94,18 +99,22 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     await noTema(tema);
     const botoes = screen.getAllByRole('button');
     expect(botoes).toHaveLength(22);
-    botoes.forEach((b, i) =>
-      expect(b).toHaveAccessibleName(maiuscula(CATALOGO.emocoes[i]!.nome)),
+    botoes.forEach((botao, indice) =>
+      expect(botao).toHaveAccessibleName(
+        maiuscula(CATALOGO.emocoes[indice]!.nome),
+      ),
     );
     for (const [grupo, quantas] of [
       ['Leves', 10],
       ['Pesadas', 11],
       ['Neutra', 1],
     ] as const) {
-      const g = screen.getByLabelText(grupo);
-      expect(g).toHaveProp('role', 'group');
-      expect(within(g).getAllByRole('button')).toHaveLength(quantas);
-      expect(within(g).getByText(grupo)).toBeTruthy();
+      const elementoDoGrupo = screen.getByLabelText(grupo);
+      expect(elementoDoGrupo).toHaveProp('role', 'group');
+      expect(within(elementoDoGrupo).getAllByRole('button')).toHaveLength(
+        quantas,
+      );
+      expect(within(elementoDoGrupo).getByText(grupo)).toBeTruthy();
     }
     expect(screen.getByText('Marque uma ou mais emoções.')).toBeTruthy();
     expect(screen.getByText('0 emoções marcadas')).toBeTruthy();
@@ -141,14 +150,14 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
 
   it('marcada usa o Verde de seleção; a vazia, o fundo da página', async () => {
     await noTema(tema, [{ emocao: 'calma' }]);
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     expect(pilula('calma')).toHaveStyle({
-      backgroundColor: c.selecionada,
-      borderColor: c.selecionada,
+      backgroundColor: coresDoTema.selecionada,
+      borderColor: coresDoTema.selecionada,
     });
     expect(pilula('alegria')).toHaveStyle({
-      backgroundColor: c.fundo,
-      borderColor: c.bordaDaOpcao,
+      backgroundColor: coresDoTema.fundo,
+      borderColor: coresDoTema.bordaDaOpcao,
     });
   });
 
@@ -183,7 +192,8 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
 
   it('cada emoção tem a sua intensidade, e desmarcar a emoção tira a linha e a intensidade', async () => {
     await noTema(tema, [{ emocao: 'calma' }, { emocao: 'cansaco' }]);
-    const grupo = (n: string) => screen.getByLabelText(`Intensidade de ${n}`);
+    const grupo = (nomeDaEmocao: string) =>
+      screen.getByLabelText(`Intensidade de ${nomeDaEmocao}`);
     await fireEvent.press(
       within(grupo('calma')).getByRole('button', { name: 'Baixa' }),
     );
@@ -245,6 +255,7 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
 
   it('nenhum controle fica desabilitado', async () => {
     await noTema(tema, [{ emocao: 'calma' }]);
-    for (const n of screen.getAllByRole('button')) expect(n).toBeEnabled();
+    for (const botao of screen.getAllByRole('button'))
+      expect(botao).toBeEnabled();
   });
 });

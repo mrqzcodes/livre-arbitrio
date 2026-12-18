@@ -60,7 +60,7 @@ function temCor(json: string, cor: string) {
 }
 
 describe.each(['claro', 'escuro'] as const)('bateria no tema %s', (tema) => {
-  const c = cores[tema];
+  const coresDoTema = cores[tema];
 
   it('leitor de tela lê "Leve 62%" e "Pesado 38%"', async () => {
     await aparecer(
@@ -83,7 +83,7 @@ describe.each(['claro', 'escuro'] as const)('bateria no tema %s', (tema) => {
       );
       expect(
         screen.getByText('Pesado 38%', { includeHiddenElements: true }),
-      ).toHaveStyle({ color: c.texto });
+      ).toHaveStyle({ color: coresDoTema.texto });
     },
   );
 
@@ -93,10 +93,10 @@ describe.each(['claro', 'escuro'] as const)('bateria no tema %s', (tema) => {
       <Bateria tipo="leve" percentual={62} tamanho="medio" />,
     );
     const json = JSON.stringify(screen.toJSON());
-    expect(temCor(json, c.contornoDaBateria)).toBe(true);
-    expect(temCor(json, c.interiorDaBateria)).toBe(true);
-    expect(temCor(json, c.liquidoLeve)).toBe(true);
-    expect(temCor(json, c.cristaLeve)).toBe(true);
+    expect(temCor(json, coresDoTema.contornoDaBateria)).toBe(true);
+    expect(temCor(json, coresDoTema.interiorDaBateria)).toBe(true);
+    expect(temCor(json, coresDoTema.liquidoLeve)).toBe(true);
+    expect(temCor(json, coresDoTema.cristaLeve)).toBe(true);
   });
 
   it('Pesado usa terracota e a crista própria', async () => {
@@ -105,8 +105,8 @@ describe.each(['claro', 'escuro'] as const)('bateria no tema %s', (tema) => {
       <Bateria tipo="pesado" percentual={38} tamanho="medio" />,
     );
     const json = JSON.stringify(screen.toJSON());
-    expect(temCor(json, c.liquidoPesado)).toBe(true);
-    expect(temCor(json, c.cristaPesado)).toBe(true);
+    expect(temCor(json, coresDoTema.liquidoPesado)).toBe(true);
+    expect(temCor(json, coresDoTema.cristaPesado)).toBe(true);
   });
 
   it('arredonda e limita o rótulo ao desenho', async () => {

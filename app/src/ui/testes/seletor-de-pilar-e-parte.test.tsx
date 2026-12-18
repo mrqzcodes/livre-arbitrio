@@ -18,9 +18,9 @@ import {
 } from '../tokens';
 
 type ComEstilo = { props: { style?: unknown } };
-const estilo = (n: ComEstilo): ReactNative.ViewStyle =>
+const estilo = (no: ComEstilo): ReactNative.ViewStyle =>
   ReactNative.StyleSheet.flatten(
-    n.props.style as ReactNative.StyleProp<ReactNative.ViewStyle>,
+    no.props.style as ReactNative.StyleProp<ReactNative.ViewStyle>,
   ) ?? {};
 
 let ultimo: ParteMarcada[] = [];
@@ -46,7 +46,7 @@ afterEach(() => jest.restoreAllMocks());
 
 it('cada pilar do catálogo tem ícone próprio', () => {
   expect(Object.keys(iconeDoPilar).sort()).toEqual(
-    CATALOGO.pilares.map((p) => p.codigo).sort(),
+    CATALOGO.pilares.map((pilarDoCatalogo) => pilarDoCatalogo.codigo).sort(),
   );
   expect(new Set(Object.values(iconeDoPilar)).size).toBe(7);
 });
@@ -81,9 +81,9 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     await noTema(tema);
     const botoes = screen.getAllByRole('button');
     expect(botoes).toHaveLength(7);
-    CATALOGO.pilares.forEach((p, i) => {
-      expect(botoes[i]).toHaveAccessibleName(p.nome);
-      expect(botoes[i]).not.toBeExpanded();
+    CATALOGO.pilares.forEach((pilarDoCatalogo, indice) => {
+      expect(botoes[indice]).toHaveAccessibleName(pilarDoCatalogo.nome);
+      expect(botoes[indice]).not.toBeExpanded();
     });
     expect(screen.getByText('Marque uma ou mais partes.')).toBeTruthy();
     expect(screen.getByText('0 partes marcadas')).toBeTruthy();
@@ -92,7 +92,9 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
 
   it('abre o pilar e mostra as 3 partes com o texto de ajuda do catálogo', async () => {
     await noTema(tema);
-    const fe = CATALOGO.pilares.find((p) => p.codigo === 'fe')!;
+    const fe = CATALOGO.pilares.find(
+      (pilarDoCatalogo) => pilarDoCatalogo.codigo === 'fe',
+    )!;
     await fireEvent.press(screen.getByRole('button', { name: 'Fé' }));
     expect(screen.getByRole('button', { name: 'Fé' })).toBeExpanded();
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
@@ -150,18 +152,18 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
 
   it('caixa marcada usa o Verde de seleção; a vazia, só a borda caixaVazia', async () => {
     await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     const caixa = (nome: RegExp) =>
       screen.getByRole('checkbox', { name: nome }).children[0];
     expect(caixa(/^Crenças/)).toHaveStyle({
-      backgroundColor: c.selecionada,
-      borderColor: c.selecionada,
+      backgroundColor: coresDoTema.selecionada,
+      borderColor: coresDoTema.selecionada,
       width: seletorDePilar.caixa,
       height: seletorDePilar.caixa,
     });
     expect(caixa(/^Prática/)).toHaveStyle({
       backgroundColor: 'transparent',
-      borderColor: c.caixaVazia,
+      borderColor: coresDoTema.caixaVazia,
     });
   });
 
@@ -183,7 +185,7 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
 
   it('passo entre pilares fechados de 53 ±2 px (D-02), sem espaço entre os blocos', async () => {
     await noTema(tema);
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     const botao = screen.getByRole('button', { name: 'Estudos' });
     const bloco = ReactNative.StyleSheet.flatten(botao.parent!.props.style);
     const estiloBotao = ReactNative.StyleSheet.flatten(botao.props.style);
@@ -193,7 +195,7 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
       (bloco.marginTop ?? 0) +
       (bloco.marginBottom ?? 0) +
       (estiloBotao.minHeight ?? 0);
-    expect(bloco.borderTopColor).toBe(c.linha);
+    expect(bloco.borderTopColor).toBe(coresDoTema.linha);
     expect(bloco.gap).toBeUndefined();
     expect(passo).toBeGreaterThanOrEqual(51);
     expect(passo).toBeLessThanOrEqual(55);
@@ -226,8 +228,10 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     const sem = { fontFamily: familiaDeFonte.semSerifa };
     const com = { fontFamily: familiaDeFonte.serifada };
     const salario = CATALOGO.pilares
-      .find((p) => p.codigo === 'trabalho')!
-      .partes.find((p) => p.codigo === 'trabalho.salario')!;
+      .find((pilarDoCatalogo) => pilarDoCatalogo.codigo === 'trabalho')!
+      .partes.find(
+        (parteDoCatalogo) => parteDoCatalogo.codigo === 'trabalho.salario',
+      )!;
     expect(screen.getByText(salario.ajuda)).toHaveStyle({
       ...sem,
       fontSize: 14,
@@ -250,22 +254,22 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
 
   it('instrução e contador usam textoDeApoio', async () => {
     await noTema(tema);
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
     expect(screen.getByText('Marque uma ou mais partes.')).toHaveStyle({
-      color: c.textoDeApoio,
+      color: coresDoTema.textoDeApoio,
     });
     expect(screen.getByText('0 partes marcadas')).toHaveStyle({
-      color: c.textoDeApoio,
+      color: coresDoTema.textoDeApoio,
     });
   });
 
   it('não tem estado desabilitado (decisão 13)', async () => {
     await noTema(tema, [{ pilar: 'fe', parte: 'fe.crencas' }]);
-    for (const n of [
+    for (const botaoOuCaixa of [
       ...screen.getAllByRole('button'),
       ...screen.getAllByRole('checkbox'),
     ]) {
-      expect(n).toBeEnabled();
+      expect(botaoOuCaixa).toBeEnabled();
     }
   });
 
@@ -292,7 +296,7 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     await noTema(tema, [{ pilar: 'trabalho', parte: 'trabalho.carreira' }]);
     const papeis = screen
       .getAllByRole(/button|checkbox/)
-      .map((n) => (n.props.role as string) ?? '');
+      .map((elemento) => (elemento.props.role as string) ?? '');
     expect(papeis).toEqual([
       'button',
       'button',

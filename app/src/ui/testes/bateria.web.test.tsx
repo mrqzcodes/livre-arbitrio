@@ -33,9 +33,9 @@ function simularEsquema(escuro: boolean) {
 const montadas: { react: Root; raiz: HTMLElement; desmontada: boolean }[] = [];
 
 afterEach(async () => {
-  for (const m of montadas.splice(0)) {
-    if (!m.desmontada) await act(async () => m.react.unmount());
-    m.raiz.remove();
+  for (const montada of montadas.splice(0)) {
+    if (!montada.desmontada) await act(async () => montada.react.unmount());
+    montada.raiz.remove();
   }
   jest.restoreAllMocks();
 });
@@ -46,9 +46,9 @@ async function montar(elemento: React.ReactElement, escuro = false) {
   document.body.appendChild(raiz);
   const react = createRoot(raiz);
   montadas.push({ react, raiz, desmontada: false });
-  const desenhar = (e: React.ReactElement) =>
+  const desenhar = (elementoReact: React.ReactElement) =>
     act(async () => {
-      react.render(<ProvedorDeTema>{e}</ProvedorDeTema>);
+      react.render(<ProvedorDeTema>{elementoReact}</ProvedorDeTema>);
     });
   await desenhar(elemento);
   return { raiz, redesenhar: desenhar };
@@ -99,7 +99,7 @@ describe('estrutura da onda', () => {
   it.each(['claro', 'escuro'] as const)(
     'paths e traço da referência, cores do tema %s',
     async (tema) => {
-      const c = cores[tema];
+      const coresDoTema = cores[tema];
       const { raiz } = await montar(
         <>
           <Bateria tipo="leve" percentual={62} tamanho="medio" />
@@ -109,8 +109,8 @@ describe('estrutura da onda', () => {
       );
       const [leve, pesado] = ondas(raiz);
       for (const [svg, liquido, crista] of [
-        [leve!, c.liquidoLeve, c.cristaLeve],
-        [pesado!, c.liquidoPesado, c.cristaPesado],
+        [leve!, coresDoTema.liquidoLeve, coresDoTema.cristaLeve],
+        [pesado!, coresDoTema.liquidoPesado, coresDoTema.cristaPesado],
       ] as const) {
         const [preenchimento, linha] = Array.from(svg.querySelectorAll('path'));
         expect(preenchimento!.getAttribute('d')).toBe(
@@ -156,19 +156,25 @@ describe('estrutura da onda', () => {
         <Bateria tipo="pesado" percentual={140} tamanho="medio" />
       </>,
     );
-    expect(liquidos(raiz).map((l) => l.style.height)).toEqual(['62%', '100%']);
+    expect(liquidos(raiz).map((liquido) => liquido.style.height)).toEqual([
+      '62%',
+      '100%',
+    ]);
   });
 });
 
 describe('média da onda no web', () => {
-  const casos = (['grande', 'cartao', 'medio'] as const).flatMap((t) =>
-    [1, 50, 100].map((p) => [t, p] as const),
+  const casos = (['grande', 'cartao', 'medio'] as const).flatMap(
+    (tamanhoDaBateriaAtual) =>
+      [1, 50, 100].map(
+        (percentual) => [tamanhoDaBateriaAtual, percentual] as const,
+      ),
   );
 
   it.each(casos)(
     '%s com %i%%: classe .onda-da-bateria e média da onda no percentual (±1 px)',
     async (tamanho, percentual) => {
-      const m = tamanhoDaBateria[tamanho];
+      const medidasDaBateria = tamanhoDaBateria[tamanho];
       const { raiz } = await montar(
         <Bateria tipo="leve" percentual={percentual} tamanho={tamanho} />,
       );
@@ -178,8 +184,8 @@ describe('média da onda no web', () => {
       const base = liquido.parentElement as HTMLElement;
       const recorte = base.parentElement as HTMLElement;
       const alturaDaBase =
-        m.altura -
-        2 * m.contorno -
+        medidasDaBateria.altura -
+        2 * medidasDaBateria.contorno -
         parseFloat(recorte.style.bottom) -
         parseFloat(base.style.top);
       const alturaDoLiquido =
@@ -287,7 +293,9 @@ describe('sem JavaScript por quadro', () => {
       <Bateria tipo="leve" percentual={62} tamanho="grande" />,
     );
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 200));
+      await new Promise((resolverPromessa) =>
+        setTimeout(resolverPromessa, 200),
+      );
     });
     expect(ondas(raiz)).toHaveLength(1);
     expect(intervalo).not.toHaveBeenCalled();
@@ -304,7 +312,9 @@ describe('sem JavaScript por quadro', () => {
     );
     const inicial = renderizacoes;
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 300));
+      await new Promise((resolverPromessa) =>
+        setTimeout(resolverPromessa, 300),
+      );
     });
     expect(renderizacoes).toBe(inicial);
   });
@@ -318,12 +328,12 @@ describe('acessibilidade', () => {
         <Bateria tipo="pesado" percentual={38} tamanho="grande" />
       </>,
     );
-    const nomes = Array.from(raiz.querySelectorAll('[role="img"]')).map((e) =>
-      e.getAttribute('aria-label'),
+    const nomes = Array.from(raiz.querySelectorAll('[role="img"]')).map(
+      (imagem) => imagem.getAttribute('aria-label'),
     );
     expect(nomes).toEqual(['Leve 62%', 'Pesado 38%']);
-    ondas(raiz).forEach((o) =>
-      expect(o.getAttribute('aria-hidden')).toBe('true'),
+    ondas(raiz).forEach((onda) =>
+      expect(onda.getAttribute('aria-hidden')).toBe('true'),
     );
   });
 

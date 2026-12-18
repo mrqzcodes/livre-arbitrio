@@ -8,7 +8,7 @@ export const scriptDoTema = `(function(){var t='automatico';try{var v=localStora
 )});if(v==='claro'||v==='escuro'||v==='automatico')t=v}catch(e){}var n=t;if(t==='automatico'){n='claro';try{if(window.matchMedia('(prefers-color-scheme: dark)').matches)n='escuro'}catch(e){}}var h=document.documentElement;h.setAttribute('data-tema',n);h.style.colorScheme=n==='escuro'?'dark':'light'})();`;
 
 const nomeDaVariavel = (chave: string) =>
-  `--la-${chave.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`)}`;
+  `--la-${chave.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`)}`;
 
 // Cores como referência a variável CSS. Servem ao HTML estático e à primeira
 // renderização no cliente, quando o tema ainda não é conhecido: o valor vem do

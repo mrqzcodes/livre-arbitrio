@@ -14,8 +14,10 @@ function criarArmazenamento(valorInicial?: string) {
   const dados = new Map<string, string>();
   if (valorInicial !== undefined) dados.set(chaveDaPreferencia, valorInicial);
   return {
-    getItem: jest.fn((k: string) => dados.get(k) ?? null),
-    setItem: jest.fn((k: string, v: string) => void dados.set(k, v)),
+    getItem: jest.fn((chave: string) => dados.get(chave) ?? null),
+    setItem: jest.fn(
+      (chave: string, valor: string) => void dados.set(chave, valor),
+    ),
   };
 }
 

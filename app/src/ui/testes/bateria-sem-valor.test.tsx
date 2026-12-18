@@ -29,7 +29,7 @@ function temCor(json: string, cor: string) {
 describe.each(['claro', 'escuro'] as const)(
   'bateria sem valor no tema %s',
   (tema) => {
-    const c = cores[tema];
+    const coresDoTema = cores[tema];
 
     it('o leitor de tela lê "Leve: sem registros" e "Pesado: sem registros"', async () => {
       await aparecer(
@@ -57,13 +57,13 @@ describe.each(['claro', 'escuro'] as const)(
         const traco = screen.getByText('Pesado —', {
           includeHiddenElements: true,
         });
-        expect(traco).toHaveStyle({ color: c.texto });
+        expect(traco).toHaveStyle({ color: coresDoTema.texto });
         expect(traco.props['aria-hidden']).toBe(true);
         expect(screen.queryByTestId('onda', { hidden: true })).toBeNull();
         expect(screen.queryByTestId('liquido', { hidden: true })).toBeNull();
         const json = JSON.stringify(screen.toJSON());
-        expect(temCor(json, c.contornoDaBateria)).toBe(true);
-        expect(temCor(json, c.interiorDaBateria)).toBe(true);
+        expect(temCor(json, coresDoTema.contornoDaBateria)).toBe(true);
+        expect(temCor(json, coresDoTema.interiorDaBateria)).toBe(true);
       },
     );
 
@@ -76,7 +76,9 @@ describe.each(['claro', 'escuro'] as const)(
         );
         const reflexo = screen.getByTestId('reflexo', { hidden: true });
         expect(reflexo.props['aria-hidden']).toBe(true);
-        expect(reflexo).toHaveStyle({ backgroundColor: c.reflexoDaBateria });
+        expect(reflexo).toHaveStyle({
+          backgroundColor: coresDoTema.reflexoDaBateria,
+        });
       },
     );
 
@@ -86,7 +88,7 @@ describe.each(['claro', 'escuro'] as const)(
         <Bateria tipo="leve" percentual={null} tamanho="compacto" />,
       );
       expect(screen.getByTestId('reflexo', { hidden: true })).toHaveStyle({
-        backgroundColor: c.reflexoDaBateria,
+        backgroundColor: coresDoTema.reflexoDaBateria,
       });
     });
 

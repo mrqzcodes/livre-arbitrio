@@ -54,7 +54,9 @@ async function violacoes(contexto: Element) {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {

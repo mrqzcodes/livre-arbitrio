@@ -74,7 +74,8 @@ describe('teclado na web', () => {
     await act(async () => usuario.tab());
     await act(async () => usuario.tab());
     await act(async () => usuario.keyboard(' '));
-    for (let i = 0; i < 20; i++) await act(async () => usuario.tab());
+    for (let indice = 0; indice < 20; indice++)
+      await act(async () => usuario.tab());
     expect(textoFocado()).toBe('Neutro');
     await act(async () => usuario.tab());
     expect(textoFocado()).toBe('Baixa');

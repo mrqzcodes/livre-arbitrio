@@ -11,7 +11,7 @@ const eslint = path.join(raiz, 'node_modules/eslint/bin/eslint.js');
 // ESLint.lintText porque ela carrega a configuração (ESM) com import dinâmico,
 // que o Jest não permite sem --experimental-vm-modules.
 function erros(codigo: string, arquivo: string) {
-  const r = spawnSync(
+  const resultadoDoEslint = spawnSync(
     process.execPath,
     [
       eslint,
@@ -23,10 +23,12 @@ function erros(codigo: string, arquivo: string) {
     ],
     { cwd: raiz, input: codigo, encoding: 'utf8' },
   );
-  const [resultado] = JSON.parse(r.stdout) as [
+  const [resultado] = JSON.parse(resultadoDoEslint.stdout) as [
     { messages: { ruleId: string | null }[] },
   ];
-  return resultado.messages.filter((m) => m.ruleId === 'no-restricted-syntax');
+  return resultado.messages.filter(
+    (mensagem) => mensagem.ruleId === 'no-restricted-syntax',
+  );
 }
 
 const componente = 'app/src/ui/componente.tsx';

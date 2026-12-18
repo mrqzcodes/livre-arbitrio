@@ -70,15 +70,17 @@ async function montar(elemento: React.ReactElement) {
 }
 
 // No campo de texto o anel fica na caixa que tem a borda, em volta do campo.
-const temAnel = (e: Element | null) => {
-  const alvo = e?.matches('input, textarea') ? e.parentElement : e;
+const temAnel = (elemento: Element | null) => {
+  const alvo = elemento?.matches('input, textarea')
+    ? elemento.parentElement
+    : elemento;
   return getComputedStyle(alvo as HTMLElement).outlineWidth === '2px';
 };
 const porRotulo = (nome: string) =>
   document.querySelector<HTMLElement>(`[aria-label="${nome}"]`) as HTMLElement;
 const porTexto = (papel: string, texto: string) =>
   Array.from(document.querySelectorAll<HTMLElement>(`[role="${papel}"]`)).find(
-    (e) => e.textContent === texto,
+    (elemento) => elemento.textContent === texto,
   ) as HTMLElement;
 
 type Alvo = {
@@ -142,7 +144,7 @@ function Tudo() {
 }
 
 describe('anel de foco na web: clique sem anel', () => {
-  it.each(alvos.filter((a) => a.semAnelNoClique))(
+  it.each(alvos.filter((alvo) => alvo.semAnelNoClique))(
     '$nome: clicar foca e não mostra o anel',
     async ({ achar }) => {
       const usuario = userEvent.setup();
@@ -173,7 +175,7 @@ describe('anel de foco na web: Tab e Shift+Tab com anel', () => {
     expect(temAnel(botao)).toBe(false);
 
     const ida: HTMLElement[] = [];
-    for (let i = 0; i < 40; i++) {
+    for (let indice = 0; indice < 40; indice++) {
       await act(async () => usuario.tab());
       const ativo = document.activeElement as HTMLElement;
       if (ativo === document.body || ida.includes(ativo)) break;
@@ -186,10 +188,10 @@ describe('anel de foco na web: Tab e Shift+Tab com anel', () => {
 
     // Volta pelo mesmo caminho, a partir do último alvo.
     await act(async () => (ida[ida.length - 1] as HTMLElement).focus());
-    for (let i = ida.length - 2; i >= 0; i--) {
+    for (let indice = ida.length - 2; indice >= 0; indice--) {
       await act(async () => usuario.tab({ shift: true }));
-      expect(document.activeElement).toBe(ida[i]);
-      expect(temAnel(ida[i] ?? null)).toBe(true);
+      expect(document.activeElement).toBe(ida[indice]);
+      expect(temAnel(ida[indice] ?? null)).toBe(true);
     }
   });
 
@@ -256,12 +258,12 @@ describe('anel de foco do menu do celular na web', () => {
     const usuario = userEvent.setup();
     await montarCelular();
     await act(async () => usuario.click(botao()));
-    for (let i = 0; i < itens().length; i++) {
+    for (let indice = 0; indice < itens().length; indice++) {
       await act(async () => usuario.tab());
       expect(temAnel(document.activeElement)).toBe(true);
     }
     expect(document.activeElement).toBe(botao());
-    for (let i = 0; i < itens().length; i++) {
+    for (let indice = 0; indice < itens().length; indice++) {
       await act(async () => usuario.tab({ shift: true }));
       expect(temAnel(document.activeElement)).toBe(true);
     }

@@ -76,6 +76,8 @@ for (const configuracao of configuracoes) {
       reducedMotion: 'reduce',
       viewport: { width: configuracao.largura, height: configuracao.altura },
     });
+    // 960 é navegacao.pontoDeDuasColunas (src/ui/tokens.ts): abaixo dele é
+    // celular, com a faixa das baterias; o arquivo é .mjs e não importa o TS.
     const celular = configuracao.largura < 960;
 
     test('todas as telas: axe, alvos e geometria', async ({
@@ -189,6 +191,9 @@ for (const configuracao of configuracoes) {
 
       // Importar com resultado: 200 registros fictícios.
       await pagina.goto('/privacidade-e-dados/importar');
+      // Mesma espera de Apagar o diário (VF-19): a faixa entra depois do clique
+      // medido e desloca o botão.
+      if (celular) await expect(bateriaComValor(pagina)).toBeVisible();
       const [seletor] = await Promise.all([
         pagina.waitForEvent('filechooser'),
         botao('Escolher arquivo').click(),
@@ -254,9 +259,9 @@ for (const configuracao of configuracoes) {
 
       // Apagar o diário com erro de confirmação.
       await pagina.goto('/privacidade-e-dados');
-      // No celular, a faixa das baterias entra depois da leitura do diário e
-      // empurra o conteúdo para baixo; um clique antes disso erra o botão
-      // (VF-19). No computador a tela não tem a faixa.
+      // No celular, a faixa das baterias (estrutura-de-navegacao.tsx) entra
+      // depois da leitura do diário e empurra o conteúdo para baixo; um clique
+      // antes disso erra o botão (VF-19). No computador a tela não tem a faixa.
       if (celular) await expect(bateriaComValor(pagina)).toBeVisible();
       await botao('Apagar o diário inteiro').click();
       await titulo('Apagar o diário inteiro?');

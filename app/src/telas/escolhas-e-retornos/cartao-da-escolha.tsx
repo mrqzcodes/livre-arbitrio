@@ -1,6 +1,5 @@
 import type { SituacaoDaEscolha } from '@livre-arbitrio/dominio';
 import { Link, useRouter } from 'expo-router';
-import { useId } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -8,7 +7,7 @@ import {
   View,
   type PressableProps,
 } from 'react-native';
-import type { RegistroCompleto } from '../../dados/repositorio';
+import type { Registro, RegistroCompleto } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
@@ -33,16 +32,7 @@ const alturaDoCartao = 56;
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     painel: { borderRadius: raio.media, backgroundColor: paleta.painel },
-    envoltorio: { position: 'relative' },
-    sobreposto: {
-      position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      borderRadius: raio.media,
-    },
-    conteudo: {
+    link: {
       minHeight: alturaDoCartao,
       flexDirection: 'row',
       alignItems: 'center',
@@ -92,6 +82,23 @@ function situacaoDaLinha(
   return undefined;
 }
 
+/**
+ * Nome do link na ordem da tela, com a pontuação do sistema (VF-21): o texto
+ * da pessoa não precisa terminar em ponto para o leitor de tela fazer pausa.
+ */
+export function nomeDoLink(
+  registro: Registro,
+  linha: { texto: string } | undefined,
+): string {
+  const texto = (registro.texto ?? '').trim();
+  const partes = [
+    tipoDiaEHora(registro),
+    texto === '' ? textoSemAnotacao : texto,
+  ];
+  if (linha) partes.push(linha.texto);
+  return partes.map((parte) => `${parte}.`).join(' ');
+}
+
 type Props = {
   dados: RegistroCompleto;
   origem: string;
@@ -121,43 +128,37 @@ function CorpoDoCartao({
   const { cores } = useTema();
   const { focado, eventos } = useInteracao();
   const { registro } = dados;
-  const idDoTexto = useId();
   const texto = (registro.texto ?? '').trim();
   const linha = situacao ? situacaoDaLinha(situacao, prazo, hoje) : undefined;
   return (
-    <View style={estilos.envoltorio}>
-      {/* O conteúdo visível fica fora do link: o nome do link é a frase do
-          sistema e o texto da pessoa é a descrição (VF-21; WCAG 2.5.3). */}
-      <View aria-hidden pointerEvents="none" style={estilos.conteudo}>
-        <Icone nome={iconeDoRegistro(dados)} cor={cores.texto} tamanho={24} />
-        <View style={estilos.divisoria} />
-        <View style={estilos.corpo}>
-          <Text style={estilos.nome}>{tipoDiaEHora(registro)}</Text>
-          <Text
-            nativeID={idDoTexto}
-            numberOfLines={2}
-            style={[estilos.texto, texto === '' && estilos.semAnotacao]}
-          >
-            {texto === '' ? textoSemAnotacao : texto}
-          </Text>
-          {linha ? (
-            <View style={estilos.situacao}>
-              <Icone nome={linha.icone} cor={cores.texto} tamanho={16} />
-              <Text style={estilos.texto}>{linha.texto}</Text>
-            </View>
-          ) : null}
-        </View>
-        <Icone nome="setaParaDireita" cor={cores.texto} tamanho={20} />
+    <Pressable
+      role="link"
+      // O nome é o conteúdo visível na ordem da tela, com a pontuação do
+      // sistema (VF-21; WCAG 2.5.3).
+      accessibilityLabel={nomeDoLink(registro, linha)}
+      {...resto}
+      {...eventos}
+      style={[estilos.link, estiloDeFoco(cores, focado)]}
+    >
+      <Icone nome={iconeDoRegistro(dados)} cor={cores.texto} tamanho={24} />
+      <View aria-hidden style={estilos.divisoria} />
+      <View style={estilos.corpo}>
+        <Text style={estilos.nome}>{tipoDiaEHora(registro)}</Text>
+        <Text
+          numberOfLines={2}
+          style={[estilos.texto, texto === '' && estilos.semAnotacao]}
+        >
+          {texto === '' ? textoSemAnotacao : texto}
+        </Text>
+        {linha ? (
+          <View style={estilos.situacao}>
+            <Icone nome={linha.icone} cor={cores.texto} tamanho={16} />
+            <Text style={estilos.texto}>{linha.texto}</Text>
+          </View>
+        ) : null}
       </View>
-      <Pressable
-        role="link"
-        accessibilityLabel={`${tipoDiaEHora(registro)}.${linha ? ` ${linha.texto}.` : ''}`}
-        aria-describedby={idDoTexto}
-        {...resto}
-        {...eventos}
-        style={[estilos.sobreposto, estiloDeFoco(cores, focado)]}
-      />
-    </View>
+      <Icone nome="setaParaDireita" cor={cores.texto} tamanho={20} />
+    </Pressable>
   );
 }
 

@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
@@ -91,9 +92,6 @@ async function abrir(
   await screen.findAllByRole('heading');
 }
 
-// O conteúdo do cartão fica escondido do leitor de tela: o nome do link o substitui.
-const comOcultos = { includeHiddenElements: true };
-
 describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
   describe.each([390, 1024])('largura %i', (largura) => {
     it('título, texto e as quatro seções na ordem', async () => {
@@ -138,32 +136,50 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     });
   });
 
-  it('cartão: nome padronizado, texto da pessoa como descrição; abre o registro com a origem da área', async () => {
+  it.each([
+    [
+      'aguardando',
+      'ag-1',
+      'Escolha · 10 de novembro, 09h00. Aguardando primeira.. Prazo: 17 de novembro.',
+    ],
+    [
+      'antes do prazo',
+      'an-1',
+      'Escolha · 21 de novembro, 09h00. Antes primeira.. Retorno em 28 de novembro.',
+    ],
+    [
+      'retorno',
+      'rt-2',
+      'Retorno · 16 de novembro, 09h00. Retorno da recente..',
+    ],
+    [
+      'pedido apagado',
+      'sr-1',
+      'Escolha · 3 de novembro, 09h00. Sem retorno um.. Pedido de retorno apagado.',
+    ],
+  ])(
+    'cartão %s: nome na ordem da tela com a pontuação do sistema',
+    async (_caso, id, nome) => {
+      await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
+      const link = screen
+        .getAllByRole('link')
+        .find((candidato) => candidato.props.href.params.id === id)!;
+      expect(link.props.accessibilityLabel).toBe(nome);
+      expect(link.props['aria-describedby']).toBeUndefined();
+    },
+  );
+
+  it('cartão abre o registro com a origem da área', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const link = screen.getByRole('link', {
-      name: 'Escolha · 10 de novembro, 09h00. Prazo: 17 de novembro.',
-    });
-    // O texto da pessoa fica fora do nome e é a descrição do link.
-    const idDoTexto = link.props['aria-describedby'];
-    expect(idDoTexto).toBeTruthy();
-    const descricao = screen.getByText('Aguardando primeira.', {
-      includeHiddenElements: true,
-    });
-    expect(descricao.props.nativeID).toBe(idDoTexto);
+    const link = screen.getAllByRole('link')[0]!;
     expect(link.props.href).toEqual({
       pathname: '/registro',
       params: { id: 'ag-1', origem: '/escolhas-e-retornos' },
     });
-    expect(
-      screen.getByText('Escolha · 10 de novembro, 09h00', comOcultos),
-    ).toBeTruthy();
-    expect(screen.getByText('Prazo: 17 de novembro', comOcultos)).toBeTruthy();
-    expect(
-      screen.getByText('Retorno em 28 de novembro', comOcultos),
-    ).toBeTruthy();
-    expect(
-      screen.getByText('Pedido de retorno apagado', comOcultos),
-    ).toBeTruthy();
+    expect(screen.getByText('Escolha · 10 de novembro, 09h00')).toBeTruthy();
+    expect(screen.getByText('Prazo: 17 de novembro')).toBeTruthy();
+    expect(screen.getByText('Retorno em 28 de novembro')).toBeTruthy();
+    expect(screen.getByText('Pedido de retorno apagado')).toBeTruthy();
   });
 
   it('"Responder" só em Aguardando, fora do link, e leva ao retorno', async () => {
@@ -182,9 +198,7 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
 
   it('com retorno: o retorno abre o próprio registro e a linha é decorativa', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const retorno = screen.getByRole('link', {
-      name: 'Retorno · 16 de novembro, 09h00.',
-    });
+    const retorno = screen.getByRole('link', { name: /Retorno da recente/ });
     expect(retorno.props.href).toEqual({
       pathname: '/registro',
       params: { id: 'rt-2', origem: '/escolhas-e-retornos' },
@@ -213,10 +227,18 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
 
   it('o retorno não tem linha de situação nem "Responder"', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const retorno = screen.getByRole('link', {
-      name: 'Retorno · 16 de novembro, 09h00.',
-    });
-    expect(retorno.props.href.params.id).toBe('rt-2');
+    const retorno = screen
+      .getAllByRole('link')
+      .find((candidato) => candidato.props.href.params.id === 'rt-2')!;
+    expect(retorno.props.accessibilityLabel).toBe(
+      'Retorno · 16 de novembro, 09h00. Retorno da recente..',
+    );
+    expect(within(retorno).queryByText(/Prazo|Retorno em/)).toBeNull();
+    expect(
+      within(retorno.parent!.parent!).queryByRole('button', {
+        name: 'Responder',
+      }),
+    ).toBeNull();
   });
 });
 
@@ -298,7 +320,7 @@ describe('Marcas do pedido mudam com a área aberta', () => {
     expect(
       screen.getAllByRole('heading').map((titulo) => titulo.props.children),
     ).toEqual(['Escolhas e retornos', 'Aguardando preenchimento do retorno']);
-    expect(screen.getByText('Prazo: 17 de novembro', comOcultos)).toBeTruthy();
+    expect(screen.getByText('Prazo: 17 de novembro')).toBeTruthy();
     // A pessoa apagou o pedido na escolha aberta e voltou à área.
     marcas.push({
       escolha_id: aguardandoMaisPerto.registro.id,
@@ -313,10 +335,8 @@ describe('Marcas do pedido mudam com a área aberta', () => {
         screen.getAllByRole('heading').map((titulo) => titulo.props.children),
       ).toEqual(['Escolhas e retornos', 'Sem retorno']),
     );
-    expect(
-      screen.getByText('Pedido de retorno apagado', comOcultos),
-    ).toBeTruthy();
-    expect(screen.queryByText('Prazo: 17 de novembro', comOcultos)).toBeNull();
+    expect(screen.getByText('Pedido de retorno apagado')).toBeTruthy();
+    expect(screen.queryByText('Prazo: 17 de novembro')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Responder' })).toBeNull();
   });
 });

@@ -101,10 +101,7 @@ const escolha = registro({
   texto: 'Decidi caminhar.',
   prazo_retorno: '7_dias',
   data_retorno: '2026-11-27',
-  emocoes: [
-    { marcacaoDaEmocao: 'calma', intensidade: 'media' },
-    { marcacaoDaEmocao: 'esperanca' },
-  ],
+  emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'esperanca' }],
 });
 const retorno = registro({
   id: 'r',

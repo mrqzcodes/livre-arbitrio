@@ -78,6 +78,7 @@ export function agruparPorDia(
   registros: readonly RegistroCompleto[],
   hoje: string,
 ): ItemDaLinha[] {
+  // Ordem decrescente: o mais novo primeiro.
   const ordenados = [...registros].sort(
     (registroAnterior, registroSeguinte) =>
       registroSeguinte.registro.dia_local.localeCompare(

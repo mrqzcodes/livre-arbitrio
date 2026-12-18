@@ -40,9 +40,9 @@ export function TelaRegistroGuardado({
   children,
 }: Props) {
   const { cores } = useTema();
-  const { registro: registroMinimo, pilares, emocoes } = registro;
-  const peso = percentuaisExibidos(registroMinimo.peso_final ?? null);
-  const temTexto = (registroMinimo.texto ?? '').trim().length > 0;
+  const { registro: linhaDoRegistro, pilares, emocoes } = registro;
+  const peso = percentuaisExibidos(linhaDoRegistro.peso_final ?? null);
+  const temTexto = (linhaDoRegistro.texto ?? '').trim().length > 0;
   return (
     <View
       style={{
@@ -82,11 +82,11 @@ export function TelaRegistroGuardado({
             fontSize: tamanhoDeTexto.texto.celular,
           }}
         >
-          {temTexto ? (registroMinimo.texto ?? '') : textoSemAnotacao}
+          {temTexto ? (linhaDoRegistro.texto ?? '') : textoSemAnotacao}
         </Text>
       </View>
 
-      {deveMostrarAvisoDeApoio(registroMinimo) ? <AvisoDeApoio /> : null}
+      {deveMostrarAvisoDeApoio(linhaDoRegistro) ? <AvisoDeApoio /> : null}
 
       <View style={{ gap: espaco.p8 }}>
         {pilares.map(({ pilar, parte }) => (
@@ -164,10 +164,10 @@ export function TelaRegistroGuardado({
         </View>
       ) : null}
 
-      {registroMinimo.data_retorno ? (
+      {linhaDoRegistro.data_retorno ? (
         <Linha
           icone="calendario"
-          texto={`Retorno em ${diaPorExtenso(registroMinimo.data_retorno)}`}
+          texto={`Retorno em ${diaPorExtenso(linhaDoRegistro.data_retorno)}`}
         />
       ) : null}
 

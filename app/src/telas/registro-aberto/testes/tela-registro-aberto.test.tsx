@@ -126,8 +126,8 @@ const vivencia = registro({
     { pilar: 'trabalho', parte: 'trabalho.expectativas' },
   ],
   emocoes: [
-    { marcacaoDaEmocao: 'ansiedade', intensidade: 'alta' },
-    { marcacaoDaEmocao: 'esperanca', intensidade: 'media' },
+    { emocao: 'ansiedade', intensidade: 'alta' },
+    { emocao: 'esperanca', intensidade: 'media' },
   ],
   peso_final: 43,
 });
@@ -138,7 +138,7 @@ const escolha = registro({
   prazo_retorno: '30_dias',
   data_retorno: '2026-12-20',
   peso_final: 75,
-  emocoes: [{ marcacaoDaEmocao: 'calma' }],
+  emocoes: [{ emocao: 'calma' }],
 });
 const retorno = registro({
   id: 'r',

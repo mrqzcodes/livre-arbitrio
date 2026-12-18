@@ -4,7 +4,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
@@ -92,6 +91,9 @@ async function abrir(
   await screen.findAllByRole('heading');
 }
 
+// O conteúdo do cartão fica escondido do leitor de tela: o nome do link o substitui.
+const comOcultos = { includeHiddenElements: true };
+
 describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
   describe.each([390, 1024])('largura %i', (largura) => {
     it('título, texto e as quatro seções na ordem', async () => {
@@ -117,39 +119,51 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     it('ordem dentro das seções: prazo mais próximo e escolha mais recente', async () => {
       await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema, largura);
       // Os links vêm na ordem do documento: as quatro seções, uma depois da outra.
-      const nomes = screen.getAllByRole('link').map(nomeDoLink);
-      expect(nomes).toHaveLength(9);
-      // Aguardando e Antes do prazo: o prazo mais próximo primeiro.
-      expect(nomes[0]).toContain('Aguardando primeira.');
-      expect(nomes[1]).toContain('Aguardando segunda.');
-      expect(nomes[2]).toContain('Antes primeira.');
-      expect(nomes[3]).toContain('Antes segunda.');
-      // Com retorno: mais recente primeiro; escolha e retorno juntos.
-      expect(nomes[4]).toContain('Escolha recente.');
-      expect(nomes[5]).toContain('Retorno da recente.');
-      expect(nomes[6]).toContain('Escolha antiga.');
-      expect(nomes[7]).toContain('Retorno da antiga.');
-      expect(nomes[8]).toContain('Sem retorno um.');
+      const ids = screen
+        .getAllByRole('link')
+        .map((link) => link.props.href.params.id);
+      // Aguardando e Antes do prazo: o prazo mais próximo primeiro. Com
+      // retorno: mais recente primeiro; escolha e retorno juntos.
+      expect(ids).toEqual([
+        'ag-1',
+        'ag-2',
+        'an-1',
+        'an-2',
+        'cr-2',
+        'rt-2',
+        'cr-1',
+        'rt-1',
+        'sr-1',
+      ]);
     });
   });
 
-  it('cartão: nome com tipo, dia, texto e situação; abre o registro com a origem da área', async () => {
+  it('cartão: nome padronizado, texto da pessoa como descrição; abre o registro com a origem da área', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
     const link = screen.getByRole('link', {
-      name: /Aguardando primeira\./,
+      name: 'Escolha · 10 de novembro, 09h00. Prazo: 17 de novembro.',
     });
-    expect(link.props.accessibilityLabel).toBeUndefined();
-    expect(nomeDoLink(link)).toBe(
-      'Escolha · 10 de novembro, 09h00 Aguardando primeira. Prazo: 17 de novembro',
-    );
+    // O texto da pessoa fica fora do nome e é a descrição do link.
+    const idDoTexto = link.props['aria-describedby'];
+    expect(idDoTexto).toBeTruthy();
+    const descricao = screen.getByText('Aguardando primeira.', {
+      includeHiddenElements: true,
+    });
+    expect(descricao.props.nativeID).toBe(idDoTexto);
     expect(link.props.href).toEqual({
       pathname: '/registro',
       params: { id: 'ag-1', origem: '/escolhas-e-retornos' },
     });
-    expect(screen.getByText('Escolha · 10 de novembro, 09h00')).toBeTruthy();
-    expect(screen.getByText('Prazo: 17 de novembro')).toBeTruthy();
-    expect(screen.getByText('Retorno em 28 de novembro')).toBeTruthy();
-    expect(screen.getByText('Pedido de retorno apagado')).toBeTruthy();
+    expect(
+      screen.getByText('Escolha · 10 de novembro, 09h00', comOcultos),
+    ).toBeTruthy();
+    expect(screen.getByText('Prazo: 17 de novembro', comOcultos)).toBeTruthy();
+    expect(
+      screen.getByText('Retorno em 28 de novembro', comOcultos),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Pedido de retorno apagado', comOcultos),
+    ).toBeTruthy();
   });
 
   it('"Responder" só em Aguardando, fora do link, e leva ao retorno', async () => {
@@ -168,7 +182,9 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
 
   it('com retorno: o retorno abre o próprio registro e a linha é decorativa', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const retorno = screen.getByRole('link', { name: /Retorno da recente\./ });
+    const retorno = screen.getByRole('link', {
+      name: 'Retorno · 16 de novembro, 09h00.',
+    });
     expect(retorno.props.href).toEqual({
       pathname: '/registro',
       params: { id: 'rt-2', origem: '/escolhas-e-retornos' },
@@ -197,20 +213,12 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
 
   it('o retorno não tem linha de situação nem "Responder"', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const retorno = screen.getByRole('link', { name: /Retorno da recente\./ });
-    expect(nomeDoLink(retorno)).toBe(
-      'Retorno · 16 de novembro, 09h00 Retorno da recente.',
-    );
+    const retorno = screen.getByRole('link', {
+      name: 'Retorno · 16 de novembro, 09h00.',
+    });
+    expect(retorno.props.href.params.id).toBe('rt-2');
   });
 });
-
-// Sem accessibilityLabel, o nome vem do conteúdo: os textos visíveis do link,
-// na ordem, separados por espaço (como o navegador monta o nome).
-const nomeDoLink = (link: Parameters<typeof within>[0]) =>
-  within(link)
-    .getAllByText(/./)
-    .map((texto) => [texto.props.children].flat().join(''))
-    .join(' ');
 
 describe('Seções que somem e área vazia', () => {
   it('seção sem escolhas não aparece', async () => {
@@ -290,7 +298,7 @@ describe('Marcas do pedido mudam com a área aberta', () => {
     expect(
       screen.getAllByRole('heading').map((titulo) => titulo.props.children),
     ).toEqual(['Escolhas e retornos', 'Aguardando preenchimento do retorno']);
-    expect(screen.getByText('Prazo: 17 de novembro')).toBeTruthy();
+    expect(screen.getByText('Prazo: 17 de novembro', comOcultos)).toBeTruthy();
     // A pessoa apagou o pedido na escolha aberta e voltou à área.
     marcas.push({
       escolha_id: aguardandoMaisPerto.registro.id,
@@ -305,8 +313,10 @@ describe('Marcas do pedido mudam com a área aberta', () => {
         screen.getAllByRole('heading').map((titulo) => titulo.props.children),
       ).toEqual(['Escolhas e retornos', 'Sem retorno']),
     );
-    expect(screen.getByText('Pedido de retorno apagado')).toBeTruthy();
-    expect(screen.queryByText('Prazo: 17 de novembro')).toBeNull();
+    expect(
+      screen.getByText('Pedido de retorno apagado', comOcultos),
+    ).toBeTruthy();
+    expect(screen.queryByText('Prazo: 17 de novembro', comOcultos)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Responder' })).toBeNull();
   });
 });

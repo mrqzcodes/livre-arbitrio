@@ -67,6 +67,8 @@ async function violacoes(contexto: Element) {
     rules: {
       'color-contrast': { enabled: false },
       region: { enabled: false },
+      // Experimental, fora do padrão do axe (WCAG 2.5.3; VF-21).
+      'label-content-name-mismatch': { enabled: true },
     },
   });
   return resultado.violations.map(
@@ -92,6 +94,14 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     ]);
     expect(raiz.querySelectorAll('ul')).toHaveLength(4);
     expect(raiz.querySelectorAll('li').length).toBeGreaterThanOrEqual(6);
+    const cartao = raiz.querySelector('a, [role="link"]')!;
+    const idDoTexto = cartao.getAttribute('aria-describedby')!;
+    expect(cartao.getAttribute('aria-label')).toBe(
+      'Escolha · 10 de novembro, 09h00. Prazo: 17 de novembro.',
+    );
+    expect(raiz.querySelector(`[id="${idDoTexto}"]`)?.textContent).toBe(
+      'Aguardando primeira.',
+    );
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });

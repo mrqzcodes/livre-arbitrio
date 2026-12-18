@@ -71,7 +71,9 @@ describe('Portão no layout', () => {
   it('enquanto lê, não mostra nem a área nem as boas-vindas', async () => {
     let resolver: (v: unknown) => void = () => {};
     const repositorio = {
-      lerPreferencia: jest.fn(() => new Promise((r) => (resolver = r))),
+      lerPreferencia: jest.fn(
+        () => new Promise((resolverPromessa) => (resolver = resolverPromessa)),
+      ),
       gravarPreferencia: jest.fn(async () => {}),
     };
     await abrir(repositorio);
@@ -108,16 +110,18 @@ describe.each(['claro', 'escuro'] as const)('Boas-vindas, tema %s', (tema) => {
     const ordem = [
       textos.titulo,
       textos.abertura,
-      ...textos.pontos.flatMap((p) => [p.titulo, p.frase]),
+      ...textos.pontos.flatMap((ponto) => [ponto.titulo, ponto.frase]),
       textos.aviso,
       textos.botao,
     ];
     const todos = screen
       .getAllByText(/./)
-      .map((n) => n.props.children as unknown);
-    const posicoes = ordem.map((t) => todos.indexOf(t));
-    expect(posicoes.every((p) => p >= 0)).toBe(true);
-    expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
+      .map((elemento) => elemento.props.children as unknown);
+    const posicoes = ordem.map((trecho) => todos.indexOf(trecho));
+    expect(posicoes.every((posicao) => posicao >= 0)).toBe(true);
+    expect(
+      [...posicoes].sort((primeiro, segundo) => primeiro - segundo),
+    ).toEqual(posicoes);
     expect(screen.getByRole('heading')).toBeTruthy();
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
@@ -169,7 +173,9 @@ describe('Aviso depois de apagar', () => {
   it('corrida: leitura pendente e aviso depois de apagar, vale o aviso', async () => {
     let resolver: (v: unknown) => void = () => {};
     const repositorio = {
-      lerPreferencia: jest.fn(() => new Promise((r) => (resolver = r))),
+      lerPreferencia: jest.fn(
+        () => new Promise((resolverPromessa) => (resolver = resolverPromessa)),
+      ),
       gravarPreferencia: jest.fn(async () => {}),
     };
     await abrir(repositorio);
@@ -215,7 +221,10 @@ describe('Começar', () => {
     let liberar: () => void = () => {};
     const repositorio = {
       lerPreferencia: jest.fn(async () => undefined),
-      gravarPreferencia: jest.fn(() => new Promise<void>((r) => (liberar = r))),
+      gravarPreferencia: jest.fn(
+        () =>
+          new Promise<void>((resolverPromessa) => (liberar = resolverPromessa)),
+      ),
     };
     await abrir(repositorio);
     const botao = await screen.findByRole('button', { name: 'Começar' });

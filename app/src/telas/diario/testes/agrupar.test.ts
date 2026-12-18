@@ -58,12 +58,17 @@ describe('rótulos de dia', () => {
 
 describe('agruparPorDia', () => {
   it('agrupa por dia, do mais recente para o mais antigo, em qualquer ordem de entrada', () => {
-    const a = registroEm(2026, 11, 19, 18, 45, { id: 'a' });
-    const b = registroEm(2026, 11, 20, 9, 20, { id: 'b' });
-    const c = registroEm(2026, 11, 20, 14, 0, { id: 'c' });
-    const itens = agruparPorDia([a, b, c], '2026-11-20');
+    const registroA = registroEm(2026, 11, 19, 18, 45, { id: 'a' });
+    const registroB = registroEm(2026, 11, 20, 9, 20, { id: 'b' });
+    const registroC = registroEm(2026, 11, 20, 14, 0, { id: 'c' });
+    const itens = agruparPorDia(
+      [registroA, registroB, registroC],
+      '2026-11-20',
+    );
     expect(
-      itens.map((i) => (i.tipo === 'dia' ? i.rotulo : i.dados.registro.id)),
+      itens.map((item) =>
+        item.tipo === 'dia' ? item.rotulo : item.dados.registro.id,
+      ),
     ).toEqual(['Hoje, 20 de novembro', 'c', 'b', 'Ontem, 19 de novembro', 'a']);
   });
 
@@ -77,40 +82,42 @@ describe('agruparPorDia', () => {
       registroEm(2026, 11, 20, 9, 20, { id: 'b' }),
     ];
     agruparPorDia(entrada, '2026-11-20');
-    expect(entrada.map((r) => r.registro.id)).toEqual(['a', 'b']);
+    expect(
+      entrada.map((registroCompleto) => registroCompleto.registro.id),
+    ).toEqual(['a', 'b']);
   });
 
   it('as chaves são únicas, sem conteúdo de registro', () => {
     const itens = agruparPorDia(muitosRegistros(300), '2026-11-20');
-    expect(new Set(itens.map((i) => i.chave)).size).toBe(itens.length);
-    expect(itens.every((i) => !/Registro \d/.test(i.chave))).toBe(true);
+    expect(new Set(itens.map((item) => item.chave)).size).toBe(itens.length);
+    expect(itens.every((item) => !/Registro \d/.test(item.chave))).toBe(true);
   });
 
   it('agrupa 5.000 registros em 1.000 dias, sem perder nenhum', () => {
     // Sem limite de tempo: a prova de volume é estrutural (a lista virtualizada
     // está em tela-linha-do-tempo.test.tsx e navegacao.test.tsx).
     const itens = agruparPorDia(muitosRegistros(5000), '2026-11-20');
-    expect(itens.filter((i) => i.tipo === 'registro')).toHaveLength(5000);
-    expect(itens.filter((i) => i.tipo === 'dia')).toHaveLength(1000);
+    expect(itens.filter((item) => item.tipo === 'registro')).toHaveLength(5000);
+    expect(itens.filter((item) => item.tipo === 'dia')).toHaveLength(1000);
   });
 
   it('agrupa pelo dia_local, não pela data de criado_em', () => {
     // 23h30 em São Paulo já é o dia seguinte em UTC.
-    const r = registroEm(2026, 11, 19, 23, 30, { id: 'x' });
-    r.registro.criado_em = '2026-11-20T02:30:00.000Z';
-    const itens = agruparPorDia([r], '2026-11-20');
+    const registroCompleto = registroEm(2026, 11, 19, 23, 30, { id: 'x' });
+    registroCompleto.registro.criado_em = '2026-11-20T02:30:00.000Z';
+    const itens = agruparPorDia([registroCompleto], '2026-11-20');
     expect(itens[0]).toMatchObject({ rotulo: 'Ontem, 19 de novembro' });
   });
 
   it('desempata por id quando o criado_em é igual', () => {
-    const a = registroEm(2026, 11, 20, 9, 0, { id: 'a' });
-    const b = registroEm(2026, 11, 20, 9, 0, { id: 'b' });
-    const ids = (lista: (typeof a)[]) =>
-      agruparPorDia(lista, '2026-11-20').flatMap((i) =>
-        i.tipo === 'registro' ? [i.dados.registro.id] : [],
+    const registroA = registroEm(2026, 11, 20, 9, 0, { id: 'a' });
+    const registroB = registroEm(2026, 11, 20, 9, 0, { id: 'b' });
+    const ids = (lista: (typeof registroA)[]) =>
+      agruparPorDia(lista, '2026-11-20').flatMap((item) =>
+        item.tipo === 'registro' ? [item.dados.registro.id] : [],
       );
-    expect(ids([a, b])).toEqual(['b', 'a']);
-    expect(ids([b, a])).toEqual(['b', 'a']);
+    expect(ids([registroA, registroB])).toEqual(['b', 'a']);
+    expect(ids([registroB, registroA])).toEqual(['b', 'a']);
   });
 
   it('Ontem em 29 de fevereiro de 2028 e depois dele', () => {
@@ -124,8 +131,8 @@ describe('agruparPorDia', () => {
 
   it('mantém texto com acento e emoji como está', () => {
     const texto = 'Caminhada à tarde 🌿 — não foi fácil, mas valeu 😊';
-    const r = registroEm(2026, 11, 20, 9, 0, { id: 'e', texto });
-    const item = agruparPorDia([r], '2026-11-20')[1];
+    const registroCompleto = registroEm(2026, 11, 20, 9, 0, { id: 'e', texto });
+    const item = agruparPorDia([registroCompleto], '2026-11-20')[1];
     expect(item?.tipo === 'registro' && item.dados.registro.texto).toBe(texto);
   });
 });

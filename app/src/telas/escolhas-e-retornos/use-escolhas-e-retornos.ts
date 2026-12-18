@@ -74,11 +74,16 @@ export function useEscolhasERetornos(
         if (!ativo || numero !== leitura.current) return;
         const dia = hojeRef.current();
         const lista = listaDaArea(
-          todos.map((r) => r.registro),
+          todos.map((registroCompleto) => registroCompleto.registro),
           marcas,
           dia,
         );
-        const porId = new Map(todos.map((r) => [r.registro.id, r]));
+        const porId = new Map(
+          todos.map((registroCompleto) => [
+            registroCompleto.registro.id,
+            registroCompleto,
+          ]),
+        );
         const secoes = {} as SecoesDaArea;
         for (const situacao of ordemDasSecoes) {
           secoes[situacao] = lista[situacao].flatMap((minimo) => {
@@ -95,12 +100,14 @@ export function useEscolhasERetornos(
             if (situacao === 'com_retorno')
               item.retorno = todos
                 .filter(
-                  (r) =>
-                    r.registro.tipo === 'retorno' &&
-                    r.registro.escolha_id === minimo.id,
+                  (registroCompleto) =>
+                    registroCompleto.registro.tipo === 'retorno' &&
+                    registroCompleto.registro.escolha_id === minimo.id,
                 )
-                .sort((a, b) =>
-                  a.registro.criado_em.localeCompare(b.registro.criado_em),
+                .sort((primeiro, segundo) =>
+                  primeiro.registro.criado_em.localeCompare(
+                    segundo.registro.criado_em,
+                  ),
                 )[0];
             return [item];
           });

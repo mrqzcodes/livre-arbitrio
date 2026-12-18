@@ -71,6 +71,7 @@ export default tseslint.config(
     files: [
       'pacotes/dominio/**/*.{ts,tsx,mts,cts,js,mjs,cjs}',
       'app/src/dados/**/*.{ts,tsx}',
+      'app/src/telas/**/*.{ts,tsx}',
       'scripts/**/*.{js,mjs,cjs}',
       'app/e2e/*.spec.mjs',
       'app/e2e/apoio.mjs',

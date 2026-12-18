@@ -154,13 +154,13 @@ function Cartao({ pedido, focar, aoAgoraNao }: PropsDoCartao) {
   const { registro } = dados;
   const texto = (registro.texto ?? '').trim();
   const etiquetas = [
-    ...ordenarPilares(dados.pilares).map((p) => ({
-      chave: `p-${p.pilar}/${p.parte}`,
-      rotulo: rotuloDaParte(p.pilar, p.parte),
+    ...ordenarPilares(dados.pilares).map((pilar) => ({
+      chave: `p-${pilar.pilar}/${pilar.parte}`,
+      rotulo: rotuloDaParte(pilar.pilar, pilar.parte),
     })),
-    ...ordenarEmocoes(dados.emocoes).map((e) => ({
-      chave: `e-${e.emocao}`,
-      rotulo: rotuloDaEmocao(e.emocao, e.intensidade ?? undefined),
+    ...ordenarEmocoes(dados.emocoes).map((emocao) => ({
+      chave: `e-${emocao.emocao}`,
+      rotulo: rotuloDaEmocao(emocao.emocao, emocao.intensidade ?? undefined),
     })),
   ];
   return (
@@ -184,8 +184,8 @@ function Cartao({ pedido, focar, aoAgoraNao }: PropsDoCartao) {
             {texto === '' ? textoSemAnotacao : `“${texto}”`}
           </Text>
           <View style={estilos.etiquetas}>
-            {etiquetas.map((e) => (
-              <Etiqueta key={e.chave} rotulo={e.rotulo} />
+            {etiquetas.map((etiqueta) => (
+              <Etiqueta key={etiqueta.chave} rotulo={etiqueta.rotulo} />
             ))}
           </View>
           <View style={estilos.prazo}>

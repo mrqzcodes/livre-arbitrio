@@ -70,7 +70,7 @@ async function montar(tela: ReactElement) {
   });
   // A leitura do repositório termina depois do primeiro desenho.
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 0));
   });
   return {
     raiz,
@@ -90,7 +90,9 @@ async function violacoes(contexto: Element) {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 const escolha = registro({

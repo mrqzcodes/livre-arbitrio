@@ -6,7 +6,9 @@ describe('baixarArquivo', () => {
   it('cria o Blob com o conteúdo, clica no link com download e revoga depois', async () => {
     jest.useFakeTimers();
     let blob: Blob | undefined;
-    const criar = jest.fn((b: Blob) => ((blob = b), 'blob:teste'));
+    const criar = jest.fn(
+      (blobGerado: Blob) => ((blob = blobGerado), 'blob:teste'),
+    );
     const revogar = jest.fn();
     Object.assign(URL, { createObjectURL: criar, revokeObjectURL: revogar });
     const cliques: HTMLAnchorElement[] = [];

@@ -86,39 +86,44 @@ afterEach(async () => {
 
 const campo = () => raiz.querySelector('input') as HTMLInputElement;
 const botao = (nome: string) =>
-  Array.from(raiz.querySelectorAll('[role="button"]')).find((e) =>
-    e.textContent?.includes(nome),
+  Array.from(raiz.querySelectorAll('[role="button"]')).find((elemento) =>
+    elemento.textContent?.includes(nome),
   ) as HTMLElement;
 
 async function violacoes() {
   const resultado = await axe.run(raiz, {
     rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
-describe.each(['light', 'dark'] as const)('Apagar o diário no tema %s', (e) => {
-  it('sem erro: sem violações do axe e atributos do campo', async () => {
-    await montar(e);
-    expect(await violacoes()).toEqual([]);
-    expect(campo().getAttribute('autocomplete')).toBe('off');
-    expect(campo().getAttribute('autocapitalize')).toBe('characters');
-    expect(campo().getAttribute('spellcheck')).toBe('false');
-    expect(campo().getAttribute('aria-invalid')).toBe('false');
-  });
+describe.each(['light', 'dark'] as const)(
+  'Apagar o diário no tema %s',
+  (tema) => {
+    it('sem erro: sem violações do axe e atributos do campo', async () => {
+      await montar(tema);
+      expect(await violacoes()).toEqual([]);
+      expect(campo().getAttribute('autocomplete')).toBe('off');
+      expect(campo().getAttribute('autocapitalize')).toBe('characters');
+      expect(campo().getAttribute('spellcheck')).toBe('false');
+      expect(campo().getAttribute('aria-invalid')).toBe('false');
+    });
 
-  it('com erro: sem violações, aria-invalid, descrição e foco no campo', async () => {
-    await montar(e);
-    botao(textos.apagarDiario).focus();
-    await act(async () => userEvent.click(botao(textos.apagarDiario)));
-    expect(apagarDiario).not.toHaveBeenCalled();
-    expect(campo().getAttribute('aria-invalid')).toBe('true');
-    const id = campo().getAttribute('aria-describedby') as string;
-    expect(document.getElementById(id)?.textContent).toBe(textos.erroDoCampo);
-    expect(document.activeElement).toBe(campo());
-    expect(await violacoes()).toEqual([]);
-  });
-});
+    it('com erro: sem violações, aria-invalid, descrição e foco no campo', async () => {
+      await montar(tema);
+      botao(textos.apagarDiario).focus();
+      await act(async () => userEvent.click(botao(textos.apagarDiario)));
+      expect(apagarDiario).not.toHaveBeenCalled();
+      expect(campo().getAttribute('aria-invalid')).toBe('true');
+      const id = campo().getAttribute('aria-describedby') as string;
+      expect(document.getElementById(id)?.textContent).toBe(textos.erroDoCampo);
+      expect(document.activeElement).toBe(campo());
+      expect(await violacoes()).toEqual([]);
+    });
+  },
+);
 
 describe.each(['light', 'dark'] as const)(
   'Falha ao apagar o diário no tema %s',

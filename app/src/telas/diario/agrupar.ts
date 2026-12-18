@@ -36,8 +36,8 @@ const diasDaSemana = [
 
 /** "20 de novembro", a partir de AAAA-MM-DD. */
 export function diaPorExtenso(dia: string): string {
-  const [, mes, d] = lerDia(dia);
-  return `${d} de ${meses[mes - 1]}`;
+  const [, mes, diaDoMes] = lerDia(dia);
+  return `${diaDoMes} de ${meses[mes - 1]}`;
 }
 
 /** "Sexta-feira, 20 de novembro de 2026" (linha acima do título, p. 11). */
@@ -48,8 +48,8 @@ export function dataCompleta(data: Date): string {
 }
 
 function diaAnterior(dia: string): string {
-  const [ano, mes, d] = lerDia(dia);
-  return diaLocalDe(new Date(ano, mes - 1, d - 1));
+  const [ano, mes, diaDoMes] = lerDia(dia);
+  return diaLocalDe(new Date(ano, mes - 1, diaDoMes - 1));
 }
 
 /** "Hoje, 20 de novembro", "Ontem, 19 de novembro", "18 de novembro" ou, em outro ano, "18 de novembro de 2025". */
@@ -66,8 +66,8 @@ export function rotuloDoDia(dia: string, hoje: string): string {
 /** "09h20", no fuso do aparelho. */
 export function horario(criadoEm: string): string {
   const data = new Date(criadoEm);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(data.getHours())}h${p(data.getMinutes())}`;
+  const doisDigitos = (numero: number) => String(numero).padStart(2, '0');
+  return `${doisDigitos(data.getHours())}h${doisDigitos(data.getMinutes())}`;
 }
 
 /**
@@ -79,10 +79,10 @@ export function agruparPorDia(
   hoje: string,
 ): ItemDaLinha[] {
   const ordenados = [...registros].sort(
-    (a, b) =>
-      b.registro.dia_local.localeCompare(a.registro.dia_local) ||
-      b.registro.criado_em.localeCompare(a.registro.criado_em) ||
-      b.registro.id.localeCompare(a.registro.id),
+    (primeiro, segundo) =>
+      segundo.registro.dia_local.localeCompare(primeiro.registro.dia_local) ||
+      segundo.registro.criado_em.localeCompare(primeiro.registro.criado_em) ||
+      segundo.registro.id.localeCompare(primeiro.registro.id),
   );
   const itens: ItemDaLinha[] = [];
   let diaAtual: string | undefined;

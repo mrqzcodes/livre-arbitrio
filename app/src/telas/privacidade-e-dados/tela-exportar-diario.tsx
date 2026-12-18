@@ -104,7 +104,7 @@ export function TelaExportarDiario({
       // O erro não é mostrado nem registrado: pode trazer conteúdo do diário.
       novo = { tipo: 'erro' };
     }
-    definirTentativa((n) => n + 1);
+    definirTentativa((valorAtual) => valorAtual + 1);
     definirResultado(novo);
     definirGerando(false);
     emAndamento.current = false;

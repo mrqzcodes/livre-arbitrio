@@ -25,14 +25,15 @@ const ROTA = '/meu-diario/linha-do-tempo';
 function fonteFalsa() {
   const ouvintes = new Set<(r: RegistroCompleto[]) => void>();
   const fonte: FonteDeRegistros = {
-    observarRegistros: (o) => {
-      ouvintes.add(o);
-      return () => ouvintes.delete(o);
+    observarRegistros: (ouvinte) => {
+      ouvintes.add(ouvinte);
+      return () => ouvintes.delete(ouvinte);
     },
   };
   return {
     fonte,
-    emitir: (r: RegistroCompleto[]) => act(() => ouvintes.forEach((o) => o(r))),
+    emitir: (registros: RegistroCompleto[]) =>
+      act(() => ouvintes.forEach((ouvinte) => ouvinte(registros))),
   };
 }
 
@@ -52,11 +53,11 @@ const registros = [registroEm(2026, 11, 20, 9, 20, { id: 'a' })];
 const lista = () => screen.getByTestId('lista-do-diario');
 const mudarTamanho = (altura: number) =>
   act(() => fireEvent(lista(), 'contentSizeChange', 390, altura));
-const rolar = (y: number) =>
+const rolar = (deslocamento: number) =>
   act(() =>
     fireEvent.scroll(lista(), {
       nativeEvent: {
-        contentOffset: { x: 0, y },
+        contentOffset: { x: 0, y: deslocamento },
         contentSize: { width: 390, height: 5000 },
         layoutMeasurement: { width: 390, height: 800 },
       },

@@ -48,7 +48,7 @@ afterEach(async () => {
 
 const esperarOAnuncio = () =>
   act(async () => {
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 300));
   });
 
 async function montar() {
@@ -92,12 +92,14 @@ describe('Boas-vindas na web', () => {
       textos.apagado,
       textos.titulo,
       textos.abertura,
-      ...textos.pontos.map((p) => p.titulo),
+      ...textos.pontos.map((ponto) => ponto.titulo),
       textos.aviso,
       textos.botao,
-    ].map((t) => texto.indexOf(t));
-    expect(ordem.every((i) => i >= 0)).toBe(true);
-    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+    ].map((trecho) => texto.indexOf(trecho));
+    expect(ordem.every((posicao) => posicao >= 0)).toBe(true);
+    expect([...ordem].sort((primeiro, segundo) => primeiro - segundo)).toEqual(
+      ordem,
+    );
   });
 
   describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
@@ -115,7 +117,9 @@ describe('Boas-vindas na web', () => {
           },
         });
         expect(
-          resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`),
+          resultado.violations.map(
+            (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+          ),
         ).toEqual([]);
       },
     );

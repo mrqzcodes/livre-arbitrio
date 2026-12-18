@@ -86,7 +86,9 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
       },
     });
     expect(
-      resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`),
+      resultado.violations.map(
+        (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+      ),
     ).toEqual([]);
     await act(async () => react.unmount());
     raiz.remove();
@@ -122,8 +124,8 @@ describe('foco depois de "Agora não"', () => {
         <ProvedorDeTema>
           <TelaLinhaDoTempo
             fonte={{
-              observarRegistros: (o) => {
-                o([]);
+              observarRegistros: (ouvinte) => {
+                ouvinte([]);
                 return () => {};
               },
             }}
@@ -143,7 +145,7 @@ describe('foco depois de "Agora não"', () => {
 
   const tocarAgoraNao = async (raiz: Element) => {
     const botao = Array.from(raiz.querySelectorAll('[role="button"]')).find(
-      (b) => b.textContent === 'Agora não',
+      (candidato) => candidato.textContent === 'Agora não',
     ) as HTMLElement;
     await act(async () => botao.click());
   };

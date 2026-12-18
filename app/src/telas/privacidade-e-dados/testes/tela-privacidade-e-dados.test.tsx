@@ -24,7 +24,7 @@ jest.mock('../use-instalado', () => ({
 jest.setTimeout(30000);
 
 beforeEach(() => {
-  Object.values(mockRoteador).forEach((f) => f.mockClear());
+  Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
   mockInstalado.mockReturnValue(false);
 });
 afterEach(() => {

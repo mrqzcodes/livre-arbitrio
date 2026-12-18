@@ -70,7 +70,9 @@ async function violacoes(contexto: Element) {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
@@ -139,10 +141,9 @@ describe('caderno do cartão', () => {
     const imagens = raiz.querySelectorAll('img');
     expect(imagens).toHaveLength(2);
     imagens.forEach((img) => expect(img.getAttribute('alt')).toBe(''));
-    expect(Array.from(imagens).map((i) => i.getAttribute('src'))).toEqual([
-      '/caderno/caderno-claro.svg',
-      '/caderno/caderno-escuro.svg',
-    ]);
+    expect(
+      Array.from(imagens).map((posicao) => posicao.getAttribute('src')),
+    ).toEqual(['/caderno/caderno-claro.svg', '/caderno/caderno-escuro.svg']);
     await desmontar();
   });
 });

@@ -44,13 +44,14 @@ function comParametros(caminho: string, { id, origem, via }: Destino): Href {
   } as Href;
 }
 
-export const hrefDoRegistro = (d: Destino) => comParametros('/registro', d);
-export const hrefDaConfirmacao = (d: Destino) =>
-  comParametros('/registro/apagar', d);
+export const hrefDoRegistro = (destino: Destino) =>
+  comParametros('/registro', destino);
+export const hrefDaConfirmacao = (destino: Destino) =>
+  comParametros('/registro/apagar', destino);
 
 // Confirmação de apagar o pedido de retorno (ER-03): leva só o id e a origem.
-export const hrefDaConfirmacaoDoPedido = (d: Destino) =>
-  comParametros('/registro/apagar-pedido', d);
+export const hrefDaConfirmacaoDoPedido = (destino: Destino) =>
+  comParametros('/registro/apagar-pedido', destino);
 
 // Formulário do retorno (ER-02): a rota leva só o id da escolha.
 export const hrefDoRetorno = (id: string) =>

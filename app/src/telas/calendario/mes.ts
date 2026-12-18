@@ -55,6 +55,6 @@ export function celulasDoMes({ ano, mes }: MesVisivel): (number | null)[] {
   const totalDeDias = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
   return [
     ...Array<null>(diaDaSemanaDoPrimeiro).fill(null),
-    ...Array.from({ length: totalDeDias }, (_, indice) => indice + 1),
+    ...Array.from({ length: totalDeDias }, (elemento, indice) => indice + 1),
   ];
 }

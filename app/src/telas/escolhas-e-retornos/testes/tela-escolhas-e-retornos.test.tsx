@@ -66,7 +66,7 @@ beforeEach(() => {
       'performance',
     ],
   });
-  Object.values(mockRoteador).forEach((f) => f.mockClear());
+  Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -105,7 +105,7 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
       const secoes = screen
         .getAllByRole('heading')
         .slice(1)
-        .map((h) => h.props.children);
+        .map((titulo) => titulo.props.children);
       expect(secoes).toEqual([
         'Aguardando preenchimento do retorno',
         'Antes do prazo',
@@ -176,18 +176,18 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     const linhas: unknown[] = [];
     const percorrer = (no: unknown) => {
       if (!no || typeof no !== 'object') return;
-      const n = no as {
+      const noTipado = no as {
         props?: { style?: unknown };
         children?: unknown[];
       };
-      const estilo = StyleSheet.flatten(n.props?.style as never) as
+      const estilo = StyleSheet.flatten(noTipado.props?.style as never) as
         { width?: number; backgroundColor?: string } | undefined;
       if (
         estilo?.width === 2 &&
         estilo.backgroundColor === cores[tema].linhaDeLigacao
       )
         linhas.push(no);
-      n.children?.forEach(percorrer);
+      noTipado.children?.forEach(percorrer);
     };
     percorrer(screen.toJSON());
     // Duas escolhas com retorno: duas linhas de 2 px, nas cores do LEIAME.
@@ -219,7 +219,7 @@ describe('Seções que somem e área vazia', () => {
       screen
         .getAllByRole('heading')
         .slice(1)
-        .map((h) => h.props.children),
+        .map((titulo) => titulo.props.children),
     ).toEqual(['Sem retorno']);
     expect(screen.queryByText('Antes do prazo')).toBeNull();
     expect(
@@ -250,8 +250,8 @@ describe('Seções que somem e área vazia', () => {
   });
 
   it('na falha da leitura, nada de lista, a mensagem aprovada e nenhum log', async () => {
-    const espioes = (['log', 'warn', 'error'] as const).map((m) =>
-      jest.spyOn(console, m).mockImplementation(() => {}),
+    const espioes = (['log', 'warn', 'error'] as const).map((metodo) =>
+      jest.spyOn(console, metodo).mockImplementation(() => {}),
     );
     await abrir({
       observarRegistros: (_ouvinte, aoFalhar) => {
@@ -267,7 +267,7 @@ describe('Seções que somem e área vazia', () => {
         'Não foi possível carregar suas escolhas e retornos. Tente novamente.',
       ),
     ).toBeTruthy();
-    espioes.forEach((e) => expect(e).not.toHaveBeenCalled());
+    espioes.forEach((espiao) => expect(espiao).not.toHaveBeenCalled());
   });
 
   it('não há campo de edição', async () => {
@@ -287,9 +287,9 @@ describe('Marcas do pedido mudam com a área aberta', () => {
       },
       listarMarcas: async () => marcas,
     });
-    expect(screen.getAllByRole('heading').map((h) => h.props.children)).toEqual(
-      ['Escolhas e retornos', 'Aguardando preenchimento do retorno'],
-    );
+    expect(
+      screen.getAllByRole('heading').map((titulo) => titulo.props.children),
+    ).toEqual(['Escolhas e retornos', 'Aguardando preenchimento do retorno']);
     expect(screen.getByText('Prazo: 17 de novembro')).toBeTruthy();
     // A pessoa apagou o pedido na escolha aberta e voltou à área.
     marcas.push({
@@ -302,7 +302,7 @@ describe('Marcas do pedido mudam com a área aberta', () => {
     });
     await waitFor(() =>
       expect(
-        screen.getAllByRole('heading').map((h) => h.props.children),
+        screen.getAllByRole('heading').map((titulo) => titulo.props.children),
       ).toEqual(['Escolhas e retornos', 'Sem retorno']),
     );
     expect(screen.getByText('Pedido de retorno apagado')).toBeTruthy();

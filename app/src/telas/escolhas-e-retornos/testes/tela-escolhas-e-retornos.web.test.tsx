@@ -49,7 +49,7 @@ async function montar(tela: ReactElement) {
     react.render(<ProvedorDeTema>{tela}</ProvedorDeTema>);
   });
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 0));
   });
   return {
     raiz,
@@ -69,7 +69,9 @@ async function violacoes(contexto: Element) {
       region: { enabled: false },
     },
   });
-  return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  return resultado.violations.map(
+    (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
+  );
 }
 
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
@@ -80,7 +82,9 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
       <TelaEscolhasERetornos fonte={fonteDaArea(todas, [marcaSemRetorno])} />,
     );
     expect(raiz.querySelector('h1')?.textContent).toBe('Escolhas e retornos');
-    expect([...raiz.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+    expect(
+      [...raiz.querySelectorAll('h2')].map((titulo) => titulo.textContent),
+    ).toEqual([
       'Aguardando preenchimento do retorno',
       'Antes do prazo',
       'Com retorno',

@@ -23,26 +23,27 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
 
-const ultimas = () => chamadas.slice(-2).map((c) => c.emMovimento);
+const ultimas = () => chamadas.slice(-2).map((chamada) => chamada.emMovimento);
 
 function fonteFalsa() {
   const ouvintes = new Set<(r: RegistroCompleto[]) => void>();
   const fonte: FonteDeRegistros = {
-    observarRegistros: (o) => {
-      ouvintes.add(o);
-      return () => ouvintes.delete(o);
+    observarRegistros: (ouvinte) => {
+      ouvintes.add(ouvinte);
+      return () => ouvintes.delete(ouvinte);
     },
   };
   return {
     fonte,
-    emitir: (r: RegistroCompleto[]) => act(() => ouvintes.forEach((o) => o(r))),
+    emitir: (registros: RegistroCompleto[]) =>
+      act(() => ouvintes.forEach((ouvinte) => ouvinte(registros))),
   };
 }
 
 const com = (peso: number) => {
-  const h = new Date();
+  const hoje = new Date();
   return [
-    registroEm(h.getFullYear(), h.getMonth() + 1, h.getDate(), 10, 0, {
+    registroEm(hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate(), 10, 0, {
       peso_final: peso,
     }),
   ];
@@ -67,7 +68,9 @@ describe('movimento da onda no cartão', () => {
       </ProvedorDeTema>,
     );
     await emitir(com(100));
-    expect(chamadas.slice(-2).map((c) => [c.tipo, c.tamanho])).toEqual([
+    expect(
+      chamadas.slice(-2).map((chamada) => [chamada.tipo, chamada.tamanho]),
+    ).toEqual([
       ['leve', 'cartao'],
       ['pesado', 'cartao'],
     ]);

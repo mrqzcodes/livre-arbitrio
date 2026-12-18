@@ -41,22 +41,29 @@ export function dataPorExtenso(data: Date): string {
 
 // "27 de novembro", a partir de AAAA-MM-DD (data_retorno do registro).
 export function diaPorExtenso(dia: string): string {
-  const [, mes, d] = lerDia(dia);
-  return `${d} de ${meses[mes - 1]}`;
+  const [, mes, diaDoMes] = lerDia(dia);
+  return `${diaDoMes} de ${meses[mes - 1]}`;
 }
 
-const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const maiuscula = (texto: string) =>
+  texto.charAt(0).toUpperCase() + texto.slice(1);
 
 export function rotuloDaParte(pilar: string, parte: string) {
-  const p = CATALOGO.pilares.find((x) => x.codigo === pilar);
-  const pa = p?.partes.find((x) => x.codigo === parte);
-  return `${p?.nome ?? pilar} · ${pa?.nome ?? parte}`;
+  const pilarDoCatalogo = CATALOGO.pilares.find(
+    (item) => item.codigo === pilar,
+  );
+  const pa = pilarDoCatalogo?.partes.find((item) => item.codigo === parte);
+  return `${pilarDoCatalogo?.nome ?? pilar} · ${pa?.nome ?? parte}`;
 }
 
 export function rotuloDaEmocao(emocao: string, intensidade?: string) {
-  const nome = CATALOGO.emocoes.find((e) => e.codigo === emocao)?.nome;
+  const nome = CATALOGO.emocoes.find(
+    (emocaoDoCatalogo) => emocaoDoCatalogo.codigo === emocao,
+  )?.nome;
   const nomeDaIntensidade = intensidade
-    ? CATALOGO.intensidades.find((i) => i.codigo === intensidade)?.nome
+    ? CATALOGO.intensidades.find(
+        (intensidadeDoCatalogo) => intensidadeDoCatalogo.codigo === intensidade,
+      )?.nome
     : undefined;
   return nomeDaIntensidade
     ? `${maiuscula(nome ?? emocao)} · ${maiuscula(nomeDaIntensidade)}`
@@ -125,7 +132,9 @@ export function TelaRevisarRegistro({
   rotuloDeVoltar = 'Voltar ao registro',
 }: Props) {
   const { cores } = useTema();
-  const prazo = prazos.find((p) => p.valor === rascunho.prazo_retorno);
+  const prazo = prazos.find(
+    (opcaoDePrazo) => opcaoDePrazo.valor === rascunho.prazo_retorno,
+  );
   const temTexto = rascunho.texto.trim().length > 0;
   return (
     <View

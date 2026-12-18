@@ -68,10 +68,14 @@ const titulos: Record<Etapa, string> = {
 // Rascunho do retorno para o que o repositório grava: tipo retorno ligado à
 // escolha; sem prazo.
 export function paraNovoRetorno(
-  r: RascunhoDoRegistro,
+  rascunho: RascunhoDoRegistro,
   escolhaId: string,
 ): NovoRegistro {
-  return { ...paraNovoRegistro(r), tipo: 'retorno', escolha_id: escolhaId };
+  return {
+    ...paraNovoRegistro(rascunho),
+    tipo: 'retorno',
+    escolha_id: escolhaId,
+  };
 }
 
 // Rascunho inicial: anotação vazia e as partes, as emoções e as intensidades
@@ -139,14 +143,14 @@ export function FluxoDoRetorno({ id, repositorio }: Props) {
   const escolha = leitura.aberto.dados;
   const hoje = diaLocalDe(new Date());
 
-  const guardar = async (r: RascunhoDoRegistro) => {
+  const guardar = async (rascunhoPronto: RascunhoDoRegistro) => {
     if (gravando.current) return;
     gravando.current = true;
     emAndamento.current = true;
     definirFalhou(false);
     try {
       const gravado = await repositorio.guardarRegistro(
-        paraNovoRetorno(r, id),
+        paraNovoRetorno(rascunhoPronto, id),
         await diarioEsperado(),
       );
       definirRascunho(null);
@@ -215,9 +219,9 @@ export function FluxoDoRetorno({ id, repositorio }: Props) {
           ajuda={ajudaDoRetorno}
           rotuloDeRevisar={tituloDaRevisaoDoRetorno}
           rascunhoInicial={rascunho ?? rascunhoDaEscolha(escolha)}
-          aoRevisar={(r) => {
+          aoRevisar={(rascunhoPronto) => {
             if (!emAndamento.current) gravando.current = false;
-            definirRascunho(r);
+            definirRascunho(rascunhoPronto);
             ir('revisao');
           }}
         />

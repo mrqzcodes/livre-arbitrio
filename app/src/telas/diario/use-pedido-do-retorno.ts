@@ -57,12 +57,15 @@ export function usePedidoDoRetorno(
           ]);
         const dia = hoje();
         const achado = pedidoDeMeuDiario(
-          todos.map((r) => r.registro),
+          todos.map((registroCompleto) => registroCompleto.registro),
           marcas,
           dia,
         );
         const dados = achado
-          ? todos.find((r) => r.registro.id === achado.escolha.id)
+          ? todos.find(
+              (registroCompleto) =>
+                registroCompleto.registro.id === achado.escolha.id,
+            )
           : undefined;
         const codigo = dados?.registro.prazo_retorno;
         const novo: Pedido | null =

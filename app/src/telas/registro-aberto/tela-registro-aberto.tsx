@@ -119,7 +119,7 @@ export function TelaRegistroAberto({
   useFocusEffect(
     useCallback(() => {
       if (primeiroFoco.current) primeiroFoco.current = false;
-      else definirLeituras((n) => n + 1);
+      else definirLeituras((valorAtual) => valorAtual + 1);
       definirAviso(consumirAvisoDeApagado(avisoDoPedidoApagado));
       return () => definirAviso(null);
     }, []),
@@ -175,8 +175,11 @@ export function TelaRegistroAberto({
         {sentimentos.length > 0 ? (
           <LinhaDeInformacao
             icone="lotus"
-            textos={sentimentos.map((e) =>
-              rotuloDaEmocao(e.emocao, e.intensidade ?? undefined),
+            textos={sentimentos.map((etiqueta) =>
+              rotuloDaEmocao(
+                etiqueta.emocao,
+                etiqueta.intensidade ?? undefined,
+              ),
             )}
           />
         ) : null}
@@ -215,14 +218,17 @@ export function TelaRegistroAberto({
         </View>
       ) : null}
       <PesoDoRegistro pesoFinal={registro.peso_final} />
-      {aberto.ligacoes.map((l: Ligacao) => (
-        <View key={`${l.papel}-${l.dados.registro.id}`} style={estilos.grupo}>
-          <TituloDeSecao texto={titulosDasLigacoes[l.papel]} />
+      {aberto.ligacoes.map((ligacao: Ligacao) => (
+        <View
+          key={`${ligacao.papel}-${ligacao.dados.registro.id}`}
+          style={estilos.grupo}
+        >
+          <TituloDeSecao texto={titulosDasLigacoes[ligacao.papel]} />
           <CartaoLigado
-            dados={l.dados}
-            papel={titulosDasLigacoes[l.papel]}
+            dados={ligacao.dados}
+            papel={titulosDasLigacoes[ligacao.papel]}
             href={hrefDoRegistro({
-              id: l.dados.registro.id,
+              id: ligacao.dados.registro.id,
               origem,
               via: id,
             })}

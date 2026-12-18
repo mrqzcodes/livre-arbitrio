@@ -13,7 +13,7 @@ export type Fase = 'lendo' | 'mostrar' | 'indo' | 'passar';
 let fase: Fase = 'lendo';
 let avisoDeApagado = false;
 const ouvintes = new Set<() => void>();
-const avisar = () => ouvintes.forEach((o) => o());
+const avisar = () => ouvintes.forEach((ouvinte) => ouvinte());
 
 function assinar(ouvinte: () => void) {
   ouvintes.add(ouvinte);

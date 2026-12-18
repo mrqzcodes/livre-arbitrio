@@ -31,18 +31,20 @@ type Props = {
 // escolha e leva o prazo; senão é vivência. Anotação só com espaços vale como
 // sem anotação: o repositório recebe texto vazio (status sem_texto).
 export function paraNovoRegistro(
-  r: RascunhoDoRegistro,
+  rascunho: RascunhoDoRegistro,
   continuacaoDe?: string,
 ): NovoRegistro {
-  const texto = r.texto.trim() === '' ? '' : r.texto;
+  const texto = rascunho.texto.trim() === '' ? '' : rascunho.texto;
   return {
-    tipo: r.escolha ? 'escolha' : 'vivencia',
+    tipo: rascunho.escolha ? 'escolha' : 'vivencia',
     texto,
-    pilares: r.pilares.map(({ pilar, parte }) => ({ pilar, parte })),
-    emocoes: r.emocoes.map(({ emocao, intensidade }) =>
+    pilares: rascunho.pilares.map(({ pilar, parte }) => ({ pilar, parte })),
+    emocoes: rascunho.emocoes.map(({ emocao, intensidade }) =>
       intensidade ? { emocao, intensidade } : { emocao },
     ),
-    ...(r.escolha && r.prazo_retorno ? { prazo_retorno: r.prazo_retorno } : {}),
+    ...(rascunho.escolha && rascunho.prazo_retorno
+      ? { prazo_retorno: rascunho.prazo_retorno }
+      : {}),
     ...(continuacaoDe ? { continuacao_de: continuacaoDe } : {}),
   };
 }
@@ -93,14 +95,14 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
     definirTrocou(true);
   };
 
-  const guardar = async (r: RascunhoDoRegistro) => {
+  const guardar = async (rascunhoPronto: RascunhoDoRegistro) => {
     if (gravando.current) return;
     gravando.current = true;
     emAndamento.current = true;
     definirFalhou(false);
     try {
       const gravado = await repositorio.guardarRegistro(
-        paraNovoRegistro(r, continuacaoDe ?? undefined),
+        paraNovoRegistro(rascunhoPronto, continuacaoDe ?? undefined),
         await diarioEsperado(),
       );
       if (continuando) {
@@ -170,17 +172,17 @@ export function FluxoDoRegistro({ repositorio, aoVoltarAoDiario }: Props) {
       ) : (
         <TelaNovoRegistro
           rascunhoInicial={rascunho ?? undefined}
-          aoRevisar={(r) => {
+          aoRevisar={(rascunhoPronto) => {
             liberarGravacao();
             definirContinuando(false);
-            definirRascunho(r);
+            definirRascunho(rascunhoPronto);
             ir('revisao');
           }}
           // Vai à mesma revisão; só depois de guardar abre o novo registro.
-          aoContinuar={(r) => {
+          aoContinuar={(rascunhoPronto) => {
             liberarGravacao();
             definirContinuando(true);
-            definirRascunho(r);
+            definirRascunho(rascunhoPronto);
             ir('revisao');
           }}
         />

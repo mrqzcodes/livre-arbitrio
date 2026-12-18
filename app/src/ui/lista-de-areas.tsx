@@ -12,6 +12,7 @@ import {
   gruposDeAreas,
   type Area,
 } from './areas';
+import { pedirTelaCheia } from './tela-cheia';
 import { criarEstilosDoTema } from './estilos-do-tema';
 import { Icone } from './icone';
 import { estiloDeFoco, useInteracao } from './interacao';
@@ -99,7 +100,11 @@ function Item({ area, atual, noComputador, aoEscolher }: PropsDoItem) {
         area={area}
         atual={atual}
         noComputador={noComputador}
-        onPress={aoEscolher}
+        onPress={() => {
+          // Tela cheia só vale dentro do gesto da pessoa (PV-02).
+          if (area.chave === 'modo-vitrine') pedirTelaCheia();
+          aoEscolher();
+        }}
       />
     </Link>
   );

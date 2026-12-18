@@ -225,7 +225,7 @@ test.describe('computador', () => {
     // Escolha na área Escolhas e retornos.
     await pagina.goto('/escolhas-e-retornos');
     const naArea = pagina.getByRole('link', {
-      name: 'Escolha · 10 de dezembro, 15h00. Decidi caminhar todo dia.. Retorno em 17 de dezembro.',
+      name: 'Escolha · 10 de dezembro, 15h00. Decidi caminhar todo dia. Retorno em 17 de dezembro.',
       exact: true,
     });
     await expect(naArea).toBeVisible();

@@ -27,7 +27,7 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
     name: 'Escolha · 15h00. Decidi caminhar todo dia.',
   });
   const linkDaEscolhaNaArea = pagina.getByRole('link', {
-    name: 'Escolha · 10 de dezembro, 15h00. Decidi caminhar todo dia..',
+    name: 'Escolha · 10 de dezembro, 15h00. Decidi caminhar todo dia.',
     exact: true,
   });
   const pedido = pagina.getByRole('heading', {
@@ -85,7 +85,7 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
   ).toBeVisible();
   await expect(
     pagina.getByRole('link', {
-      name: 'Retorno · 17 de dezembro, 09h00. Caminhei quase todos os dias..',
+      name: 'Retorno · 17 de dezembro, 09h00. Caminhei quase todos os dias.',
       exact: true,
     }),
   ).toBeVisible();
@@ -126,11 +126,11 @@ test('apagar escolha com retorno na área Escolhas e retornos: aviso no topo e o
 
   await pagina.getByRole('link', { name: 'Escolhas e retornos' }).click();
   const linkDaEscolha = pagina.getByRole('link', {
-    name: 'Escolha · 10 de dezembro, 15h00. Decidi caminhar todo dia..',
+    name: 'Escolha · 10 de dezembro, 15h00. Decidi caminhar todo dia.',
     exact: true,
   });
   const linkDoRetorno = pagina.getByRole('link', {
-    name: 'Retorno · 17 de dezembro, 09h00. Caminhei quase todos os dias..',
+    name: 'Retorno · 17 de dezembro, 09h00. Caminhei quase todos os dias.',
     exact: true,
   });
   await expect(linkDoRetorno).toBeVisible();

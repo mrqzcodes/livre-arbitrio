@@ -85,6 +85,7 @@ function situacaoDaLinha(
 /**
  * Nome do link na ordem da tela, com a pontuação do sistema (VF-21): o texto
  * da pessoa não precisa terminar em ponto para o leitor de tela fazer pausa.
+ * O trecho que já termina em pontuação não ganha outro ponto.
  */
 export function nomeDoLink(
   registro: Registro,
@@ -96,7 +97,9 @@ export function nomeDoLink(
     texto === '' ? textoSemAnotacao : texto,
   ];
   if (linha) partes.push(linha.texto);
-  return partes.map((parte) => `${parte}.`).join(' ');
+  return partes
+    .map((parte) => (/[.!?…]$/.test(parte) ? parte : `${parte}.`))
+    .join(' ');
 }
 
 type Props = {

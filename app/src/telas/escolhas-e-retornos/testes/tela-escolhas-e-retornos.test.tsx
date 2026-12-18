@@ -12,6 +12,7 @@ import { ProvedorDeTema } from '../../../ui/tema';
 import type { MarcaDaEscolha } from '../../../dados/repositorio';
 import { cores, type NomeDoTema } from '../../../ui/tokens';
 import { registro } from '../../registro-aberto/testes/fixtures';
+import { nomeDoLink } from '../cartao-da-escolha';
 import { TelaEscolhasERetornos } from '../tela-escolhas-e-retornos';
 import {
   aguardandoMaisPerto,
@@ -140,32 +141,43 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     [
       'aguardando',
       'ag-1',
-      'Escolha · 10 de novembro, 09h00. Aguardando primeira.. Prazo: 17 de novembro.',
+      'Escolha · 10 de novembro, 09h00. Aguardando primeira. Prazo: 17 de novembro.',
+      'Aguardando primeira.',
+      'Prazo: 17 de novembro',
     ],
     [
       'antes do prazo',
       'an-1',
-      'Escolha · 21 de novembro, 09h00. Antes primeira.. Retorno em 28 de novembro.',
+      'Escolha · 21 de novembro, 09h00. Antes primeira. Retorno em 28 de novembro.',
+      'Antes primeira.',
+      'Retorno em 28 de novembro',
     ],
     [
       'retorno',
       'rt-2',
-      'Retorno · 16 de novembro, 09h00. Retorno da recente..',
+      'Retorno · 16 de novembro, 09h00. Retorno da recente.',
+      'Retorno da recente.',
+      undefined,
     ],
     [
       'pedido apagado',
       'sr-1',
-      'Escolha · 3 de novembro, 09h00. Sem retorno um.. Pedido de retorno apagado.',
+      'Escolha · 3 de novembro, 09h00. Sem retorno um. Pedido de retorno apagado.',
+      'Sem retorno um.',
+      'Pedido de retorno apagado',
     ],
   ])(
     'cartão %s: nome na ordem da tela com a pontuação do sistema',
-    async (_caso, id, nome) => {
+    async (_caso, id, nome, texto, situacao) => {
       await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
       const link = screen
         .getAllByRole('link')
         .find((candidato) => candidato.props.href.params.id === id)!;
       expect(link.props.accessibilityLabel).toBe(nome);
       expect(link.props['aria-describedby']).toBeUndefined();
+      // getByText ignora o que está escondido do leitor de tela (aria-hidden).
+      expect(within(link).getByText(texto)).toBeTruthy();
+      if (situacao) expect(within(link).getByText(situacao)).toBeTruthy();
     },
   );
 
@@ -231,7 +243,7 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
       .getAllByRole('link')
       .find((candidato) => candidato.props.href.params.id === 'rt-2')!;
     expect(retorno.props.accessibilityLabel).toBe(
-      'Retorno · 16 de novembro, 09h00. Retorno da recente..',
+      'Retorno · 16 de novembro, 09h00. Retorno da recente.',
     );
     expect(within(retorno).queryByText(/Prazo|Retorno em/)).toBeNull();
     expect(
@@ -239,6 +251,32 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
         name: 'Responder',
       }),
     ).toBeNull();
+  });
+});
+
+describe('nomeDoLink', () => {
+  it.each([
+    ['vazio', '', 'Nenhuma anotação feita no registro.'],
+    ['só com espaços', '   ', 'Nenhuma anotação feita no registro.'],
+    ['sem pontuação', 'Decidi caminhar', 'Decidi caminhar.'],
+    ['com ponto', 'Decidi caminhar.', 'Decidi caminhar.'],
+    ['com exclamação', 'Decidi caminhar!', 'Decidi caminhar!'],
+    ['com interrogação', 'Decidi caminhar?', 'Decidi caminhar?'],
+    ['com reticências', 'Decidi caminhar…', 'Decidi caminhar…'],
+    ['com ponto e espaço no fim', 'Decidi caminhar. ', 'Decidi caminhar.'],
+  ])('texto %s', (_caso, texto, trecho) => {
+    const { registro: escolha } = registro({
+      id: 'escolha',
+      tipo: 'escolha',
+      texto,
+      quando: [2026, 11, 10, 9, 0],
+    });
+    expect(nomeDoLink(escolha, undefined)).toBe(
+      `Escolha · 10 de novembro, 09h00. ${trecho}`,
+    );
+    expect(nomeDoLink(escolha, { texto: 'Prazo: 17 de novembro' })).toBe(
+      `Escolha · 10 de novembro, 09h00. ${trecho} Prazo: 17 de novembro.`,
+    );
   });
 });
 

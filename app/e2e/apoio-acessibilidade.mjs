@@ -305,7 +305,7 @@ export function criarAuditor({ pagina, configuracao, largura, excecoes }) {
 // Esperas de "tela carregada": com registros, um elemento que só existe com
 // dados; vazia, o texto do estado vazio. O título e o main não bastam, porque
 // aparecem antes da leitura do diário.
-const bateriaComValor = (pagina) =>
+export const bateriaComValor = (pagina) =>
   pagina.getByRole('img', { name: /^Leve \d+%/ }).first();
 const bateriaSemValor = (pagina) =>
   pagina.getByRole('img', { name: 'Leve: sem registros' }).first();

@@ -1,4 +1,4 @@
-import { focarTituloDaTela } from '../foco-ao-voltar';
+import { focarTituloDaTela, focarTituloSeFocoPerdido } from '../foco-ao-voltar';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -21,5 +21,43 @@ describe('focarTituloDaTela', () => {
   it('sem nenhum dos dois, não faz nada', () => {
     document.body.innerHTML = '<p>x</p>';
     expect(() => focarTituloDaTela()).not.toThrow();
+  });
+});
+
+describe('focarTituloSeFocoPerdido', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('com o foco no body, espera o h1 aparecer e o foca', () => {
+    document.body.innerHTML = '<main role="main"></main>';
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement).toBe(document.body);
+    document.body.innerHTML = '<main role="main"><h1>Meu diário</h1></main>';
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  it('se outro elemento já tem o foco (o aviso), não mexe', () => {
+    document.body.innerHTML =
+      '<main role="main"><h1>Escolhas</h1><p id="aviso" tabindex="-1">Apagado</p></main>';
+    document.getElementById('aviso')?.focus();
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('aviso');
+  });
+
+  it('sem h1 depois de ~1 s, foca a área principal', () => {
+    document.body.innerHTML = '<main role="main"></main>';
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(2000);
+    expect(document.activeElement?.getAttribute('role')).toBe('main');
+  });
+
+  it('o cancelamento impede o foco', () => {
+    document.body.innerHTML = '<main role="main"><h1>x</h1></main>';
+    focarTituloSeFocoPerdido()();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement).toBe(document.body);
   });
 });

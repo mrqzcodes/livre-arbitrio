@@ -98,6 +98,28 @@ async function violacoes() {
   return resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`);
 }
 
+describe('faixa das baterias no celular', () => {
+  it('fica dentro do conteúdo principal (marco), antes do conteúdo', async () => {
+    mockLargura.mockReturnValue(320);
+    await act(async () => {
+      react.render(
+        <ProvedorDeTema>
+          <EstruturaDeNavegacao faixa={<p data-testid="faixa">Faixa</p>}>
+            <h1>Pilares</h1>
+          </EstruturaDeNavegacao>
+        </ProvedorDeTema>,
+      );
+    });
+    const principal = document.querySelector('[role="main"]') as HTMLElement;
+    expect(principal.querySelector('[data-testid="faixa"]')).not.toBeNull();
+    expect(
+      principal
+        .querySelector('[data-testid="faixa"]')
+        ?.compareDocumentPosition(principal.querySelector('h1') as Element),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
 describe('menu do celular na web', () => {
   it('abre com o teclado, manda o foco ao primeiro item e deixa o resto inerte', async () => {
     const usuario = userEvent.setup();

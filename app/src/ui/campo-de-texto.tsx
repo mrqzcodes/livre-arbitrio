@@ -179,6 +179,10 @@ export function CampoDeTexto({
           onBlur={eventos.onBlur}
           style={{
             flex: multilinha ? undefined : 1,
+            // O campo ocupa a caixa toda (48 px), também com a borda de erro.
+            minHeight: multilinha
+              ? undefined
+              : campoDeTexto.alturaMinima - 2 * espessura,
             height: multilinha
               ? paddingVertical -
                 cedido +

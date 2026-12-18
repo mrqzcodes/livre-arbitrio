@@ -318,6 +318,29 @@ describe.each(temas)('campo de texto no tema %s', (tema) => {
     expect(screen.getByLabelText('Descrição').props.maxLength).toBeUndefined();
   });
 
+  it.each([
+    ['sem erro', undefined, 46],
+    ['com erro', 'Erro', 44],
+  ])(
+    'uma linha %s: o campo ocupa a caixa de 48 px (alvo de 44 px)',
+    async (_nome, erro, esperado) => {
+      await noTema(
+        tema,
+        <CampoDeTexto
+          rotulo="Descrição"
+          valor=""
+          aoMudar={() => {}}
+          erro={erro}
+        />,
+      );
+      const estilo = StyleSheet.flatten(
+        screen.getByLabelText('Descrição').props.style,
+      );
+      expect(estilo.minHeight).toBeGreaterThanOrEqual(esperado);
+      expect(estilo.minHeight).toBeGreaterThanOrEqual(alvoMinimo);
+    },
+  );
+
   it('sem props, desliga corretor, preenchimento e autocorreção', async () => {
     await noTema(
       tema,

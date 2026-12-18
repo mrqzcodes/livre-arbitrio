@@ -14,6 +14,7 @@ export default function Raiz({ children }: PropsWithChildren) {
     <html {...htmlAttributes} lang="pt-BR">
       <head>
         <meta charSet="utf-8" />
+        <title>Livre Arbítrio</title>
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
           name="viewport"

@@ -27,17 +27,7 @@ let arquivoFicticio;
 // telas e as larguras que cita, e o teste falha se ela deixar de ser usada
 // (defeito corrigido: apague a exceção). `issue` é onde o defeito está
 // registrado; a exceção aceita pelo Eli cita a decisão na #48.
-const todasAsLarguras = [320, 1280];
 const excecoes = [
-  {
-    regra: 'document-title',
-    alvo: '<html',
-    telas: 'todas',
-    larguras: todasAsLarguras,
-    issue: '#255',
-    defeito:
-      'Nenhuma página tem <title>: o leitor de tela e a aba do navegador não dizem onde a pessoa está (WCAG 2.4.2). Decisão do Eli de 17/12 (#48): "Livre Arbítrio" em todas as páginas; a correção é da #255.',
-  },
   {
     regra: 'alvo-44px',
     alvo: /^button "\d+ de [^":]+(: [^"]*)?"/,
@@ -46,33 +36,6 @@ const excecoes = [
     issue: '#48',
     defeito:
       'Grade do Calendário em 320 px: as células dos dias têm 39 x 44 px, abaixo de 44 de largura. Exceção aceita pelo Eli em 17/12, registrada na #48.',
-  },
-  {
-    regra: 'alvo-44px',
-    alvo: 'Para confirmar, digite APAGAR',
-    telas: ['apagar o diário com erro'],
-    larguras: todasAsLarguras,
-    issue: '#255',
-    defeito:
-      'Apagar o diário (celular e computador): o campo de confirmação tem 42 px de altura.',
-  },
-  {
-    regra: 'label-content-name-mismatch',
-    alvo: 'aria-label="Escolha · ',
-    telas: ['escolhas e retornos'],
-    larguras: todasAsLarguras,
-    issue: '#255',
-    defeito:
-      'Escolhas e retornos: o nome acessível do cartão não contém o texto visível dele (WCAG 2.5.3).',
-  },
-  {
-    regra: 'region',
-    alvo: /aria-label="(Leve|Pesado)[ :]/,
-    telas: 'todas',
-    larguras: [320],
-    issue: '#255',
-    defeito:
-      'Celular: a faixa compacta das baterias fica entre o cabeçalho e o main, fora de qualquer marco (landmark).',
   },
 ];
 

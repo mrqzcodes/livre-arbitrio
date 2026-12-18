@@ -30,27 +30,7 @@ const focoAtual = (pagina) =>
     return `${elemento.getAttribute('role') || elemento.tagName.toLowerCase()} "${nome}"`;
   });
 
-// Defeito conhecido (QA-02): depois de uma navegação em que o controle focado
-// sai da tela, o foco cai no body e a pessoa recomeça o Tab do topo. Cada tela
-// listada é uma exceção a esta asserção, só para ela.
-// Issue #255.
-const focoNoBodyConhecido = new Set([
-  'depois de guardar e voltar ao diário',
-  'depois de voltar ao diário',
-]);
-
 async function esperarFocoUtil(pagina, tela) {
-  if (focoNoBodyConhecido.has(tela)) {
-    // A exceção só vale enquanto o defeito existe: foco útil aqui reprova.
-    await pagina.waitForTimeout(500);
-    expect
-      .soft(
-        await focoAtual(pagina),
-        `${tela}: o foco já não cai no body; apague a exceção (#255)`,
-      )
-      .toBe('nada (body)');
-    return;
-  }
   await expect.soft
     .poll(() => focoAtual(pagina), {
       message: `${tela}: o foco não pode ficar no body`,
@@ -245,7 +225,7 @@ test.describe('computador', () => {
     // Escolha na área Escolhas e retornos.
     await pagina.goto('/escolhas-e-retornos');
     const naArea = pagina.getByRole('link', {
-      name: /^Escolha · 10 de dezembro, 15h00\./,
+      name: /^Escolha · 10 de dezembro, 15h00 /,
     });
     await expect(naArea).toBeVisible();
     await naArea.focus();

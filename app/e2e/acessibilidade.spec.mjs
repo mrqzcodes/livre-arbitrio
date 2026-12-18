@@ -254,9 +254,10 @@ for (const configuracao of configuracoes) {
 
       // Apagar o diário com erro de confirmação.
       await pagina.goto('/privacidade-e-dados');
-      // A faixa das baterias entra depois da leitura do diário e empurra o
-      // conteúdo para baixo; um clique antes disso erra o botão (VF-19).
-      await expect(bateriaComValor(pagina)).toBeVisible();
+      // No celular, a faixa das baterias entra depois da leitura do diário e
+      // empurra o conteúdo para baixo; um clique antes disso erra o botão
+      // (VF-19). No computador a tela não tem a faixa.
+      if (celular) await expect(bateriaComValor(pagina)).toBeVisible();
       await botao('Apagar o diário inteiro').click();
       await titulo('Apagar o diário inteiro?');
       await pagina

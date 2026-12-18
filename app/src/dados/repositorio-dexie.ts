@@ -228,6 +228,26 @@ function agruparPorRegistro<Linha extends { registro_id: string }>(
 export class RepositorioDexie implements RepositorioDoDiario {
   private readonly banco: Banco;
   private readonly agora: () => Date;
+  private readonly observadores = new Set<{
+    ouvinte: (registros: RegistroCompleto[]) => void;
+    aoFalhar?: (erro: unknown) => void;
+  }>();
+  private inscricao: { unsubscribe(): void } | undefined;
+  private ultimaLeitura: RegistroCompleto[] | undefined;
+  /** Já houve leitura: sem cópia, então, ela foi invalidada por uma gravação. */
+  private jaLeu = false;
+  private invalidarCopia: (() => void) | undefined;
+  // Campo, não método: o teste de interface sem edição lista o protótipo.
+  private readonly encerrarObservacao = (): void => {
+    this.inscricao?.unsubscribe();
+    this.inscricao = undefined;
+    this.ultimaLeitura = undefined;
+    this.jaLeu = false;
+    this.observadores.clear();
+    if (this.invalidarCopia)
+      Dexie.on.storagemutated.unsubscribe(this.invalidarCopia);
+    this.invalidarCopia = undefined;
+  };
 
   /** `agora` entra por parâmetro para os testes controlarem o relógio. */
   constructor(nome = NOME_DO_BANCO, agora: () => Date = () => new Date()) {
@@ -244,14 +264,64 @@ export class RepositorioDexie implements RepositorioDoDiario {
     ouvinte: (registros: RegistroCompleto[]) => void,
     aoFalhar?: (erro: unknown) => void,
   ): () => void {
-    const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
-      next: ouvinte,
-      error: aoFalhar,
-    });
-    return () => inscricao.unsubscribe();
+    const observador = { ouvinte, aoFalhar };
+    this.observadores.add(observador);
+    if (this.inscricao === undefined) {
+      // Uma leitura só atende todos: lista, baterias e pedido de retorno
+      // abrem juntos e liam o diário inteiro cada um.
+      // Dispara antes da releitura, na própria aba e vindo de outras: a
+      // cópia anterior a uma gravação nunca vai a quem se inscreve depois.
+      this.invalidarCopia = () => {
+        this.ultimaLeitura = undefined;
+      };
+      Dexie.on.storagemutated.subscribe(this.invalidarCopia);
+      const falhar = (erro: unknown) => {
+        const inscritosNaFalha = [...this.observadores];
+        this.encerrarObservacao();
+        for (const inscrito of inscritosNaFalha) inscrito.aoFalhar?.(erro);
+      };
+      try {
+        const inscricao = liveQuery(() => this.listarRegistros()).subscribe({
+          next: (registros) => {
+            this.ultimaLeitura = registros;
+            this.jaLeu = true;
+            for (const inscrito of [...this.observadores]) {
+              if (this.observadores.has(inscrito)) inscrito.ouvinte(registros);
+            }
+          },
+          error: falhar,
+        });
+        // `error` pode disparar antes de `subscribe` devolver.
+        if (this.observadores.size > 0) this.inscricao = inscricao;
+        else inscricao.unsubscribe();
+      } catch (erro) {
+        falhar(erro);
+      }
+    } else {
+      void Promise.resolve().then(async () => {
+        if (!this.observadores.has(observador)) return;
+        // Antes da primeira leitura, ela chega a todos: nada a fazer aqui.
+        if (this.ultimaLeitura === undefined && !this.jaLeu) return;
+        try {
+          // Gravação em outra tabela apaga a cópia sem o `liveQuery` reler:
+          // sem cópia, quem chega depois lê por conta própria.
+          const registros =
+            this.ultimaLeitura ?? (await this.listarRegistros());
+          if (this.observadores.has(observador)) ouvinte(registros);
+        } catch (erro) {
+          if (this.observadores.has(observador)) aoFalhar?.(erro);
+        }
+      });
+    }
+    return () => {
+      this.observadores.delete(observador);
+      // Sem ninguém olhando, nada do diário fica em memória.
+      if (this.observadores.size === 0) this.encerrarObservacao();
+    };
   }
 
   fechar(): void {
+    this.encerrarObservacao();
     this.banco.close();
   }
 

@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "npm run build --workspace app && npm run e2e --workspace app",
-    "test:scripts": "node --test scripts/verificar-dist.test.mjs scripts/gerar-sw.test.mjs",
+    "capturas": "npm run build --workspace app && node scripts/capturas.mjs",
+    "test:scripts": "node --test scripts/verificar-dist.test.mjs scripts/gerar-sw.test.mjs scripts/porta-em-uso.test.mjs",
     "check": "npm run lint --silent && npm run typecheck && npm test && npm run test:scripts",
     "prepare": "husky"
   },

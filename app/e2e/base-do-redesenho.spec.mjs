@@ -302,6 +302,6 @@ test('o link "exporte o diário", no meio da frase, usa o anel do app', async ({
   await pagina.keyboard.press('Tab');
   await pagina.keyboard.press('Shift+Tab');
   await expect(link).toBeFocused();
-  await expect(link).toHaveCSS('outline', /solid 2px/);
+  await expect(link).toHaveCSS('outline', /^2px solid/);
   await expect(link).toHaveCSS('outline-offset', '2px');
 });

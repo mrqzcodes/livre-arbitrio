@@ -264,12 +264,14 @@ test('catálogo, mapa de rotas, imagens do expo-router e licenças ficam publica
   );
   mkdirSync(imagens, { recursive: true });
   mkdirSync(join(dist, 'fontes'));
+  mkdirSync(join(dist, 'icones'));
   const fora = [
     join(dist, 'catalogo.html'),
     join(dist, '_sitemap.html'),
     join(dist, '_expo', 'static', 'js', 'web', 'catalogo-d5b2.js'),
     join(imagens, 'sitemap.412d.png'),
     join(dist, 'fontes', 'OFL-source-serif-4.md'),
+    join(dist, 'icones', 'LICENSE-lucide.txt'),
   ];
   mkdirSync(join(dist, '_expo', 'static', 'js', 'web'));
   for (const arquivo of fora) writeFileSync(arquivo, 'x');
@@ -282,6 +284,20 @@ test('catálogo, mapa de rotas, imagens do expo-router e licenças ficam publica
   const { caminhos } = listaDoDist(dist);
   assert.ok(caminhos.includes('/fontes/Serifada.woff2'));
   assert.ok(caminhos.includes('/catalogo-novo'));
+});
+
+test('a licença dos ícones publicada é a do pacote lucide-react-native, com a parte do Feather', () => {
+  const publicada = readFileSync(
+    new URL('../app/public/icones/LICENSE-lucide.txt', import.meta.url),
+    'utf8',
+  );
+  const textoDoPacote = readFileSync(
+    new URL('../node_modules/lucide-react-native/LICENSE', import.meta.url),
+    'utf8',
+  );
+  assert.equal(publicada, textoDoPacote);
+  assert.match(publicada, /ISC License/);
+  assert.match(publicada, /Cole Bemis/);
 });
 
 test('caminho da lista fora do cache vai à rede', async () => {

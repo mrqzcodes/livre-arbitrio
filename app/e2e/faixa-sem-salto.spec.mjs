@@ -8,11 +8,11 @@ import {
   fixarDataEHora,
   fusoDosTestes,
   guardarRegistro,
+  segurarALeitura,
 } from './passos.mjs';
 
 test.use(fusoDosTestes);
 
-const NOME_DO_BANCO = 'livre-arbitrio';
 const posicaoDe = async (localizador) => (await localizador.boundingBox()).y;
 
 const casos = [
@@ -36,30 +36,11 @@ for (const { largura, rota } of casos) {
       emocao: 'Calma',
     });
 
-    // Segura a leitura dos registros até o teste soltá-la: uma transação de
-    // escrita fica aberta na tabela `registro`, e a leitura da faixa espera por
-    // ela. A leitura das boas-vindas (tabela `preferencia`) não espera.
-    await pagina.addInitScript((nomeDoBanco) => {
-      window.__soltar = false;
-      const abrir = indexedDB.open(nomeDoBanco);
-      abrir.onsuccess = () => {
-        const tabela = abrir.result
-          .transaction('registro', 'readwrite')
-          .objectStore('registro');
-        const manter = () => {
-          if (!window.__soltar) tabela.get('inexistente').onsuccess = manter;
-        };
-        manter();
-      };
-    }, NOME_DO_BANCO);
+    const soltar = await segurarALeitura(pagina);
 
     await pagina.goto(rota);
     const controle = pagina.getByRole('main').locator('a, button').first();
     const faixa = pagina.getByRole('img', { name: /^Leve \d+%/ });
-    const soltar = () =>
-      pagina.evaluate(() => {
-        window.__soltar = true;
-      });
 
     try {
       // Leitura travada: a faixa não existe. Se a área já aparece, é ela que

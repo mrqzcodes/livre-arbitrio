@@ -118,6 +118,25 @@ describe('layout das áreas, celular', () => {
     expect(titulo('Pilares')).not.toBeNull();
     expect(faixa()).not.toBeNull();
   });
+
+  // VF-22: a rota escolhida durante a leitura não se perde.
+  it.each([
+    ['/meu-diario', '/novo-registro', 'Novo registro'],
+    ['/privacidade-e-dados', '/leituras', 'Leituras'],
+  ])(
+    'de %s para %s com a leitura travada: solta, abre o destino com a faixa',
+    async (origem, destino, nome) => {
+      leituraQueOTesteSolta();
+      await renderRouter(pastaDasRotas, { initialUrl: origem });
+      await act(async () => router.push(destino));
+      expect(titulo(nome)).toBeNull();
+      expect(faixa()).toBeNull();
+      await act(async () => soltarALeitura());
+      expect(screen).toHavePathname(destino);
+      expect(titulo(nome)).not.toBeNull();
+      expect(faixa()).not.toBeNull();
+    },
+  );
 });
 
 describe('layout das áreas, computador', () => {

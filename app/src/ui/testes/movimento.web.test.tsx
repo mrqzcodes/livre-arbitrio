@@ -65,7 +65,7 @@ const esperar = (ms: number) =>
     await new Promise((pronto) => setTimeout(pronto, ms));
   });
 // Espera o resultado, não um tempo fixo: a máquina de teste pode estar lenta.
-const ate = async (pronto: () => boolean) => {
+const esperarAte = async (pronto: () => boolean) => {
   for (let vez = 0; vez < 100 && !pronto(); vez++) await esperar(20);
   expect(pronto()).toBe(true);
 };
@@ -121,9 +121,9 @@ describe('encolher ao toque', () => {
     await montar(elemento);
     expect(escala(porNome(nome))).toBe(1);
     await apertar(porNome(nome));
-    await ate(() => escala(porNome(nome)) === 0.94);
+    await esperarAte(() => escala(porNome(nome)) === 0.94);
     await soltar();
-    await ate(() => escala(porNome(nome)) === 1);
+    await esperarAte(() => escala(porNome(nome)) === 1);
   });
 
   it('com "reduzir movimento" ligado depois de abrir, nada encolhe', async () => {
@@ -140,6 +140,29 @@ describe('encolher ao toque', () => {
       await soltar();
       expect(escala(porNome(nome))).toBe(1);
     }
+  });
+
+  it('toque rápido e repetido termina do tamanho certo', async () => {
+    await montar(controles.map(([, elemento]) => elemento) as never);
+    for (const [nome] of controles) {
+      for (let vez = 0; vez < 5; vez++) {
+        await apertar(porNome(nome));
+        await soltar();
+      }
+      await esperarAte(() => escala(porNome(nome)) === 1);
+      await esperar(duracao.toque + 60);
+      expect(escala(porNome(nome))).toBe(1);
+    }
+  });
+
+  it('"reduzir movimento" ligado com o dedo no botão: volta ao tamanho e fica', async () => {
+    await montar(controles[0]![1]);
+    await apertar(porNome('Botão'));
+    await esperarAte(() => escala(porNome('Botão')) < 1);
+    await mudarNoAparelho(true);
+    expect(escala(porNome('Botão'))).toBe(1);
+    await soltar();
+    expect(escala(porNome('Botão'))).toBe(1);
   });
 
   it('ocupado não encolhe', async () => {
@@ -214,6 +237,44 @@ describe('mudança de estado', () => {
     expect(porNome('Emoção').getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('alternar rápido, um número ímpar de vezes, termina ligado e no lugar', async () => {
+    await montar(<ComEstado />);
+    for (let vez = 0; vez < 5; vez++)
+      for (const nome of ['Chave', 'Emoção'])
+        await act(async () => porNome(nome).click());
+    await esperarAte(
+      () => botaoDaChave().style.transform === 'translateX(24px)',
+    );
+    await esperar(duracao.pulso + 60);
+    expect(trilha().style.backgroundColor).toBe(
+      escrita(cores.claro.selecionada),
+    );
+    expect(porNome('Emoção').style.backgroundColor).toBe(
+      escrita(cores.claro.selecionadaPesada),
+    );
+    expect(escala(porNome('Emoção'))).toBe(1);
+    expect(porNome('Chave').getAttribute('aria-checked')).toBe('true');
+    expect(porNome('Emoção').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('"reduzir movimento" ligado no meio da mudança não deixa valor preso', async () => {
+    await montar(<ComEstado />);
+    await act(async () => porNome('Chave').click());
+    await act(async () => porNome('Emoção').click());
+    await esperar(30);
+    await mudarNoAparelho(true);
+    expect(botaoDaChave().style.transform).toBe('translateX(24px)');
+    expect(trilha().style.backgroundColor).toBe(
+      escrita(cores.claro.selecionada),
+    );
+    expect(porNome('Emoção').style.backgroundColor).toBe(
+      escrita(cores.claro.selecionadaPesada),
+    );
+    await esperarAte(() => escala(porNome('Emoção')) === 1);
+    await esperar(duracao.pulso);
+    expect(escala(porNome('Emoção'))).toBe(1);
+  });
+
   it('com "reduzir movimento", o estado final aparece na hora', async () => {
     reduzido = true;
     await montar(<ComEstado />);
@@ -232,7 +293,8 @@ describe('mudança de estado', () => {
 
 describe('diálogo', () => {
   const aoConfirmar = jest.fn();
-  beforeEach(() => aoConfirmar.mockClear());
+  const aoCancelar = jest.fn();
+  beforeEach(() => jest.clearAllMocks());
 
   function ComDialogo() {
     const [aberto, definirAberto] = useState(false);
@@ -249,7 +311,10 @@ describe('diálogo', () => {
             aoConfirmar();
             definirAberto(false);
           }}
-          aoCancelar={() => definirAberto(false)}
+          aoCancelar={() => {
+            aoCancelar();
+            definirAberto(false);
+          }}
         />
       </>
     );
@@ -264,7 +329,7 @@ describe('diálogo', () => {
     await abrir();
     expect(escala(porId('caixa-do-dialogo')!)).toBeLessThan(0.95);
     expect(Number(porId('veu-do-dialogo')!.style.opacity)).toBeLessThan(0.5);
-    await ate(() => escala(porId('caixa-do-dialogo')!) === 1);
+    await esperarAte(() => escala(porId('caixa-do-dialogo')!) === 1);
     expect(porId('veu-do-dialogo')!.style.opacity).toBe('1');
   });
 
@@ -277,8 +342,45 @@ describe('diálogo', () => {
     expect(porId('veu-do-dialogo')!.hasAttribute('inert')).toBe(true);
     const usuario = userEvent.setup();
     await act(async () => usuario.keyboard('{Escape}'));
-    await ate(() => porId('veu-do-dialogo') === null);
+    expect(porId('veu-do-dialogo')).not.toBeNull();
+    expect(aoCancelar).not.toHaveBeenCalled();
+    await esperarAte(() => porId('veu-do-dialogo') === null);
     expect(document.activeElement).toBe(porNome('Abrir'));
+  });
+
+  it('Esc fecha uma vez só, e de novo durante a saída não faz nada', async () => {
+    await montar(<ComDialogo />);
+    await abrir();
+    const usuario = userEvent.setup();
+    await act(async () => usuario.keyboard('{Escape}'));
+    await act(async () => usuario.keyboard('{Escape}'));
+    expect(porId('veu-do-dialogo')).not.toBeNull();
+    expect(aoCancelar).toHaveBeenCalledTimes(1);
+    await esperarAte(() => porId('veu-do-dialogo') === null);
+  });
+
+  it('"reduzir movimento" ligado durante a entrada e durante a saída não prende o diálogo', async () => {
+    await montar(<ComDialogo />);
+    await abrir();
+    await mudarNoAparelho(true);
+    expect(escala(porId('caixa-do-dialogo')!)).toBe(1);
+    expect(porId('veu-do-dialogo')!.style.opacity).toBe('1');
+    await mudarNoAparelho(false);
+    await act(async () => porNome('Cancelar').click());
+    expect(porId('veu-do-dialogo')).not.toBeNull();
+    await mudarNoAparelho(true);
+    expect(porId('veu-do-dialogo')).toBeNull();
+  });
+
+  it('a confirmação se anuncia como alertdialog, com nome', async () => {
+    await montar(<ComDialogo />);
+    await abrir();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(
+      document
+        .querySelector('[role="alertdialog"][aria-modal="true"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Título');
   });
 
   it('reabrir no meio da saída mantém o diálogo aberto', async () => {
@@ -334,15 +436,24 @@ describe('mouse por cima', () => {
 describe('setas na escolha única', () => {
   const opcoes = [
     { valor: 'a', rotulo: 'A' },
-    { valor: 'b', rotulo: 'B', desabilitada: true },
+    { valor: 'b', rotulo: 'B' },
     { valor: 'c', rotulo: 'C' },
   ];
-  function Grupo({ inicial }: { inicial: string }) {
+  function Grupo({
+    inicial,
+    desabilitadas = ['b'],
+  }: {
+    inicial: string;
+    desabilitadas?: string[];
+  }) {
     const [valor, definirValor] = useState(inicial);
     return (
       <SelecaoSegmentada
         nome="Grupo"
-        opcoes={opcoes}
+        opcoes={opcoes.map((opcao) => ({
+          ...opcao,
+          desabilitada: desabilitadas.includes(opcao.valor),
+        }))}
         valor={valor}
         aoMudar={definirValor}
       />
@@ -384,5 +495,59 @@ describe('setas na escolha única', () => {
     expect([focada(), marcada()]).toEqual(['A', undefined]);
     await act(async () => usuario.keyboard(' '));
     expect(marcada()).toBe('A');
+  });
+
+  // Dispara a tecla e devolve se o grupo a usou (o navegador não age sobre ela).
+  const teclarEm = async (nome: string, tecla: KeyboardEventInit) => {
+    const evento = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      ...tecla,
+    });
+    await act(async () => porNome(nome).dispatchEvent(evento));
+    return evento.defaultPrevented;
+  };
+
+  it('Alt, Ctrl e Meta com a seta ficam com o navegador', async () => {
+    await montar(<Grupo inicial="a" />);
+    for (const modificador of ['altKey', 'ctrlKey', 'metaKey'])
+      expect(
+        await teclarEm('A', { key: 'ArrowLeft', [modificador]: true }),
+      ).toBe(false);
+    expect(marcada()).toBe('A');
+    expect(await teclarEm('A', { key: 'ArrowLeft' })).toBe(true);
+    expect(marcada()).toBe('C');
+  });
+
+  it('clicar na já marcada a mantém marcada', async () => {
+    await montar(<Grupo inicial="a" />);
+    await act(async () => porNome('A').click());
+    expect(
+      document.querySelectorAll('[role="radio"][aria-checked="true"]'),
+    ).toHaveLength(1);
+    expect(marcada()).toBe('A');
+  });
+
+  it('marcada e desabilitada: segue marcada, e o Tab para na primeira livre', async () => {
+    const usuario = userEvent.setup();
+    await montar(<Grupo inicial="b" />);
+    await act(async () => usuario.tab());
+    expect([focada(), marcada()]).toEqual(['A', 'B']);
+    await act(async () => usuario.keyboard('{ArrowRight}'));
+    expect([focada(), marcada()]).toEqual(['C', 'C']);
+  });
+
+  it('todas desabilitadas: o Tab passa direto, e a seta não faz nada', async () => {
+    const usuario = userEvent.setup();
+    await montar(
+      <>
+        <Grupo inicial="a" desabilitadas={['a', 'b', 'c']} />
+        <Botao rotulo="Depois" aoPressionar={semAcao} />
+      </>,
+    );
+    expect(await teclarEm('A', { key: 'ArrowRight' })).toBe(false);
+    expect(marcada()).toBe('A');
+    await act(async () => usuario.tab());
+    expect(focada()).toBe('Depois');
   });
 });

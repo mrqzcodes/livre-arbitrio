@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from 'react';
 import {
@@ -22,7 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { areaSegura } from './area-segura';
 import { ritmo, useMovimentoReduzido } from './movimento';
 import { useTema } from './tema';
-import { curva, deslocamento, duracao, espaco } from './tokens';
+import { curva, deslocamento, dialogo, duracao } from './tokens';
 
 type PropsDoConteudo = {
   // Nome do diálogo para o leitor de tela.
@@ -41,6 +42,14 @@ type Props = PropsDoConteudo & {
   // Chamado quando a saída termina e o diálogo já não está na tela.
   aoSair?: () => void;
 };
+
+// A caixa não tem borda. No alto contraste do sistema o fundo dela e o da tela
+// ficam iguais, e este contorno transparente ganha cor e mostra o limite.
+const limiteDaCaixa = {
+  outlineWidth: 2,
+  outlineStyle: 'solid',
+  outlineColor: 'transparent',
+} as const;
 
 // Moldura dos diálogos: véu que aparece, caixa que cresce e saída rápida. O
 // Modal prende o foco enquanto montado e fecha com Esc (onRequestClose).
@@ -102,9 +111,20 @@ function Conteudo({
       { translateY: deslocamento.dialogo.descida * (1 - caixa.value) },
     ],
   }));
+  // O Modal da web só conhece o papel `dialog` e o escreve quando se mostra; a
+  // confirmação é `alertdialog`, e o leitor de tela lê o texto ao abrir.
+  const [mostrada, definirMostrada] = useState(false);
+  const referencia = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!web || !mostrada) return;
+    (referencia.current as unknown as HTMLElement | null)
+      ?.closest('[aria-modal="true"]')
+      ?.setAttribute('role', papel);
+  }, [web, mostrada, papel]);
   return (
     <Modal
       visible
+      onShow={() => definirMostrada(true)}
       transparent={!telaInteira}
       animationType="none"
       onRequestClose={aberta ? aoFechar : undefined}
@@ -124,13 +144,13 @@ function Conteudo({
           estiloDoVeu,
         ]}
       >
-        <View style={areaSegura}>
+        <View ref={referencia} style={areaSegura}>
           <View
             style={{
               flex: 1,
               alignItems: 'center',
               justifyContent: 'center',
-              padding: telaInteira ? 0 : espaco.p16,
+              padding: telaInteira ? 0 : dialogo.respiro,
             }}
           >
             <Animated.View
@@ -138,7 +158,7 @@ function Conteudo({
               role={web ? undefined : papel}
               aria-modal={web ? undefined : true}
               aria-label={web ? undefined : titulo}
-              style={[estiloDaCaixa, estiloDoCrescimento]}
+              style={[limiteDaCaixa, estiloDaCaixa, estiloDoCrescimento]}
             >
               {children}
             </Animated.View>

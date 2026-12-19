@@ -25,7 +25,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       textDecorationLine: 'underline',
     },
     comum: { color: paleta.acaoSecundaria },
-    apagar: { color: paleta.erro },
+    apagar: { color: paleta.apagar },
   }),
 );
 

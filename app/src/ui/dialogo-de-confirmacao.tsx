@@ -1,8 +1,8 @@
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { Botao, type VarianteDeBotao } from './botao';
 import { JanelaDeDialogo } from './janela-de-dialogo';
 import { useTema } from './tema';
-import { espaco, familiaDeFonte, raio, tamanhoDeTexto } from './tokens';
+import { dialogo, familiaDeFonte, tamanhoDeTexto } from './tokens';
 
 type Props = {
   visivel: boolean;
@@ -10,7 +10,7 @@ type Props = {
   texto: string;
   rotuloDeConfirmar: string;
   rotuloDeCancelar: string;
-  // Ação de apagar usa a variante "apagar" (terracota escura).
+  // Ao apagar, o botão cheio é o Cancelar; o de apagar tem só o contorno.
   varianteDeConfirmar?: Extract<VarianteDeBotao, 'principal' | 'apagar'>;
   aoConfirmar: () => void;
   // Também chamado ao fechar com Esc (Android: botão voltar).
@@ -37,12 +37,10 @@ export function DialogoDeConfirmacao({
       estiloDaCaixa={{
         width: '100%',
         maxWidth: 480,
-        gap: espaco.p16,
-        padding: espaco.p24,
-        borderRadius: raio.grande,
-        borderWidth: 2,
-        borderColor: cores.texto,
-        backgroundColor: cores.painel,
+        gap: dialogo.entreItens,
+        padding: dialogo.respiro,
+        borderRadius: dialogo.raio,
+        backgroundColor: cores.fundo,
       }}
     >
       <Text
@@ -52,31 +50,30 @@ export function DialogoDeConfirmacao({
           color: cores.texto,
           fontFamily: familiaDeFonte.serifada,
           fontSize: tamanhoDeTexto.tituloDeSecao.celular,
+          fontWeight: '600',
         }}
       >
         {titulo}
       </Text>
       <Text
         style={{
-          color: cores.textoDeApoio,
+          color: cores.texto,
           fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
       >
         {texto}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p12 }}>
-        <Botao
-          rotulo={rotuloDeCancelar}
-          variante="secundario"
-          aoPressionar={aoCancelar}
-        />
-        <Botao
-          rotulo={rotuloDeConfirmar}
-          variante={varianteDeConfirmar}
-          aoPressionar={aoConfirmar}
-        />
-      </View>
+      <Botao
+        rotulo={rotuloDeCancelar}
+        variante={varianteDeConfirmar === 'apagar' ? 'principal' : 'secundario'}
+        aoPressionar={aoCancelar}
+      />
+      <Botao
+        rotulo={rotuloDeConfirmar}
+        variante={varianteDeConfirmar}
+        aoPressionar={aoConfirmar}
+      />
     </JanelaDeDialogo>
   );
 }

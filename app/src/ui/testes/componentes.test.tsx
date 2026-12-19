@@ -49,20 +49,10 @@ describe.each(temas)('botões no tema %s', (tema) => {
     const botao = screen.getByRole('button', { name: 'Salvar' });
     expect(botao).toHaveStyle({
       backgroundColor: coresDoTema.acaoPrincipal,
-      minHeight: 48,
+      minHeight: 50,
     });
     await fireEvent.press(botao);
     expect(aoPressionar).toHaveBeenCalledTimes(1);
-  });
-
-  it('apagar usa terracota escura, não o azul', async () => {
-    await noTema(
-      tema,
-      <Botao rotulo="Apagar" variante="apagar" aoPressionar={() => {}} />,
-    );
-    expect(screen.getByRole('button', { name: 'Apagar' })).toHaveStyle({
-      backgroundColor: coresDoTema.apagar,
-    });
   });
 
   it('secundário tem contorno e fundo transparente', async () => {
@@ -77,7 +67,7 @@ describe.each(temas)('botões no tema %s', (tema) => {
     });
   });
 
-  it('padrão mede 48 px; compacto, 44 px; rótulo em peso 400', async () => {
+  it('formato do protótipo: padrão de 50 px e raio 12; compacto de 44 e raio 10; rótulo em peso 600', async () => {
     await noTema(
       tema,
       <>
@@ -86,21 +76,25 @@ describe.each(temas)('botões no tema %s', (tema) => {
       </>,
     );
     expect(screen.getByRole('button', { name: 'Padrão' })).toHaveStyle({
-      minHeight: 48,
+      minHeight: 50,
+      borderRadius: 12,
+      paddingHorizontal: 20,
     });
     expect(screen.getByRole('button', { name: 'Compacto' })).toHaveStyle({
       minHeight: 44,
+      borderRadius: 10,
+      paddingHorizontal: 14,
     });
-    expect(screen.getByText('Padrão')).toHaveStyle({ fontWeight: '400' });
+    expect(screen.getByText('Padrão')).toHaveStyle({ fontWeight: '600' });
   });
 
-  it('apagar de contorno: transparente, borda de 1 px e texto em erro', async () => {
+  it('apagar: transparente, com borda de 1 px e texto na cor de apagar', async () => {
     await noTema(
       tema,
       <Botao
         rotulo="Apagar o diário inteiro"
         icone="apagar"
-        variante="apagarContorno"
+        variante="apagar"
         aoPressionar={() => {}}
       />,
     );
@@ -109,20 +103,20 @@ describe.each(temas)('botões no tema %s', (tema) => {
     });
     expect(botao).toHaveStyle({
       backgroundColor: 'transparent',
-      borderColor: coresDoTema.erro,
+      borderColor: coresDoTema.apagar,
       borderWidth: 1,
     });
     expect(screen.getByText('Apagar o diário inteiro')).toHaveStyle({
-      color: coresDoTema.erro,
+      color: coresDoTema.apagar,
     });
   });
 
-  it('apagar de contorno: foco sem faixa interna, anel afastado da borda', async () => {
+  it('apagar: foco sem faixa interna, anel afastado da borda', async () => {
     await noTema(
       tema,
       <Botao
         rotulo="Apagar"
-        variante="apagarContorno"
+        variante="apagar"
         aoPressionar={() => {}}
         demonstracao="foco"
       />,
@@ -134,19 +128,19 @@ describe.each(temas)('botões no tema %s', (tema) => {
     expect(estilo.boxShadow).toBeUndefined();
   });
 
-  it('apagar de contorno desabilitado e pressionado seguem o padrão', async () => {
+  it('apagar desabilitado e pressionado seguem o padrão', async () => {
     await noTema(
       tema,
       <>
         <Botao
           rotulo="Desab"
-          variante="apagarContorno"
+          variante="apagar"
           aoPressionar={() => {}}
           desabilitado
         />
         <Botao
           rotulo="Press"
-          variante="apagarContorno"
+          variante="apagar"
           aoPressionar={() => {}}
           demonstracao="pressionado"
         />
@@ -203,20 +197,6 @@ describe.each(temas)('botões no tema %s', (tema) => {
     expect(estilo.outlineColor).toBe(coresDoTema.anelDeFoco);
     expect(estilo.outlineOffset).toBe(anelDeFoco.afastamento);
     expect(estilo.boxShadow).toBeUndefined();
-  });
-
-  it('padding horizontal de 12 px nos dois tamanhos (D-04, "+ Novo registro")', async () => {
-    await noTema(
-      tema,
-      <>
-        <Botao rotulo="Padrão" aoPressionar={() => {}} />
-        <Botao rotulo="Compacto" tamanho="compacto" aoPressionar={() => {}} />
-      </>,
-    );
-    for (const nome of ['Padrão', 'Compacto'])
-      expect(screen.getByRole('button', { name: nome })).toHaveStyle({
-        paddingHorizontal: 12,
-      });
   });
 
   it('pressionado muda a aparência', async () => {
@@ -1086,10 +1066,23 @@ describe.each(temas)('diálogo de confirmação no tema %s', (tema) => {
     expect(screen.queryByText('Título')).toBeNull();
   });
 
-  it('aberto mostra os dois botões; apagar usa terracota', async () => {
+  it('aberto mostra os dois botões: Cancelar cheio, apagar só com contorno', async () => {
     const { aoConfirmar, aoCancelar } = await montar(true);
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveStyle({
+      backgroundColor: cores[tema].acaoPrincipal,
+    });
     expect(screen.getByRole('button', { name: 'Apagar' })).toHaveStyle({
-      backgroundColor: cores[tema].apagar,
+      backgroundColor: 'transparent',
+      borderColor: cores[tema].apagar,
+    });
+    expect(screen.getByTestId('caixa-do-dialogo')).toHaveStyle({
+      backgroundColor: cores[tema].fundo,
+      borderRadius: 20,
+      padding: 24,
+      gap: 14,
+    });
+    expect(screen.getByTestId('veu-do-dialogo')).toHaveStyle({
+      backgroundColor: cores[tema].veuDoDialogo,
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
     expect(aoCancelar).toHaveBeenCalledTimes(1);

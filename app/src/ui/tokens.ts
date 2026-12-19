@@ -28,7 +28,6 @@ export type Cores = {
   textoSobreAcaoPrincipal: string;
   acaoSecundaria: string;
   apagar: string;
-  textoSobreApagar: string;
   selecionada: string;
   // Emoção pesada marcada (V3, Eli, 18/12/2026); leves e neutra usam o verde.
   selecionadaPesada: string;
@@ -56,6 +55,10 @@ const carvao = '#232A27';
 const branco = '#FFFFFF';
 const azulArdosia = '#45677A';
 const terracotaEscura = '#A34F40';
+// Contorno e texto de apagar no escuro (redesenho).
+const terracotaClara = '#E09A8B';
+// Véu do diálogo, igual nos dois temas (redesenho).
+const veuDoDialogo = '#232A2799';
 const verdeDeSelecao = '#4A6C57';
 const verdeLeve = '#5A846A';
 // Borda do campo de texto: igual nos dois temas (decisão 1 de Eli, 05/12/2026, #157).
@@ -95,13 +98,12 @@ export const cores: Record<NomeDoTema, Cores> = {
     textoSobreAcaoPrincipal: branco,
     acaoSecundaria: azulArdosia,
     apagar: terracotaEscura,
-    textoSobreApagar: branco,
     selecionada: verdeDeSelecao,
     selecionadaPesada: cristaPesado,
     anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: branco,
     anelDeFoco: carvao,
-    veuDoDialogo: '#232A2799',
+    veuDoDialogo,
     caixaVazia: '#6A756E',
     erro: terracotaEscura,
     fundoDoCampo: branco,
@@ -133,14 +135,13 @@ export const cores: Record<NomeDoTema, Cores> = {
     acaoPrincipal: azulArdosia,
     textoSobreAcaoPrincipal: marfim,
     acaoSecundaria: '#A7C0CE',
-    apagar: terracotaEscura,
-    textoSobreApagar: marfim,
+    apagar: terracotaClara,
     selecionada: verdeDeSelecao,
     selecionadaPesada: cristaPesado,
     anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: marfim,
     anelDeFoco: marfim,
-    veuDoDialogo: '#0A0D0CB3',
+    veuDoDialogo,
     caixaVazia: '#B5BFB8',
     erro: terracotaPesado,
     fundoDoCampo: '#121715',
@@ -289,14 +290,25 @@ export const anelDeFoco = {
 // Alvo mínimo de toque e de clique (guia, p. 6; WCAG 2.1 AA).
 export const alvoMinimo = 44;
 
-// Botões (D-02, D-03, D-04, D-06 e D-07, medidos nas pranchas em escala 2x):
-// altura padrão de 48 px e compacta de 44 px ("Responder"); borda de 1 px.
-// Peso 400 do rótulo: decisão 6 de Eli, 05/12/2026 (#157).
+// Botões, no formato do protótipo do redesenho (Eli, 18/12/2026; antes 48 px,
+// raio de 8 e peso 400): padrão e compacto ("Responder").
 export const botao = {
-  alturaPadrao: 48,
+  alturaPadrao: 50,
   alturaCompacta: 44,
+  raioPadrao: 12,
+  raioCompacto: 10,
+  respiroPadrao: 20,
+  respiroCompacto: 14,
   borda: 1,
-  pesoDoRotulo: '400',
+  pesoDoRotulo: '600',
+} as const;
+
+// Diálogo, no formato do protótipo do redesenho: sem borda, no fundo da página.
+// `respiro` vale dentro da caixa e entre ela e a borda da tela.
+export const dialogo = {
+  raio: 20,
+  respiro: 24,
+  entreItens: 14,
 } as const;
 
 // Pílulas e segmentos (D-02 e D-06, medidos nas pranchas em escala 2x): borda

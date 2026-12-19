@@ -5,7 +5,7 @@ import { semAnelDoNavegador } from './interacao';
 import { JanelaDeDialogo } from './janela-de-dialogo';
 import { useLayoutDeCelular } from './layout';
 import { useTema } from './tema';
-import { espaco, familiaDeFonte, raio, tamanhoDeTexto } from './tokens';
+import { dialogo, espaco, familiaDeFonte, tamanhoDeTexto } from './tokens';
 
 type Props = {
   visivel: boolean;
@@ -43,6 +43,7 @@ export function ListaDeSelecao({
 }: Props) {
   const { cores } = useTema();
   const celular = useLayoutDeCelular();
+  const respiro = celular ? espaco.p16 : dialogo.respiro;
   return (
     <JanelaDeDialogo
       visivel={visivel}
@@ -59,9 +60,7 @@ export function ListaDeSelecao({
               width: '100%',
               maxWidth: larguraDaJanela,
               maxHeight: '90%',
-              borderRadius: raio.grande,
-              borderWidth: 2,
-              borderColor: cores.texto,
+              borderRadius: dialogo.raio,
               overflow: 'hidden',
             },
       ]}
@@ -72,8 +71,8 @@ export function ListaDeSelecao({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: espaco.p12,
-          paddingVertical: espaco.p8,
-          paddingLeft: espaco.p16,
+          paddingVertical: celular ? espaco.p8 : espaco.p12,
+          paddingLeft: respiro,
           paddingRight: espaco.p12,
           borderBottomWidth: 1,
           borderBottomColor: cores.linha,
@@ -88,7 +87,7 @@ export function ListaDeSelecao({
       </View>
       <ScrollView
         style={{ flexShrink: 1 }}
-        contentContainerStyle={{ padding: espaco.p16, gap: espaco.p8 }}
+        contentContainerStyle={{ padding: respiro, gap: espaco.p8 }}
       >
         <Text
           style={{
@@ -107,7 +106,7 @@ export function ListaDeSelecao({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: espaco.p12,
-          padding: espaco.p16,
+          padding: respiro,
           borderTopWidth: 1,
           borderTopColor: cores.linha,
         }}

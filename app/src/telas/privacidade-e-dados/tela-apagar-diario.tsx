@@ -165,11 +165,7 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
         />
       ) : null}
       <View style={estilos.botoes}>
-        <Botao
-          rotulo={textos.cancelar}
-          variante="secundario"
-          aoPressionar={cancelar}
-        />
+        <Botao rotulo={textos.cancelar} aoPressionar={cancelar} />
         <Botao
           rotulo={textos.apagarDiario}
           variante="apagar"

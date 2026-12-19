@@ -229,10 +229,10 @@ describe('Privacidade e dados', () => {
     });
   });
 
-  it('"Apagar o diário inteiro" é botão de 48 px e leva à confirmação', async () => {
+  it('"Apagar o diário inteiro" é botão de 50 px e leva à confirmação', async () => {
     await montar(<TelaPrivacidadeEDados />);
     const botao = porPapel('button', 'Apagar o diário inteiro');
-    expect(getComputedStyle(botao).minHeight).toBe('48px');
+    expect(getComputedStyle(botao).minHeight).toBe('50px');
     expect(botao.querySelector('svg')).not.toBeNull();
     botao.focus();
     await act(async () => userEvent.keyboard('{Enter}'));

@@ -68,6 +68,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     natural: {
       position: 'absolute',
+      // Sem isto a largura medida é a dos corpos, e "Pesado 50%", mais largo,
+      // passa da tela estreita. O tipo do React Native não conhece o valor.
+      width: (Platform.OS === 'web' ? 'max-content' : undefined) as undefined,
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: espaco.p32 * 2,

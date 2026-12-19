@@ -112,11 +112,7 @@ export function TelaApagarRegistro({
         />
       ) : null}
       <View style={estilos.botoes}>
-        <Botao
-          rotulo="Cancelar"
-          variante="secundario"
-          aoPressionar={cancelar}
-        />
+        <Botao rotulo="Cancelar" aoPressionar={cancelar} />
         <Botao
           rotulo={botoesDeApagar[tipo]}
           variante="apagar"

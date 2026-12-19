@@ -33,6 +33,7 @@ const instanteFixo = '2026-12-16T12:00:00-03:00';
 // dentro dele, e o fullPage não chega lá); estas são as alturas de partida.
 const larguras = [
   { largura: 320, altura: 1600 },
+  { largura: 390, altura: 1600 },
   { largura: 1280, altura: 1000 },
 ];
 const temas = ['light', 'dark'];
@@ -53,6 +54,16 @@ const rotaSimples =
     await pagina.goto(rota);
     await esperar(pagina);
   };
+// Meu diário assentado e só então o toque. Com registros, no celular, o toque
+// antes de as baterias chegarem leva a Pilares em vez de Novo registro: é defeito
+// do app (relatado no #292), e esta espera não serve de prova de que ele sumiu.
+const abrirNovoRegistro = async (pagina, estado) => {
+  await rotaDoDiario('/meu-diario')(pagina, estado);
+  await pagina.getByRole('button', { name: 'Novo registro' }).click();
+  await expect(
+    pagina.getByRole('heading', { name: 'Novo registro', level: 1 }),
+  ).toBeVisible();
+};
 // Do Escolhas e retornos ao registro aberto de uma escolha antes do prazo.
 const abrirRegistroDeUmaEscolha = async (pagina) => {
   await pagina.goto('/escolhas-e-retornos');
@@ -117,18 +128,12 @@ const telas = [
   },
   {
     nome: 'novo-registro',
-    abrir: rotaSimples('/meu-diario', async (pagina) => {
-      await pagina.getByRole('button', { name: 'Novo registro' }).click();
-      await expect(
-        pagina.getByRole('heading', { name: 'Novo registro', level: 1 }),
-      ).toBeVisible();
-    }),
+    abrir: abrirNovoRegistro,
   },
   {
     nome: 'novo-registro-preenchido',
-    abrir: async (pagina) => {
-      await pagina.goto('/meu-diario');
-      await pagina.getByRole('button', { name: 'Novo registro' }).click();
+    abrir: async (pagina, estado) => {
+      await abrirNovoRegistro(pagina, estado);
       await pagina.getByRole('textbox').fill('Caminhei no intervalo.');
       await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
       await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
@@ -143,8 +148,8 @@ const telas = [
   },
   {
     nome: 'revisao',
-    abrir: async (pagina) => {
-      await pagina.goto('/meu-diario');
+    abrir: async (pagina, estado) => {
+      await rotaDoDiario('/meu-diario')(pagina, estado);
       await preencherRegistro(pagina, {
         texto: 'Caminhei no intervalo.',
         pilar: 'Lazer',

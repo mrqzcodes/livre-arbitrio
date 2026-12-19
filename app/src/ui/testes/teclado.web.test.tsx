@@ -151,7 +151,9 @@ describe('diálogo de confirmação na web', () => {
     await act(async () => abrir.focus());
     await act(async () => usuario.keyboard('{Enter}'));
 
-    const dialogo = document.querySelector('[role="dialog"]') as HTMLElement;
+    const dialogo = document.querySelector(
+      '[role="alertdialog"]',
+    ) as HTMLElement;
     expect(dialogo.getAttribute('aria-label')).toBe('Título');
     expect(focado()).toBe('Cancelar');
 
@@ -168,7 +170,7 @@ describe('diálogo de confirmação na web', () => {
     await act(async () => {
       await new Promise((pronto) => setTimeout(pronto, duracao.veuFecha + 250));
     });
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(document.activeElement).toBe(abrir);
   });
 

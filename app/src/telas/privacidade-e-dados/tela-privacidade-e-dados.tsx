@@ -127,7 +127,7 @@ export function TelaPrivacidadeEDados() {
         <Botao
           rotulo={textos.apagar}
           icone="apagar"
-          variante="apagarContorno"
+          variante="apagar"
           aoPressionar={abrir(rotasDePrivacidade.apagar)}
         />
       </View>

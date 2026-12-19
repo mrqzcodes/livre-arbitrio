@@ -305,3 +305,54 @@ test('o link "exporte o diário", no meio da frase, usa o anel do app', async ({
   await expect(link).toHaveCSS('outline', /^2px solid/);
   await expect(link).toHaveCSS('outline-offset', '2px');
 });
+
+// Com cores forçadas o navegador troca todo fundo pelo do sistema: sem cuidado,
+// a opção marcada fica igual às outras.
+test('alto contraste do sistema: opção, emoção e interruptor marcados se distinguem à vista', async ({
+  page: pagina,
+}) => {
+  const fundoDe = (controle) =>
+    controle.evaluate((elemento) => getComputedStyle(elemento).backgroundColor);
+  const corDoTextoDe = (controle) =>
+    controle.evaluate(
+      (elemento) => getComputedStyle(elemento.firstElementChild).color,
+    );
+  await entrarPeloComecar(pagina);
+  await pagina.emulateMedia({ forcedColors: 'active' });
+  await pagina.getByRole('button', { name: 'Novo registro' }).click();
+
+  await pagina.getByRole('button', { name: /^Emoções/ }).click();
+  // A janela não tem borda: o limite dela vem de um contorno só deste modo.
+  await expect(pagina.getByTestId('caixa-do-dialogo')).not.toHaveCSS(
+    'outline-color',
+    'rgba(0, 0, 0, 0)',
+  );
+  const emocao = (nome) => pagina.getByRole('button', { name: nome });
+  for (const nome of ['Calma', 'Raiva']) await emocao(nome).click();
+  const desmarcada = await fundoDe(emocao('Alegria'));
+  for (const nome of ['Calma', 'Raiva']) {
+    expect(await fundoDe(emocao(nome))).not.toBe(desmarcada);
+    expect(await corDoTextoDe(emocao(nome))).not.toBe(
+      await fundoDe(emocao(nome)),
+    );
+  }
+  await pagina.getByRole('button', { name: 'Confirmar' }).click();
+
+  const chave = pagina.getByRole('switch', { name: 'É uma escolha' });
+  const trilha = chave.locator('> :last-child');
+  const pino = trilha.locator('> *');
+  const desligada = await fundoDe(trilha);
+  expect(await fundoDe(pino)).not.toBe(desligada);
+  await chave.click();
+  expect(await fundoDe(trilha)).not.toBe(desligada);
+  expect(await fundoDe(pino)).not.toBe(await fundoDe(trilha));
+
+  const prazo = (nome) => pagina.getByRole('radio', { name: nome });
+  await prazo('30 dias').click();
+  expect(await fundoDe(prazo('30 dias'))).not.toBe(
+    await fundoDe(prazo('7 dias')),
+  );
+  expect(await corDoTextoDe(prazo('30 dias'))).not.toBe(
+    await fundoDe(prazo('30 dias')),
+  );
+});

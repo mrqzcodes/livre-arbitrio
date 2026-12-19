@@ -85,7 +85,8 @@ export const semAnelDoNavegador = {
 // No react-native-web, o Espaço só ativa o papel "button". Checkbox, radio e
 // switch também ativam com Espaço; o Enter já vem do Pressable.
 // `aoTeclar` responde antes às outras teclas do controle (setas do grupo) e diz
-// se usou a tecla.
+// se usou a tecla. Com Alt, Ctrl ou Meta a tecla é do navegador (Alt+seta volta
+// a página).
 export function aoTeclarEspaco(
   ativar: () => void,
   aoTeclar?: (tecla: string) => boolean,
@@ -94,9 +95,13 @@ export function aoTeclarEspaco(
     onKeyDown: (evento: {
       key?: string;
       repeat?: boolean;
+      altKey?: boolean;
+      ctrlKey?: boolean;
+      metaKey?: boolean;
       preventDefault?: () => void;
     }) => {
-      if (evento.key && aoTeclar?.(evento.key)) {
+      const doNavegador = evento.altKey || evento.ctrlKey || evento.metaKey;
+      if (evento.key && !doNavegador && aoTeclar?.(evento.key)) {
         evento.preventDefault?.();
         return;
       }

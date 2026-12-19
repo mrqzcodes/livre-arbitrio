@@ -14,12 +14,8 @@ import {
   tamanhoDeTexto,
 } from './tokens';
 
-// "apagar" é o botão preenchido, das confirmações; "apagarContorno" é o botão
-// de contorno que leva a elas (D-03 e D-06). No escuro, "apagarContorno" só
-// pode ficar sobre o `fundo`: sobre o `painel` o contraste de `erro` cai para
-// 4,05:1, abaixo dos 4,5:1 (D-06, LEIAME).
-export type VarianteDeBotao =
-  'principal' | 'secundario' | 'apagar' | 'apagarContorno';
+// "apagar" tem só o contorno, sem fundo cheio (redesenho).
+export type VarianteDeBotao = 'principal' | 'secundario' | 'apagar';
 
 export type TamanhoDeBotao = 'padrao' | 'compacto';
 
@@ -46,17 +42,9 @@ function useVisual(variante: VarianteDeBotao) {
   if (variante === 'apagar')
     return {
       cores,
-      fundo: cores.apagar,
-      texto: cores.textoSobreApagar,
-      borda: cores.apagar,
-      colorido: true,
-    };
-  if (variante === 'apagarContorno')
-    return {
-      cores,
       fundo: 'transparent',
-      texto: cores.erro,
-      borda: cores.erro,
+      texto: cores.apagar,
+      borda: cores.apagar,
       colorido: false,
     };
   return {
@@ -89,6 +77,7 @@ export function Botao({
   const visual = useVisual(variante);
   const { focado, pressionado, sobre, eventos } = useInteracao(demonstracao);
   const inativo = desabilitado || ocupado;
+  const compacto = tamanho === 'compacto';
   const encolher = useEncolherAoToque(pressionado && !inativo);
   const referencia = useRef<ComponentRef<typeof Pressable>>(null);
   // Na web o Pressable do react-native-web sobrescreve `aria-disabled` com o
@@ -116,16 +105,17 @@ export function Botao({
       {...eventos}
       style={[
         {
-          minHeight:
-            tamanho === 'compacto' ? botao.alturaCompacta : botao.alturaPadrao,
+          minHeight: compacto ? botao.alturaCompacta : botao.alturaPadrao,
           minWidth: alvoMinimo,
-          paddingHorizontal: espaco.p12,
+          paddingHorizontal: compacto
+            ? botao.respiroCompacto
+            : botao.respiroPadrao,
           paddingVertical: espaco.p8,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: espaco.p8,
-          borderRadius: raio.media,
+          borderRadius: compacto ? botao.raioCompacto : botao.raioPadrao,
           borderWidth: botao.borda,
           borderColor: sobre && !inativo ? visual.cores.texto : visual.borda,
           backgroundColor: visual.fundo,

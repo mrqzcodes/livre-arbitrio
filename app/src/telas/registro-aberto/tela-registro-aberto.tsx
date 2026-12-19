@@ -238,7 +238,7 @@ export function TelaRegistroAberto({
       <Botao
         rotulo="Apagar registro"
         icone="apagar"
-        variante="apagarContorno"
+        variante="apagar"
         aoPressionar={() =>
           roteador.push(hrefDaConfirmacao({ id, origem, via }))
         }

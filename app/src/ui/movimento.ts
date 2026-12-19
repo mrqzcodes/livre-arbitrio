@@ -28,22 +28,29 @@ function assinar(avisar: () => void) {
     reduzidoNoAparelho = reduzido;
     avisar();
   };
-  void AccessibilityInfo.isReduceMotionEnabled().then(guardar);
+  // A resposta pode chegar depois de a tela sair.
+  let ativa = true;
+  void AccessibilityInfo.isReduceMotionEnabled().then((reduzido) => {
+    if (ativa) guardar(reduzido);
+  });
   const assinatura = AccessibilityInfo.addEventListener(
     'reduceMotionChanged',
     guardar,
   );
-  return () => assinatura.remove();
+  return () => {
+    ativa = false;
+    assinatura.remove();
+  };
 }
 
-const ler = () =>
+const lerMovimentoReduzido = () =>
   naWeb ? window.matchMedia(consulta).matches : reduzidoNoAparelho;
 
 // Único lugar que lê "reduzir movimento". Muda com o app aberto, ao contrário do
 // useReducedMotion da Reanimated. No servidor e na hidratação vale `false`, para
 // os dois desenharem igual.
 export function useMovimentoReduzido(): boolean {
-  return useSyncExternalStore(assinar, ler, () => false);
+  return useSyncExternalStore(assinar, lerMovimentoReduzido, () => false);
 }
 
 type CurvaDeBezier = readonly [number, number, number, number];
@@ -51,12 +58,12 @@ type CurvaDeBezier = readonly [number, number, number, number];
 // Configuração do withTiming. `reduzido` vem de useMovimentoReduzido e leva o
 // valor direto ao fim; sem ele, a Reanimated usaria a leitura única dela.
 export function ritmo(
-  duration: number,
+  duracaoEmMs: number,
   curvaDeBezier: CurvaDeBezier,
   reduzido: boolean,
 ) {
   return {
-    duration,
+    duration: duracaoEmMs,
     easing: Easing.bezier(...curvaDeBezier),
     reduceMotion: reduzido ? ReduceMotion.Always : ReduceMotion.Never,
   };
@@ -66,7 +73,7 @@ export function ritmo(
 // lugar certo: o primeiro desenho não anima.
 export function useProgresso(
   ligado: boolean,
-  duration: number,
+  duracaoEmMs: number,
   curvaDeBezier: CurvaDeBezier,
 ) {
   const reduzido = useMovimentoReduzido();
@@ -76,10 +83,10 @@ export function useProgresso(
     if (desenhado.current)
       progresso.value = withTiming(
         ligado ? 1 : 0,
-        ritmo(duration, curvaDeBezier, reduzido),
+        ritmo(duracaoEmMs, curvaDeBezier, reduzido),
       );
     desenhado.current = true;
-  }, [progresso, ligado, duration, curvaDeBezier, reduzido]);
+  }, [progresso, ligado, duracaoEmMs, curvaDeBezier, reduzido]);
   return progresso;
 }
 

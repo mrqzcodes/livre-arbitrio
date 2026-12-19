@@ -67,6 +67,12 @@ describe('Icone lotus', () => {
 });
 
 describe('Icone da Lucide', () => {
+  it.each(nomesDosIcones)('%s desenha', async (nome) => {
+    const { toJSON } = await render(<Icone nome={nome} cor={cor} />);
+    const grupo = (toJSON() as No).children?.[0];
+    expect(grupo?.children?.length).toBeGreaterThan(0);
+  });
+
   it('menu mantém traço 2 e é decorativo', async () => {
     const { svg } = await desenhar(<Icone nome="menu" cor={cor} />);
     expect(svg.strokeWidth).toBe(2);

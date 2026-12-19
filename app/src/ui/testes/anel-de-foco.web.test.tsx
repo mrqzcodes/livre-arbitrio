@@ -166,6 +166,15 @@ describe('anel de foco na web: clique sem anel', () => {
   });
 });
 
+it('campo de texto: só a caixa tem anel; o campo tira o do navegador', async () => {
+  await montar(<Tudo />);
+  const campo = alvos[1]?.achar() as HTMLElement;
+  await act(async () => campo.focus());
+  expect(temAnel(campo)).toBe(true);
+  // Largura zero não basta: o anel do navegador ("auto") ignora a largura.
+  expect(campo.style.outlineStyle).toBe('none');
+});
+
 describe('anel de foco na web: Tab e Shift+Tab com anel', () => {
   it('depois do clique, Tab e Shift+Tab mostram o anel em todos os alvos', async () => {
     const usuario = userEvent.setup();

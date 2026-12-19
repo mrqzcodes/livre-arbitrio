@@ -3,6 +3,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import {
   chaveDaPreferencia,
+  gravarPreferencia,
   reiniciarPreferenciaEmMemoria,
 } from '../preferencia-de-tema';
 import { ProvedorDeTema } from '../tema';
@@ -41,6 +42,9 @@ afterEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute('data-tema');
   document.body.innerHTML = '';
+  document
+    .querySelectorAll('meta[name="theme-color"]')
+    .forEach((meta) => meta.remove());
 });
 
 describe('HTML estático da tela', () => {
@@ -88,4 +92,29 @@ describe('HTML estático da tela', () => {
       await act(async () => raiz.unmount());
     },
   );
+});
+
+it('a cor da barra do navegador acompanha o tema escolhido no app, e não só o do aparelho', async () => {
+  simularEsquema('light');
+  document.head.insertAdjacentHTML(
+    'beforeend',
+    `<meta name="theme-color" content="${cores.claro.fundo}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${cores.escuro.fundo}" media="(prefers-color-scheme: dark)">`,
+  );
+  const coresDaBarra = () =>
+    [...document.querySelectorAll('meta[name="theme-color"]')].map((meta) =>
+      meta.getAttribute('content'),
+    );
+  const conteiner = document.createElement('div');
+  document.body.appendChild(conteiner);
+  conteiner.innerHTML = renderToString(tela);
+  let raiz!: ReturnType<typeof hydrateRoot>;
+  await act(async () => {
+    raiz = hydrateRoot(conteiner, tela);
+  });
+  expect(coresDaBarra()).toEqual([cores.claro.fundo, cores.claro.fundo]);
+  await act(async () => gravarPreferencia('escuro'));
+  expect(coresDaBarra()).toEqual([cores.escuro.fundo, cores.escuro.fundo]);
+  await act(async () => gravarPreferencia('automatico'));
+  expect(coresDaBarra()).toEqual([cores.claro.fundo, cores.claro.fundo]);
+  await act(async () => raiz.unmount());
 });

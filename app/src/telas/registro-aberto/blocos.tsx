@@ -12,7 +12,11 @@ import {
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import {
+  estiloDeFoco,
+  semAnelDoNavegador,
+  useInteracao,
+} from '../../ui/interacao';
 import { useLayoutDeCelular } from '../../ui/layout';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
@@ -141,7 +145,7 @@ export function TituloDaPagina({ texto, refocar }: PropsDoTituloDaPagina) {
         estilos.titulo,
         !celular && estilos.tituloNoComputador,
         // O título não é controle: sem contorno no foco por código.
-        { outlineWidth: 0 },
+        semAnelDoNavegador,
       ]}
     >
       {texto}

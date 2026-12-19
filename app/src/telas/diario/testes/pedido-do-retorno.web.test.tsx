@@ -160,6 +160,7 @@ describe('foco depois de "Agora não"', () => {
     expect(ativo.getAttribute('role')).toBe('heading');
     expect(ativo.textContent).toBe('Como foram suas escolhas?');
     expect(ativo.getAttribute('tabindex')).toBe('-1');
+    expect(ativo.style.outlineStyle).toBe('none');
     await desmontar();
   });
 

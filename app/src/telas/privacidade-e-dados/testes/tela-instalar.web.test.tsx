@@ -283,6 +283,7 @@ describe('pedido de instalação', () => {
     const painel = painelDaExplicacao();
     expect(painel).toBeDefined();
     expect(document.activeElement).toBe(painel);
+    expect((painel as HTMLElement).style.outlineStyle).toBe('none');
   });
 
   it('erro no pedido vale como recusa, com a explicação e o foco no painel', async () => {

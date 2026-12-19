@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Platform, ScrollView, Text, View } from 'react-native';
 import { Botao, BotaoDeIcone } from './botao';
+import { semAnelDoNavegador } from './interacao';
 import { useLayoutDeCelular } from './layout';
 import { useTema } from './tema';
 import { espaco, familiaDeFonte, raio, tamanhoDeTexto } from './tokens';
@@ -105,7 +106,7 @@ export function ListaDeSelecao({
                 fontFamily: familiaDeFonte.serifada,
                 fontSize: tamanhoDeTexto.tituloDeSecao.celular,
                 fontWeight: '700',
-                outlineWidth: 0,
+                ...semAnelDoNavegador,
               }}
             >
               {titulo}

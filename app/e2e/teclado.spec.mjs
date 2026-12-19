@@ -38,9 +38,23 @@ async function esperarFocoUtil(pagina, tela) {
     .not.toBe('nada (body)');
 }
 
+// Anéis desenhados no elemento com foco e na caixa em volta dele (no campo de
+// texto, o anel do app fica na caixa). Olha o estilo, não a largura: o anel do
+// navegador é "auto" e aparece até com largura zero.
+const aneisDoFoco = (pagina) =>
+  pagina.evaluate(() => {
+    const elemento = document.activeElement;
+    return [elemento, elemento.parentElement]
+      .map((alvo) => getComputedStyle(alvo))
+      .filter((estilo) => estilo.outlineStyle !== 'none')
+      .map((estilo) => `${estilo.outlineStyle} ${estilo.outlineWidth}`);
+  });
+const soOAnelDoApp = ['solid 2px'];
+
 // Percorre a tela com Tab e confere: ordem do documento, nome em cada
-// controle, todos os controles alcançados e foco visível. Foco visível = o
-// estilo do elemento focado difere do dele mesmo sem foco.
+// controle, todos os controles alcançados, foco visível e um anel só. Foco
+// visível = o estilo do elemento focado (no campo de texto, o da caixa dele)
+// difere do dele mesmo sem foco.
 async function percorrerComTab(pagina, tela, { menuPrimeiro = false } = {}) {
   const total = await pagina.evaluate(() => {
     // O Tab recomeça do topo: a tela pode abrir com foco num campo.
@@ -56,14 +70,19 @@ async function percorrerComTab(pagina, tela, { menuPrimeiro = false } = {}) {
     ).length;
   });
   const semAnel = [];
+  const semAnelUnico = [];
   let verificados = 0;
   for (let vez = 0; vez < Math.min(total + 3, 80); vez += 1) {
     await pagina.keyboard.press('Tab');
+    const aneis = await aneisDoFoco(pagina);
     const anel = await pagina.evaluate(async () => {
       const elemento = document.activeElement;
       if (!elemento || elemento === document.body) return null;
+      const comOAnel = elemento.matches('input, textarea')
+        ? elemento.parentElement
+        : elemento;
       const fotografar = () => {
-        const estilo = getComputedStyle(elemento);
+        const estilo = getComputedStyle(comOAnel);
         return [
           estilo.outlineStyle,
           estilo.outlineWidth,
@@ -93,11 +112,14 @@ async function percorrerComTab(pagina, tela, { menuPrimeiro = false } = {}) {
     if (!anel) continue;
     verificados += 1;
     if (!anel.visivel) semAnel.push(anel.nome);
+    if (aneis.length !== 1)
+      semAnelUnico.push(`${anel.nome}: ${aneis.join(', ') || 'nenhum'}`);
   }
   expect
     .soft(verificados, `${tela}: controles com foco verificado`)
     .toBeGreaterThan(5);
   expect.soft(semAnel, `${tela}: foco sem anel visível`).toEqual([]);
+  expect.soft(semAnelUnico, `${tela}: foco sem um anel só`).toEqual([]);
 
   const relatorio = await pagina.evaluate(() => {
     const focados = [...new Set(window.__focados)].filter(
@@ -215,6 +237,7 @@ test.describe('computador', () => {
       pagina.getByRole('button', { name: 'Apagar registro' }),
     ).toBeVisible();
     await esperarFocoUtil(pagina, 'depois de abrir o registro');
+    expect(await aneisDoFoco(pagina), 'título do registro').toEqual([]);
 
     // Voltar pelo teclado.
     await pagina.getByRole('button', { name: 'Voltar' }).focus();
@@ -254,6 +277,42 @@ test.describe('computador', () => {
     ).toBeVisible();
     await expect(pagina.getByRole('status')).toContainText(/apagad/);
     await esperarFocoUtil(pagina, 'depois de apagar o registro');
+  });
+
+  test('campo de texto com um anel só e títulos focados por código sem anel, também em alto contraste', async ({
+    page: pagina,
+  }) => {
+    const tituloSemAnel = async (nome) => {
+      await expect(pagina.getByRole('heading', { name: nome })).toBeFocused();
+      expect(await aneisDoFoco(pagina), nome).toEqual([]);
+    };
+    const ativar = async (papel, nome) => {
+      await pagina.getByRole(papel, { name: nome }).focus();
+      await pagina.keyboard.press('Enter');
+    };
+    await pagina.goto('/');
+    await tituloSemAnel('Boas-vindas ao Livre Arbítrio');
+    await ativar('button', 'Começar');
+    await ativar('button', 'Novo registro');
+    const campo = pagina.getByRole('textbox');
+    for (const forcedColors of ['none', 'active']) {
+      await pagina.emulateMedia({ forcedColors });
+      await campo.blur();
+      await campo.focus();
+      await expect
+        .poll(() => aneisDoFoco(pagina), {
+          message: `campo de texto, cores forçadas: ${forcedColors}`,
+        })
+        .toEqual(soOAnelDoApp);
+    }
+    await pagina.emulateMedia({ forcedColors: 'none' });
+    await ativar('button', /^Pilar e parte/);
+    await tituloSemAnel('Pilar e parte');
+    await pagina.keyboard.press('Escape');
+    await pagina.goto('/privacidade-e-dados');
+    await tituloSemAnel('Privacidade e dados');
+    await ativar('link', 'Modo vitrine');
+    await tituloSemAnel('Modo vitrine');
   });
 
   test('Esc fecha o seletor, o foco fica preso nele e volta ao botão que o abriu', async ({

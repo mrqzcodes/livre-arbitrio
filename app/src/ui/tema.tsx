@@ -62,6 +62,9 @@ export function ProvedorDeTema({ children }: { children: ReactNode }) {
     document.documentElement.setAttribute('data-tema', nome);
     document.documentElement.style.colorScheme =
       nome === 'escuro' ? 'dark' : 'light';
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      meta.setAttribute('content', cores[nome].fundo);
+    }
   }, [nome]);
 
   const definirPreferencia = useCallback(gravarPreferencia, []);

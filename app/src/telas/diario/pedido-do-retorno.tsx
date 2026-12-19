@@ -13,7 +13,11 @@ import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Etiqueta } from '../../ui/etiqueta';
 import { Icone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import {
+  estiloDeFoco,
+  semAnelDoNavegador,
+  useInteracao,
+} from '../../ui/interacao';
 import { useTema } from '../../ui/tema';
 import {
   alvoMinimo,
@@ -173,7 +177,7 @@ function Cartao({ pedido, focar, aoAgoraNao }: PropsDoCartao) {
         {...({ tabIndex: -1 } as object)}
         role="heading"
         aria-level={2}
-        style={[estilos.titulo, { outlineWidth: 0 }]}
+        style={[estilos.titulo, semAnelDoNavegador]}
       >
         {tituloDoPedido}
       </Text>

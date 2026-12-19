@@ -58,6 +58,14 @@ export function estiloDeFoco(
   };
 }
 
+// Tira o anel do navegador de quem mostra o anel na caixa em volta (campo de
+// texto) e de quem recebe foco só por código e não é controle (títulos e
+// painéis). Largura zero não basta: o anel do navegador tem estilo "auto", que
+// ignora a largura. O tipo do React Native não declara "none"; por isso o cast.
+export const semAnelDoNavegador = {
+  outlineStyle: 'none',
+} as unknown as Pick<ViewStyle, 'outlineStyle'>;
+
 // No react-native-web, o Espaço só ativa o papel "button". Checkbox, radio e
 // switch também ativam com Espaço; o Enter já vem do Pressable.
 export function aoTeclarEspaco(ativar: () => void) {

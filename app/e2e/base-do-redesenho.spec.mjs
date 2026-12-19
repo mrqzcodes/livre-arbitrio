@@ -147,6 +147,11 @@ test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', 
 
   // Textos da tela, separados pela fonte; os títulos à parte.
   const conferir = async (tela, comSerifa = []) => {
+    // Os registros chegam do banco depois do título da tela.
+    for (const padrao of comSerifa)
+      await expect(
+        pagina.getByText(padrao).filter({ visible: true }).first(),
+      ).toBeVisible();
     const lidos = await pagina.evaluate(() => {
       const textos = { titulosSemSerifa: [], serifadosForaDeTitulo: [] };
       const andar = document.createTreeWalker(

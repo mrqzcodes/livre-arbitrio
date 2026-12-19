@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Slot, usePathname } from 'expo-router';
+import { Navigator, Slot, usePathname } from 'expo-router';
 import { EstruturaDeNavegacao } from '../../ui/estrutura-de-navegacao';
 import { focarTituloSeFocoPerdido } from '../../ui/foco-ao-voltar';
 import { FaixaDaLeitura, useLeituraDaFaixa } from '../../ui/faixa-ligada';
@@ -28,17 +28,25 @@ export default function LayoutDasAreas() {
     anterior.current = caminho;
     return focarTituloSeFocoPerdido();
   }, [caminho, conteudoPronto]);
-  // Modo vitrine: tela cheia do app, sem menu, cabeçalho nem faixa (PV-02).
-  if (caminho === '/modo-vitrine') return <Slot />;
   const emLinhaDoTempo =
     caminho === '/meu-diario' || caminho === '/meu-diario/linha-do-tempo';
+  // O Navigator guarda a rota e fica sempre montado; o Slot só desenha a tela.
+  // Sem ele, o Slot é o próprio navegador: ao sair da tela durante a leitura,
+  // perdia a rota escolhida e voltava em Pilares (VF-22).
   return (
-    <EstruturaDeNavegacao
-      faixa={emMeuDiario ? undefined : <FaixaDaLeitura leitura={leitura} />}
-      conteudoPronto={conteudoPronto}
-      rolagemPropria={emLinhaDoTempo}
-    >
-      <Slot />
-    </EstruturaDeNavegacao>
+    <Navigator>
+      {caminho === '/modo-vitrine' ? (
+        // Modo vitrine: tela cheia do app, sem menu, cabeçalho nem faixa (PV-02).
+        <Slot />
+      ) : (
+        <EstruturaDeNavegacao
+          faixa={emMeuDiario ? undefined : <FaixaDaLeitura leitura={leitura} />}
+          conteudoPronto={conteudoPronto}
+          rolagemPropria={emLinhaDoTempo}
+        >
+          <Slot />
+        </EstruturaDeNavegacao>
+      )}
+    </Navigator>
   );
 }

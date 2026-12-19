@@ -45,7 +45,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     nome: {
       flexShrink: 1,
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: navegacao.tamanhoDoTextoDoItem,
     },
   }),
@@ -62,7 +62,7 @@ type PropsDoCorpo = PressableProps & {
 function CorpoDoItem({ area, atual, noComputador, ...resto }: PropsDoCorpo) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       role="link"
@@ -72,6 +72,7 @@ function CorpoDoItem({ area, atual, noComputador, ...resto }: PropsDoCorpo) {
       style={[
         estilos.item,
         noComputador && estilos.itemNoComputador,
+        sobre && { backgroundColor: cores.painel },
         atual && estilos.itemAtual,
         estiloDeFoco(cores, focado),
       ]}

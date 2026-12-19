@@ -128,7 +128,7 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
         aoCancelar={() => {}}
       />,
     );
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
     expect(await violacoes(document.body)).toEqual([]);
     await desmontar();
   });

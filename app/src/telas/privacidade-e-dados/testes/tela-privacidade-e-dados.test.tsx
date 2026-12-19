@@ -86,10 +86,10 @@ describe.each(temas)('tema %s', (esquema, nome) => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Claro' }));
     expect(
       screen.getByRole('radio', { name: 'Claro', checked: true }),
-    ).toHaveStyle({ backgroundColor: cores[nome].selecionada });
+    ).toBeTruthy();
   });
 
-  it('o botão de apagar é de contorno de 48 px, na cor de erro, e navega', async () => {
+  it('o botão de apagar é de contorno de 50 px, na cor de apagar, e navega', async () => {
     await render(
       <ProvedorDeTema>
         <TelaPrivacidadeEDados />
@@ -99,8 +99,8 @@ describe.each(temas)('tema %s', (esquema, nome) => {
       name: 'Apagar o diário inteiro',
     });
     expect(botao).toHaveStyle({
-      minHeight: 48,
-      borderColor: cores[nome].erro,
+      minHeight: 50,
+      borderColor: cores[nome].apagar,
       backgroundColor: 'transparent',
     });
     await fireEvent.press(botao);

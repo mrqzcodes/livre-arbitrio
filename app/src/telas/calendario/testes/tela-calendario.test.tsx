@@ -211,10 +211,11 @@ describe('detalhe do dia', () => {
 
   it('no celular o detalhe vem depois da grade; no computador ficam lado a lado', async () => {
     await montar(registrosDoDia20, 'claro', 390);
-    const textos = JSON.stringify(screen.toJSON());
-    expect(textos.indexOf('Novembro de 2026')).toBeLessThan(
-      textos.indexOf('Hoje, 20 de novembro'),
-    );
+    expect(
+      screen
+        .getAllByText(/^(Novembro de 2026|Hoje, 20 de novembro)$/)
+        .map((texto) => texto.children[0]),
+    ).toEqual(['Novembro de 2026', 'Hoje, 20 de novembro']);
     expect(
       ReactNative.StyleSheet.flatten(
         screen.getByTestId('pagina-do-calendario').props.style,

@@ -18,7 +18,7 @@ export default function Raiz({ children }: PropsWithChildren) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1, shrink-to-fit=no"
+          content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
         {/* Cor da barra do navegador. Valem assim só sem JavaScript: o
             scriptDoTema e o ProvedorDeTema gravam nas duas a cor do tema ativo. */}

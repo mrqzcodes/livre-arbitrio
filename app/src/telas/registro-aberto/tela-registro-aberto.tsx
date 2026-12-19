@@ -73,7 +73,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     cabecalho: { gap: espaco.p4 },
     dia: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     grupo: { gap: espaco.p8 },
@@ -238,7 +238,7 @@ export function TelaRegistroAberto({
       <Botao
         rotulo="Apagar registro"
         icone="apagar"
-        variante="apagarContorno"
+        variante="apagar"
         aoPressionar={() =>
           roteador.push(hrefDaConfirmacao({ id, origem, via }))
         }

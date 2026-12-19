@@ -1,14 +1,18 @@
 import { useId } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import {
   aoTeclarEspaco,
   estiloDeFoco,
   useInteracao,
   type Demonstracao,
 } from './interacao';
+import { corEntre, useProgresso } from './movimento';
 import { useTema } from './tema';
 import {
   alvoMinimo,
+  curva,
+  duracao,
   espaco,
   estadoDeInteracao,
   familiaDeFonte,
@@ -30,6 +34,8 @@ const larguraDaTrilha = 52;
 const alturaDaTrilha = 32;
 const botao = 20;
 const bordaDaTrilha = 2;
+const folgaDoBotao = 2;
+const percurso = larguraDaTrilha - botao - 2 * (bordaDaTrilha + folgaDoBotao);
 
 export function Interruptor({
   rotulo,
@@ -40,7 +46,20 @@ export function Interruptor({
   demonstracao,
 }: Props) {
   const { cores } = useTema();
-  const { focado, pressionado, eventos } = useInteracao(demonstracao);
+  const { focado, pressionado, sobre, eventos } = useInteracao(demonstracao);
+  const cor = useProgresso(ligado, duracao.corDoInterruptor, curva.cor);
+  const posicao = useProgresso(ligado, duracao.botaoDoInterruptor, curva.saida);
+  const { trilhaDoInterruptorDesligado, selecionada } = cores;
+  const estiloDaTrilha = useAnimatedStyle(() => ({
+    backgroundColor: corEntre(
+      cor.value,
+      trilhaDoInterruptorDesligado,
+      selecionada,
+    ),
+  }));
+  const estiloDoBotao = useAnimatedStyle(() => ({
+    transform: [{ translateX: percurso * posicao.value }],
+  }));
   const idDaDescricao = useId();
   return (
     <Pressable
@@ -78,7 +97,7 @@ export function Interruptor({
         <Text
           style={{
             color: cores.texto,
-            fontFamily: familiaDeFonte.serifada,
+            fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.texto.celular,
             fontWeight: '600',
           }}
@@ -90,7 +109,7 @@ export function Interruptor({
             nativeID={idDaDescricao}
             style={{
               color: cores.textoDeApoio,
-              fontFamily: familiaDeFonte.serifada,
+              fontFamily: familiaDeFonte.semSerifa,
               fontSize: tamanhoDeTexto.textoAuxiliar.celular,
             }}
           >
@@ -98,33 +117,37 @@ export function Interruptor({
           </Text>
         ) : null}
       </View>
-      <View
-        style={{
-          width: larguraDaTrilha,
-          height: alturaDaTrilha,
-          borderRadius: raio.pilula,
+      <Animated.View
+        style={[
+          {
+            width: larguraDaTrilha,
+            height: alturaDaTrilha,
+            borderRadius: raio.pilula,
+            borderWidth: bordaDaTrilha,
+            borderColor:
+              sobre && !desabilitado ? cores.texto : cores.bordaDoInterruptor,
+            justifyContent: 'center',
+            paddingHorizontal: folgaDoBotao,
+            alignItems: 'flex-start',
+          },
           // Guia, p. 15 e 17: ligado em Verde de seleção, desligado na trilha
           // neutra, botão branco. A borda de 2 px dá o 3:1 contra a tela nos
           // dois estados (VF-06); o estado também é anunciado por aria-checked.
-          backgroundColor: ligado
-            ? cores.selecionada
-            : cores.trilhaDoInterruptorDesligado,
-          borderWidth: bordaDaTrilha,
-          borderColor: cores.bordaDoInterruptor,
-          justifyContent: 'center',
-          paddingHorizontal: 2,
-          alignItems: ligado ? 'flex-end' : 'flex-start',
-        }}
+          estiloDaTrilha,
+        ]}
       >
-        <View
-          style={{
-            width: botao,
-            height: botao,
-            borderRadius: raio.pilula,
-            backgroundColor: cores.botaoDoInterruptor,
-          }}
+        <Animated.View
+          style={[
+            {
+              width: botao,
+              height: botao,
+              borderRadius: raio.pilula,
+              backgroundColor: cores.botaoDoInterruptor,
+            },
+            estiloDoBotao,
+          ]}
         />
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }

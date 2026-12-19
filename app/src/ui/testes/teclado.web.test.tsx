@@ -7,6 +7,7 @@ import { DialogoDeConfirmacao } from '../dialogo-de-confirmacao';
 import { Interruptor } from '../interruptor';
 import { Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
+import { duracao } from '../tokens';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -150,7 +151,9 @@ describe('diálogo de confirmação na web', () => {
     await act(async () => abrir.focus());
     await act(async () => usuario.keyboard('{Enter}'));
 
-    const dialogo = document.querySelector('[role="dialog"]') as HTMLElement;
+    const dialogo = document.querySelector(
+      '[role="alertdialog"]',
+    ) as HTMLElement;
     expect(dialogo.getAttribute('aria-label')).toBe('Título');
     expect(focado()).toBe('Cancelar');
 
@@ -164,7 +167,10 @@ describe('diálogo de confirmação na web', () => {
     }
 
     await act(async () => usuario.keyboard('{Escape}'));
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => {
+      await new Promise((pronto) => setTimeout(pronto, duracao.veuFecha + 250));
+    });
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(document.activeElement).toBe(abrir);
   });
 

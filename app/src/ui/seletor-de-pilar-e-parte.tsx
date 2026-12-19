@@ -60,7 +60,7 @@ function LinhaDeParte({
   demonstracao?: Demonstracao;
 }) {
   const { cores } = useTema();
-  const { focado, pressionado, eventos } = useInteracao(demonstracao);
+  const { focado, pressionado, sobre, eventos } = useInteracao(demonstracao);
   return (
     <Pressable
       role="checkbox"
@@ -89,7 +89,11 @@ function LinhaDeParte({
           justifyContent: 'center',
           borderRadius: 4,
           borderWidth: 1.5,
-          borderColor: marcada ? cores.selecionada : cores.caixaVazia,
+          borderColor: sobre
+            ? cores.texto
+            : marcada
+              ? cores.selecionada
+              : cores.caixaVazia,
           backgroundColor: marcada ? cores.selecionada : 'transparent',
         }}
       >
@@ -105,7 +109,7 @@ function LinhaDeParte({
         <Text
           style={{
             color: cores.texto,
-            fontFamily: familiaDeFonte.serifada,
+            fontFamily: familiaDeFonte.semSerifa,
             fontSize: seletorDePilar.nomeDaParte,
             fontWeight: '700',
           }}
@@ -142,7 +146,7 @@ function CabecalhoDePilar({
   demonstracao?: Demonstracao;
 }) {
   const { cores } = useTema();
-  const { focado, pressionado, eventos } = useInteracao(demonstracao);
+  const { focado, pressionado, sobre, eventos } = useInteracao(demonstracao);
   return (
     <Pressable
       role="button"
@@ -158,6 +162,7 @@ function CabecalhoDePilar({
           borderRadius: raio.media,
           opacity: pressionado ? estadoDeInteracao.opacidadePressionado : 1,
         },
+        sobre && { backgroundColor: cores.painel },
         estiloDeFoco(cores, focado),
       ]}
     >
@@ -170,7 +175,7 @@ function CabecalhoDePilar({
         style={{
           flex: 1,
           color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: seletorDePilar.nomeDoPilar,
           fontWeight: '600',
         }}

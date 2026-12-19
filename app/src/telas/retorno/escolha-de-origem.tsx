@@ -27,7 +27,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     corpo: { flex: 1, minWidth: 0, gap: espaco.p4 },
     nome: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       fontWeight: '700',
     },
@@ -38,7 +38,10 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     nomeNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
-    semAnotacao: { color: paleta.textoDeApoio, fontStyle: 'italic' },
+    semAnotacao: {
+      color: paleta.textoDeApoio,
+      fontFamily: familiaDeFonte.semSerifa,
+    },
   }),
 );
 

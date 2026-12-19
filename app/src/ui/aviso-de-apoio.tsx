@@ -22,7 +22,7 @@ type PropsDoLink = {
 
 function LinkDoCvv({ texto, nome, href, foraDoApp = false }: PropsDoLink) {
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Link
       href={href as never}
@@ -36,7 +36,7 @@ function LinkDoCvv({ texto, nome, href, foraDoApp = false }: PropsDoLink) {
           justifyContent: 'center',
           minHeight: alvoMinimo,
           borderRadius: raio.media,
-          color: cores.acaoSecundaria,
+          color: sobre ? cores.texto : cores.acaoSecundaria,
           fontFamily: familiaDeFonte.semSerifa,
           fontSize: avisoDeApoio.tamanhoDaLinha,
           textDecorationLine: 'underline',

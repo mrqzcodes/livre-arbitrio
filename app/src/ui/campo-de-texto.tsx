@@ -127,7 +127,7 @@ export function CampoDeTexto({
       <Text
         style={{
           color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
           fontWeight: '400',
           opacity: desabilitado ? 0.5 : 1,

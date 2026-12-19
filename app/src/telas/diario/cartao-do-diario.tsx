@@ -60,7 +60,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     tituloNoComputador: { fontSize: tamanhoDeTexto.tituloDeSecao.computador },
     frase: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     fraseNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
@@ -69,7 +69,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     semRegistros: {
       textAlign: 'center',
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     semRegistrosNoComputador: { fontSize: tamanhoDeTexto.texto.computador },

@@ -27,7 +27,7 @@ export function LinhaDoAparelho({
   feita = false,
 }: Props) {
   const { cores } = useTema();
-  const { focado, pressionado, eventos } = useInteracao();
+  const { focado, pressionado, sobre, eventos } = useInteracao();
   const conteudo = (
     <>
       <Icone nome={icone} cor={cores.texto} tamanho={linhaDeLista.icone} />
@@ -35,7 +35,7 @@ export function LinhaDoAparelho({
         style={{
           flex: 1,
           color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
       >
@@ -77,6 +77,7 @@ export function LinhaDoAparelho({
       style={[
         base,
         { opacity: pressionado ? estadoDeInteracao.opacidadePressionado : 1 },
+        sobre && { backgroundColor: cores.fundo },
         // Anel por dentro da linha: o grupo corta o que sai da borda.
         focado
           ? { ...estiloDeFoco(cores, true), outlineOffset: -2 }

@@ -105,8 +105,9 @@ const alvos: Alvo[] = [
   },
   { nome: 'pílula', achar: () => porRotulo('Três'), semAnelNoClique: true },
   {
+    // Só a opção marcada entra no Tab; as setas levam às outras.
     nome: 'seleção segmentada',
-    achar: () => porRotulo('B'),
+    achar: () => porRotulo('A'),
     semAnelNoClique: true,
   },
   {

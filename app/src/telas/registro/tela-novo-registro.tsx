@@ -123,7 +123,6 @@ export function TelaNovoRegistro({
   const botaoDosPilares = useRef<ComponentRef<typeof View>>(null);
   const botaoDasEmocoes = useRef<ComponentRef<typeof View>>(null);
   const formulario = useRef<ComponentRef<typeof View>>(null);
-  const aberturaAnterior = useRef<Lista>(null);
 
   const semPilar = tentou && !selecaoDePilarValida(pilares);
   const semEmocao = tentou && !selecaoDeEmocoesValida(emocoes);
@@ -131,20 +130,17 @@ export function TelaNovoRegistro({
   const idDoErroDeEmocao = `${id}-erro-emocao`;
   const noLimite = contarCaracteres(texto) >= LIMITE_DE_CARACTERES;
 
-  // Lista aberta: o resto da tela fica inerte. Ao fechar, o foco volta ao
-  // campo que abriu a lista (D-02).
+  // Lista aberta: o resto da tela fica inerte. Quando ela sai, o foco volta ao
+  // campo que a abriu (D-02).
   useEffect(() => {
     const no = formulario.current as unknown as HTMLElement | null;
-    if (typeof no?.setAttribute === 'function') {
-      if (lista) no.setAttribute('inert', '');
-      else no.removeAttribute('inert');
-    }
-    const antes = aberturaAnterior.current;
-    aberturaAnterior.current = lista;
-    if (lista === null && antes !== null) {
-      focar(antes === 'pilar' ? botaoDosPilares : botaoDasEmocoes);
-    }
+    if (lista) no?.setAttribute?.('inert', '');
   }, [lista]);
+  const voltarAoCampo = (campo: typeof botaoDosPilares) => {
+    const no = formulario.current as unknown as HTMLElement | null;
+    no?.removeAttribute?.('inert');
+    focar(campo);
+  };
 
   const abrirPilar = () => {
     definirDosPilares(pilares);
@@ -263,7 +259,7 @@ export function TelaNovoRegistro({
             <Text
               style={{
                 color: cores.texto,
-                fontFamily: familiaDeFonte.serifada,
+                fontFamily: familiaDeFonte.semSerifa,
                 fontSize: tamanhoDeTexto.texto.celular,
               }}
             >
@@ -289,42 +285,42 @@ export function TelaNovoRegistro({
         />
       </View>
 
-      {lista === 'pilar' ? (
-        <ListaDeSelecao
-          titulo="Pilar e parte"
-          instrucao={instrucaoDePilar}
-          contador={contadorDePartes(dosPilares.length)}
-          aoConfirmar={() => {
-            definirPilares(dosPilares);
-            definirLista(null);
-          }}
-          aoFechar={() => definirLista(null)}
-        >
-          <SeletorDePilarEParte
-            valor={dosPilares}
-            aoMudar={definirDosPilares}
-            semTextosDeApoio
-          />
-        </ListaDeSelecao>
-      ) : null}
-      {lista === 'emocoes' ? (
-        <ListaDeSelecao
-          titulo="Emoções"
-          instrucao={instrucaoDeEmocoes}
-          contador={contadorDeEmocoes(dasEmocoes.length)}
-          aoConfirmar={() => {
-            definirEmocoes(dasEmocoes);
-            definirLista(null);
-          }}
-          aoFechar={() => definirLista(null)}
-        >
-          <SeletorDeEmocoes
-            valor={dasEmocoes}
-            aoMudar={definirDasEmocoes}
-            semTextosDeApoio
-          />
-        </ListaDeSelecao>
-      ) : null}
+      <ListaDeSelecao
+        visivel={lista === 'pilar'}
+        aoSair={() => voltarAoCampo(botaoDosPilares)}
+        titulo="Pilar e parte"
+        instrucao={instrucaoDePilar}
+        contador={contadorDePartes(dosPilares.length)}
+        aoConfirmar={() => {
+          definirPilares(dosPilares);
+          definirLista(null);
+        }}
+        aoFechar={() => definirLista(null)}
+      >
+        <SeletorDePilarEParte
+          valor={dosPilares}
+          aoMudar={definirDosPilares}
+          semTextosDeApoio
+        />
+      </ListaDeSelecao>
+      <ListaDeSelecao
+        visivel={lista === 'emocoes'}
+        aoSair={() => voltarAoCampo(botaoDasEmocoes)}
+        titulo="Emoções"
+        instrucao={instrucaoDeEmocoes}
+        contador={contadorDeEmocoes(dasEmocoes.length)}
+        aoConfirmar={() => {
+          definirEmocoes(dasEmocoes);
+          definirLista(null);
+        }}
+        aoFechar={() => definirLista(null)}
+      >
+        <SeletorDeEmocoes
+          valor={dasEmocoes}
+          aoMudar={definirDasEmocoes}
+          semTextosDeApoio
+        />
+      </ListaDeSelecao>
     </>
   );
 }

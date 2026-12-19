@@ -79,6 +79,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       height: alvoMinimo,
       alignItems: 'center',
       justifyContent: 'center',
+      borderRadius: raio.media,
     },
     botaoDoMes: {
       minHeight: alvoMinimo,
@@ -103,7 +104,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     letra: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
       fontWeight: '700',
     },
@@ -119,7 +120,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     diaSelecionado: { borderColor: paleta.anelDoDiaSelecionado },
     numero: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     marcador: {
@@ -141,7 +142,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     textoDaLegenda: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     tituloDoDia: {
@@ -172,7 +173,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     textoDaEmocao: { flex: 1, minWidth: 0 },
     detalheDaEmocao: {
       color: paleta.textoDeApoio,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     vazio: {
@@ -196,7 +197,7 @@ function Seta({
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       role="button"
@@ -207,6 +208,7 @@ function Seta({
       {...eventos}
       style={[
         estilos.seta,
+        sobre && !desabilitado && { backgroundColor: cores.fundo },
         estiloDeFoco(cores, focado),
         desabilitado && { opacity: estadoDeInteracao.opacidadeDesabilitado },
       ]}
@@ -229,7 +231,7 @@ function BotaoDoMes({
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   const referencia = useRef<ComponentRef<typeof Pressable>>(null);
   const abrir = useSeletorDeData(
     referencia,
@@ -243,7 +245,11 @@ function BotaoDoMes({
       role="button"
       onPress={() => abrir(diaAberto ?? '')}
       {...eventos}
-      style={[estilos.botaoDoMes, estiloDeFoco(cores, focado)]}
+      style={[
+        estilos.botaoDoMes,
+        sobre && { backgroundColor: cores.fundo },
+        estiloDeFoco(cores, focado),
+      ]}
     >
       <Text style={estilos.mes}>{rotuloDoMes(mes)}</Text>
     </Pressable>
@@ -267,7 +273,7 @@ function DiaDaGrade({
 }: PropsDoDia) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   const { marcador, nome_acessivel: nome } = dados;
   // Datas futuras não se selecionam (decisão do Eli, 15/12/2026).
   const futuro = dados.dia > diaDeHoje;
@@ -289,6 +295,7 @@ function DiaDaGrade({
       <View
         style={[
           estilos.dia,
+          sobre && !futuro && { backgroundColor: cores.fundo },
           selecionado && estilos.diaSelecionado,
           estiloDeFoco(cores, focado),
         ]}

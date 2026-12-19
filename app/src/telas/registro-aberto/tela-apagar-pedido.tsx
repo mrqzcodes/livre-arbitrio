@@ -108,11 +108,7 @@ export function TelaApagarPedido({
         <MensagemDeErro id="erro-ao-apagar" texto={erroAoApagarPedido} alerta />
       ) : null}
       <View style={estilos.botoes}>
-        <Botao
-          rotulo="Cancelar"
-          variante="secundario"
-          aoPressionar={cancelar}
-        />
+        <Botao rotulo="Cancelar" aoPressionar={cancelar} />
         <Botao
           rotulo={botaoApagarPedido}
           variante="apagar"

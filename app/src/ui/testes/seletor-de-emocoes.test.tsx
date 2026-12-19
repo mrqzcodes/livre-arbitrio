@@ -182,7 +182,6 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     await fireEvent.press(media());
     expect(media()).toHaveProp('aria-pressed', true);
     expect(ultimo).toEqual([{ emocao: 'calma', intensidade: 'media' }]);
-    expect(media()).toHaveStyle({ backgroundColor: cores[tema].selecionada });
     await fireEvent.press(screen.getByRole('button', { name: 'Alta' }));
     expect(ultimo).toEqual([{ emocao: 'calma', intensidade: 'alta' }]);
     expect(media()).toHaveProp('aria-pressed', false);
@@ -222,7 +221,7 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
       fontSize: seletorDeEmocoes.tituloDoGrupo,
     });
     expect(screen.getByText('Alegria')).toHaveStyle({
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: 16,
     });
     expect(screen.getByText('Marque uma ou mais emoções.')).toHaveStyle({
@@ -234,6 +233,22 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
       fontFamily: familiaDeFonte.semSerifa,
       color: cores[tema].textoDeApoio,
     });
+  });
+
+  it('marcadas: verde nas leves e na neutra, terracota nas pesadas (V3)', async () => {
+    await noTema(tema, [
+      { emocao: 'calma' },
+      { emocao: 'neutro' },
+      { emocao: 'raiva' },
+    ]);
+    for (const [emocao, cor] of [
+      ['calma', cores[tema].selecionada],
+      ['neutro', cores[tema].selecionada],
+      ['raiva', cores[tema].selecionadaPesada],
+      ['alegria', cores[tema].fundo],
+      ['medo', cores[tema].fundo],
+    ] as const)
+      expect(pilula(emocao)).toHaveStyle({ backgroundColor: cor });
   });
 
   it('Espaço marca e desmarca; repeat e outra tecla não alternam', async () => {

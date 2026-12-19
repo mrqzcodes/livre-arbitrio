@@ -68,7 +68,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     corpo: { flex: 1, minWidth: 0, gap: espaco.p8 },
     nome: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       fontWeight: '700',
     },
@@ -77,7 +77,15 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontFamily: familiaDeFonte.serifada,
       fontSize: tamanhoDeTexto.texto.celular,
     },
-    semAnotacao: { color: paleta.textoDeApoio, fontStyle: 'italic' },
+    semAnotacao: {
+      color: paleta.textoDeApoio,
+      fontFamily: familiaDeFonte.semSerifa,
+    },
+    textoDoPrazo: {
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.semSerifa,
+      fontSize: tamanhoDeTexto.texto.celular,
+    },
     etiquetas: { gap: espaco.p8 },
     prazo: { flexDirection: 'row', alignItems: 'center', gap: espaco.p8 },
     botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p12 },
@@ -89,7 +97,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     textoDoLink: {
       color: paleta.acaoSecundaria,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       textDecorationLine: 'underline',
     },
@@ -104,7 +112,7 @@ function CorpoDoLinkDasOutras({
 }: PressableProps & { quantas: number }) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       role="link"
@@ -112,7 +120,9 @@ function CorpoDoLinkDasOutras({
       {...eventos}
       style={[estilos.link, estiloDeFoco(cores, focado)]}
     >
-      <Text style={estilos.textoDoLink}>{outrasEscolhas(quantas)}</Text>
+      <Text style={[estilos.textoDoLink, sobre && { color: cores.texto }]}>
+        {outrasEscolhas(quantas)}
+      </Text>
     </Pressable>
   );
 }
@@ -197,7 +207,7 @@ function Cartao({ pedido, focar, aoAgoraNao }: PropsDoCartao) {
           </View>
           <View style={estilos.prazo}>
             <Icone nome="ampulheta" cor={cores.texto} tamanho={16} />
-            <Text style={estilos.texto}>{prazoDe(prazo, hoje)}</Text>
+            <Text style={estilos.textoDoPrazo}>{prazoDe(prazo, hoje)}</Text>
           </View>
         </View>
       </View>

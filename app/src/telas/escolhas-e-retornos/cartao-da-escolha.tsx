@@ -11,7 +11,11 @@ import type { Registro, RegistroCompleto } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import {
+  estiloDeFoco,
+  registroSobOMouse,
+  useInteracao,
+} from '../../ui/interacao';
 import { useTema } from '../../ui/tema';
 import {
   espaco,
@@ -48,7 +52,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     corpo: { flex: 1, minWidth: 0, gap: espaco.p4 },
     nome: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       fontWeight: '700',
     },
@@ -57,8 +61,16 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontFamily: familiaDeFonte.serifada,
       fontSize: tamanhoDeTexto.texto.celular,
     },
-    semAnotacao: { color: paleta.textoDeApoio, fontStyle: 'italic' },
+    semAnotacao: {
+      color: paleta.textoDeApoio,
+      fontFamily: familiaDeFonte.semSerifa,
+    },
     situacao: { flexDirection: 'row', alignItems: 'center', gap: espaco.p8 },
+    textoDaSituacao: {
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.semSerifa,
+      fontSize: tamanhoDeTexto.texto.celular,
+    },
     acao: {
       paddingHorizontal: espaco.p12,
       paddingBottom: espaco.p12,
@@ -129,7 +141,7 @@ function CorpoDoCartao({
 }: PropsDoCorpo) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   const { registro } = dados;
   const texto = (registro.texto ?? '').trim();
   const linha = situacao ? situacaoDaLinha(situacao, prazo, hoje) : undefined;
@@ -149,14 +161,18 @@ function CorpoDoCartao({
         <Text style={estilos.nome}>{tipoDiaEHora(registro)}</Text>
         <Text
           numberOfLines={2}
-          style={[estilos.texto, texto === '' && estilos.semAnotacao]}
+          style={[
+            estilos.texto,
+            texto === '' && estilos.semAnotacao,
+            sobre && registroSobOMouse,
+          ]}
         >
           {texto === '' ? textoSemAnotacao : texto}
         </Text>
         {linha ? (
           <View style={estilos.situacao}>
             <Icone nome={linha.icone} cor={cores.texto} tamanho={16} />
-            <Text style={estilos.texto}>{linha.texto}</Text>
+            <Text style={estilos.textoDaSituacao}>{linha.texto}</Text>
           </View>
         ) : null}
       </View>

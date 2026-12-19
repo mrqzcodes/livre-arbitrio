@@ -95,7 +95,7 @@ export function Linha({ icone, texto }: { icone: NomeDoIcone; texto: string }) {
         style={{
           flex: 1,
           color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
       >
@@ -151,7 +151,7 @@ export function TelaRevisarRegistro({
       <Text
         style={{
           color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.tituloDeSecao.celular,
         }}
       >

@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, {
-  Easing,
   Extrapolation,
   FadeIn,
   FadeOut,
   interpolate,
+  ReduceMotion,
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
-  useReducedMotion,
   useScrollOffset,
   useSharedValue,
   withDelay,
@@ -18,6 +17,12 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { Botao } from '../botao';
 import { estiloDeFoco, useInteracao } from '../interacao';
+import {
+  PressionavelAnimado,
+  ritmo,
+  useEncolherAoToque,
+  useMovimentoReduzido,
+} from '../movimento';
 import { useTema } from '../tema';
 import {
   alvoMinimo,
@@ -33,22 +38,6 @@ import {
 import { Linha, Secao, semAcao } from './base';
 
 // Prova da Reanimated (RD-01). Todos os textos são de demonstração.
-// withTiming segue "reduzir movimento" sozinho: vai direto ao valor final.
-
-// Duração e curva dos tokens no formato do withTiming.
-function ritmo(
-  duration: number,
-  curvaDeBezier: readonly [number, number, number, number],
-) {
-  return { duration, easing: Easing.bezier(...curvaDeBezier) };
-}
-
-const toque = ritmo(duracao.toque, curva.saida);
-const vista = ritmo(duracao.vista, curva.folha);
-const valor = ritmo(duracao.valor, curva.valor);
-const folhaAbre = ritmo(duracao.folhaAbre, curva.folha);
-const folhaFecha = ritmo(duracao.folhaFecha, curva.folha);
-const sequencia = ritmo(duracao.sequencia, curva.saida);
 
 const alturaDaFolha = 120;
 const rolagemAteEncolher = 80;
@@ -96,28 +85,16 @@ function Quadro({
   );
 }
 
-const PressionavelAnimado = Animated.createAnimatedComponent(Pressable);
-
 function Pressao() {
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
-  const escala = useSharedValue(1);
-  const estilo = useAnimatedStyle(() => ({
-    transform: [{ scale: escala.value }],
-  }));
+  const { focado, pressionado, eventos } = useInteracao();
+  const estilo = useEncolherAoToque(pressionado);
   return (
     <PressionavelAnimado
       testID="movimento-pressao"
       role="button"
       onPress={semAcao}
-      onFocus={eventos.onFocus}
-      onBlur={eventos.onBlur}
-      onPressIn={() => {
-        escala.value = withTiming(deslocamento.escalaDoToque, toque);
-      }}
-      onPressOut={() => {
-        escala.value = withTiming(1, toque);
-      }}
+      {...eventos}
       style={[
         {
           minHeight: alvoMinimo,
@@ -153,13 +130,18 @@ function Vista({
   aoSair: () => void;
   children: ReactNode;
 }) {
+  const reduzido = useMovimentoReduzido();
   const posicao = useSharedValue(entraDeFora ? sentido : 0);
   useEffect(() => {
-    posicao.value = withTiming(saindo ? -sentido : 0, vista, (terminou) => {
-      'worklet';
-      if (terminou && saindo) scheduleOnRN(aoSair);
-    });
-  }, [posicao, saindo, sentido, aoSair]);
+    posicao.value = withTiming(
+      saindo ? -sentido : 0,
+      ritmo(duracao.vista, curva.folha, reduzido),
+      (terminou) => {
+        'worklet';
+        if (terminou && saindo) scheduleOnRN(aoSair);
+      },
+    );
+  }, [posicao, saindo, sentido, aoSair, reduzido]);
   const estilo = useAnimatedStyle(() => ({
     opacity: interpolate(
       Math.abs(posicao.value),
@@ -187,7 +169,7 @@ function Vista({
 }
 
 function TrocaDeVista() {
-  const reduzido = useReducedMotion();
+  const reduzido = useMovimentoReduzido();
   const [atual, definirAtual] = useState(0);
   const [saindo, definirSaindo] = useState<number | null>(null);
   const aoSair = useCallback(() => definirSaindo(null), []);
@@ -228,17 +210,20 @@ function TrocaDeVista() {
 }
 
 function ItemDaSequencia({ ordem }: { ordem: number }) {
-  const reduzido = useReducedMotion();
+  const reduzido = useMovimentoReduzido();
   // Só os primeiros itens entram em sequência. Os outros, e todos com "reduzir
   // movimento", já nascem no lugar: nem um quadro invisível.
   const parado = reduzido || ordem >= deslocamento.itensDaSequencia;
   const entrada = useSharedValue(parado ? 1 : 0);
   useEffect(() => {
-    if (parado) return;
-    entrada.value = withDelay(
-      ordem * duracao.intervaloDaSequencia,
-      withTiming(1, sequencia),
-    );
+    // Também quando "reduzir movimento" só se sabe depois da hidratação.
+    entrada.value = parado
+      ? 1
+      : withDelay(
+          ordem * duracao.intervaloDaSequencia,
+          withTiming(1, ritmo(duracao.sequencia, curva.saida, false)),
+          ReduceMotion.Never,
+        );
   }, [entrada, ordem, parado]);
   const estilo = useAnimatedStyle(() => ({
     opacity: entrada.value,
@@ -271,6 +256,7 @@ function Sequencia() {
 
 function BarraENumero() {
   const { cores } = useTema();
+  const reduzido = useMovimentoReduzido();
   const [destino, definirDestino] = useState(62);
   const [visivel, definirVisivel] = useState(62);
   // Um valor só move a divisa e o número: os dois andam sempre juntos.
@@ -292,7 +278,10 @@ function BarraENumero() {
         aoPressionar={() => {
           const novo = destino === 62 ? 25 : 62;
           definirDestino(novo);
-          leve.value = withTiming(novo, valor);
+          leve.value = withTiming(
+            novo,
+            ritmo(duracao.valor, curva.valor, reduzido),
+          );
         }}
       />
       {/* O leitor de tela lê só o valor final; o que conta é visual. */}
@@ -334,6 +323,7 @@ function BarraENumero() {
 
 function Folha() {
   const { cores } = useTema();
+  const reduzido = useMovimentoReduzido();
   const [aberta, definirAberta] = useState(false);
   const [montada, definirMontada] = useState(false);
   // 0 fechada, 1 aberta: a folha e a tela de trás leem o mesmo valor.
@@ -360,14 +350,21 @@ function Folha() {
   function abrir() {
     definirAberta(true);
     definirMontada(true);
-    abertura.value = withTiming(1, folhaAbre);
+    abertura.value = withTiming(
+      1,
+      ritmo(duracao.folhaAbre, curva.folha, reduzido),
+    );
   }
   function fechar() {
     definirAberta(false);
-    abertura.value = withTiming(0, folhaFecha, (terminou) => {
-      'worklet';
-      if (terminou) scheduleOnRN(definirMontada, false);
-    });
+    abertura.value = withTiming(
+      0,
+      ritmo(duracao.folhaFecha, curva.folha, reduzido),
+      (terminou) => {
+        'worklet';
+        if (terminou) scheduleOnRN(definirMontada, false);
+      },
+    );
   }
   return (
     <>
@@ -425,7 +422,7 @@ function Folha() {
 
 function Rolagem() {
   const { cores } = useTema();
-  const reduzido = useReducedMotion();
+  const reduzido = useMovimentoReduzido();
   const referencia = useAnimatedRef<Animated.ScrollView>();
   const rolado = useScrollOffset(referencia);
   const { focado, eventos } = useInteracao();
@@ -493,7 +490,7 @@ function Rolagem() {
 function RecursosQueCriamEstilo() {
   // entering e exiting param sozinhos com "reduzir movimento"; a transição e a
   // animação CSS da biblioteca, não: a duração zera por nossa conta.
-  const reduzido = useReducedMotion();
+  const reduzido = useMovimentoReduzido();
   const [visivel, definirVisivel] = useState(false);
   return (
     <>

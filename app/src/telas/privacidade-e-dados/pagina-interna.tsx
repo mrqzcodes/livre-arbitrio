@@ -32,7 +32,7 @@ const useEstilos = criarEstilosDoTema(() =>
 function LinkDeVoltar() {
   const { cores } = useTema();
   const roteador = useRouter();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   // Como o voltar do navegador; sem histórico (página aberta direto), vai à área.
   const voltar = () =>
     roteador.canGoBack()
@@ -62,8 +62,8 @@ function LinkDeVoltar() {
       <Icone nome="setaParaEsquerda" cor={cores.acaoSecundaria} />
       <Text
         style={{
-          color: cores.acaoSecundaria,
-          fontFamily: familiaDeFonte.serifada,
+          color: sobre ? cores.texto : cores.acaoSecundaria,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
           textDecorationLine: 'underline',
         }}

@@ -57,12 +57,12 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     frase: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     rotuloDaBarra: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       fontWeight: '700',
       paddingTop: espaco.p8,
@@ -104,7 +104,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     textoDoItem: { flex: 1, minWidth: 0 },
     rotuloDoItem: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     // Texto só para leitor de tela (o traço é visual).

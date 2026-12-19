@@ -403,9 +403,19 @@ test.describe('com "reduzir movimento"', () => {
     ]) {
       await secao.getByRole('button', { name: nome }).click();
     }
-    await secao
-      .getByTestId('movimento-rolagem')
-      .evaluate((areaDeRolagem) => (areaDeRolagem.scrollTop = 200));
+    const rolar = (topo) =>
+      secao
+        .getByTestId('movimento-rolagem')
+        .evaluate((areaDeRolagem, destino) => {
+          areaDeRolagem.scrollTop = destino;
+        }, topo);
+    // No meio do trecho, onde com movimento o título teria 0,85, ele não muda.
+    await rolar(40);
+    await pagina.waitForFunction(() => window.quadros.length > 3);
+    expect(
+      await escalaDe(secao.getByTestId('movimento-titulo-da-rolagem')),
+    ).toBe(1);
+    await rolar(200);
     await expect(secao.getByTestId('movimento-numero')).toHaveText(
       'Leve 25% · Pesado 75%',
     );

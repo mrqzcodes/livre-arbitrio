@@ -199,6 +199,15 @@ export const urlsConhecidas = [
   /^http:\/\/bit\.ly\/2kdckMn$/, // mensagem de erro do Dexie (PrematureCommit)
   /^http:\/\/(www\.adobe\.com|scripts\.sil\.org)\//, // licenças das fontes (.md)
   /^https:\/\/cvv\.org\.br$/, // link que a pessoa abre (D-09); o app não carrega nada dele
+  // Só texto da Reanimated e da worklets (RD-02): mensagens de aviso e de erro, e
+  // o package.json das duas. O app não carrega nada destes endereços.
+  /^https:\/\/dev\.to\/li\/how-to-requestpermission-for-devicemotion-and-deviceorientation-events-in-ios-13-46g2\.$/, // o ponto é o fim da frase
+  /^https:\/\/docs\.swmansion\.com\/react-native-reanimated\/docs\/debugging\/logger-configuration$/,
+  /^https:\/\/docs\.swmansion\.com\/react-native-reanimated\/docs\/fundamentals\/glossary\/#animations-in-inline-styling$/,
+  /^https:\/\/docs\.swmansion\.com\/react-native-reanimated\/docs\/guides\/compatibility\/#supported-react-native-worklets-versions$/,
+  /^https:\/\/docs\.swmansion\.com\/react-native-worklets$/,
+  /^https:\/\/github\.com\/software-mansion\/react-native-reanimated\.git$/,
+  /^https:\/\/github\.com\/software-mansion\/react-native-reanimated\/issues$/,
 ];
 
 // http(s)://, ws(s):// e //host (URL sem protocolo).

@@ -25,7 +25,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingHorizontal: espaco.p16,
       paddingTop: espaco.p8,
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     titulo: {

@@ -26,5 +26,14 @@ const declaracoes = (nome: NomeDoTema) =>
     .map(([chave, valor]) => `${nomeDaVariavel(chave)}:${valor}`)
     .join(';');
 
+// Alto contraste do sistema (cores forçadas): o navegador troca todo fundo pelo
+// do sistema, e a opção marcada ficaria igual às outras. Ela e tudo dentro dela
+// (rótulo, sinal, caixa da parte) usam o par de seleção do sistema; no
+// interruptor, isso vale para a trilha, e o botão aparece nos dois estados. Fora
+// desse modo, nada muda.
+const marcado =
+  ':is([aria-pressed=true],[aria-checked=true]:not([role=switch]),[role=switch][aria-checked=true]>:last-child)';
+const cssDoAltoContraste = `@media (forced-colors:active){${marcado}{forced-color-adjust:none;background-color:Highlight!important;border-color:Highlight!important}${marcado} *{color:HighlightText!important;stroke:HighlightText;background-color:transparent!important;border-color:HighlightText!important}[role=switch]>:last-child>*{forced-color-adjust:none;background-color:CanvasText!important}[role=switch][aria-checked=true]>:last-child>*{background-color:HighlightText!important}}`;
+
 // Cor de fundo e variáveis de cor antes do bundle, vindas dos tokens.
-export const cssDoTema = `html{color-scheme:light dark}html,body{background-color:${cores.claro.fundo}}html[data-tema="escuro"],html[data-tema="escuro"] body{background-color:${cores.escuro.fundo}}html{${declaracoes('claro')}}html[data-tema="escuro"]{${declaracoes('escuro')}}`;
+export const cssDoTema = `html{color-scheme:light dark}html,body{background-color:${cores.claro.fundo}}html[data-tema="escuro"],html[data-tema="escuro"] body{background-color:${cores.escuro.fundo}}html{${declaracoes('claro')}}html[data-tema="escuro"]{${declaracoes('escuro')}}${cssDoAltoContraste}`;

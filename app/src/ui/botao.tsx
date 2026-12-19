@@ -2,6 +2,7 @@ import { useEffect, useRef, type ComponentRef } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Icone, type NomeDoIcone } from './icone';
 import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
+import { PressionavelAnimado, useEncolherAoToque } from './movimento';
 import { useTema } from './tema';
 import {
   alvoMinimo,
@@ -13,12 +14,8 @@ import {
   tamanhoDeTexto,
 } from './tokens';
 
-// "apagar" é o botão preenchido, das confirmações; "apagarContorno" é o botão
-// de contorno que leva a elas (D-03 e D-06). No escuro, "apagarContorno" só
-// pode ficar sobre o `fundo`: sobre o `painel` o contraste de `erro` cai para
-// 4,05:1, abaixo dos 4,5:1 (D-06, LEIAME).
-export type VarianteDeBotao =
-  'principal' | 'secundario' | 'apagar' | 'apagarContorno';
+// "apagar" tem só o contorno, sem fundo cheio (redesenho).
+export type VarianteDeBotao = 'principal' | 'secundario' | 'apagar';
 
 export type TamanhoDeBotao = 'padrao' | 'compacto';
 
@@ -45,17 +42,9 @@ function useVisual(variante: VarianteDeBotao) {
   if (variante === 'apagar')
     return {
       cores,
-      fundo: cores.apagar,
-      texto: cores.textoSobreApagar,
-      borda: cores.apagar,
-      colorido: true,
-    };
-  if (variante === 'apagarContorno')
-    return {
-      cores,
       fundo: 'transparent',
-      texto: cores.erro,
-      borda: cores.erro,
+      texto: cores.apagar,
+      borda: cores.apagar,
       colorido: false,
     };
   return {
@@ -86,7 +75,10 @@ export function Botao({
   demonstracao,
 }: PropsDoBotao) {
   const visual = useVisual(variante);
-  const { focado, pressionado, eventos } = useInteracao(demonstracao);
+  const { focado, pressionado, sobre, eventos } = useInteracao(demonstracao);
+  const inativo = desabilitado || ocupado;
+  const compacto = tamanho === 'compacto';
+  const encolher = useEncolherAoToque(pressionado && !inativo);
   const referencia = useRef<ComponentRef<typeof Pressable>>(null);
   // Na web o Pressable do react-native-web sobrescreve `aria-disabled` com o
   // seu `disabled` (e aria-disabled="true" num <button> vira o atributo
@@ -99,11 +91,11 @@ export function Botao({
     else if (!desabilitado) elemento.removeAttribute('aria-disabled');
   }, [ocupado, desabilitado]);
   return (
-    <Pressable
+    <PressionavelAnimado
       role="button"
       accessibilityLabel={rotulo}
-      aria-disabled={desabilitado || ocupado}
-      accessibilityState={{ disabled: desabilitado || ocupado }}
+      aria-disabled={inativo}
+      accessibilityState={{ disabled: inativo }}
       ref={referencia}
       disabled={desabilitado ? true : undefined}
       // Ocupado não passa `disabled`: o react-native-web o transformaria no
@@ -113,34 +105,27 @@ export function Botao({
       {...eventos}
       style={[
         {
-          minHeight:
-            tamanho === 'compacto' ? botao.alturaCompacta : botao.alturaPadrao,
+          minHeight: compacto ? botao.alturaCompacta : botao.alturaPadrao,
           minWidth: alvoMinimo,
-          paddingHorizontal: espaco.p12,
+          paddingHorizontal: compacto
+            ? botao.respiroCompacto
+            : botao.respiroPadrao,
           paddingVertical: espaco.p8,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: espaco.p8,
-          borderRadius: raio.media,
+          borderRadius: compacto ? botao.raioCompacto : botao.raioPadrao,
           borderWidth: botao.borda,
-          borderColor: visual.borda,
+          borderColor: sobre && !inativo ? visual.cores.texto : visual.borda,
           backgroundColor: visual.fundo,
-          opacity:
-            desabilitado || ocupado
-              ? estadoDeInteracao.opacidadeDesabilitado
-              : pressionado
-                ? estadoDeInteracao.opacidadePressionado
-                : 1,
-          transform: [
-            {
-              scale:
-                pressionado && !desabilitado && !ocupado
-                  ? estadoDeInteracao.escalaPressionado
-                  : 1,
-            },
-          ],
+          opacity: inativo
+            ? estadoDeInteracao.opacidadeDesabilitado
+            : pressionado
+              ? estadoDeInteracao.opacidadePressionado
+              : 1,
         },
+        encolher,
         estiloDeFoco(visual.cores, focado, visual.colorido),
       ]}
     >
@@ -148,14 +133,14 @@ export function Botao({
       <Text
         style={{
           color: visual.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
           fontWeight: botao.pesoDoRotulo,
         }}
       >
         {rotulo}
       </Text>
-    </Pressable>
+    </PressionavelAnimado>
   );
 }
 
@@ -174,9 +159,10 @@ export function BotaoDeIcone({
   demonstracao,
 }: PropsDoBotaoDeIcone) {
   const visual = useVisual(variante);
-  const { focado, pressionado, eventos } = useInteracao(demonstracao);
+  const { focado, pressionado, sobre, eventos } = useInteracao(demonstracao);
+  const encolher = useEncolherAoToque(pressionado && !desabilitado);
   return (
-    <Pressable
+    <PressionavelAnimado
       role="button"
       accessibilityLabel={nome}
       aria-disabled={desabilitado}
@@ -198,19 +184,17 @@ export function BotaoDeIcone({
             : pressionado
               ? estadoDeInteracao.opacidadePressionado
               : 1,
-          transform: [
-            {
-              scale:
-                pressionado && !desabilitado
-                  ? estadoDeInteracao.escalaPressionado
-                  : 1,
-            },
-          ],
         },
+        sobre &&
+          !desabilitado &&
+          (visual.colorido
+            ? { borderWidth: botao.borda, borderColor: visual.cores.texto }
+            : { backgroundColor: visual.cores.painel }),
+        encolher,
         estiloDeFoco(visual.cores, focado, visual.colorido),
       ]}
     >
       <Icone nome={icone} cor={visual.texto} />
-    </Pressable>
+    </PressionavelAnimado>
   );
 }

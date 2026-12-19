@@ -39,7 +39,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     apoio: {
       paddingHorizontal: espaco.p16,
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     lista: { paddingHorizontal: espaco.p16, paddingTop: espaco.p16 },
@@ -57,7 +57,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     nome: {
       flex: 1,
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.tituloDeSecao.celular,
       fontWeight: '600',
     },
@@ -107,7 +107,7 @@ function Cadeado({
   aoAlternar: () => void;
 }) {
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       role="button"
@@ -124,6 +124,7 @@ function Cadeado({
           justifyContent: 'center',
           borderRadius: raio.media,
         },
+        sobre && { backgroundColor: cores.painel },
         estiloDeFoco(cores, focado),
       ]}
     >

@@ -33,7 +33,7 @@ describe('fontes dentro do app', () => {
     const urls = [...cssDasFontes.matchAll(/url\('([^']+)'\)/g)].map(
       (correspondencia) => correspondencia[1] ?? '',
     );
-    expect(urls).toHaveLength(3);
+    expect(urls).toHaveLength(2);
     for (const url of urls) {
       expect(url).toMatch(/^\/fontes\/[\w.-]+\.woff2$/);
       expect(existsSync(join(pastaPublica, url))).toBe(true);
@@ -41,13 +41,11 @@ describe('fontes dentro do app', () => {
     expect(urls.sort()).toEqual(Object.values(caminhosDasFontes).sort());
   });
 
-  it('declara serifada normal e itálica e sem serifa, com eixo de peso', () => {
+  it('declara serifada e sem serifa, sem itálico, com eixo de peso', () => {
     expect(cssDasFontes).toContain(
       "font-family:'Source Serif 4';font-style:normal",
     );
-    expect(cssDasFontes).toContain(
-      "font-family:'Source Serif 4';font-style:italic",
-    );
+    expect(cssDasFontes).not.toContain('italic');
     expect(cssDasFontes).toContain(
       "font-family:'Source Sans 3';font-style:normal",
     );

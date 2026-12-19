@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
+import { areaSegura } from '../../ui/area-segura';
 import { Aviso } from '../../ui/aviso';
 import { Bateria } from '../../ui/bateria';
 import { Botao } from '../../ui/botao';
@@ -45,7 +46,7 @@ const useEstilos = criarEstilosDoTema((paleta) =>
     tituloNoComputador: { fontSize: tamanhoDeTexto.tituloDaPagina.computador },
     abertura: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     lista: { gap: espaco.p16 },
@@ -160,62 +161,66 @@ export function TelaBoasVindas({ repositorio }: Props) {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={estilos.rolagem}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View
-        role="main"
-        style={[estilos.pagina, !celular && estilos.paginaNoComputador]}
+    <View style={areaSegura}>
+      <ScrollView
+        contentContainerStyle={estilos.rolagem}
+        keyboardShouldPersistTaps="handled"
       >
-        {comAviso ? (
-          <View accessible role="status">
-            {textoDoAviso ? <Aviso icone="feito" texto={textoDoAviso} /> : null}
-          </View>
-        ) : null}
-        <View style={estilos.logo}>
-          <Logo
-            decorativa
-            altura={
-              celular ? boasVindas.logo.celular : boasVindas.logo.computador
-            }
-          />
-        </View>
-        <Text
-          ref={titulo}
-          {...(web ? ({ tabIndex: -1 } as object) : {})}
-          role="heading"
-          aria-level={1}
-          style={[
-            estilos.titulo,
-            !celular && estilos.tituloNoComputador,
-            web ? semAnelDoNavegador : null,
-          ]}
-        >
-          {textos.titulo}
-        </Text>
-        <Text style={estilos.abertura}>{textos.abertura}</Text>
         <View
-          role="list"
-          style={[estilos.lista, !celular && estilos.listaEmColunas]}
+          role="main"
+          style={[estilos.pagina, !celular && estilos.paginaNoComputador]}
         >
-          {textos.pontos.map((ponto) => (
-            <View
-              key={ponto.titulo}
-              role="listitem"
-              style={[estilos.ponto, !celular && estilos.pontoEmColunas]}
-            >
-              <Quadro icone={ponto.icone} />
-              <View style={estilos.textoDoPonto}>
-                <Text style={estilos.tituloDoPonto}>{ponto.titulo}</Text>
-                <Text style={estilos.fraseDoPonto}>{ponto.frase}</Text>
-              </View>
+          {comAviso ? (
+            <View accessible role="status">
+              {textoDoAviso ? (
+                <Aviso icone="feito" texto={textoDoAviso} />
+              ) : null}
             </View>
-          ))}
+          ) : null}
+          <View style={estilos.logo}>
+            <Logo
+              decorativa
+              altura={
+                celular ? boasVindas.logo.celular : boasVindas.logo.computador
+              }
+            />
+          </View>
+          <Text
+            ref={titulo}
+            {...(web ? ({ tabIndex: -1 } as object) : {})}
+            role="heading"
+            aria-level={1}
+            style={[
+              estilos.titulo,
+              !celular && estilos.tituloNoComputador,
+              web ? semAnelDoNavegador : null,
+            ]}
+          >
+            {textos.titulo}
+          </Text>
+          <Text style={estilos.abertura}>{textos.abertura}</Text>
+          <View
+            role="list"
+            style={[estilos.lista, !celular && estilos.listaEmColunas]}
+          >
+            {textos.pontos.map((ponto) => (
+              <View
+                key={ponto.titulo}
+                role="listitem"
+                style={[estilos.ponto, !celular && estilos.pontoEmColunas]}
+              >
+                <Quadro icone={ponto.icone} />
+                <View style={estilos.textoDoPonto}>
+                  <Text style={estilos.tituloDoPonto}>{ponto.titulo}</Text>
+                  <Text style={estilos.fraseDoPonto}>{ponto.frase}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+          <Aviso texto={textos.aviso} destaque />
+          <Botao rotulo={textos.botao} aoPressionar={comecar} />
         </View>
-        <Aviso texto={textos.aviso} destaque />
-        <Botao rotulo={textos.botao} aoPressionar={comecar} />
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }

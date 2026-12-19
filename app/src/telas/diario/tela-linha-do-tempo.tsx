@@ -36,7 +36,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingHorizontal: espaco.p16,
       paddingTop: espaco.p16,
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     vaziaNoComputador: { fontSize: tamanhoDeTexto.texto.computador },

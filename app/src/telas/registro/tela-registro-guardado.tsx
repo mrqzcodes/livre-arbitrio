@@ -56,7 +56,7 @@ export function TelaRegistroGuardado({
       <Text
         style={{
           color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.tituloDeSecao.celular,
         }}
       >
@@ -145,7 +145,7 @@ export function TelaRegistroGuardado({
             <Text
               style={{
                 color: cores.texto,
-                fontFamily: familiaDeFonte.serifada,
+                fontFamily: familiaDeFonte.semSerifa,
                 fontSize: tamanhoDeTexto.texto.celular,
               }}
             >
@@ -154,7 +154,7 @@ export function TelaRegistroGuardado({
             <Text
               style={{
                 color: cores.texto,
-                fontFamily: familiaDeFonte.serifada,
+                fontFamily: familiaDeFonte.semSerifa,
                 fontSize: tamanhoDeTexto.texto.celular,
               }}
             >

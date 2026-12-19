@@ -115,6 +115,32 @@ test('aceita só a URL exata do erro MissingAPI do Dexie, não o tinyurl.com int
   );
 });
 
+test('aceita só as 7 URLs exatas que são texto da Reanimated e da worklets (RD-02), nunca o domínio', () => {
+  const conhecidas = [
+    'https://dev.to/li/how-to-requestpermission-for-devicemotion-and-deviceorientation-events-in-ios-13-46g2.',
+    'https://docs.swmansion.com/react-native-reanimated/docs/debugging/logger-configuration',
+    'https://docs.swmansion.com/react-native-reanimated/docs/fundamentals/glossary/#animations-in-inline-styling',
+    'https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/#supported-react-native-worklets-versions',
+    'https://docs.swmansion.com/react-native-worklets',
+    'https://github.com/software-mansion/react-native-reanimated.git',
+    'https://github.com/software-mansion/react-native-reanimated/issues',
+  ];
+  const recusadas = [
+    ...conhecidas.flatMap((url) => [
+      `${url}/x`,
+      `${url}?registro=1`,
+      url.replace('https:', 'http:'),
+      url.replace(/^https:\/\/([^/]+)/, 'https://$1.exemplo.com'),
+      `https://exemplo.com/?u=${url}`,
+    ]),
+    'https://dev.to/',
+    'https://docs.swmansion.com/',
+    'https://github.com/software-mansion/',
+  ];
+  assert.deepEqual(urlsDesconhecidas(conhecidas), []);
+  assert.deepEqual(urlsDesconhecidas(recusadas), recusadas);
+});
+
 test('aceita só o endereço exato do CVV (D-09), sem caminho, parâmetro, subdomínio nem http', () => {
   const recusadas = [
     'https://cvv.org.br/pagina',

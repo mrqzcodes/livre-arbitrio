@@ -17,7 +17,11 @@ import type { RegistroCompleto } from '../../dados/repositorio';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Etiqueta } from '../../ui/etiqueta';
 import { Icone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import {
+  estiloDeFoco,
+  registroSobOMouse,
+  useInteracao,
+} from '../../ui/interacao';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
 import {
@@ -75,7 +79,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     meta: {
       color: paleta.textoDeApoio,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
     metaNoComputador: { fontSize: tamanhoDeTexto.textoAuxiliar.computador },
@@ -96,7 +100,7 @@ type Props = { dados: RegistroCompleto; celular: boolean; origem: string };
 function CorpoDaLinha({ dados, celular, ...resto }: PropsDoCorpo) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   const { registro, pilares, emocoes } = dados;
   const texto = (registro.texto ?? '').trim();
   const pilar = pilarDoIcone(pilares);
@@ -136,6 +140,7 @@ function CorpoDaLinha({ dados, celular, ...resto }: PropsDoCorpo) {
               estilos.descricao,
               !celular && estilos.descricaoNoComputador,
               texto === '' && estilos.semAnotacao,
+              sobre && registroSobOMouse,
             ]}
           >
             {texto === '' ? textoSemAnotacao : texto}

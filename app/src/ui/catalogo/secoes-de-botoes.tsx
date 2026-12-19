@@ -6,43 +6,41 @@ import { Linha, Secao, semAcao } from './base';
 export function SecaoDeBotoes() {
   return (
     <Secao titulo="Botões">
-      {(['principal', 'secundario', 'apagar', 'apagarContorno'] as const).map(
-        (variante) => (
-          <View key={variante} style={{ gap: espaco.p12 }}>
-            <Linha legenda={`${variante}: normal`}>
-              <Botao
-                rotulo={`Botão ${variante}`}
-                variante={variante}
-                aoPressionar={semAcao}
-              />
-            </Linha>
-            <Linha legenda={`${variante}: foco`}>
-              <Botao
-                rotulo={`Botão ${variante}`}
-                variante={variante}
-                aoPressionar={semAcao}
-                demonstracao="foco"
-              />
-            </Linha>
-            <Linha legenda={`${variante}: pressionado`}>
-              <Botao
-                rotulo={`Botão ${variante}`}
-                variante={variante}
-                aoPressionar={semAcao}
-                demonstracao="pressionado"
-              />
-            </Linha>
-            <Linha legenda={`${variante}: desabilitado`}>
-              <Botao
-                rotulo={`Botão ${variante}`}
-                variante={variante}
-                aoPressionar={semAcao}
-                desabilitado
-              />
-            </Linha>
-          </View>
-        ),
-      )}
+      {(['principal', 'secundario', 'apagar'] as const).map((variante) => (
+        <View key={variante} style={{ gap: espaco.p12 }}>
+          <Linha legenda={`${variante}: normal`}>
+            <Botao
+              rotulo={`Botão ${variante}`}
+              variante={variante}
+              aoPressionar={semAcao}
+            />
+          </Linha>
+          <Linha legenda={`${variante}: foco`}>
+            <Botao
+              rotulo={`Botão ${variante}`}
+              variante={variante}
+              aoPressionar={semAcao}
+              demonstracao="foco"
+            />
+          </Linha>
+          <Linha legenda={`${variante}: pressionado`}>
+            <Botao
+              rotulo={`Botão ${variante}`}
+              variante={variante}
+              aoPressionar={semAcao}
+              demonstracao="pressionado"
+            />
+          </Linha>
+          <Linha legenda={`${variante}: desabilitado`}>
+            <Botao
+              rotulo={`Botão ${variante}`}
+              variante={variante}
+              aoPressionar={semAcao}
+              desabilitado
+            />
+          </Linha>
+        </View>
+      ))}
       <View style={{ gap: espaco.p12 }}>
         <Linha legenda="compacto (44 px): normal">
           <Botao rotulo="Responder" tamanho="compacto" aoPressionar={semAcao} />
@@ -78,7 +76,7 @@ export function SecaoDeBotoes() {
           <Botao
             rotulo="Apagar o diário inteiro"
             icone="apagar"
-            variante="apagarContorno"
+            variante="apagar"
             aoPressionar={semAcao}
           />
         </Linha>

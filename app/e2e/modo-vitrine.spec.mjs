@@ -60,6 +60,11 @@ async function medirSemCorte(pagina, { rolaNaVertical }) {
   );
   expect(sobra).toBeLessThanOrEqual(0);
   for (const rotulo of [/^Leve \d+%$/, /^Pesado \d+%$/]) {
+    // O rótulo pode ser mais largo que o corpo: ele também cabe na área livre,
+    // que tem 16 px de margem e corta o que passa.
+    const texto = await pagina.getByText(rotulo).boundingBox();
+    expect(texto.x).toBeGreaterThanOrEqual(15.5);
+    expect(texto.x + texto.width).toBeLessThanOrEqual(janela.width - 15.5);
     const efetivo = await pagina
       .getByText(rotulo)
       .evaluate(
@@ -127,7 +132,9 @@ for (const [nome, janela, rolaNaVertical] of [
   }) => {
     await fixarDataEHora(contexto, '2026-12-10T15:00:00-03:00');
     await entrarPeloComecar(pagina);
-    await guardarRegistro(pagina, registro);
+    // Leve e Pesado em 50%: "Pesado 50%" é o rótulo mais largo do par.
+    for (const emocao of ['Calma', 'Raiva'])
+      await guardarRegistro(pagina, { ...registro, emocao });
     await pagina.setViewportSize(janela);
     await abrirPeloMenu(pagina);
     await semCorte(pagina, { rolaNaVertical });

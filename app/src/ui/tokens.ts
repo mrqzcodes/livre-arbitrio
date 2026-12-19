@@ -311,6 +311,50 @@ export const estadoDeInteracao = {
   opacidadeDesabilitado: 0.5,
 } as const;
 
+// Movimento do redesenho (Eli, 18/12/2026): durações em ms e curvas de Bézier
+// cúbica (x1, y1, x2, y2). São números puros: este arquivo não importa a
+// Reanimated, então quem só lê cor não carrega a biblioteca.
+export const duracao = {
+  toque: 120,
+  // Emoção ou opção que muda de cor ao ser marcada.
+  corDaOpcao: 150,
+  corDoInterruptor: 200,
+  botaoDoInterruptor: 220,
+  // Véu escuro atrás do diálogo.
+  veuAbre: 250,
+  veuFecha: 150,
+  // Troca de vista, de área e de passo.
+  vista: 420,
+  telaAbre: 460,
+  telaVolta: 320,
+  folhaAbre: 520,
+  folhaFecha: 360,
+  // Entrada em sequência: cada item, e a espera entre um item e o próximo.
+  sequencia: 520,
+  intervaloDaSequencia: 60,
+  // Números que contam e barras que andam.
+  valor: 1100,
+  // Nível das baterias.
+  nivel: 1400,
+} as const;
+
+export const curva = {
+  saida: [0.22, 1, 0.36, 1],
+  // Folhas e trocas de vista, de área, de passo e de tela.
+  folha: [0.32, 0.72, 0, 1],
+  valor: [0.65, 0, 0.35, 1],
+  nivel: [0.77, 0, 0.175, 1],
+} as const;
+
+// Escala, deslocamento (px) e opacidade do movimento.
+export const deslocamento = {
+  escalaDoToque: 0.94,
+  opacidadeDaVistaFora: 0.3,
+  sequencia: 36,
+  itensDaSequencia: 7,
+  telaAtrasDaFolha: { escala: 0.9, descida: 10, raio: 28, opacidade: 0.55 },
+} as const;
+
 // Movimento das baterias (identidade visual, "Movimento das baterias"; decisão
 // do Eli de 02/12/2026, que refez a onda pela referência das pranchas): ciclo
 // de uma volta da onda em ms e altura do desenho da onda em px, por tamanho.

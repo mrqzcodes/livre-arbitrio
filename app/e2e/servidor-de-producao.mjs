@@ -9,7 +9,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
-const pastaDoSite = join(raiz, 'app', 'dist');
+const pastaDoSite = join(raiz, process.env.PASTA_DO_SITE ?? 'app/dist');
 const porta = Number(process.env.PORTA_E2E ?? 4173);
 
 const regrasDeCabecalho = JSON.parse(

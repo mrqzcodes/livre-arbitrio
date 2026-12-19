@@ -3,7 +3,8 @@
 //    por hash sha256 calculado aqui, nunca à mão;
 // 2. o bundle não referencia URL externa fora da lista conhecida;
 // 3. o sw.js existe e não cita /api/ nem URL externa (F0-09);
-// 4. o vercel.json manda Cache-Control: no-cache para /sw.js.
+// 4. o vercel.json manda Cache-Control: no-cache para /sw.js;
+// 5. o catálogo de desenvolvimento não foi junto (RD-01).
 // Uso: node scripts/verificar-dist.mjs [--escrever]
 // --escrever grava a CSP recalculada em vercel.json; sem ele, só confere.
 import { createHash } from 'node:crypto';
@@ -220,6 +221,19 @@ export function urlsDesconhecidas(urls) {
   );
 }
 
+// Texto que só existe na seção "Movimento" do catálogo de desenvolvimento. Se
+// aparecer no dist, o catálogo, e com ele a demonstração, foi publicado. Sem
+// acento de propósito: o minificador escreve "ç" como \xe7 e a busca falharia.
+export const marcaDoCatalogo = 'movimento-tela-de-tras';
+
+export function erroDeCatalogo(dist) {
+  return arquivos(dist, '.js').some((arquivo) =>
+    readFileSync(arquivo, 'utf8').includes(marcaDoCatalogo),
+  )
+    ? 'o catálogo de desenvolvimento está no dist (app/src/app/catalogo.tsx)'
+    : undefined;
+}
+
 // O service worker (F0-09) precisa existir e não pode citar /api/ nem URL
 // externa: dado dinâmico nunca entra no cache.
 export function errosDoSw(dist) {
@@ -269,6 +283,8 @@ export function verificar(dist, caminhoJson, escrever = false) {
   for (const url of urlsDesconhecidas(urlsDoDist(dist))) {
     erros.push(`URL externa no dist: ${url}`);
   }
+  const comCatalogo = erroDeCatalogo(dist);
+  if (comCatalogo) erros.push(comCatalogo);
   erros.push(...errosDoSw(dist));
   const semCache = erroDeCacheDoSw(json);
   if (semCache) erros.push(semCache);

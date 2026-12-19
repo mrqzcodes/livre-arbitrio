@@ -14,6 +14,8 @@ module.exports = {
       displayName: 'nativo',
       moduleNameMapper: mapaDaLucide,
       preset: 'jest-expo',
+      resolver: '<rootDir>/jest.resolver.cjs',
+      setupFiles: ['<rootDir>/jest.nativo.cjs'],
       testMatch: ['<rootDir>/src/**/*.test.{ts,tsx}'],
       testPathIgnorePatterns: [
         '/node_modules/',
@@ -43,6 +45,7 @@ module.exports = {
           '<rootDir>/../node_modules/react-native-web/dist/cjs/modules/AssetRegistry',
       },
       preset: 'jest-expo/web',
+      setupFiles: ['<rootDir>/jest.web.cjs'],
       testMatch: ['<rootDir>/src/**/*.web.test.tsx'],
     },
   ],

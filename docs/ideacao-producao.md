@@ -76,7 +76,7 @@
 ### Escolhas com retorno (mantida, confirmado em 17/11)
 
 - A pessoa marca um registro como "É uma escolha" e define um prazo (7 dias, 30 dias ou 3 meses). No prazo, o app pergunta "Como foram suas escolhas?"; a resposta é o retorno, ligado à escolha original, e a IA descreve o que mudou.
-- **Lembrete (20/11):** notificação no aparelho quando a pessoa permitir, com a mensagem fixa "Como foram suas escolhas?", sem conteúdo do registro; quem não permitir (ou usar o iPhone sem o app na tela inicial) vê o pedido ao abrir o app.
+- **Lembrete (20/11):** notificação no aparelho quando a pessoa permitir, com a mensagem fixa "Como foram suas escolhas?" (a T1 de 18/12/2026 muda a pergunta só no cartão de retorno do diário; esta mensagem não muda), sem conteúdo do registro; quem não permitir (ou usar o iPhone sem o app na tela inicial) vê o pedido ao abrir o app.
 - **Apagar uma escolha apaga o retorno ligado a ela** (17/11; confirmado por Eli em 20/11, junto com a regra "só o registro é apagado").
 
 ### Calendário
@@ -94,6 +94,10 @@
 - Exceção: apagar uma escolha apaga também o retorno ligado a ela.
 - **Aviso ao apagar** (aprovado em 20/11): se o registro foi usado numa análise, num resumo ou numa leitura de padrões, o app avisa que esses textos continuam guardados (ex.: "Este registro foi usado na análise do dia 18/11 e no resumo de novembro. Eles continuam guardados.") e a pessoa pode apagá-los separadamente. Se for uma escolha com retorno, o aviso também diz que o retorno será apagado.
 - Substitui a decisão de 17/11 ("registro do dia apagado: a análise do dia é apagada junto").
+
+### Redesenho do frontend (18/12/2026)
+
+O Eli aprovou, inteira, a proposta de nova versão do frontend e pediu mais transições. Nada muda nas regras do produto: registros não são editados, a IA só classifica e descreve, o app não é terapia, e nenhum conteúdo de registro sai do aparelho. Mudam a navegação, a aparência, o fluxo de registrar e o movimento. O rascunho do registro (F2) fica só na memória do app aberto. Tabelas e protótipo: `desenhos/redesenho/LEIAME.md`.
 
 ### Dashboard
 
@@ -128,10 +132,10 @@ Só conta no limite a chamada que deu certo. Registro sem texto não conta. Pass
 | --- | --- |
 | Aviso de apoio (CVV) | Aparece quando o texto indica risco à vida; não interfere na análise. |
 | Apagar o diário inteiro | Direito de eliminação (LGPD), junto com o apagar individual. |
-| "Meu diário" (estatísticas, linha do tempo, lista por mês) | Fundido com calendário e dashboard numa navegação só. |
+| "Meu diário" (estatísticas, linha do tempo, lista por mês) | Fundido com calendário e dashboard numa navegação só. **Parte substituída em 18/12/2026 (N2, RD-00):** a Evolução (dashboard) vira área própria; o diário fica com Lista e Calendário. Ver `desenhos/redesenho/LEIAME.md`. |
 | Resumo para a terapia | Texto do período para levar à sessão. |
 | Leitura do analista sobre o diário (padrões) | Mantida, sob demanda e sempre descritiva. |
-| Mini baterias dos pilares com cadeado | A pessoa decide quais pilares mostrar. |
+| Mini baterias dos pilares com cadeado | A pessoa decide quais pilares mostrar. **Substituído em 18/12/2026 (P1, RD-00):** interruptor no lugar do cadeado; ligado, mostra Leve e Pesado na linha; continua desligado por padrão. |
 | Modo vitrine | Só as baterias, em tela cheia. |
 | Ditado por voz | **Fora da versão de validação** (decidido em 17/11). |
 
@@ -153,8 +157,8 @@ Opções desenhadas e recomendadas pelo Claude; escolhas de Eli.
 - **Retorno:** os pilares e as emoções já vêm marcados da escolha original, e a pessoa pode mudar antes de guardar, como na continuação.
 - **Exportar e importar:** arquivo JSON, com a versão do catálogo. A importação só acrescenta registros com ID novo e nunca substitui um registro guardado, para não virar um jeito de editar.
 - **Calendário:** cada dia com registro tem um marcador em duas cores, proporcional ao peso do dia, com nome acessível (ex.: "20 de novembro: Leve 85%, Pesado 15%").
-- **Dashboard (Evolução):** compara o período atual com o anterior, como no guia visual; as estatísticas seguem o período e o filtro escolhidos.
-- **Linha do tempo:** cada registro usa o ícone do primeiro pilar marcado.
+- **Dashboard (Evolução):** compara o período atual com o anterior, como no guia visual; as estatísticas seguem o período e o filtro escolhidos. **Em 18/12/2026 (N2, RD-00):** vira área própria, e os números e a barra passam a contar e andar ao trocar de período.
+- **Linha do tempo:** cada registro usa o ícone do primeiro pilar marcado. **Substituído em 18/12/2026 (V2 e T1, RD-00):** a vista se chama "Lista" e mostra o dia na margem, o texto em serifa e um filete com o peso; os ícones e as etiquetas de pilar saem da lista e continuam no registro aberto.
 - **Apagar o diário inteiro:** a pessoa digita APAGAR para confirmar.
 - **Aviso "não é terapia":** aparece numa tela de boas-vindas no primeiro uso e fica sempre disponível em Privacidade e dados.
 - **Tema:** segue o aparelho, e a pessoa pode escolher Automático, Claro ou Escuro em Privacidade e dados (decisão visual de 24/11; ver "Livre Arbítrio — Identidade visual").

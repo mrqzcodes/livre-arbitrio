@@ -24,6 +24,9 @@ test('a Source Serif 4 romana é pré-carregada e pedida uma só vez pela págin
   await expect(
     pagina.getByRole('heading', { name: 'Boas-vindas ao Livre Arbítrio' }),
   ).toBeVisible();
+  await expect(
+    pagina.locator('link[rel="preload"][as="font"]'),
+  ).toHaveAttribute('href', fontePrincipal);
   const estados = await pagina.evaluate(async () => {
     await document.fonts.ready;
     return [...document.fonts]

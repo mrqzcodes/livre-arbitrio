@@ -7,7 +7,7 @@ import {
   View,
   type PressableProps,
 } from 'react-native';
-import type { RegistroCompleto } from '../../dados/repositorio';
+import type { Registro, RegistroCompleto } from '../../dados/repositorio';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
@@ -82,6 +82,26 @@ function situacaoDaLinha(
   return undefined;
 }
 
+/**
+ * Nome do link na ordem da tela, com a pontuação do sistema (VF-21): o texto
+ * da pessoa não precisa terminar em ponto para o leitor de tela fazer pausa.
+ * O trecho que já termina em pontuação não ganha outro ponto.
+ */
+export function nomeDoLink(
+  registro: Registro,
+  linha: { texto: string } | undefined,
+): string {
+  const texto = (registro.texto ?? '').trim();
+  const partes = [
+    tipoDiaEHora(registro),
+    texto === '' ? textoSemAnotacao : texto,
+  ];
+  if (linha) partes.push(linha.texto);
+  return partes
+    .map((parte) => (/[.!?…]$/.test(parte) ? parte : `${parte}.`))
+    .join(' ');
+}
+
 type Props = {
   dados: RegistroCompleto;
   origem: string;
@@ -116,8 +136,9 @@ function CorpoDoCartao({
   return (
     <Pressable
       role="link"
-      // Sem accessibilityLabel: o nome vem do conteúdo (tipo, dia, texto e
-      // situação, D-04) e por isso contém o texto visível (WCAG 2.5.3).
+      // O nome é o conteúdo visível na ordem da tela, com a pontuação do
+      // sistema (VF-21; WCAG 2.5.3).
+      accessibilityLabel={nomeDoLink(registro, linha)}
       {...resto}
       {...eventos}
       style={[estilos.link, estiloDeFoco(cores, focado)]}

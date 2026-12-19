@@ -29,6 +29,15 @@ let arquivoFicticio;
 // registrado; a exceção aceita pelo Eli cita a decisão na #48.
 const excecoes = [
   {
+    regra: 'label-content-name-mismatch',
+    alvo: /<a [^>]*aria-label="(Escolha|Retorno) · [^"]*/,
+    telas: ['escolhas e retornos'],
+    larguras: [320, 1280],
+    issue: '#270',
+    defeito:
+      'Cartão da área Escolhas e retornos: o nome do link é o conteúdo com a pontuação do sistema; o axe junta os blocos visíveis sem separador e não acha o nome. Falso positivo aceito pelo Eli, registrado na #270.',
+  },
+  {
     regra: 'alvo-44px',
     alvo: /^button "\d+ de [^":]+(: [^"]*)?"/,
     telas: ['calendário vazio', 'calendário', 'calendário com dia aberto'],

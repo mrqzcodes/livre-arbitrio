@@ -1,9 +1,18 @@
 import { renderRouter, screen } from 'expo-router/testing-library';
 
-// A faixa das baterias lê o repositório; aqui ele fica sem registros e sem
-// Dexie (a leitura em si é testada em faixa-ligada.test.tsx).
+// A faixa das baterias lê o repositório; aqui ele emite "sem registros" e não
+// usa Dexie (a leitura em si é testada em faixa-ligada.test.tsx). No celular a
+// área só aparece com a primeira leitura (VF-20), então a leitura precisa vir.
 jest.mock('../dados/repositorio-do-app', () => ({
-  repositorioDoApp: { observarRegistros: () => () => {} },
+  repositorioDoApp: {
+    observarRegistros: (ouvinte: (registros: never[]) => void) => {
+      let ativo = true;
+      void Promise.resolve().then(() => ativo && ouvinte([]));
+      return () => {
+        ativo = false;
+      };
+    },
+  },
 }));
 
 const pastaDasRotas = './src/app';
@@ -58,7 +67,9 @@ describe('rota do Novo registro', () => {
   it('abre com o formulário e sem conteúdo de registro na URL', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/novo-registro' });
     expect(screen).toHavePathname('/novo-registro');
-    expect(screen.getByRole('heading', { name: 'Novo registro' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Novo registro' }),
+    ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Revisar registro' }),
     ).toBeTruthy();
@@ -70,7 +81,7 @@ describe('rotas das áreas', () => {
   it.each(rotas)('%s mostra o título da área', async (caminho, titulo) => {
     await renderRouter(pastaDasRotas, { initialUrl: caminho });
     expect(screen).toHavePathname(caminho);
-    expect(screen.getByRole('heading', { name: titulo })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: titulo })).toBeTruthy();
   });
 });
 

@@ -8,7 +8,7 @@ import { Icone } from '../../ui/icone';
 import { estiloDeFoco, useInteracao } from '../../ui/interacao';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
-import { FaixaLigada } from '../../ui/faixa-ligada';
+import { FaixaDaLeitura, useLeituraDaFaixa } from '../../ui/faixa-ligada';
 import { useLayoutDeCelular } from '../../ui/layout';
 import { TituloDaArea } from '../../ui/titulo-da-area';
 import {
@@ -150,6 +150,10 @@ export function TelaPilares({ fonte, repositorio }: Props) {
   const celular = useLayoutDeCelular();
   const { cores } = useTema();
   const leitura = useRegistrosDoDiario(fonte);
+  // No computador a faixa fica acima do título: a tela e a faixa entram juntas,
+  // na primeira leitura, para nada se deslocar (VF-20). No celular a faixa é do
+  // layout das áreas.
+  const leituraDaFaixa = useLeituraDaFaixa(!celular, fonte);
   const { visiveis, alternar } = usePilaresVisiveis(repositorio);
   const baterias = useMemo(() => {
     if (leitura.estado !== 'pronto') return null;
@@ -159,9 +163,10 @@ export function TelaPilares({ fonte, repositorio }: Props) {
       return null;
     }
   }, [leitura]);
+  if (!celular && leituraDaFaixa.estado === 'carregando') return null;
   return (
     <View>
-      {celular ? null : <FaixaLigada fonte={fonte} />}
+      {celular ? null : <FaixaDaLeitura leitura={leituraDaFaixa} />}
       <TituloDaArea titulo={textos.titulo} />
       <Text style={estilos.apoio}>{textos.apoio}</Text>
       <View style={estilos.lista}>

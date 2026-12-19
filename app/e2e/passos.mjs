@@ -21,6 +21,30 @@ export async function entrarPeloComecar(pagina) {
   ).toBeVisible();
 }
 
+// Segura a leitura dos registros, em toda página aberta daqui em diante, até a
+// função devolvida soltá-la: uma transação de escrita fica aberta na tabela
+// `registro`, e a leitura da faixa espera por ela. A leitura das boas-vindas
+// (tabela `preferencia`) não espera.
+export async function segurarALeitura(pagina) {
+  await pagina.addInitScript(() => {
+    window.__soltar = false;
+    const abrir = indexedDB.open('livre-arbitrio');
+    abrir.onsuccess = () => {
+      const tabela = abrir.result
+        .transaction('registro', 'readwrite')
+        .objectStore('registro');
+      const manter = () => {
+        if (!window.__soltar) tabela.get('inexistente').onsuccess = manter;
+      };
+      manter();
+    };
+  });
+  return () =>
+    pagina.evaluate(() => {
+      window.__soltar = true;
+    });
+}
+
 // Do Meu diário até a revisão: preenche o Novo registro com uma parte de
 // pilar, uma emoção e, se pedido, o prazo da escolha.
 // `registro.texto` pode ser vazio (anotação é opcional).

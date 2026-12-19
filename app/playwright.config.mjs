@@ -6,7 +6,9 @@ const porta = Number(process.env.PORTA_E2E ?? 4173);
 // vercel.json. Rode `npm run e2e` na raiz: ele faz o build antes.
 export default defineConfig({
   testDir: 'e2e',
-  testMatch: '**/*.spec.mjs',
+  // Com PASTA_DO_SITE, roda só a prova de movimento (RD-01), que pede um build
+  // com o catálogo: `npm run prova-de-movimento` em app/.
+  testMatch: process.env.PASTA_DO_SITE ? '**/*.prova.mjs' : '**/*.spec.mjs',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',

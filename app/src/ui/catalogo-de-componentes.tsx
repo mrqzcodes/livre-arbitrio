@@ -18,6 +18,7 @@ import {
   SecaoDeMensagemDeErro,
   SecaoDePainel,
 } from './catalogo/secoes-de-exibicao';
+import { SecaoDeMovimento } from './catalogo/secao-de-movimento';
 import {
   SecaoDeSeletorDeEmocoes,
   SecaoDeSeletorDePilarEParte,
@@ -51,6 +52,7 @@ function Componentes() {
       <SecaoDeDialogo />
       <SecaoDeBateria />
       <SecaoDeIcones />
+      <SecaoDeMovimento />
     </View>
   );
 }

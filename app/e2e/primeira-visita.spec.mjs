@@ -57,7 +57,7 @@ test('depois da primeira visita o app abre e guarda um registro sem internet', a
   expect(guardados).toContain(fontePrincipal);
   expect(
     guardados.filter((caminho) =>
-      /catalogo|_sitemap|expo-router|OFL-/.test(caminho),
+      /catalogo|_sitemap|expo-router|OFL-|LICENSE-/.test(caminho),
     ),
   ).toEqual([]);
 

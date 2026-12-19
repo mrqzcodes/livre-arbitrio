@@ -46,7 +46,7 @@ export function caminhoPublico(arquivoRelativo) {
 
 // Publicados, mas fora do cache: a pessoa nunca usa, e cada um pesaria na
 // primeira visita. O catálogo só existe em desenvolvimento; o mapa de rotas e
-// as imagens são do expo-router; as licenças das fontes só precisam estar no
+// as imagens são do expo-router; as licenças das fontes e dos ícones só precisam estar no
 // site.
 const foraDoCache = [
   /^catalogo\.html$/,
@@ -54,6 +54,7 @@ const foraDoCache = [
   /^_sitemap\.html$/,
   /^assets\/_node_modules\/expo-router\//,
   /^fontes\/OFL-[^/]+\.md$/,
+  /^icones\/LICENSE-[^/]+\.txt$/,
 ];
 
 // Arquivos do build que o service worker guarda, e a versão do conjunto

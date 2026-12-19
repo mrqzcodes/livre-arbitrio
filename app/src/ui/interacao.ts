@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, type ViewStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { anelDeFoco, type Cores } from './tokens';
 
 // Estado forçado só para o catálogo de desenvolvimento mostrar foco e pressão.
@@ -26,15 +26,23 @@ export function focoDeveMostrarAnel(
 export function useInteracao(demonstracao?: Demonstracao) {
   const [focado, definirFocado] = useState(false);
   const [pressionado, definirPressionado] = useState(false);
+  const [sobre, definirSobre] = useState(false);
   return {
     focado: focado || demonstracao === 'foco',
     pressionado: pressionado || demonstracao === 'pressionado',
+    // Mouse por cima.
+    sobre,
     eventos: {
       onFocus: (evento?: { target?: unknown }) =>
         definirFocado(focoDeveMostrarAnel(evento)),
       onBlur: () => definirFocado(false),
       onPressIn: () => definirPressionado(true),
       onPressOut: () => definirPressionado(false),
+      // O dedo também dispara estes eventos, e ele não paira: só vale ponteiro
+      // que suporta `hover`.
+      onPointerEnter: (evento: { nativeEvent: { pointerType?: string } }) =>
+        definirSobre(evento.nativeEvent.pointerType !== 'touch'),
+      onPointerLeave: () => definirSobre(false),
     },
   };
 }
@@ -58,15 +66,32 @@ export function estiloDeFoco(
   };
 }
 
+// Registro numa lista, com o mouse por cima: o texto ganha sublinhado (redesenho).
+// O afastamento só existe na web, e o tipo do React Native não o conhece.
+export const registroSobOMouse = {
+  textDecorationLine: 'underline',
+  textDecorationThickness: 1,
+  textUnderlineOffset: 4,
+} as TextStyle;
+
 // No react-native-web, o Espaço só ativa o papel "button". Checkbox, radio e
 // switch também ativam com Espaço; o Enter já vem do Pressable.
-export function aoTeclarEspaco(ativar: () => void) {
+// `aoTeclar` responde antes às outras teclas do controle (setas do grupo) e diz
+// se usou a tecla.
+export function aoTeclarEspaco(
+  ativar: () => void,
+  aoTeclar?: (tecla: string) => boolean,
+) {
   return {
     onKeyDown: (evento: {
       key?: string;
       repeat?: boolean;
       preventDefault?: () => void;
     }) => {
+      if (evento.key && aoTeclar?.(evento.key)) {
+        evento.preventDefault?.();
+        return;
+      }
       if (evento.key !== ' ') return;
       evento.preventDefault?.();
       if (!evento.repeat) ativar();

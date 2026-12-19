@@ -1,6 +1,7 @@
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 import { Icone } from './icone';
 import { estiloDeFoco, useInteracao } from './interacao';
+import { PressionavelAnimado, useEncolherAoToque } from './movimento';
 import { useTema } from './tema';
 import {
   alvoMinimo,
@@ -16,9 +17,10 @@ type Props = { aoPressionar: () => void };
 // 44 px de altura, sem contorno. Leva de volta para onde a pessoa estava.
 export function BotaoVoltar({ aoPressionar }: Props) {
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, pressionado, sobre, eventos } = useInteracao();
+  const encolher = useEncolherAoToque(pressionado);
   return (
-    <Pressable
+    <PressionavelAnimado
       role="button"
       accessibilityLabel="Voltar"
       onPress={aoPressionar}
@@ -34,6 +36,8 @@ export function BotaoVoltar({ aoPressionar }: Props) {
           paddingHorizontal: espaco.p4,
           borderRadius: raio.media,
         },
+        sobre && { backgroundColor: cores.painel },
+        encolher,
         estiloDeFoco(cores, focado),
       ]}
     >
@@ -41,12 +45,12 @@ export function BotaoVoltar({ aoPressionar }: Props) {
       <Text
         style={{
           color: cores.acaoSecundaria,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
       >
         Voltar
       </Text>
-    </Pressable>
+    </PressionavelAnimado>
   );
 }

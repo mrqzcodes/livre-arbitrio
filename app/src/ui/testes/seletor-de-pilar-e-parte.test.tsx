@@ -223,10 +223,9 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     expect(caixa.marginBottom).toBeUndefined();
   });
 
-  it('ajuda da parte e contadores sem serifa; nomes de pilar e parte com serifa', async () => {
+  it('nomes, ajuda e contadores na fonte da interface (V4)', async () => {
     await noTema(tema, [{ pilar: 'trabalho', parte: 'trabalho.salario' }]);
     const sem = { fontFamily: familiaDeFonte.semSerifa };
-    const com = { fontFamily: familiaDeFonte.serifada };
     const salario = CATALOGO.pilares
       .find((pilarDoCatalogo) => pilarDoCatalogo.codigo === 'trabalho')!
       .partes.find(
@@ -238,8 +237,8 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     });
     expect(screen.getByText('1 marcada')).toHaveStyle(sem);
     expect(screen.getByText('1 parte marcada')).toHaveStyle(sem);
-    expect(screen.getByText('Salário')).toHaveStyle(com);
-    expect(screen.getByText('Trabalho')).toHaveStyle(com);
+    expect(screen.getByText('Salário')).toHaveStyle(sem);
+    expect(screen.getByText('Trabalho')).toHaveStyle(sem);
   });
 
   it('margens de 8 px: abaixo da instrução e acima do contador', async () => {

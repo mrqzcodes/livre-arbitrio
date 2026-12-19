@@ -20,7 +20,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       borderRadius: raio.media,
     },
     texto: {
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       textDecorationLine: 'underline',
     },
@@ -47,7 +47,7 @@ function CorpoDoLinkDeAcao({
 }: PressableProps & Omit<Props, 'href'>) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       role="link"
@@ -55,7 +55,11 @@ function CorpoDoLinkDeAcao({
       {...eventos}
       style={[estilos.link, estiloDeFoco(cores, focado)]}
     >
-      <Text style={[estilos.texto, estilos[tom]]}>{rotulo}</Text>
+      <Text
+        style={[estilos.texto, estilos[tom], sobre && { color: cores.texto }]}
+      >
+        {rotulo}
+      </Text>
     </Pressable>
   );
 }

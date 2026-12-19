@@ -23,7 +23,7 @@ function LinhaDoAviso({ icone, texto }: { icone: NomeDoIcone; texto: string }) {
         style={{
           flex: 1,
           color: cores.texto,
-          fontFamily: familiaDeFonte.serifada,
+          fontFamily: familiaDeFonte.semSerifa,
           fontSize: tamanhoDeTexto.texto.celular,
         }}
       >

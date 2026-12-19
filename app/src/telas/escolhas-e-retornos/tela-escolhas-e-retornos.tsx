@@ -44,7 +44,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     vazia: { gap: espaco.p8 },
     textoVazio: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     apoio: { color: paleta.textoDeApoio },

@@ -26,7 +26,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     item: { flexDirection: 'row', gap: espaco.p8 },
     texto: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },

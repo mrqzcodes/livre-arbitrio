@@ -14,6 +14,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { areaSegura } from './area-segura';
 import { criarEstilosDoTema } from './estilos-do-tema';
 import { Icone } from './icone';
 import { estiloDeFoco, useInteracao } from './interacao';
@@ -151,7 +152,7 @@ function Celular({
   const { cores } = useTema();
   const caminho = usePathname();
   const [aberto, definirAberto] = useState(false);
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   const botao = useRef<ComponentRef<typeof View>>(null);
   const menu = useRef<ComponentRef<typeof View>>(null);
   const logo = useRef<ComponentRef<typeof View>>(null);
@@ -234,7 +235,11 @@ function Celular({
           aria-expanded={aberto}
           onPress={alternar}
           {...eventos}
-          style={[estilos.botao, estiloDeFoco(cores, focado)]}
+          style={[
+            estilos.botao,
+            sobre && { backgroundColor: cores.painel },
+            estiloDeFoco(cores, focado),
+          ]}
         >
           <Icone
             nome={aberto ? 'fechar' : 'menu'}
@@ -287,23 +292,25 @@ export function EstruturaDeNavegacao({
   rolagemPropria = false,
   children,
 }: Props) {
-  if (!useLayoutDeCelular()) {
-    return (
-      <MenuLateral
-        conteudoPronto={conteudoPronto}
-        rolagemPropria={rolagemPropria}
-      >
-        {children}
-      </MenuLateral>
-    );
-  }
+  const celular = useLayoutDeCelular();
   return (
-    <Celular
-      faixa={faixa}
-      conteudoPronto={conteudoPronto}
-      rolagemPropria={rolagemPropria}
-    >
-      {children}
-    </Celular>
+    <View style={areaSegura}>
+      {celular ? (
+        <Celular
+          faixa={faixa}
+          conteudoPronto={conteudoPronto}
+          rolagemPropria={rolagemPropria}
+        >
+          {children}
+        </Celular>
+      ) : (
+        <MenuLateral
+          conteudoPronto={conteudoPronto}
+          rolagemPropria={rolagemPropria}
+        >
+          {children}
+        </MenuLateral>
+      )}
+    </View>
   );
 }

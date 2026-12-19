@@ -34,7 +34,7 @@ export function CampoDeLista({
   children,
 }: PropsDoCampoDeLista) {
   const { cores } = useTema();
-  const { focado, pressionado, eventos } = useInteracao();
+  const { focado, pressionado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       ref={botaoRef}
@@ -54,7 +54,7 @@ export function CampoDeLista({
           padding: espaco.p12 - 1.5,
           borderRadius: raio.media,
           borderWidth: 1.5,
-          borderColor: erro ? cores.erro : 'transparent',
+          borderColor: erro ? cores.erro : sobre ? cores.texto : 'transparent',
           backgroundColor: cores.painel,
           opacity: pressionado ? estadoDeInteracao.opacidadePressionado : 1,
         },
@@ -65,7 +65,7 @@ export function CampoDeLista({
         <Text
           style={{
             color: cores.texto,
-            fontFamily: familiaDeFonte.serifada,
+            fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.textoAuxiliar.celular,
           }}
         >
@@ -75,7 +75,7 @@ export function CampoDeLista({
           <Text
             style={{
               color: cores.textoDeApoio,
-              fontFamily: familiaDeFonte.serifada,
+              fontFamily: familiaDeFonte.semSerifa,
               fontSize: tamanhoDeTexto.texto.celular,
             }}
           >

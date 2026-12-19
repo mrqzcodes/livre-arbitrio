@@ -62,7 +62,7 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
 
 ### Como fica no código
 
-- Bibliotecas do Expo 58: `react-native-reanimated 4.7.1`, `react-native-worklets 0.13.0` e `react-native-gesture-handler 3.3`. Funcionam na web e no app nativo. Uso aprovado pelo Eli em 18/12/2026, **condicionado à prova da RD-01 (#277)**.
+- Bibliotecas do Expo 58: `react-native-reanimated 4.7.1` e `react-native-worklets 0.13.3`. Funcionam na web e no app nativo. O `react-native-gesture-handler` fica fora até uma tarefa precisar dele (decisão do tech lead no #287). Uso aprovado pelo Eli em 18/12/2026, **condicionado à prova da RD-01 (#277)**.
 - A onda continua em CSS na web, como decidido em 02/12.
 - O primeiro passo é um teste pequeno. O Reanimated pode criar `<style>` em tempo de execução na web, e a política de segurança do app bloqueia isso. Falta medir também o peso no carregamento.
 - Se o teste falhar, o PR traz as opções antes de qualquer tela mudar.

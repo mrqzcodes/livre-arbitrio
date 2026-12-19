@@ -184,7 +184,10 @@ export function Bateria({
           aria-hidden
           style={{
             color: cores.texto,
-            fontFamily: familiaDeFonte.serifada,
+            // Na faixa do cabeçalho o número é pequeno: fonte da interface (V4).
+            fontFamily: compacto
+              ? familiaDeFonte.semSerifa
+              : familiaDeFonte.serifada,
             fontSize: tamanhoDoRotulo[tamanho],
             fontWeight: '600',
             flexShrink: compacto ? 1 : 0,

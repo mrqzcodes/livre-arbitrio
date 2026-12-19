@@ -23,7 +23,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     texto: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },

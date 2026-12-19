@@ -30,6 +30,8 @@ export type Cores = {
   apagar: string;
   textoSobreApagar: string;
   selecionada: string;
+  // Emoção pesada marcada (V3, Eli, 18/12/2026); leves e neutra usam o verde.
+  selecionadaPesada: string;
   anelDoDiaSelecionado: string;
   textoSobreSelecionada: string;
   anelDeFoco: string;
@@ -95,6 +97,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     apagar: terracotaEscura,
     textoSobreApagar: branco,
     selecionada: verdeDeSelecao,
+    selecionadaPesada: cristaPesado,
     anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: branco,
     anelDeFoco: carvao,
@@ -133,6 +136,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     apagar: terracotaEscura,
     textoSobreApagar: marfim,
     selecionada: verdeDeSelecao,
+    selecionadaPesada: cristaPesado,
     anelDoDiaSelecionado: verdeLeve,
     textoSobreSelecionada: marfim,
     anelDeFoco: marfim,
@@ -172,8 +176,9 @@ export const tamanhoDeTexto = {
   textoAuxiliar: { celular: 14, computador: 16 },
 } as const;
 
-// Famílias de fonte (decisão de Eli em 24/11, #4): Source Serif 4 nos títulos
-// e rótulos, Source Sans 3 nos textos auxiliares, cada uma com fallback.
+// Duas vozes (V4, Eli, 18/12/2026; antes #4 e #157): serifada nos títulos, no que
+// a pessoa escreve e nos números grandes; sem serifa em toda a interface
+// (rótulos, menus, botões, etiquetas e textos de apoio).
 export const familiaDeFonte = {
   serifada: "'Source Serif 4', Georgia, serif",
   semSerifa: "'Source Sans 3', system-ui, sans-serif",
@@ -295,19 +300,17 @@ export const botao = {
 } as const;
 
 // Pílulas e segmentos (D-02 e D-06, medidos nas pranchas em escala 2x): borda
-// de 1,5 px, peso 400 do rótulo (decisão 6 de Eli, 05/12/2026, #157) e sinal
-// de marcado de 16 px. Não selecionada: fundo da página, mesmo sobre o painel.
+// de 1,5 px e peso 400 do rótulo (decisão 6 de Eli, 05/12/2026, #157). Não
+// selecionada: fundo da página, mesmo sobre o painel.
 export const opcaoDeSelecao = {
   borda: 1.5,
   pesoDoRotulo: '400',
-  iconeDoMarcado: 16,
 } as const;
 
 // Estados de interação assumidos (o guia não os define; levados a Eli, que os
-// manteve em 30/11). A escala vale só nos botões.
+// manteve em 30/11). A escala do toque está em `deslocamento`.
 export const estadoDeInteracao = {
   opacidadePressionado: 0.8,
-  escalaPressionado: 0.98,
   opacidadeDesabilitado: 0.5,
 } as const;
 
@@ -316,6 +319,8 @@ export const estadoDeInteracao = {
 // Reanimated, então quem só lê cor não carrega a biblioteca.
 export const duracao = {
   toque: 120,
+  // Emoção que acabou de ser marcada.
+  pulso: 360,
   // Emoção ou opção que muda de cor ao ser marcada.
   corDaOpcao: 150,
   corDoInterruptor: 200,
@@ -323,6 +328,8 @@ export const duracao = {
   // Véu escuro atrás do diálogo.
   veuAbre: 250,
   veuFecha: 150,
+  // Caixa do diálogo, que cresce enquanto o véu aparece.
+  dialogo: 380,
   // Troca de vista, de área e de passo.
   vista: 420,
   telaAbre: 460,
@@ -339,6 +346,8 @@ export const duracao = {
 } as const;
 
 export const curva = {
+  // Mudança de cor e de opacidade (o `ease` do CSS).
+  cor: [0.25, 0.1, 0.25, 1],
   saida: [0.22, 1, 0.36, 1],
   // Folhas e trocas de vista, de área, de passo e de tela.
   folha: [0.32, 0.72, 0, 1],
@@ -349,6 +358,9 @@ export const curva = {
 // Escala, deslocamento (px) e opacidade do movimento.
 export const deslocamento = {
   escalaDoToque: 0.94,
+  // Emoção marcada: encolhe, passa do tamanho aos 45% do tempo e assenta.
+  pulso: { inicio: 0.9, pico: 1.1, momentoDoPico: 0.45 },
+  dialogo: { escala: 0.86, descida: 24 },
   opacidadeDaVistaFora: 0.3,
   sequencia: 36,
   itensDaSequencia: 7,

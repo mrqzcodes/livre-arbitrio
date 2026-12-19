@@ -111,6 +111,9 @@ export function SeletorDeEmocoes({
                 <Pilula
                   key={emocaoDoCatalogo.codigo}
                   papel="botao"
+                  // V3 (Eli, 18/12/2026): pesadas em terracota; leves e neutra
+                  // no verde. A cor só aparece na marcada.
+                  pesada={grupo === 'pesada'}
                   rotulo={maiuscula(emocaoDoCatalogo.nome)}
                   selecionada={valor.some(
                     (marcacao) => marcacao.emocao === emocaoDoCatalogo.codigo,
@@ -173,7 +176,7 @@ export function IntensidadeDasEmocoes({ valor, aoMudar }: Props) {
               style={{
                 width: seletorDeEmocoes.larguraDoNomeNaIntensidade,
                 color: cores.texto,
-                fontFamily: familiaDeFonte.serifada,
+                fontFamily: familiaDeFonte.semSerifa,
                 fontSize: tamanhoDeTexto.texto.celular,
               }}
             >

@@ -1,11 +1,15 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Modal, Platform, ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { Botao, BotaoDeIcone } from './botao';
+import { JanelaDeDialogo } from './janela-de-dialogo';
 import { useLayoutDeCelular } from './layout';
 import { useTema } from './tema';
 import { espaco, familiaDeFonte, raio, tamanhoDeTexto } from './tokens';
 
 type Props = {
+  visivel: boolean;
+  // A lista saiu da tela: a tela devolve o foco a quem abriu.
+  aoSair: () => void;
   // Título da lista; dá o nome ao diálogo e recebe o foco ao abrir (D-02).
   titulo: string;
   instrucao: string;
@@ -24,9 +28,11 @@ const larguraDaJanela = 560;
 // Lista de escolha do Novo registro (D-02): diálogo com título e X no topo, a
 // instrução embaixo, o conteúdo que rola e o rodapé fixo com o contador e o
 // Confirmar. No celular cobre a tela inteira, sem animação; no computador abre
-// como janela no meio. Quem monta decide quando ela existe: ao montar, o foco
-// vai ao título. O Modal prende o foco e fecha com Esc (onRequestClose).
+// como janela no meio, com a entrada e a saída da JanelaDeDialogo. Ao abrir, o
+// foco vai ao título.
 export function ListaDeSelecao({
+  visivel,
+  aoSair,
   titulo,
   instrucao,
   contador,
@@ -36,127 +42,116 @@ export function ListaDeSelecao({
 }: Props) {
   const { cores } = useTema();
   const celular = useLayoutDeCelular();
-  const web = Platform.OS === 'web';
-  const tituloRef = useRef<ComponentRef<typeof Text>>(null);
-
-  useEffect(() => {
-    if (!web) return;
-    (tituloRef.current as unknown as HTMLElement | null)?.focus();
-  }, [web]);
-
   return (
-    <Modal
-      visible
-      transparent={!celular}
-      animationType="none"
-      onRequestClose={aoFechar}
-      // Na web, o Modal já é o diálogo (role dialog) e leva o nome aqui.
-      {...({ 'aria-label': titulo } as object)}
+    <JanelaDeDialogo
+      visivel={visivel}
+      aoSair={aoSair}
+      titulo={titulo}
+      papel="dialog"
+      aoFechar={aoFechar}
+      telaInteira={celular}
+      estiloDaCaixa={[
+        { backgroundColor: cores.fundo },
+        celular
+          ? { flex: 1, width: '100%' }
+          : {
+              width: '100%',
+              maxWidth: larguraDaJanela,
+              maxHeight: '90%',
+              borderRadius: raio.grande,
+              borderWidth: 2,
+              borderColor: cores.texto,
+              overflow: 'hidden',
+            },
+      ]}
     >
       <View
         style={{
-          flex: 1,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
-          padding: celular ? 0 : espaco.p16,
-          backgroundColor: celular ? cores.fundo : cores.veuDoDialogo,
+          justifyContent: 'space-between',
+          gap: espaco.p12,
+          paddingVertical: espaco.p8,
+          paddingLeft: espaco.p16,
+          paddingRight: espaco.p12,
+          borderBottomWidth: 1,
+          borderBottomColor: cores.linha,
         }}
       >
-        <View
-          role={web ? undefined : 'dialog'}
-          aria-modal={web ? undefined : true}
-          aria-label={web ? undefined : titulo}
-          style={[
-            { backgroundColor: cores.fundo },
-            celular
-              ? { flex: 1, width: '100%' }
-              : {
-                  width: '100%',
-                  maxWidth: larguraDaJanela,
-                  maxHeight: '90%',
-                  borderRadius: raio.grande,
-                  borderWidth: 2,
-                  borderColor: cores.texto,
-                  overflow: 'hidden',
-                },
-          ]}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: espaco.p12,
-              paddingVertical: espaco.p8,
-              paddingLeft: espaco.p16,
-              paddingRight: espaco.p12,
-              borderBottomWidth: 1,
-              borderBottomColor: cores.linha,
-            }}
-          >
-            <Text
-              ref={tituloRef}
-              role="heading"
-              aria-level={2}
-              {...({ tabIndex: -1 } as object)}
-              style={{
-                flex: 1,
-                color: cores.texto,
-                fontFamily: familiaDeFonte.serifada,
-                fontSize: tamanhoDeTexto.tituloDeSecao.celular,
-                fontWeight: '700',
-                outlineWidth: 0,
-              }}
-            >
-              {titulo}
-            </Text>
-            <BotaoDeIcone
-              icone="fechar"
-              nome="Fechar sem mudar"
-              aoPressionar={aoFechar}
-            />
-          </View>
-          <ScrollView
-            style={{ flexShrink: 1 }}
-            contentContainerStyle={{ padding: espaco.p16, gap: espaco.p8 }}
-          >
-            <Text
-              style={{
-                color: cores.textoDeApoio,
-                fontFamily: familiaDeFonte.semSerifa,
-                fontSize: tamanhoDeTexto.texto.celular,
-              }}
-            >
-              {instrucao}
-            </Text>
-            {children}
-          </ScrollView>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: espaco.p12,
-              padding: espaco.p16,
-              borderTopWidth: 1,
-              borderTopColor: cores.linha,
-            }}
-          >
-            <Text
-              aria-live="polite"
-              style={{
-                flex: 1,
-                color: cores.textoDeApoio,
-                fontFamily: familiaDeFonte.semSerifa,
-                fontSize: tamanhoDeTexto.texto.celular,
-              }}
-            >
-              {contador}
-            </Text>
-            <Botao rotulo="Confirmar" aoPressionar={aoConfirmar} />
-          </View>
-        </View>
+        <TituloDaLista titulo={titulo} />
+        <BotaoDeIcone
+          icone="fechar"
+          nome="Fechar sem mudar"
+          aoPressionar={aoFechar}
+        />
       </View>
-    </Modal>
+      <ScrollView
+        style={{ flexShrink: 1 }}
+        contentContainerStyle={{ padding: espaco.p16, gap: espaco.p8 }}
+      >
+        <Text
+          style={{
+            color: cores.textoDeApoio,
+            fontFamily: familiaDeFonte.semSerifa,
+            fontSize: tamanhoDeTexto.texto.celular,
+          }}
+        >
+          {instrucao}
+        </Text>
+        {children}
+      </ScrollView>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: espaco.p12,
+          padding: espaco.p16,
+          borderTopWidth: 1,
+          borderTopColor: cores.linha,
+        }}
+      >
+        <Text
+          aria-live="polite"
+          style={{
+            flex: 1,
+            color: cores.textoDeApoio,
+            fontFamily: familiaDeFonte.semSerifa,
+            fontSize: tamanhoDeTexto.texto.celular,
+          }}
+        >
+          {contador}
+        </Text>
+        <Botao rotulo="Confirmar" aoPressionar={aoConfirmar} />
+      </View>
+    </JanelaDeDialogo>
+  );
+}
+
+// Nasce com a janela: é ele que recebe o foco quando ela abre.
+function TituloDaLista({ titulo }: { titulo: string }) {
+  const { cores } = useTema();
+  const referencia = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    (referencia.current as unknown as HTMLElement | null)?.focus();
+  }, []);
+  return (
+    <Text
+      ref={referencia}
+      role="heading"
+      aria-level={2}
+      {...({ tabIndex: -1 } as object)}
+      style={{
+        flex: 1,
+        color: cores.texto,
+        fontFamily: familiaDeFonte.serifada,
+        fontSize: tamanhoDeTexto.tituloDeSecao.celular,
+        fontWeight: '700',
+        outlineWidth: 0,
+      }}
+    >
+      {titulo}
+    </Text>
   );
 }

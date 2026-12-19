@@ -22,6 +22,7 @@ import {
   raio,
   type Cores,
 } from '../../ui/tokens';
+import { areaSegura } from '../../ui/area-segura';
 import { desfazerTelaCheia } from '../../ui/tela-cheia';
 import { calcularDisposicao, type Medida } from './disposicao';
 
@@ -143,7 +144,7 @@ export function TelaDoModoVitrine() {
   const estilos = useEstilos();
   const { cores } = useTema();
   const roteador = useRouter();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   const titulo = useRef<ComponentRef<typeof Text>>(null);
   const web = Platform.OS === 'web';
 
@@ -191,18 +192,26 @@ export function TelaDoModoVitrine() {
       >
         Modo vitrine
       </Text>
-      <View style={estilos.area}>
-        <ConteudoDasBaterias />
+      <View style={areaSegura}>
+        <View style={estilos.livre}>
+          <View style={estilos.area}>
+            <ConteudoDasBaterias />
+          </View>
+          <Pressable
+            role="button"
+            accessibilityLabel="Sair do modo vitrine"
+            onPress={sair}
+            {...eventos}
+            style={[
+              estilos.botao,
+              sobre && { backgroundColor: cores.fundo },
+              estiloDeFoco(cores, focado),
+            ]}
+          >
+            <Icone nome="fechar" cor={cores.texto} tamanho={24} />
+          </Pressable>
+        </View>
       </View>
-      <Pressable
-        role="button"
-        accessibilityLabel="Sair do modo vitrine"
-        onPress={sair}
-        {...eventos}
-        style={[estilos.botao, estiloDeFoco(cores, focado)]}
-      >
-        <Icone nome="fechar" cor={cores.texto} tamanho={24} />
-      </Pressable>
     </View>
   );
 }

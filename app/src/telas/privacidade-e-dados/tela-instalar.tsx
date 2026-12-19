@@ -36,7 +36,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     texto: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
@@ -50,7 +50,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     link: {
       color: paleta.acaoSecundaria,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       textDecorationLine: 'underline',
     },
@@ -72,7 +72,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     numeroTexto: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       fontWeight: '600',
     },
@@ -98,7 +98,7 @@ function CorpoDoLinkParaExportar({
 }: PropsDoCorpoDoLink) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       role="link"
@@ -106,7 +106,13 @@ function CorpoDoLinkParaExportar({
       {...eventos}
       style={[estilos.areaDoLink, estiloDeFoco(cores, focado)]}
     >
-      <Text style={[estilos.link, noComputador && estilos.textoNoComputador]}>
+      <Text
+        style={[
+          estilos.link,
+          noComputador && estilos.textoNoComputador,
+          sobre && { color: cores.texto },
+        ]}
+      >
         {textos.exportar}
       </Text>
     </Pressable>

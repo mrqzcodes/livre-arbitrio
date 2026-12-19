@@ -103,13 +103,10 @@ it('hidrata sem divergência', async () => {
   expect(reclamacoes).toEqual([]);
 });
 
-// Limite conhecido, não um desejo: o servidor não sabe que o aparelho pede
-// "reduzir movimento" e desenha o item fora do lugar. Quando a leitura passar a
-// valer depois da hidratação (RD-02), este teste muda.
-it('com "reduzir movimento" no aparelho, a hidratação diverge', async () => {
+// O servidor não sabe que o aparelho pede "reduzir movimento": a leitura só vale
+// depois da hidratação, e então o item vai direto ao lugar.
+it('com "reduzir movimento" no aparelho, hidrata sem divergência e já no lugar', async () => {
   const { reclamacoes, opacidade } = await hidratar(htmlDoServidor(), true);
-  expect(reclamacoes).toHaveLength(1);
-  expect(reclamacoes[0]).toContain("didn't match the client properties");
-  // O item não some: a Reanimated põe o valor certo logo depois.
+  expect(reclamacoes).toEqual([]);
   expect(opacidade).toBe('1');
 });

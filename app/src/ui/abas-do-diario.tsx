@@ -39,7 +39,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     abaAtual: { borderBottomColor: paleta.selecionada },
     nome: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     nomeAtual: { fontWeight: '700' },
@@ -53,7 +53,7 @@ type PropsDoCorpo = PressableProps & { aba: Aba; atual: boolean };
 function CorpoDaAba({ aba, atual, ...resto }: PropsDoCorpo) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   return (
     <Pressable
       role="link"
@@ -63,6 +63,7 @@ function CorpoDaAba({ aba, atual, ...resto }: PropsDoCorpo) {
       style={[
         estilos.aba,
         atual && estilos.abaAtual,
+        sobre && { borderBottomColor: cores.texto },
         estiloDeFoco(cores, focado),
       ]}
     >

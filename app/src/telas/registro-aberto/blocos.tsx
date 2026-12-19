@@ -12,7 +12,11 @@ import {
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import {
+  estiloDeFoco,
+  registroSobOMouse,
+  useInteracao,
+} from '../../ui/interacao';
 import { useLayoutDeCelular } from '../../ui/layout';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
@@ -49,17 +53,12 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     texto: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
     },
     textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     apoio: { color: paleta.textoDeApoio },
-    vazio: {
-      color: paleta.textoDeApoio,
-      fontFamily: familiaDeFonte.serifada,
-      fontSize: tamanhoDeTexto.texto.celular,
-      fontStyle: 'italic',
-    },
+    anotacao: { fontFamily: familiaDeFonte.serifada },
     caixa: {
       minHeight: 48,
       padding: espaco.p12,
@@ -94,7 +93,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     corpoDoCartao: { flex: 1, minWidth: 0, gap: espaco.p4 },
     nomeDoCartao: {
       color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
+      fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
       fontWeight: '700',
     },
@@ -178,7 +177,7 @@ export function iconeDoRegistro({ pilares }: RegistroCompleto): NomeDoIcone {
   return (pilar && iconeDoPilar[pilar]) || 'pilares';
 }
 
-// A anotação, na caixa com borda; sem texto, a frase em itálico (D-03).
+// A anotação, na caixa com borda; sem texto, a frase na fonte da interface (V4).
 export function CaixaDaAnotacao({
   texto,
 }: {
@@ -190,9 +189,15 @@ export function CaixaDaAnotacao({
   return (
     <View style={estilos.caixa}>
       {anotacao === '' ? (
-        <Text style={estilos.vazio}>{textoSemAnotacao}</Text>
+        <TextoDeApoio texto={textoSemAnotacao} />
       ) : (
-        <Text style={[estilos.texto, !celular && estilos.textoNoComputador]}>
+        <Text
+          style={[
+            estilos.texto,
+            estilos.anotacao,
+            !celular && estilos.textoNoComputador,
+          ]}
+        >
           {texto}
         </Text>
       )}
@@ -278,7 +283,7 @@ function CorpoDoResumo({
 }: PropsDoResumo & { comoLink: boolean }) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, eventos } = useInteracao();
+  const { focado, sobre, eventos } = useInteracao();
   const texto = (dados.registro.texto ?? '').trim();
   const conteudo = (
     <>
@@ -288,7 +293,11 @@ function CorpoDoResumo({
         <Text style={estilos.nomeDoCartao}>{tipoDiaEHora(dados.registro)}</Text>
         <Text
           numberOfLines={linhas}
-          style={texto === '' ? estilos.vazio : estilos.texto}
+          style={[
+            estilos.texto,
+            texto === '' ? estilos.apoio : estilos.anotacao,
+            sobre && comoLink && registroSobOMouse,
+          ]}
         >
           {texto === '' ? textoSemAnotacao : texto}
         </Text>

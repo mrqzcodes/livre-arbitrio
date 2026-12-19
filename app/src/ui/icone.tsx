@@ -1,47 +1,47 @@
-import {
-  AlertCircle,
-  BookOpen,
-  Calendar,
-  Briefcase,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  CircleCheck,
-  CircleMinus,
-  ChevronRight,
-  ChevronUp,
-  Coins,
-  Download,
-  GraduationCap,
-  Headset,
-  Heart,
-  Hourglass,
-  Eye,
-  File,
-  Flame,
-  Info,
-  Landmark,
-  Layers,
-  Lock,
-  LockOpen,
-  Menu,
-  Pencil,
-  Plus,
-  Scale,
-  Share,
-  Shield,
-  Users,
-  Smartphone,
-  SquarePlus,
-  Sun,
-  Trash2,
-  Upload,
-  X,
-} from 'lucide-react-native';
+import AlertCircle from 'lucide-react-native/icons/alert-circle';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import Calendar from 'lucide-react-native/icons/calendar';
+import Briefcase from 'lucide-react-native/icons/briefcase';
+import Check from 'lucide-react-native/icons/check';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
+import CircleMinus from 'lucide-react-native/icons/circle-minus';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import ChevronUp from 'lucide-react-native/icons/chevron-up';
+import Coins from 'lucide-react-native/icons/coins';
+import Download from 'lucide-react-native/icons/download';
+import GraduationCap from 'lucide-react-native/icons/graduation-cap';
+import Headset from 'lucide-react-native/icons/headset';
+import Heart from 'lucide-react-native/icons/heart';
+import Hourglass from 'lucide-react-native/icons/hourglass';
+import Eye from 'lucide-react-native/icons/eye';
+import File from 'lucide-react-native/icons/file';
+import Flame from 'lucide-react-native/icons/flame';
+import Info from 'lucide-react-native/icons/info';
+import Landmark from 'lucide-react-native/icons/landmark';
+import Layers from 'lucide-react-native/icons/layers';
+import Lock from 'lucide-react-native/icons/lock';
+import LockOpen from 'lucide-react-native/icons/lock-open';
+import Menu from 'lucide-react-native/icons/menu';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Plus from 'lucide-react-native/icons/plus';
+import Scale from 'lucide-react-native/icons/scale';
+import Share from 'lucide-react-native/icons/share';
+import Shield from 'lucide-react-native/icons/shield';
+import Users from 'lucide-react-native/icons/users';
+import Smartphone from 'lucide-react-native/icons/smartphone';
+import SquarePlus from 'lucide-react-native/icons/square-plus';
+import Sun from 'lucide-react-native/icons/sun';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import Upload from 'lucide-react-native/icons/upload';
+import Xis from 'lucide-react-native/icons/x';
 import Svg, { Path } from 'react-native-svg';
 
 // Ícones da Lucide (licença ISC), traço de contorno. Lazer usa o sol
 // (decisão de Eli em 24/11). Só os do guia (p. 6) e os que os componentes usam.
+// Cada ícone vem do próprio arquivo: o índice do pacote leva os mais de 2 mil
+// desenhos para o app publicado.
 const icones = {
   diario: BookOpen,
   calendario: Calendar,
@@ -50,7 +50,7 @@ const icones = {
   cadeadoAberto: LockOpen,
   sol: Sun,
   marcado: Check,
-  fechar: X,
+  fechar: Xis,
   apagar: Trash2,
   informacao: Info,
   alerta: AlertCircle,

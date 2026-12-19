@@ -10,7 +10,11 @@ import {
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import {
+  estiloDeFoco,
+  semAnelDoNavegador,
+  useInteracao,
+} from '../../ui/interacao';
 import { useLayoutDeCelular } from '../../ui/layout';
 import {
   ehIphoneNoSafari,
@@ -200,7 +204,7 @@ export function TelaInstalar() {
           ref={painel}
           {...({ tabIndex: -1 } as object)}
           // Sem contorno no foco por código: o painel não é um controle.
-          style={{ outlineWidth: 0 }}
+          style={semAnelDoNavegador}
         >
           {aceito ? (
             // Aceito ou `appinstalled` (decisão do Eli, 17/12/2026, na #42).

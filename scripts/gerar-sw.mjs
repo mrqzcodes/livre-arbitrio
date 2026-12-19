@@ -44,6 +44,18 @@ export function caminhoPublico(arquivoRelativo) {
   return new URL(`/${limpo}`, 'https://x.invalid').pathname;
 }
 
+// Publicados, mas fora do cache: a pessoa nunca usa, e cada um pesaria na
+// primeira visita. O catálogo só existe em desenvolvimento; o mapa de rotas e
+// as imagens são do expo-router; as licenças das fontes só precisam estar no
+// site.
+const foraDoCache = [
+  /^catalogo\.html$/,
+  /^_expo\/static\/js\/web\/catalogo-[^/]+\.js$/,
+  /^_sitemap\.html$/,
+  /^assets\/_node_modules\/expo-router\//,
+  /^fontes\/OFL-[^/]+\.md$/,
+];
+
 // Arquivos do build que o service worker guarda, e a versão do conjunto
 // (hash do nome e do conteúdo de cada um).
 export function listaDoDist(dist) {
@@ -61,7 +73,10 @@ export function listaDoDist(dist) {
         basename(caminhoRelativo) !== '.routes.json' &&
         !caminhoRelativo.startsWith(
           '(',
-        ) /* grupo de rotas do Expo Router: cópia sem URL própria */,
+        ) /* grupo de rotas do Expo Router: cópia sem URL própria */ &&
+        !foraDoCache.some((padrao) =>
+          padrao.test(caminhoRelativo.split(sep).join('/')),
+        ),
     )
     .sort();
   for (const caminhoRelativo of ordenados) {
@@ -88,7 +103,13 @@ self.addEventListener('install', (evento) => {
       .then((cache) =>
         Promise.all(
           ARQUIVOS.map((caminho) =>
-            fetch(new Request(caminho, { cache: 'reload' })).then(
+            // As fontes são immutable no vercel.json: a que a página acabou de
+            // baixar serve, sem baixar de novo.
+            fetch(
+              new Request(caminho, {
+                cache: /^\\/fontes\\//.test(caminho) ? 'default' : 'reload',
+              }),
+            ).then(
               (resposta) => {
                 if (!resposta.ok || resposta.redirected) {
                   throw new Error('falha');

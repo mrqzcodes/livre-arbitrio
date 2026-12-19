@@ -4,7 +4,7 @@ import {
 } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 import { cores } from '../ui/tokens';
-import { cssDasFontes } from '../ui/fontes';
+import { caminhosDasFontes, cssDasFontes } from '../ui/fontes';
 import { cssDoTema, scriptDoTema } from '../ui/tema-inicial';
 
 export default function Raiz({ children }: PropsWithChildren) {
@@ -20,6 +20,8 @@ export default function Raiz({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
+        {/* Cor da barra do navegador. Valem assim só sem JavaScript: o
+            scriptDoTema e o ProvedorDeTema gravam nas duas a cor do tema ativo. */}
         <meta
           name="theme-color"
           content={cores.claro.fundo}
@@ -34,6 +36,15 @@ export default function Raiz({ children }: PropsWithChildren) {
         <link rel="icon" href="/icones/favicon.svg" type="image/svg+xml" />
         <link rel="icon" href="/icones/favicon.ico" sizes="48x48" />
         <link rel="apple-touch-icon" href="/icones/apple-touch-icon-180.png" />
+        {/* Mesma URL do @font-face e com crossorigin, que toda fonte exige: sem
+            isso o navegador baixaria o arquivo duas vezes. */}
+        <link
+          rel="preload"
+          href={caminhosDasFontes.serifadaNormal}
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
         <script dangerouslySetInnerHTML={{ __html: scriptDoTema }} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: cssDoTema }} />

@@ -7,6 +7,7 @@ import { Bateria } from '../../ui/bateria';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone } from '../../ui/icone';
+import { semAnelDoNavegador } from '../../ui/interacao';
 import { useLayoutDeCelular } from '../../ui/layout';
 import { Logo } from '../../ui/logo';
 import { useTema } from '../../ui/tema';
@@ -192,7 +193,7 @@ export function TelaBoasVindas({ repositorio }: Props) {
             style={[
               estilos.titulo,
               !celular && estilos.tituloNoComputador,
-              web ? { outlineWidth: 0 } : null,
+              web ? semAnelDoNavegador : null,
             ]}
           >
             {textos.titulo}

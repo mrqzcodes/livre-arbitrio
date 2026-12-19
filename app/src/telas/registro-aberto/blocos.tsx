@@ -15,6 +15,7 @@ import { Icone, type NomeDoIcone } from '../../ui/icone';
 import {
   estiloDeFoco,
   registroSobOMouse,
+  semAnelDoNavegador,
   useInteracao,
 } from '../../ui/interacao';
 import { useLayoutDeCelular } from '../../ui/layout';
@@ -140,7 +141,7 @@ export function TituloDaPagina({ texto, refocar }: PropsDoTituloDaPagina) {
         estilos.titulo,
         !celular && estilos.tituloNoComputador,
         // O título não é controle: sem contorno no foco por código.
-        { outlineWidth: 0 },
+        semAnelDoNavegador,
       ]}
     >
       {texto}

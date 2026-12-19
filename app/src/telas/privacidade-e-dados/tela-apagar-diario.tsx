@@ -7,10 +7,13 @@ import { Botao } from '../../ui/botao';
 import { CampoDeTexto } from '../../ui/campo-de-texto';
 import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
+import { estiloDeFoco, useInteracao } from '../../ui/interacao';
 import { useLayoutDeCelular } from '../../ui/layout';
+import { useTema } from '../../ui/tema';
 import {
   espaco,
   familiaDeFonte,
+  raio,
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
@@ -31,6 +34,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     },
     textoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
     link: {
+      borderRadius: raio.media,
       color: paleta.acaoSecundaria,
       textDecorationLine: 'underline',
     },
@@ -48,6 +52,29 @@ type Props = {
 // A palavra vale com maiúsculas ou minúsculas e sem espaços nas pontas (D-06).
 export const palavraConfere = (digitado: string) =>
   digitado.trim().toLocaleUpperCase('pt-BR') === textos.palavraDeConfirmacao;
+
+// "exporte o diário", no meio da frase. Com o apagamento em andamento, não navega.
+function LinkParaExportar({ parado }: { parado: () => boolean }) {
+  const estilos = useEstilos();
+  const { cores } = useTema();
+  const { focado, sobre, eventos } = useInteracao();
+  return (
+    <Link
+      href={rotasDePrivacidade.exportar as Href}
+      {...eventos}
+      onPress={(evento) => {
+        if (parado()) evento.preventDefault();
+      }}
+      style={[
+        estilos.link,
+        sobre && { color: cores.texto },
+        estiloDeFoco(cores, focado),
+      ]}
+    >
+      {textos.copiaLink}
+    </Link>
+  );
+}
 
 // Apagar o diário inteiro (PD-05; D-06). Depois de apagar, só liga o aviso: o
 // portão do layout mostra as boas-vindas (D-07); a tela não navega.
@@ -117,15 +144,7 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
       </View>
       <Text style={estiloDoTexto}>
         {textos.copiaAntes}
-        <Link
-          href={rotasDePrivacidade.exportar as Href}
-          style={estilos.link}
-          onPress={(evento) => {
-            if (emAndamento.current) evento.preventDefault();
-          }}
-        >
-          {textos.copiaLink}
-        </Link>
+        <LinkParaExportar parado={() => emAndamento.current} />
         {textos.copiaDepois}
       </Text>
       <CampoDeTexto

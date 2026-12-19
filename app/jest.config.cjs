@@ -2,8 +2,8 @@
 // os de acessibilidade (*.web.test.tsx) rodam no DOM, onde o axe consegue ler.
 // A Lucide aponta para .mjs na condição "react-native"; o Jest usa a versão CJS.
 const mapaDaLucide = {
-  '^lucide-react-native$':
-    '<rootDir>/../node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
+  '^lucide-react-native/icons/(.*)$':
+    '<rootDir>/../node_modules/lucide-react-native/dist/cjs/icons/$1.js',
 };
 
 module.exports = {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 import { Botao, BotaoDeIcone } from './botao';
+import { semAnelDoNavegador } from './interacao';
 import { JanelaDeDialogo } from './janela-de-dialogo';
 import { useLayoutDeCelular } from './layout';
 import { useTema } from './tema';
@@ -148,7 +149,7 @@ function TituloDaLista({ titulo }: { titulo: string }) {
         fontFamily: familiaDeFonte.serifada,
         fontSize: tamanhoDeTexto.tituloDeSecao.celular,
         fontWeight: '700',
-        outlineWidth: 0,
+        ...semAnelDoNavegador,
       }}
     >
       {titulo}

@@ -1,6 +1,6 @@
 # D-02 · Seletores do registro
 
-> **Substituído em parte em 18/12/2026 (F1, RD-00):** pilares, partes, emoções, intensidade e prazo passam a ficar na página do passo Marcar, sem Confirmar. Este desenho fica como histórico. Ver `../redesenho/LEIAME.md`.
+> **Substituído em parte em 18/12/2026 (F1, RD-00):** pilares, partes, emoções, intensidade e prazo passam a ficar na página do passo Marcar, sem Confirmar. A seleção das partes segue o desenho aprovado em 18/12/2026, `../redesenho/partes.html`. Este desenho fica como histórico. Ver `../redesenho/LEIAME.md`.
 
 Situação: aprovado por Eli em 02/12/2026. Prancha no projeto do claude.ai: "Livre Arbítrio — D-02 Seletores do registro".
 

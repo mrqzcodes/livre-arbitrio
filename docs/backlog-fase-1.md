@@ -70,7 +70,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 | Etapa | O que entrega | Tarefas |
 | --- | --- | --- |
 | 0 · Fundação | Repositório, CI, app Expo publicado, tokens, fontes, componentes base, bateria, navegação e PWA | F0-01 a F0-10 |
-| 1a · App sem IA | Registrar, Meu diário, escolhas e retornos, pilares, modo vitrine, privacidade e dados, primeiro uso e qualidade; redesenho do frontend (18/12/2026) | R, DA, RG, MD, ER, PV, PD, PU, QA e RD-00 a RD-09 |
+| 1a · App sem IA | Registrar, Meu diário, escolhas e retornos, pilares, modo vitrine, privacidade e dados, primeiro uso e qualidade; redesenho do frontend (18/12/2026) | R, DA, RG, MD, ER, PV, PD, PU, QA e RD-00 a RD-10 |
 | 1b · IA e lembretes | API, leituras pela IA, consentimento, limites e notificações | B-01 a B-10 (épicos) |
 | Fora do código | Desenhos, textos, teste da IA e revisão jurídica | D-01 a D-11, C-01 a C-05, IA-01 a IA-05 e J-01 |
 
@@ -81,7 +81,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 3. **Regras e dados**, que podem começar logo depois de F0-01: R-01 a R-10 e DA-01 a DA-03.
 4. **Telas da 1a**, na ordem do fluxo principal: registrar (RG), Meu diário (MD), pilares e vitrine (PV), escolhas e retornos (ER), privacidade e dados (PD), primeiro uso e estados vazios (PU). Cada tela começa quando o desenho dela estiver aprovado.
 5. **Qualidade (QA)** no fim da 1a.
-   - **Redesenho do frontend (RD-00 a RD-09), aprovado em 18/12/2026:** substitui, onde diverge, o que as telas acima descrevem. Ordem e dependências na seção "Redesenho do frontend"; tabelas em `desenhos/redesenho/LEIAME.md`.
+   - **Redesenho do frontend (RD-00 a RD-10), aprovado em 18/12/2026:** substitui, onde diverge, o que as telas acima descrevem. Ordem e dependências na seção "Redesenho do frontend"; tabelas em `desenhos/redesenho/LEIAME.md`.
 6. **Etapa 1b** depois do teste da IA (IA-01 a IA-05). A abertura ao público depende da revisão jurídica (J-01).
 
 ## Etapa 0 · Fundação
@@ -561,7 +561,7 @@ Pronto quando:
 
 O Eli aprovou, inteira, a proposta de nova versão do frontend e pediu mais transições (Lista e Calendário; na Evolução, números que contam e barra que anda). Tabelas de mudanças (N1 a N3, V1 a V5, F1, F2, P1, C1 e T1), tabela de movimento (tempos e curvas aprovados pelo Eli em 18/12/2026; os critérios abaixo apontam para ela, sem repetir valores), o que não se move, o que fica igual e o protótipo: `desenhos/redesenho/LEIAME.md`. As tarefas abaixo substituem, onde divergem, o que MD-01 a MD-04, RG, PV e o menu do F0-08 descrevem; essas tarefas ficam como histórico.
 
-Ordem de entrega: 1. RD-01, teste do Reanimated (política de segurança, peso e hidratação); 2. RD-02, tipografia, estados de toque e foco, áreas seguras; 3. RD-03, barra inferior e área Evolução; 4. RD-04 e RD-05, diário e Evolução; 5. RD-06, registro em três passos e rascunho em memória; 6. RD-07, RD-08 e RD-09, guardado, Pilares, Escolhas e as três colunas do computador. A RD-01 corre em paralelo com a RD-00.
+Ordem de entrega: 1. RD-01, teste do Reanimated (política de segurança, peso e hidratação); 2. RD-02, tipografia, estados de toque e foco, áreas seguras; 3. RD-03, barra inferior e área Evolução; 4. RD-04 e RD-05, diário e Evolução; 5. RD-06, registro em três passos e rascunho em memória; 6. RD-07, RD-08 e RD-09, guardado, Pilares, Escolhas e as três colunas do computador. A RD-01 corre em paralelo com a RD-00. A RD-10 não depende de nenhuma outra.
 
 Decisão do Eli (18/12/2026): no celular, a faixa compacta das baterias sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine. No computador, nada muda quanto à faixa. Entra na RD-03.
 
@@ -608,6 +608,7 @@ Pronto quando:
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+- [ ] Setas do teclado trocam a opção nos grupos de escolha única (Semana/Mês, Lista/Calendário, prazo). Acrescentado em 18/12/2026, correções da auditoria autorizadas pelo Eli.
 
 #### RD-03 · Barra inferior no celular e Evolução como área
 **Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-02 (#278) · **Issue:** #279
@@ -644,6 +645,7 @@ Pronto quando:
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+- [ ] O conteúdo não salta ao carregar: com 200 registros e um retorno pendente, o índice de deslocamento (CLS) fica abaixo de 0,1 em 390 e 1280 px. Hoje chega a 0,56. Acrescentado em 18/12/2026, correções da auditoria autorizadas pelo Eli.
 
 #### RD-05 · Evolução: números que contam e barras que andam
 **Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-03 (#279) · **Issue:** #281
@@ -680,6 +682,7 @@ Pronto quando:
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+- [ ] As partes abrem no painel abaixo do pilar tocado, com título, instrução, caixas de marcar e ajuda, em 320, 390 e 1280 px, nos dois temas. Desenho aprovado pelo Eli em 18/12/2026: `desenhos/redesenho/partes.html` (versão "Corrigido"), que vale sobre o `index.html` nesse ponto.
 
 #### RD-07 · Registro guardado e o nível que assenta
 **Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-04 (#280), RD-06 (#282) · **Issue:** #283
@@ -708,6 +711,7 @@ Pronto quando:
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+- [ ] Escolhas e retornos só desenha o que está perto da tela, como a Linha do tempo. Com 5.000 registros, hoje são 31.586 elementos na página. Acrescentado em 18/12/2026, correções da auditoria autorizadas pelo Eli.
 
 #### RD-09 · Computador: lista e registro lado a lado
 **Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-04 (#280) · **Issue:** #285
@@ -724,6 +728,23 @@ Pronto quando:
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
 
+#### RD-10 · Correções da auditoria que não mudam o visual
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** nada · **Issue:** #288
+
+Correções da auditoria de 18/12/2026 que não mudam o visual aprovado. Autorizadas pelo Eli em 18/12/2026 ("pode corrigir").
+
+Pronto quando:
+- [ ] O app publicado contém só os ícones da Lucide que usa. Hoje leva 2.152 módulos (2,29 MB brutos, cerca de 235 KB em gzip) e usa 38. Os ícones continuam idênticos.
+- [ ] O cache offline não guarda arquivos que a pessoa nunca usa: o catálogo de desenvolvimento e as imagens internas do expo-router. As licenças OFL continuam publicadas. O app abre e funciona offline depois da primeira visita.
+- [ ] A fonte principal (Source Serif 4 romana) é pré-carregada e baixada uma só vez.
+- [ ] A cor da barra do navegador (`theme-color`) acompanha o tema escolhido no app, e não só o do aparelho.
+- [ ] O foco do teclado mostra um só anel, o do sistema. Hoje `outlineWidth: 0` não apaga o do navegador em 8 pontos: `campo-de-texto`, `titulo-da-area`, `lista-de-selecao`, `tela-boas-vindas`, `pedido-do-retorno`, `registro-aberto/blocos`, `tela-do-modo-vitrine` e `tela-instalar`. Nenhum controle fica sem foco visível.
+- [ ] O PR traz o peso antes e depois, em bruto e gzip.
+- [ ] Capturas iguais às da `dev`, com a seção "Conferência visual" no PR.
+- [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
+
+Fora do escopo: qualquer mudança visível, texto novo e as telas do redesenho.
+
 ## Desenho e textos (no projeto do claude.ai)
 
 Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
@@ -731,7 +752,7 @@ Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
 | ID | O que | Quem | Bloqueia |
 | --- | --- | --- | --- |
 | D-01 | Logo em vetor com a bifurcação e a sigla L.A embaixo (27/11), com versão para o modo escuro e o encaixe no cabeçalho do celular, no menu lateral e na faixa das baterias; símbolo isolado e ilustração do caderno em vetor; ícones do app com o símbolo (192 px, 512 px e adaptável) | Claude desenha; Eli aprova | F0-08, F0-09, MD-01 |
-| D-02 | Seletores do registro: pilar e parte, emoções e intensidade (em 18/12/2026, F1: passam para a página do passo Marcar, sem Confirmar; RD-06) | Claude desenha; Eli aprova | RG-01, RG-02 |
+| D-02 | Seletores do registro: pilar e parte, emoções e intensidade (em 18/12/2026, F1: passam para a página do passo Marcar, sem Confirmar; RD-06; seleção das partes: `desenhos/redesenho/partes.html`) | Claude desenha; Eli aprova | RG-01, RG-02 |
 | D-03 | Registro aberto, com apagar | Claude desenha; Eli aprova | MD-02 |
 | D-04 | Escolhas e retornos: área, responder o retorno, retorno antes do prazo e prazo vencido | Claude desenha; Eli aprova | ER-02, ER-03 |
 | D-05 | Menu aberto no celular (em 18/12/2026, N1: barra inferior e Mais; RD-03) | Claude desenha; Eli aprova | F0-08 |

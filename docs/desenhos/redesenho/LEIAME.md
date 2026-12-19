@@ -1,6 +1,6 @@
 # Redesenho do frontend (RD)
 
-Situação: **aprovado inteiro por Eli em 18/12/2026**, mais o pedido de transições (troca entre Lista e Calendário; na Evolução, números que contam e barra que anda para o verde ou para o vermelho). Registrado na RD-00 (#276). As tarefas de código são a RD-01 a RD-09 (#277 a #285), em "Redesenho do frontend" no `backlog-fase-1.md`.
+Situação: **aprovado inteiro por Eli em 18/12/2026**, mais o pedido de transições (troca entre Lista e Calendário; na Evolução, números que contam e barra que anda para o verde ou para o vermelho). Registrado na RD-00 (#276). As tarefas de código são a RD-01 a RD-10 (#277 a #285 e #288), em "Redesenho do frontend" no `backlog-fase-1.md`.
 
 ## Arquivos
 
@@ -80,6 +80,7 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
 
 - **Faixa compacta das baterias (Eli, 18/12/2026):** no celular, a faixa sai de Escolhas e retornos, Leituras e Pilares; as baterias ficam no Diário e no Modo vitrine. No computador, nada muda quanto à faixa. Substitui, no celular, a decisão de 05/12 (#157, decisão 18). Entra na RD-03.
 - **V5 no Modo vitrine (Eli, 18/12/2026):** a onda também descansa após cerca de 5 s ao abrir o Modo vitrine; a alternativa de mantê-la contínua ali foi descartada. A linha V5 da tabela de mudanças fica como foi aprovada, com a alternativa que ela cita. O critério está na RD-08.
+- **Seleção das partes do pilar (Eli, 18/12/2026, "o novo desenho está aprovado"):** vale para o passo Marcar, do registro e do retorno. Ao tocar num pilar, as partes abrem logo abaixo da linha dele, num painel na cor `painel` com uma ponta voltada para o pilar; o pilar aberto fica com contorno mais forte; só um pilar fica aberto por vez, e tocar de novo fecha. O painel tem o título visível "Partes de <nome do pilar>", a instrução "Marque uma ou mais partes." e uma linha por parte, com caixa de marcar, nome e o texto de ajuda do catálogo. Os pilares continuam em botões arredondados, e as partes marcadas aparecem no botão quando ele fecha ("Trabalho: Carreira, Expectativas"). Leitor de tela: o grupo recebe o nome do título, cada parte é uma caixa de marcar e o botão do pilar informa se está aberto. Abertura de 360 a 380 ms, como na tabela de movimento; com "reduzir movimento", estado final na hora. O que se perde: o painel ocupa mais altura, e as emoções descem enquanto ele está aberto. Arquivos: `partes.html` (a versão aprovada é a "Corrigido") e `partes.png`. **Na seleção das partes, `partes.html` vale sobre `index.html`.**
 
 ## Tarefas
 
@@ -97,5 +98,6 @@ Ordem de entrega: 1. teste do Reanimated (política de segurança, peso e hidrat
 | RD-07 | #283 | Registro guardado, volta ao diário e apagar |
 | RD-08 | #284 | P1, Escolhas ligadas ao retorno, Modo vitrine |
 | RD-09 | #285 | C1, registro ao lado da lista |
+| RD-10 | #288 | Correções da auditoria de 18/12/2026 que não mudam o visual (não depende de nenhuma outra) |
 
 A T1 (textos novos) entra nas tarefas que usam cada texto. A ligação de cada texto a uma tarefa, e a das linhas de movimento acima, é do Claude Code e não vem da tabela aprovada.

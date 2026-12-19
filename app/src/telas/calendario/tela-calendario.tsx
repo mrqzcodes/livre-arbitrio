@@ -79,6 +79,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       height: alvoMinimo,
       alignItems: 'center',
       justifyContent: 'center',
+      borderRadius: raio.media,
     },
     botaoDoMes: {
       minHeight: alvoMinimo,

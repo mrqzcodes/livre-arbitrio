@@ -1,0 +1,307 @@
+// RD-02: áreas seguras, realce de toque, duas vozes de fonte e estados de toque
+// no Chromium real, com a CSP publicada (o apoio reprova qualquer violação).
+import { expect, test } from './apoio.mjs';
+import {
+  entrarPeloComecar,
+  fixarDataEHora,
+  fusoDosTestes,
+  guardarRegistro,
+  preencherRegistro,
+} from './passos.mjs';
+
+test.use(fusoDosTestes);
+
+const anotacao = 'Caminhei no intervalo do trabalho.';
+const escolha = {
+  texto: anotacao,
+  pilar: 'Lazer',
+  parte: 'Descanso',
+  emocao: 'Calma',
+  prazo: '7 dias',
+};
+
+// Recorte da câmera e barra de gestos, como num celular com o app instalado.
+const simularRecorte = async (pagina, insets) =>
+  (await pagina.context().newCDPSession(pagina)).send(
+    'Emulation.setSafeAreaInsetsOverride',
+    { insets },
+  );
+
+// Controles com alguma parte visível fora da área segura. O que rola conta só
+// até onde o contêiner o mostra.
+const foraDaAreaSegura = (pagina, insets) =>
+  pagina.evaluate((bordas) => {
+    const fora = [];
+    for (const controle of document.querySelectorAll(
+      'a[href], button, input, textarea, [role="checkbox"], [role="radio"], [role="switch"], [role="link"]',
+    )) {
+      const visivel = controle.getBoundingClientRect().toJSON();
+      for (let pai = controle.parentElement; pai; pai = pai.parentElement) {
+        if (getComputedStyle(pai).overflowY === 'visible') continue;
+        const caixa = pai.getBoundingClientRect();
+        visivel.top = Math.max(visivel.top, caixa.top);
+        visivel.bottom = Math.min(visivel.bottom, caixa.bottom);
+        visivel.left = Math.max(visivel.left, caixa.left);
+        visivel.right = Math.min(visivel.right, caixa.right);
+      }
+      if (visivel.bottom <= visivel.top || visivel.right <= visivel.left)
+        continue;
+      if (
+        visivel.top < bordas.top ||
+        visivel.left < bordas.left ||
+        visivel.bottom > innerHeight - bordas.bottom ||
+        visivel.right > innerWidth - bordas.right
+      )
+        fora.push(controle.getAttribute('aria-label') ?? controle.textContent);
+    }
+    return fora;
+  }, insets);
+
+for (const { nome, janela, insets } of [
+  {
+    nome: 'celular em pé',
+    janela: { width: 390, height: 844 },
+    insets: { top: 59, bottom: 34, left: 0, right: 0 },
+  },
+  {
+    nome: 'celular deitado',
+    janela: { width: 844, height: 390 },
+    insets: { top: 0, bottom: 21, left: 59, right: 59 },
+  },
+  {
+    nome: 'duas colunas',
+    janela: { width: 1280, height: 800 },
+    insets: { top: 24, bottom: 20, left: 30, right: 30 },
+  },
+]) {
+  test(`${nome}: nenhum controle fica sob o recorte nem sob a barra de gestos`, async ({
+    page: pagina,
+  }) => {
+    await pagina.setViewportSize(janela);
+    await simularRecorte(pagina, insets);
+    const conferir = async (tela) =>
+      expect
+        .poll(() => foraDaAreaSegura(pagina, insets), { message: tela })
+        .toEqual([]);
+    await pagina.goto('/');
+    await expect(pagina.locator('meta[name="viewport"]')).toHaveAttribute(
+      'content',
+      /viewport-fit=cover/,
+    );
+    const comecar = pagina.getByRole('button', { name: 'Começar' });
+    await expect(comecar).toBeVisible();
+    await conferir('boas-vindas');
+    // Controle: a medida enxerga quem está fora.
+    await pagina.evaluate(() => {
+      const intruso = document.body.appendChild(
+        document.createElement('button'),
+      );
+      intruso.id = 'intruso';
+      intruso.textContent = 'intruso';
+      intruso.style.position = 'fixed';
+      intruso.style.bottom = '0';
+      intruso.style.left = '0';
+    });
+    expect(await foraDaAreaSegura(pagina, insets)).toContain('intruso');
+    await pagina.evaluate(() => document.getElementById('intruso').remove());
+
+    await comecar.click();
+    await expect(
+      pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
+    ).toBeVisible();
+    await conferir('Meu diário');
+    if (janela.width < 960) {
+      await pagina.getByRole('button', { name: 'Abrir menu' }).click();
+      await conferir('menu aberto');
+      await pagina.keyboard.press('Escape');
+    }
+    await pagina.getByRole('button', { name: 'Novo registro' }).click();
+    await conferir('Novo registro');
+    await pagina.getByRole('button', { name: /^Emoções/ }).click();
+    await expect(
+      pagina.getByRole('button', { name: 'Confirmar' }),
+    ).toBeVisible();
+    await conferir('lista de emoções');
+    await pagina.goto('/modo-vitrine');
+    await expect(
+      pagina.getByRole('button', { name: 'Sair do modo vitrine' }),
+    ).toBeVisible();
+    await conferir('modo vitrine');
+    // O fundo cobre a janela inteira, por trás do recorte.
+    expect(
+      await pagina.getByRole('main').evaluate((principal) => {
+        const caixa = principal.getBoundingClientRect();
+        return [caixa.top, caixa.left, caixa.right, caixa.bottom];
+      }),
+    ).toEqual([0, 0, janela.width, janela.height]);
+  });
+}
+
+test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', async ({
+  page: pagina,
+  context: contexto,
+}) => {
+  test.setTimeout(90_000);
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  await fixarDataEHora(contexto, '2026-12-01T12:00:00-03:00');
+
+  // Textos da tela, separados pela fonte; os títulos à parte.
+  const conferir = async (tela, comSerifa = []) => {
+    const lidos = await pagina.evaluate(() => {
+      const textos = { titulosSemSerifa: [], serifadosForaDeTitulo: [] };
+      const andar = document.createTreeWalker(
+        document.body,
+        NodeFilter.SHOW_TEXT,
+      );
+      for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+        const texto = no.textContent.trim();
+        const pai = no.parentElement;
+        if (!texto || pai.closest('script, style, noscript')) continue;
+        const serifado =
+          getComputedStyle(pai).fontFamily.startsWith('"Source Serif 4"');
+        const titulo = Boolean(pai.closest('h1, h2, h3, [role="heading"]'));
+        if (titulo && !serifado) textos.titulosSemSerifa.push(texto);
+        if (!titulo && serifado) textos.serifadosForaDeTitulo.push(texto);
+      }
+      return textos;
+    });
+    expect.soft(lidos.titulosSemSerifa, `${tela}: títulos`).toEqual([]);
+    expect
+      .soft(
+        [...new Set(lidos.serifadosForaDeTitulo)].filter(
+          (texto) => !comSerifa.some((padrao) => padrao.test(texto)),
+        ),
+        `${tela}: interface com serifa`,
+      )
+      .toEqual([]);
+    for (const padrao of comSerifa)
+      expect
+        .soft(
+          lidos.serifadosForaDeTitulo.some((texto) => padrao.test(texto)),
+          `${tela}: falta serifa em ${padrao}`,
+        )
+        .toBe(true);
+  };
+  const daPessoa = /^“?Caminhei no intervalo do trabalho\.”?$/;
+  const daBateria = /^(Leve|Pesado) (\d+%|—)$/;
+
+  await pagina.goto('/');
+  await expect(pagina.getByRole('button', { name: 'Começar' })).toBeVisible();
+  await conferir('boas-vindas', [
+    /^(Registros|Baterias|Escolhas e retornos|Neste aparelho)$/,
+  ]);
+  await entrarPeloComecar(pagina);
+  await conferir('Meu diário vazio', [daBateria]);
+
+  await preencherRegistro(pagina, escolha);
+  await conferir('revisão', [daPessoa]);
+  await pagina.goto('/meu-diario');
+  await guardarRegistro(pagina, escolha);
+  await guardarRegistro(pagina, {
+    ...escolha,
+    texto: '',
+    emocao: 'Raiva',
+    prazo: undefined,
+  });
+  await pagina.goto('/meu-diario/linha-do-tempo');
+  await expect(pagina.getByText(anotacao)).toBeVisible();
+  await conferir('linha do tempo', [daPessoa, daBateria]);
+  await pagina.goto('/meu-diario/calendario');
+  await expect(pagina.getByText('Dezembro de 2026')).toBeVisible();
+  await conferir('calendário', [daPessoa, daBateria]);
+  await pagina.goto('/escolhas-e-retornos');
+  const ligacao = pagina.getByRole('link', { name: /Retorno em/ });
+  await expect(ligacao).toBeVisible();
+  await conferir('escolhas e retornos', [daPessoa]);
+  await ligacao.click();
+  await expect(
+    pagina.getByRole('button', { name: 'Apagar registro' }),
+  ).toBeVisible();
+  await conferir('registro aberto', [daPessoa]);
+  for (const rota of [
+    '/pilares',
+    '/leituras',
+    '/privacidade-e-dados',
+    '/privacidade-e-dados/exportar',
+    '/privacidade-e-dados/importar',
+    '/privacidade-e-dados/instalar',
+    '/privacidade-e-dados/apagar',
+  ]) {
+    await pagina.goto(rota);
+    await expect(
+      pagina.getByRole('heading', { level: 1 }).first(),
+    ).toBeVisible();
+    await conferir(rota);
+  }
+});
+
+const escalaDe = (controle) =>
+  controle.evaluate(
+    (elemento) =>
+      Math.round(new DOMMatrix(getComputedStyle(elemento).transform).a * 100) /
+      100,
+  );
+
+test('o botão encolhe ao toque, e para de encolher quando "reduzir movimento" liga com o app aberto', async ({
+  page: pagina,
+}) => {
+  await entrarPeloComecar(pagina);
+  const botao = pagina.getByRole('button', { name: 'Novo registro' });
+  // Sem o realce de toque do navegador.
+  await expect(botao).toHaveCSS(
+    '-webkit-tap-highlight-color',
+    'rgba(0, 0, 0, 0)',
+  );
+  await botao.hover();
+  await pagina.mouse.down();
+  await expect.poll(() => escalaDe(botao)).toBe(0.94);
+  // Solta fora do botão: volta ao tamanho e não abre o Novo registro.
+  await pagina.mouse.move(0, 0);
+  await pagina.mouse.up();
+  await expect.poll(() => escalaDe(botao)).toBe(1);
+
+  await pagina.emulateMedia({ reducedMotion: 'reduce' });
+  await botao.hover();
+  await pagina.mouse.down();
+  await expect(botao).toHaveCSS('opacity', '0.8');
+  expect(await escalaDe(botao)).toBe(1);
+  await pagina.mouse.move(0, 0);
+  await pagina.mouse.up();
+});
+
+test('mouse por cima sublinha o registro na lista; a seta troca o período da Evolução', async ({
+  page: pagina,
+}) => {
+  await entrarPeloComecar(pagina);
+  await guardarRegistro(pagina, escolha);
+  await pagina.goto('/meu-diario/linha-do-tempo');
+  const texto = pagina.getByText(anotacao);
+  await expect(texto).toHaveCSS('text-decoration-line', 'none');
+  await texto.hover();
+  await expect(texto).toHaveCSS('text-decoration-line', 'underline');
+  await expect(texto).toHaveCSS('text-underline-offset', '4px');
+
+  await pagina.goto('/meu-diario/evolucao');
+  const semana = pagina.getByRole('radio', { name: 'Semana' });
+  const mes = pagina.getByRole('radio', { name: 'Mês' });
+  await semana.focus();
+  await pagina.keyboard.press('ArrowRight');
+  await expect(mes).toBeFocused();
+  await expect(mes).toBeChecked();
+  await expect(semana).not.toBeChecked();
+});
+
+test('o link "exporte o diário", no meio da frase, usa o anel do app', async ({
+  page: pagina,
+}) => {
+  await entrarPeloComecar(pagina);
+  await pagina.goto('/privacidade-e-dados/apagar');
+  const link = pagina.getByRole('link', { name: 'exporte o diário' });
+  await link.focus();
+  // Focado por código não conta como teclado: sai e volta pelo Tab.
+  await pagina.keyboard.press('Tab');
+  await pagina.keyboard.press('Shift+Tab');
+  await expect(link).toBeFocused();
+  await expect(link).toHaveCSS('outline', /solid 2px/);
+  await expect(link).toHaveCSS('outline-offset', '2px');
+});

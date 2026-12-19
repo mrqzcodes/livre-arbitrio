@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -15,8 +16,10 @@ import {
   cspDoDist,
   erroDeBundle,
   erroDeCacheDoSw,
+  erroDeCatalogo,
   erroDeRaiz,
   errosDoSw,
+  marcaDoCatalogo,
   montarCsp,
   paginasSemConteudoEstatico,
   textosInline,
@@ -216,6 +219,32 @@ function criarDist() {
   );
   return { dist, caminhoJson };
 }
+
+test('o catálogo de desenvolvimento no dist reprova o build', () => {
+  const { dist, caminhoJson } = criarDist();
+  assert.equal(erroDeCatalogo(dist), undefined);
+  mkdirSync(join(dist, '_expo'));
+  writeFileSync(
+    join(dist, '_expo', 'catalogo-abc.js'),
+    `children:"${marcaDoCatalogo}"`,
+  );
+  assert.match(erroDeCatalogo(dist), /catálogo/);
+  assert.ok(
+    verificar(dist, caminhoJson).some((erro) => erro.includes('catálogo')),
+  );
+});
+
+test('a marca do catálogo existe na seção, e só nela', () => {
+  const pasta = new URL('../app/src/', import.meta.url);
+  const comMarca = readdirSync(pasta, { recursive: true })
+    .filter((arquivo) => /(?<!\.test)\.tsx?$/.test(arquivo))
+    .filter((arquivo) =>
+      readFileSync(new URL(arquivo, pasta), 'utf8').includes(marcaDoCatalogo),
+    );
+  assert.deepEqual(comMarca, [
+    join('ui', 'catalogo', 'secao-de-movimento.tsx'),
+  ]);
+});
 
 test('HTML sem o script do bundle falha, em qualquer pasta', () => {
   assert.equal(erroDeBundle(`<body>${bundle}</body>`), undefined);

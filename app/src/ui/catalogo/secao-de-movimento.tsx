@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import {
-  GestureDetector,
-  GestureHandlerRootView,
-  usePanGesture,
-} from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   Extrapolation,
@@ -26,6 +21,7 @@ import { estiloDeFoco, useInteracao } from '../interacao';
 import { useTema } from '../tema';
 import {
   alvoMinimo,
+  anelDeFoco,
   curva,
   deslocamento,
   duracao,
@@ -55,7 +51,6 @@ const folhaFecha = ritmo(duracao.folhaFecha, curva.folha);
 const sequencia = ritmo(duracao.sequencia, curva.saida);
 
 const alturaDaFolha = 120;
-const arrasteQueFecha = 48;
 const rolagemAteEncolher = 80;
 
 function Texto({ children }: { children: ReactNode }) {
@@ -178,6 +173,7 @@ function Vista({
       testID={saindo ? 'movimento-vista-saindo' : 'movimento-vista'}
       // A que sai é só imagem: fora do leitor de tela, do Tab e do toque.
       aria-hidden={saindo}
+      // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
       {...({ inert: saindo } as object)}
       style={[
         { width: '100%', padding: espaco.p16 },
@@ -373,21 +369,6 @@ function Folha() {
       if (terminou) scheduleOnRN(definirMontada, false);
     });
   }
-  const arraste = usePanGesture({
-    onUpdate: (evento) => {
-      'worklet';
-      abertura.value = interpolate(
-        evento.translationY,
-        [0, alturaDaFolha],
-        [1, 0],
-        Extrapolation.CLAMP,
-      );
-    },
-    onDeactivate: (evento) => {
-      'worklet';
-      scheduleOnRN(evento.translationY > arrasteQueFecha ? fechar : abrir);
-    },
-  });
   return (
     <>
       {/* O botão fica fora do quadro: quem usa teclado nunca perde o foco. */}
@@ -417,27 +398,25 @@ function Folha() {
           <Texto>Tela de trás</Texto>
         </Animated.View>
         {montada && (
-          <GestureDetector gesture={arraste}>
-            <Animated.View
-              testID="movimento-folha"
-              style={[
-                {
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: alturaDaFolha,
-                  padding: espaco.p16,
-                  borderTopLeftRadius: raio.grande,
-                  borderTopRightRadius: raio.grande,
-                  backgroundColor: cores.navegacaoAtual,
-                },
-                estiloDaFolha,
-              ]}
-            >
-              <Texto>Folha de demonstração</Texto>
-            </Animated.View>
-          </GestureDetector>
+          <Animated.View
+            testID="movimento-folha"
+            style={[
+              {
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: alturaDaFolha,
+                padding: espaco.p16,
+                borderTopLeftRadius: raio.grande,
+                borderTopRightRadius: raio.grande,
+                backgroundColor: cores.navegacaoAtual,
+              },
+              estiloDaFolha,
+            ]}
+          >
+            <Texto>Folha de demonstração</Texto>
+          </Animated.View>
         )}
       </Quadro>
     </>
@@ -449,6 +428,7 @@ function Rolagem() {
   const reduzido = useReducedMotion();
   const referencia = useAnimatedRef<Animated.ScrollView>();
   const rolado = useScrollOffset(referencia);
+  const { focado, eventos } = useInteracao();
   // A rolagem não passa por withTiming: "reduzir movimento" é por nossa conta.
   // Reduzido, o título só troca de tamanho no fim do trecho.
   const estilo = useAnimatedStyle(() => ({
@@ -488,6 +468,15 @@ function Rolagem() {
         role="group"
         aria-label="Rolagem de demonstração"
         tabIndex={0}
+        onFocus={eventos.onFocus}
+        onBlur={eventos.onBlur}
+        // Anel por dentro: por fora, o quadro o cortaria.
+        style={
+          focado && {
+            ...estiloDeFoco(cores, true),
+            outlineOffset: -anelDeFoco.espessura,
+          }
+        }
       >
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((numero) => (
           <View key={numero} style={{ padding: espaco.p8 }}>
@@ -516,8 +505,8 @@ function RecursosQueCriamEstilo() {
       {visivel && (
         <Animated.View
           testID="movimento-entering"
-          entering={FadeIn.duration(duracao.entrada)}
-          exiting={FadeOut.duration(duracao.saida)}
+          entering={FadeIn.duration(duracao.veuAbre)}
+          exiting={FadeOut.duration(duracao.veuFecha)}
         >
           <Texto>entering e exiting</Texto>
         </Animated.View>
@@ -549,7 +538,7 @@ function RecursosQueCriamEstilo() {
 
 export function SecaoDeMovimento() {
   return (
-    <GestureHandlerRootView testID="movimento">
+    <View testID="movimento">
       <Secao titulo="Movimento">
         <Linha legenda="pressão a 0,94">
           <Pressao />
@@ -563,7 +552,7 @@ export function SecaoDeMovimento() {
         <Linha legenda="barra que anda e número que conta">
           <BarraENumero />
         </Linha>
-        <Linha legenda="folha que sobe e a tela de trás encolhe (arrastar para baixo fecha)">
+        <Linha legenda="folha que sobe e a tela de trás encolhe">
           <Folha />
         </Linha>
         <Linha legenda="valor ligado à rolagem">
@@ -573,6 +562,6 @@ export function SecaoDeMovimento() {
           <RecursosQueCriamEstilo />
         </Linha>
       </Secao>
-    </GestureHandlerRootView>
+    </View>
   );
 }

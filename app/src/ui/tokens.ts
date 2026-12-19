@@ -316,10 +316,13 @@ export const estadoDeInteracao = {
 // Reanimated, então quem só lê cor não carrega a biblioteca.
 export const duracao = {
   toque: 120,
-  saida: 150,
-  texto: 200,
-  conteudo: 220,
-  entrada: 250,
+  // Emoção ou opção que muda de cor ao ser marcada.
+  corDaOpcao: 150,
+  corDoInterruptor: 200,
+  botaoDoInterruptor: 220,
+  // Véu escuro atrás do diálogo.
+  veuAbre: 250,
+  veuFecha: 150,
   // Troca de vista, de área e de passo.
   vista: 420,
   telaAbre: 460,

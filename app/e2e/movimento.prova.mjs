@@ -6,7 +6,11 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cspDeVercelJson, cspDoDist } from '../../scripts/verificar-dist.mjs';
+import {
+  cspDeVercelJson,
+  cspDoDist,
+  erroDeCatalogo,
+} from '../../scripts/verificar-dist.mjs';
 import { expect, test } from './apoio.mjs';
 import { entrarPeloComecar } from './passos.mjs';
 
@@ -31,7 +35,7 @@ async function abrirCatalogo(pagina) {
 
 // Lê, a cada quadro, o que está na tela para os elementos pedidos.
 async function gravar(secao, ids) {
-  await secao.evaluate((no, idsPedidos) => {
+  await secao.evaluate((elementoDaSecao, idsPedidos) => {
     window.quadros = [];
     const ler = () => {
       const quadro = {
@@ -39,24 +43,24 @@ async function gravar(secao, ids) {
           document.documentElement.scrollWidth - window.innerWidth,
       };
       for (const id of idsPedidos) {
-        quadro[id] = [...no.querySelectorAll(`[data-testid="${id}"]`)].map(
-          (elemento) => {
-            const estilo = getComputedStyle(elemento);
-            const matriz = new DOMMatrix(estilo.transform);
-            return {
-              esquerda: matriz.e,
-              topo: matriz.f,
-              escala: matriz.a,
-              opacidade: Number(estilo.opacity),
-              largura: elemento.offsetWidth,
-              rolagem: elemento.scrollLeft,
-              texto: elemento.textContent,
-              nome: elemento.getAttribute('aria-label'),
-              escondido: elemento.getAttribute('aria-hidden') === 'true',
-              inerte: elemento.inert,
-            };
-          },
-        );
+        quadro[id] = [
+          ...elementoDaSecao.querySelectorAll(`[data-testid="${id}"]`),
+        ].map((elemento) => {
+          const estilo = getComputedStyle(elemento);
+          const matriz = new DOMMatrix(estilo.transform);
+          return {
+            esquerda: matriz.e,
+            topo: matriz.f,
+            escala: matriz.a,
+            opacidade: Number(estilo.opacity),
+            largura: elemento.offsetWidth,
+            rolagem: elemento.scrollLeft,
+            texto: elemento.textContent,
+            nome: elemento.getAttribute('aria-label'),
+            escondido: elemento.getAttribute('aria-hidden') === 'true',
+            inerte: elemento.inert,
+          };
+        });
       }
       window.quadros.push(quadro);
       window.leitura = requestAnimationFrame(ler);
@@ -77,8 +81,10 @@ const estaEntre = (numero, menor, maior) =>
 
 const escalaDe = (elemento) =>
   elemento.evaluate(
-    (no) =>
-      Math.round(new DOMMatrix(getComputedStyle(no).transform).a * 1000) / 1000,
+    (elementoDaPagina) =>
+      Math.round(
+        new DOMMatrix(getComputedStyle(elementoDaPagina).transform).a * 1000,
+      ) / 1000,
   );
 
 test.afterEach(async ({ page: pagina }) => {
@@ -89,13 +95,17 @@ test.afterEach(async ({ page: pagina }) => {
 });
 
 test('o HTML da prova não tem atributo style e cabe na CSP publicada', async () => {
-  const { csp, erros } = cspDoDist(join(raiz, process.env.PASTA_DO_SITE));
+  const pastaDaProva = join(raiz, process.env.PASTA_DO_SITE);
+  const { csp, erros } = cspDoDist(pastaDaProva);
   const publicada = cspDeVercelJson(
     JSON.parse(readFileSync(join(raiz, 'vercel.json'), 'utf8')),
   ).value;
   expect(erros).toEqual([]);
   expect(csp).toBe(publicada);
   expect(publicada).not.toContain('unsafe');
+  // Controle: o verificador do build publicado reconhece o catálogo num build
+  // de verdade.
+  expect(erroDeCatalogo(pastaDaProva)).toBeTruthy();
 });
 
 for (const largura of [320, 1280]) {
@@ -252,7 +262,7 @@ for (const largura of [320, 1280]) {
       expect(numeros.size).toBeGreaterThan(4);
     });
 
-    test('a folha sobe, a tela de trás encolhe, e arrastar fecha', async ({
+    test('a folha sobe, a tela de trás encolhe, e as duas voltam', async ({
       page: pagina,
     }) => {
       const secao = await abrirCatalogo(pagina);
@@ -274,18 +284,9 @@ for (const largura of [320, 1280]) {
         ),
       ).toBe(true);
 
-      const arrastar = async (distancia) => {
-        const caixa = await folha.boundingBox();
-        const meio = caixa.x + caixa.width / 2;
-        await pagina.mouse.move(meio, caixa.y + 20);
-        await pagina.mouse.down();
-        await pagina.mouse.move(meio, caixa.y + 20 + distancia, { steps: 6 });
-        await pagina.mouse.up();
-      };
-      // Arraste curto: volta ao lugar. Arraste longo: fecha.
-      await arrastar(24);
-      await expect.poll(() => escalaDe(telaDeTras)).toBe(0.9);
-      await arrastar(90);
+      await secao
+        .getByRole('button', { name: 'Fechar folha de demonstração' })
+        .click();
       await expect(folha).toHaveCount(0);
       expect(await escalaDe(telaDeTras)).toBe(1);
       await expect(telaDeTras).toHaveJSProperty('inert', false);
@@ -295,15 +296,35 @@ for (const largura of [320, 1280]) {
       const secao = await abrirCatalogo(pagina);
       const titulo = secao.getByTestId('movimento-titulo-da-rolagem');
       const rolar = (topo) =>
-        secao.getByTestId('movimento-rolagem').evaluate((no, destino) => {
-          no.scrollTop = destino;
-        }, topo);
+        secao
+          .getByTestId('movimento-rolagem')
+          .evaluate((areaDeRolagem, destino) => {
+            areaDeRolagem.scrollTop = destino;
+          }, topo);
       await rolar(40);
       await expect.poll(() => escalaDe(titulo)).toBe(0.85);
       await rolar(200);
       await expect.poll(() => escalaDe(titulo)).toBe(0.7);
       await rolar(0);
       await expect.poll(() => escalaDe(titulo)).toBe(1);
+    });
+
+    test('a área de rolagem recebe o foco, mostra o anel e rola pelo teclado', async ({
+      page: pagina,
+    }) => {
+      const secao = await abrirCatalogo(pagina);
+      const rolagem = secao.getByTestId('movimento-rolagem');
+      // A sequência de Tab até ela começa no botão da folha, logo acima.
+      await secao
+        .getByRole('button', { name: 'Abrir folha de demonstração' })
+        .focus();
+      await pagina.keyboard.press('Tab');
+      await expect(rolagem).toBeFocused();
+      await expect(rolagem).toHaveCSS('outline-style', 'solid');
+      await pagina.keyboard.press('End');
+      await expect
+        .poll(() => escalaDe(secao.getByTestId('movimento-titulo-da-rolagem')))
+        .toBe(0.7);
     });
 
     test('os recursos que criam <style> passam na CSP e se movem', async ({
@@ -342,8 +363,8 @@ for (const largura of [320, 1280]) {
         await pagina
           .getByTestId('onda')
           .first()
-          .evaluate((no) =>
-            no
+          .evaluate((desenhoDaOnda) =>
+            desenhoDaOnda
               .getAnimations()
               .map((animacao) => [
                 animacao instanceof CSSAnimation,
@@ -384,7 +405,7 @@ test.describe('com "reduzir movimento"', () => {
     }
     await secao
       .getByTestId('movimento-rolagem')
-      .evaluate((no) => (no.scrollTop = 40));
+      .evaluate((areaDeRolagem) => (areaDeRolagem.scrollTop = 200));
     await expect(secao.getByTestId('movimento-numero')).toHaveText(
       'Leve 25% · Pesado 75%',
     );
@@ -395,6 +416,9 @@ test.describe('com "reduzir movimento"', () => {
       'opacity',
       '1',
     );
+    await expect
+      .poll(() => escalaDe(secao.getByTestId('movimento-titulo-da-rolagem')))
+      .toBe(0.7);
     const quadros = await quadrosGravados(pagina);
     const valores = (id, campo) => [
       ...new Set(
@@ -418,9 +442,45 @@ test.describe('com "reduzir movimento"', () => {
     expect(valores('movimento-barra', 'esquerda')).toHaveLength(2);
     expect(valores('movimento-folha', 'topo')).toEqual([0]);
     expect(valores('movimento-tela-de-tras', 'escala')).toEqual([1, 0.9]);
-    expect(valores('movimento-titulo-da-rolagem', 'escala')).toEqual([1]);
+    // Sem tamanhos do meio: só o inicial e o final.
+    expect(valores('movimento-titulo-da-rolagem', 'escala')).toEqual([1, 0.7]);
     expect(valores('movimento-entering', 'opacidade')).toEqual([1]);
     expect(valores('movimento-transicao-css', 'opacidade')).toEqual([0.5, 1]);
     expect(valores('movimento-animacao-css', 'opacidade')).toEqual([1]);
   });
 });
+
+// Conferência visual: a folha aberta, a barra no valor novo e a vista trocada.
+// Saem em capturas/, na raiz (fora do git), com o nome no formato do
+// scripts/capturas.mjs.
+for (const largura of [320, 1280]) {
+  test.describe(`capturas, ${largura} px`, () => {
+    test.use({ viewport: { width: largura, height: 1700 } });
+
+    for (const [ordem, tema] of ['claro', 'escuro'].entries()) {
+      test(`seção no tema ${tema}`, async ({ page: pagina }) => {
+        await abrirCatalogo(pagina);
+        const secao = pagina.getByTestId('movimento').nth(ordem);
+        for (const nome of [
+          'Trocar vista de demonstração',
+          'Trocar valor de demonstração',
+          'Abrir folha de demonstração',
+        ]) {
+          await secao.getByRole('button', { name: nome }).click();
+        }
+        await expect(secao.getByTestId('movimento-numero')).toHaveText(
+          'Leve 25% · Pesado 75%',
+        );
+        await expect(secao.getByTestId('movimento-vista-saindo')).toHaveCount(
+          0,
+        );
+        await expect
+          .poll(() => escalaDe(secao.getByTestId('movimento-tela-de-tras')))
+          .toBe(0.9);
+        await secao.screenshot({
+          path: join(raiz, 'capturas', `movimento-${largura}-${tema}.png`),
+        });
+      });
+    }
+  });
+}

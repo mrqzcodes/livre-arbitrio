@@ -12,6 +12,7 @@ import { ProvedorDeTema } from '../../../ui/tema';
 import type { MarcaDaEscolha } from '../../../dados/repositorio';
 import { cores, type NomeDoTema } from '../../../ui/tokens';
 import { registro } from '../../registro-aberto/testes/fixtures';
+import { nomeDoLink } from '../cartao-da-escolha';
 import { TelaEscolhasERetornos } from '../tela-escolhas-e-retornos';
 import {
   aguardandoMaisPerto,
@@ -117,31 +118,72 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
     it('ordem dentro das seções: prazo mais próximo e escolha mais recente', async () => {
       await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema, largura);
       // Os links vêm na ordem do documento: as quatro seções, uma depois da outra.
-      const nomes = screen.getAllByRole('link').map(nomeDoLink);
-      expect(nomes).toHaveLength(9);
-      // Aguardando e Antes do prazo: o prazo mais próximo primeiro.
-      expect(nomes[0]).toContain('Aguardando primeira.');
-      expect(nomes[1]).toContain('Aguardando segunda.');
-      expect(nomes[2]).toContain('Antes primeira.');
-      expect(nomes[3]).toContain('Antes segunda.');
-      // Com retorno: mais recente primeiro; escolha e retorno juntos.
-      expect(nomes[4]).toContain('Escolha recente.');
-      expect(nomes[5]).toContain('Retorno da recente.');
-      expect(nomes[6]).toContain('Escolha antiga.');
-      expect(nomes[7]).toContain('Retorno da antiga.');
-      expect(nomes[8]).toContain('Sem retorno um.');
+      const ids = screen
+        .getAllByRole('link')
+        .map((link) => link.props.href.params.id);
+      // Aguardando e Antes do prazo: o prazo mais próximo primeiro. Com
+      // retorno: mais recente primeiro; escolha e retorno juntos.
+      expect(ids).toEqual([
+        'ag-1',
+        'ag-2',
+        'an-1',
+        'an-2',
+        'cr-2',
+        'rt-2',
+        'cr-1',
+        'rt-1',
+        'sr-1',
+      ]);
     });
   });
 
-  it('cartão: nome com tipo, dia, texto e situação; abre o registro com a origem da área', async () => {
+  it.each([
+    [
+      'aguardando',
+      'ag-1',
+      'Escolha · 10 de novembro, 09h00. Aguardando primeira. Prazo: 17 de novembro.',
+      'Aguardando primeira.',
+      'Prazo: 17 de novembro',
+    ],
+    [
+      'antes do prazo',
+      'an-1',
+      'Escolha · 21 de novembro, 09h00. Antes primeira. Retorno em 28 de novembro.',
+      'Antes primeira.',
+      'Retorno em 28 de novembro',
+    ],
+    [
+      'retorno',
+      'rt-2',
+      'Retorno · 16 de novembro, 09h00. Retorno da recente.',
+      'Retorno da recente.',
+      undefined,
+    ],
+    [
+      'pedido apagado',
+      'sr-1',
+      'Escolha · 3 de novembro, 09h00. Sem retorno um. Pedido de retorno apagado.',
+      'Sem retorno um.',
+      'Pedido de retorno apagado',
+    ],
+  ])(
+    'cartão %s: nome na ordem da tela com a pontuação do sistema',
+    async (_caso, id, nome, texto, situacao) => {
+      await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
+      const link = screen
+        .getAllByRole('link')
+        .find((candidato) => candidato.props.href.params.id === id)!;
+      expect(link.props.accessibilityLabel).toBe(nome);
+      expect(link.props['aria-describedby']).toBeUndefined();
+      // getByText ignora o que está escondido do leitor de tela (aria-hidden).
+      expect(within(link).getByText(texto)).toBeTruthy();
+      if (situacao) expect(within(link).getByText(situacao)).toBeTruthy();
+    },
+  );
+
+  it('cartão abre o registro com a origem da área', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const link = screen.getByRole('link', {
-      name: /Aguardando primeira\./,
-    });
-    expect(link.props.accessibilityLabel).toBeUndefined();
-    expect(nomeDoLink(link)).toBe(
-      'Escolha · 10 de novembro, 09h00 Aguardando primeira. Prazo: 17 de novembro',
-    );
+    const link = screen.getAllByRole('link')[0]!;
     expect(link.props.href).toEqual({
       pathname: '/registro',
       params: { id: 'ag-1', origem: '/escolhas-e-retornos' },
@@ -168,7 +210,7 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
 
   it('com retorno: o retorno abre o próprio registro e a linha é decorativa', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const retorno = screen.getByRole('link', { name: /Retorno da recente\./ });
+    const retorno = screen.getByRole('link', { name: /Retorno da recente/ });
     expect(retorno.props.href).toEqual({
       pathname: '/registro',
       params: { id: 'rt-2', origem: '/escolhas-e-retornos' },
@@ -197,20 +239,46 @@ describe.each(['claro', 'escuro'] as const)('Área, tema %s', (tema) => {
 
   it('o retorno não tem linha de situação nem "Responder"', async () => {
     await abrir(fonteDaArea(todas, [marcaSemRetorno]), tema);
-    const retorno = screen.getByRole('link', { name: /Retorno da recente\./ });
-    expect(nomeDoLink(retorno)).toBe(
-      'Retorno · 16 de novembro, 09h00 Retorno da recente.',
+    const retorno = screen
+      .getAllByRole('link')
+      .find((candidato) => candidato.props.href.params.id === 'rt-2')!;
+    expect(retorno.props.accessibilityLabel).toBe(
+      'Retorno · 16 de novembro, 09h00. Retorno da recente.',
     );
+    expect(within(retorno).queryByText(/Prazo|Retorno em/)).toBeNull();
+    expect(
+      within(retorno.parent!.parent!).queryByRole('button', {
+        name: 'Responder',
+      }),
+    ).toBeNull();
   });
 });
 
-// Sem accessibilityLabel, o nome vem do conteúdo: os textos visíveis do link,
-// na ordem, separados por espaço (como o navegador monta o nome).
-const nomeDoLink = (link: Parameters<typeof within>[0]) =>
-  within(link)
-    .getAllByText(/./)
-    .map((texto) => [texto.props.children].flat().join(''))
-    .join(' ');
+describe('nomeDoLink', () => {
+  it.each([
+    ['vazio', '', 'Nenhuma anotação feita no registro.'],
+    ['só com espaços', '   ', 'Nenhuma anotação feita no registro.'],
+    ['sem pontuação', 'Decidi caminhar', 'Decidi caminhar.'],
+    ['com ponto', 'Decidi caminhar.', 'Decidi caminhar.'],
+    ['com exclamação', 'Decidi caminhar!', 'Decidi caminhar!'],
+    ['com interrogação', 'Decidi caminhar?', 'Decidi caminhar?'],
+    ['com reticências', 'Decidi caminhar…', 'Decidi caminhar…'],
+    ['com ponto e espaço no fim', 'Decidi caminhar. ', 'Decidi caminhar.'],
+  ])('texto %s', (_caso, texto, trecho) => {
+    const { registro: escolha } = registro({
+      id: 'escolha',
+      tipo: 'escolha',
+      texto,
+      quando: [2026, 11, 10, 9, 0],
+    });
+    expect(nomeDoLink(escolha, undefined)).toBe(
+      `Escolha · 10 de novembro, 09h00. ${trecho}`,
+    );
+    expect(nomeDoLink(escolha, { texto: 'Prazo: 17 de novembro' })).toBe(
+      `Escolha · 10 de novembro, 09h00. ${trecho} Prazo: 17 de novembro.`,
+    );
+  });
+});
 
 describe('Seções que somem e área vazia', () => {
   it('seção sem escolhas não aparece', async () => {

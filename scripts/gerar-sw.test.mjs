@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -223,10 +229,59 @@ test('a instalação pede cada arquivo com cache: reload', async () => {
     assert.equal(JSON.stringify(requisicao.opcoes), '{"cache":"reload"}');
 });
 
+test('as fontes, immutable no vercel.json, vêm do cache do navegador: não baixam duas vezes', async () => {
+  const dist = criarDist();
+  mkdirSync(join(dist, 'fontes'));
+  writeFileSync(join(dist, 'fontes', 'Serifada.woff2'), 'x');
+  const ambiente = rodar(gerar(dist));
+  await ambiente.disparar('install');
+  const daFonte = ambiente.requisicoes.find(
+    ({ url }) => url === '/fontes/Serifada.woff2',
+  );
+  assert.equal(daFonte.opcoes.cache, 'default');
+  const { headers } = JSON.parse(
+    readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'),
+  );
+  const regra = headers.find(({ source }) => source.startsWith('/fontes/'));
+  assert.match(regra.headers[0].value, /immutable/);
+});
+
 test('/+not-found e .routes.json não entram na lista do sw.js', () => {
   const sw = gerar(criarDist());
   assert.ok(!sw.includes('not-found'));
   assert.ok(!sw.includes('routes.json'));
+});
+
+test('catálogo, mapa de rotas, imagens do expo-router e licenças ficam publicados, fora do cache', () => {
+  const dist = criarDist();
+  const antes = listaDoDist(dist);
+  const imagens = join(
+    dist,
+    'assets',
+    '_node_modules',
+    'expo-router',
+    'assets',
+  );
+  mkdirSync(imagens, { recursive: true });
+  mkdirSync(join(dist, 'fontes'));
+  const fora = [
+    join(dist, 'catalogo.html'),
+    join(dist, '_sitemap.html'),
+    join(dist, '_expo', 'static', 'js', 'web', 'catalogo-d5b2.js'),
+    join(imagens, 'sitemap.412d.png'),
+    join(dist, 'fontes', 'OFL-source-serif-4.md'),
+  ];
+  mkdirSync(join(dist, '_expo', 'static', 'js', 'web'));
+  for (const arquivo of fora) writeFileSync(arquivo, 'x');
+  assert.deepEqual(listaDoDist(dist), antes);
+  gerar(dist);
+  for (const arquivo of fora) assert.ok(existsSync(arquivo));
+  // A fonte e a rota com nome parecido continuam no cache.
+  writeFileSync(join(dist, 'fontes', 'Serifada.woff2'), 'x');
+  writeFileSync(join(dist, 'catalogo-novo.html'), 'x');
+  const { caminhos } = listaDoDist(dist);
+  assert.ok(caminhos.includes('/fontes/Serifada.woff2'));
+  assert.ok(caminhos.includes('/catalogo-novo'));
 });
 
 test('caminho da lista fora do cache vai à rede', async () => {

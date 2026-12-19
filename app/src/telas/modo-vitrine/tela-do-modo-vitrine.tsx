@@ -12,7 +12,11 @@ import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
 import { Bateria } from '../../ui/bateria';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import {
+  estiloDeFoco,
+  semAnelDoNavegador,
+  useInteracao,
+} from '../../ui/interacao';
 import { useTema } from '../../ui/tema';
 import { coresPorVariavel } from '../../ui/tema-inicial';
 import {
@@ -187,7 +191,7 @@ export function TelaDoModoVitrine() {
         {...({ tabIndex: -1 } as object)}
         role="heading"
         aria-level={1}
-        style={[estilos.titulo, { outlineWidth: 0 }]}
+        style={[estilos.titulo, semAnelDoNavegador]}
       >
         Modo vitrine
       </Text>

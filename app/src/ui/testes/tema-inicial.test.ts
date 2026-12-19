@@ -29,12 +29,26 @@ function executar({ guardado, escuroNoAparelho, semMatchMedia }: Ambiente) {
           matches: consulta.includes('dark') && !!escuroNoAparelho,
         }),
       };
+  const coresDaBarra: string[] = ['', ''];
+  const metas = [0, 1].map((indice) => ({
+    setAttribute: (chave: string, valor: string) => {
+      if (chave === 'content') coresDaBarra[indice] = valor;
+    },
+  }));
   new Function('localStorage', 'window', 'document', scriptDoTema)(
     localStorageFalso,
     janela,
-    { documentElement: html },
+    {
+      documentElement: html,
+      querySelectorAll: (seletor: string) =>
+        seletor === 'meta[name="theme-color"]' ? metas : [],
+    },
   );
-  return { tema: atributos['data-tema'], esquema: html.style.colorScheme };
+  return {
+    tema: atributos['data-tema'],
+    esquema: html.style.colorScheme,
+    coresDaBarra,
+  };
 }
 
 describe('script do tema no <head>', () => {
@@ -42,23 +56,29 @@ describe('script do tema no <head>', () => {
     expect(executar({ escuroNoAparelho: true })).toEqual({
       tema: 'escuro',
       esquema: 'dark',
+      coresDaBarra: [cores.escuro.fundo, cores.escuro.fundo],
     });
   });
   it('Automático segue o aparelho claro', () => {
     expect(executar({ escuroNoAparelho: false })).toEqual({
       tema: 'claro',
       esquema: 'light',
+      coresDaBarra: [cores.claro.fundo, cores.claro.fundo],
     });
   });
   it('Escuro guardado vence o aparelho claro', () => {
-    expect(executar({ guardado: 'escuro', escuroNoAparelho: false }).tema).toBe(
-      'escuro',
-    );
+    expect(executar({ guardado: 'escuro', escuroNoAparelho: false })).toEqual({
+      tema: 'escuro',
+      esquema: 'dark',
+      coresDaBarra: [cores.escuro.fundo, cores.escuro.fundo],
+    });
   });
   it('Claro guardado vence o aparelho escuro', () => {
-    expect(executar({ guardado: 'claro', escuroNoAparelho: true }).tema).toBe(
-      'claro',
-    );
+    expect(executar({ guardado: 'claro', escuroNoAparelho: true })).toEqual({
+      tema: 'claro',
+      esquema: 'light',
+      coresDaBarra: [cores.claro.fundo, cores.claro.fundo],
+    });
   });
   it('valor inválido guardado vale Automático', () => {
     expect(executar({ guardado: 'roxo', escuroNoAparelho: true }).tema).toBe(

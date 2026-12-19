@@ -6,7 +6,12 @@ import {
   LIMITE_DE_CARACTERES,
 } from '@livre-arbitrio/dominio';
 import { Icone } from './icone';
-import { estiloDeFoco, useInteracao, type Demonstracao } from './interacao';
+import {
+  estiloDeFoco,
+  semAnelDoNavegador,
+  useInteracao,
+  type Demonstracao,
+} from './interacao';
 import { useTema } from './tema';
 import {
   campoDeTexto,
@@ -193,7 +198,7 @@ export function CampoDeTexto({
             paddingTop: paddingVertical - cedido,
             paddingBottom: contadorEmbaixo ? 0 : paddingVertical - cedido,
             borderWidth: 0,
-            outlineWidth: 0,
+            ...semAnelDoNavegador,
             backgroundColor: 'transparent',
             color: cores.texto,
             fontFamily: familiaDeFonte[familiaDoTexto],

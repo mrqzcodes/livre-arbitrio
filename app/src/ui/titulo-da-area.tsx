@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
+import { semAnelDoNavegador } from './interacao';
 import { useLayoutDeCelular } from './layout';
 import { useTema } from './tema';
 import { coresPorVariavel } from './tema-inicial';
@@ -67,7 +68,7 @@ export function TituloDaArea({
         aria-level={nivel}
         // Sem contorno no foco por código (o título não é um controle). Fica
         // fora do StyleSheet para não mudar o CSS do HTML estático (CSP).
-        style={focar ? [base, { outlineWidth: 0 }] : base}
+        style={focar ? [base, semAnelDoNavegador] : base}
       >
         {titulo}
       </Text>

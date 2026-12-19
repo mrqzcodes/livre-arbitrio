@@ -317,6 +317,9 @@ export const dialogo = {
 export const opcaoDeSelecao = {
   borda: 1.5,
   pesoDoRotulo: '400',
+  iconeDoMarcado: 16,
+  // Cabem o sinal e "Semana" ou "3 meses", e três opções na tela de 320 px.
+  larguraMinimaDoSegmento: 90,
 } as const;
 
 // Estados de interação assumidos (o guia não os define; levados a Eli, que os

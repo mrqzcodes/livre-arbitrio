@@ -147,6 +147,24 @@ const telas = [
     },
   },
   {
+    nome: 'lista-de-partes',
+    abrir: async (pagina, estado) => {
+      await abrirNovoRegistro(pagina, estado);
+      await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
+      await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
+      await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
+    },
+  },
+  {
+    nome: 'lista-de-emocoes',
+    abrir: async (pagina, estado) => {
+      await abrirNovoRegistro(pagina, estado);
+      await pagina.getByRole('button', { name: /^Emoções/ }).click();
+      for (const nome of ['Calma', 'Raiva', 'Neutro'])
+        await pagina.getByRole('button', { name: nome, exact: true }).click();
+    },
+  },
+  {
     nome: 'revisao',
     abrir: async (pagina, estado) => {
       await rotaDoDiario('/meu-diario')(pagina, estado);

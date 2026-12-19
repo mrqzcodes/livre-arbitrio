@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Text } from 'react-native';
 import { Botao, type VarianteDeBotao } from './botao';
 import { JanelaDeDialogo } from './janela-de-dialogo';
@@ -28,10 +29,12 @@ export function DialogoDeConfirmacao({
   aoCancelar,
 }: Props) {
   const { cores } = useTema();
+  const idDoTexto = useId();
   return (
     <JanelaDeDialogo
       visivel={visivel}
       titulo={titulo}
+      idDoTexto={idDoTexto}
       papel="alertdialog"
       aoFechar={aoCancelar}
       estiloDaCaixa={{
@@ -56,6 +59,7 @@ export function DialogoDeConfirmacao({
         {titulo}
       </Text>
       <Text
+        nativeID={idDoTexto}
         style={{
           color: cores.texto,
           fontFamily: familiaDeFonte.semSerifa,

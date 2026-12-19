@@ -6,6 +6,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { Icone } from './icone';
 import {
   aoTeclarEspaco,
   estiloDeFoco,
@@ -60,10 +61,11 @@ type OpcaoVisualProps = {
   referencia?: (elemento: unknown) => void;
 };
 
-// Opção selecionada: preenchida, com texto claro; a cor anda em 150 ms. A não
-// selecionada tem fundo sólido da página e borda de 3:1. O estado também é
-// anunciado (aria-checked ou aria-pressed), não depende só da cor. No segmento,
-// as opções dividem a largura por igual (D-02); a pílula tem a do conteúdo.
+// Opção selecionada: preenchida, com texto claro e sinal de marcado; a cor anda
+// em 150 ms. A não selecionada tem fundo sólido da página e borda de 3:1. O
+// estado também é anunciado (aria-checked ou aria-pressed), não depende só da
+// cor. No segmento, as opções dividem a largura por igual (D-02); a pílula tem a
+// do conteúdo.
 function OpcaoVisual({
   rotulo,
   selecionada,
@@ -127,9 +129,18 @@ function OpcaoVisual({
       style={[
         {
           minHeight: alvoMinimo,
-          minWidth: alvoMinimo,
+          // Num grupo da largura do conteúdo (Evolução), dividir por igual
+          // cortaria o rótulo mais longo quando marcado.
+          minWidth:
+            larguraIgual && papel === 'radio'
+              ? opcaoDeSelecao.larguraMinimaDoSegmento
+              : alvoMinimo,
+          flexDirection: 'row',
+          gap: espaco.p8,
           ...(larguraIgual ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}),
-          paddingHorizontal: espaco.p16,
+          // No segmento, o conteúdo fica centrado na largura dividida: o respiro
+          // menor só abre lugar para sinal e rótulo numa linha a 320 px.
+          paddingHorizontal: larguraIgual ? espaco.p4 : espaco.p16,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: raio.pilula,
@@ -144,6 +155,18 @@ function OpcaoVisual({
         estiloDeFoco(cores, focado, selecionada),
       ]}
     >
+      {/* O único lugar do sinal de marcado das opções e das emoções. O protótipo
+          não o mostra; a identidade visual o pede. A View não deixa o ícone
+          encolher no segmento estreito. */}
+      {selecionada ? (
+        <View>
+          <Icone
+            nome="marcado"
+            cor={textoSobreSelecionada}
+            tamanho={opcaoDeSelecao.iconeDoMarcado}
+          />
+        </View>
+      ) : null}
       <Animated.Text
         style={[
           {

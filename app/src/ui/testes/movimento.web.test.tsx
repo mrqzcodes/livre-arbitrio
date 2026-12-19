@@ -372,15 +372,18 @@ describe('diálogo', () => {
     expect(porId('veu-do-dialogo')).toBeNull();
   });
 
-  it('a confirmação se anuncia como alertdialog, com nome', async () => {
+  it('a confirmação se anuncia como alertdialog, com nome e texto', async () => {
     await montar(<ComDialogo />);
     await abrir();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+    const confirmacao = document.querySelector(
+      '[role="alertdialog"][aria-modal="true"]',
+    )!;
+    expect(confirmacao.getAttribute('aria-label')).toBe('Título');
     expect(
-      document
-        .querySelector('[role="alertdialog"][aria-modal="true"]')
-        ?.getAttribute('aria-label'),
-    ).toBe('Título');
+      document.getElementById(confirmacao.getAttribute('aria-describedby')!)
+        ?.textContent,
+    ).toBe('Texto');
   });
 
   it('reabrir no meio da saída mantém o diálogo aberto', async () => {

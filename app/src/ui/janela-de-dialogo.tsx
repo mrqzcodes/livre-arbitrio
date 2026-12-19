@@ -28,6 +28,8 @@ import { curva, deslocamento, dialogo, duracao } from './tokens';
 type PropsDoConteudo = {
   // Nome do diálogo para o leitor de tela.
   titulo: string;
+  // Id do texto que o leitor de tela lê ao abrir, depois do nome.
+  idDoTexto?: string;
   // Esc (Android: botão voltar).
   aoFechar: () => void;
   papel: 'dialog' | 'alertdialog';
@@ -72,6 +74,7 @@ function Conteudo({
   aberta,
   aoTerminar,
   titulo,
+  idDoTexto,
   aoFechar,
   papel,
   telaInteira = false,
@@ -129,7 +132,10 @@ function Conteudo({
       animationType="none"
       onRequestClose={aberta ? aoFechar : undefined}
       // Na web, o Modal já é o diálogo (role dialog) e leva o nome aqui.
-      {...({ 'aria-label': titulo } as object)}
+      {...({
+        'aria-label': titulo,
+        'aria-describedby': idDoTexto,
+      } as object)}
     >
       <Animated.View
         testID="veu-do-dialogo"

@@ -657,7 +657,7 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     { valor: 'b', rotulo: 'Mês' },
   ];
 
-  it('segmentada: a selecionada tem Verde de seleção e estado', async () => {
+  it('segmentada: a selecionada tem Verde de seleção, sinal de marcado e estado', async () => {
     const aoMudar = jest.fn();
     await noTema(
       tema,
@@ -786,14 +786,52 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     ).not.toHaveProperty('flexGrow');
   });
 
-  it('a marcação é só cor: nenhum ícone entra na opção, e o estado fica no papel', async () => {
+  it('sinal de marcado de 16 px só na selecionada (pílula e segmento)', async () => {
     await noTema(
       tema,
-      <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />,
+      <>
+        <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />
+        <Pilula rotulo="Livre" selecionada={false} aoAlternar={() => {}} />
+        <SelecaoSegmentada
+          nome="Período"
+          opcoes={opcoes}
+          valor="a"
+          aoMudar={() => {}}
+        />
+      </>,
     );
-    const opcao = screen.getByRole('checkbox', { name: 'Marcada' });
-    expect(opcao).toBeChecked();
-    expect(opcao.children).toHaveLength(1);
+    type No = {
+      type: string;
+      props: Record<string, unknown>;
+      children?: No[] | null;
+    };
+    // Svgs dentro da opção de nome dado, lidos da árvore renderizada.
+    const svgsDe = (nome: string) => {
+      const achados: No[] = [];
+      let dentro = false;
+      const andar = (no: No) => {
+        const proprio = no.props?.accessibilityLabel === nome;
+        if (proprio) dentro = true;
+        if (dentro && /svg/i.test(no.type) && no.props.width !== undefined)
+          achados.push(no);
+        (no.children ?? []).forEach(
+          (filho) => typeof filho === 'object' && andar(filho),
+        );
+        if (proprio) dentro = false;
+      };
+      andar(screen.toJSON() as No);
+      return achados;
+    };
+    expect(svgsDe('Marcada')[0]?.props).toMatchObject({
+      width: 16,
+      height: 16,
+    });
+    expect(svgsDe('Semana')[0]?.props).toMatchObject({
+      width: 16,
+      height: 16,
+    });
+    expect(svgsDe('Livre')).toHaveLength(0);
+    expect(svgsDe('Mês')).toHaveLength(0);
   });
 
   it('emoção pesada marcada usa a terracota; desmarcada, é igual às outras', async () => {
@@ -822,7 +860,7 @@ describe.each(temas)('seleção no tema %s', (tema) => {
     });
   });
 
-  it('selecionada: Verde de seleção e texto no peso 400', async () => {
+  it('selecionada: Verde de seleção, texto no peso 400 e sinal de marcado de 16 px', async () => {
     await noTema(
       tema,
       <Pilula rotulo="Marcada" selecionada aoAlternar={() => {}} />,

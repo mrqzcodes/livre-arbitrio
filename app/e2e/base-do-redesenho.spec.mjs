@@ -306,6 +306,51 @@ test('o link "exporte o diário", no meio da frase, usa o anel do app', async ({
   await expect(link).toHaveCSS('outline-offset', '2px');
 });
 
+// O rótulo fica inteiro dentro da pílula, numa linha só, ao lado do sinal.
+const conferirSinalERotulo = async (opcao) => {
+  const { caixa, sinal, linhas } = await opcao.evaluate((elemento) => {
+    const limites = ({ left, right }) => ({ left, right });
+    const trecho = document.createRange();
+    trecho.selectNodeContents(elemento.lastElementChild);
+    return {
+      caixa: limites(elemento.getBoundingClientRect()),
+      sinal: limites(elemento.querySelector('svg').getBoundingClientRect()),
+      linhas: [...trecho.getClientRects()].map(limites),
+    };
+  });
+  expect(sinal.right - sinal.left).toBeGreaterThanOrEqual(15);
+  expect(sinal.left).toBeGreaterThan(caixa.left);
+  expect(linhas).toHaveLength(1);
+  expect(linhas[0].left).toBeGreaterThan(sinal.right);
+  expect(linhas[0].right).toBeLessThan(caixa.right);
+};
+
+for (const largura of [320, 390, 1280])
+  test(`a ${largura} px, o segmento marcado mostra o sinal inteiro e o rótulo numa linha`, async ({
+    page: pagina,
+  }) => {
+    await pagina.setViewportSize({ width: largura, height: 844 });
+    await entrarPeloComecar(pagina);
+    await guardarRegistro(pagina, escolha);
+    await pagina.goto('/meu-diario/evolucao');
+    await conferirSinalERotulo(pagina.getByRole('radio', { name: 'Semana' }));
+
+    await pagina.goto('/meu-diario');
+    await pagina.getByRole('button', { name: 'Novo registro' }).click();
+    await pagina.getByRole('button', { name: /^Emoções/ }).click();
+    await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
+    await pagina.getByRole('button', { name: 'Confirmar' }).click();
+    await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
+    for (const opcao of [
+      pagina.getByRole('button', { name: 'Média' }),
+      pagina.getByRole('radio', { name: '3 meses' }),
+    ]) {
+      await expect(opcao.locator('svg')).toHaveCount(0);
+      await opcao.click();
+      await conferirSinalERotulo(opcao);
+    }
+  });
+
 // Com cores forçadas o navegador troca todo fundo pelo do sistema: sem cuidado,
 // a opção marcada fica igual às outras.
 test('alto contraste do sistema: opção, emoção e interruptor marcados se distinguem à vista', async ({
@@ -315,11 +360,25 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
     controle.evaluate((elemento) => getComputedStyle(elemento).backgroundColor);
   const corDoTextoDe = (controle) =>
     controle.evaluate(
-      (elemento) => getComputedStyle(elemento.firstElementChild).color,
+      (elemento) => getComputedStyle(elemento.lastElementChild).color,
     );
   await entrarPeloComecar(pagina);
   await pagina.emulateMedia({ forcedColors: 'active' });
   await pagina.getByRole('button', { name: 'Novo registro' }).click();
+
+  // A caixa da parte fica sobre a linha marcada: o visto e a borda dela precisam
+  // contrastar com o fundo da linha, e a caixa não pode trazer cor do app.
+  await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
+  await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
+  const parte = pagina.getByRole('checkbox', { name: /^Descanso/ });
+  await parte.click();
+  const corDoSistema = await corDoTextoDe(parte);
+  expect(corDoSistema).not.toBe(await fundoDe(parte));
+  const caixaDaParte = parte.locator('> :first-child');
+  await expect(caixaDaParte).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(caixaDaParte).toHaveCSS('border-top-color', corDoSistema);
+  await expect(caixaDaParte.locator('svg')).toHaveCSS('stroke', corDoSistema);
+  await pagina.getByRole('button', { name: 'Confirmar' }).click();
 
   await pagina.getByRole('button', { name: /^Emoções/ }).click();
   // A janela não tem borda: o limite dela vem de um contorno só deste modo.

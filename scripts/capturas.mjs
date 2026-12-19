@@ -54,16 +54,36 @@ const rotaSimples =
     await pagina.goto(rota);
     await esperar(pagina);
   };
-// Meu diário assentado e só então o toque. Com registros, no celular, o toque
-// antes de as baterias chegarem leva a Pilares em vez de Novo registro: é defeito
-// do app (relatado no #292), e esta espera não serve de prova de que ele sumiu.
-const abrirNovoRegistro = async (pagina, estado) => {
-  await rotaDoDiario('/meu-diario')(pagina, estado);
+const abrirNovoRegistro = async (pagina) => {
+  await pagina.goto('/meu-diario');
   await pagina.getByRole('button', { name: 'Novo registro' }).click();
   await expect(
     pagina.getByRole('heading', { name: 'Novo registro', level: 1 }),
   ).toBeVisible();
 };
+// O título existe antes das baterias, e elas só se ampliam e vão ao centro depois
+// de a tela medir o espaço: espera o grupo centrado e parado.
+const vitrineAssentada = (pagina) =>
+  expect
+    .poll(
+      () =>
+        pagina.getByTestId('baterias-da-vitrine').evaluate(async (grupo) => {
+          const medir = () => {
+            const { left, right } = grupo.getBoundingClientRect();
+            return { left, right };
+          };
+          const antes = medir();
+          await new Promise((seguir) => setTimeout(seguir, 100));
+          const { left, right } = medir();
+          return (
+            left === antes.left &&
+            right === antes.right &&
+            Math.abs(left + right - window.innerWidth) < 2
+          );
+        }),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
 // Do Escolhas e retornos ao registro aberto de uma escolha antes do prazo.
 const abrirRegistroDeUmaEscolha = async (pagina) => {
   await pagina.goto('/escolhas-e-retornos');
@@ -132,8 +152,8 @@ const telas = [
   },
   {
     nome: 'novo-registro-preenchido',
-    abrir: async (pagina, estado) => {
-      await abrirNovoRegistro(pagina, estado);
+    abrir: async (pagina) => {
+      await abrirNovoRegistro(pagina);
       await pagina.getByRole('textbox').fill('Caminhei no intervalo.');
       await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
       await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
@@ -148,8 +168,8 @@ const telas = [
   },
   {
     nome: 'lista-de-partes',
-    abrir: async (pagina, estado) => {
-      await abrirNovoRegistro(pagina, estado);
+    abrir: async (pagina) => {
+      await abrirNovoRegistro(pagina);
       await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
       await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
       await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
@@ -157,8 +177,8 @@ const telas = [
   },
   {
     nome: 'lista-de-emocoes',
-    abrir: async (pagina, estado) => {
-      await abrirNovoRegistro(pagina, estado);
+    abrir: async (pagina) => {
+      await abrirNovoRegistro(pagina);
       await pagina.getByRole('button', { name: /^Emoções/ }).click();
       for (const nome of ['Calma', 'Raiva', 'Neutro'])
         await pagina.getByRole('button', { name: nome, exact: true }).click();
@@ -166,8 +186,8 @@ const telas = [
   },
   {
     nome: 'revisao',
-    abrir: async (pagina, estado) => {
-      await rotaDoDiario('/meu-diario')(pagina, estado);
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
       await preencherRegistro(pagina, {
         texto: 'Caminhei no intervalo.',
         pilar: 'Lazer',
@@ -188,7 +208,10 @@ const telas = [
       ).toBeVisible();
     },
   },
-  { nome: 'modo-vitrine', abrir: rotaSimples('/modo-vitrine') },
+  {
+    nome: 'modo-vitrine',
+    abrir: rotaSimples('/modo-vitrine', vitrineAssentada),
+  },
   {
     nome: 'registro-sem-escolha',
     estados: ['registros'],

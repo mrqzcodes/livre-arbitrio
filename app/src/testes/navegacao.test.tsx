@@ -25,8 +25,10 @@ jest.setTimeout(300000);
 
 const pastaDasRotas = './src/app';
 
+// Menu lateral do computador: Evolução entra depois de Meu diário (N1).
 const nomesDasAreas = [
   'Meu diário',
+  'Evolução',
   'Escolhas e retornos',
   'Leituras',
   'Pilares',
@@ -47,86 +49,142 @@ beforeEach(() => {
   guardarAba('/meu-diario');
 });
 
+const barra = () => screen.queryByLabelText('Áreas');
+const itemDaBarra = (nome: string) =>
+  within(barra() as never).getByRole('link', { name: nome });
+
 describe('celular', () => {
   beforeEach(() => janela(320));
 
-  it('tem a logo com o nome acessível e o menu recolhido', async () => {
+  it('não tem a logo nem o menu recolhido: a barra inferior faz a navegação', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    expect(screen.getByRole('img', { name: 'Livre Arbítrio' })).toBeTruthy();
-    const botao = screen.getByRole('button', { name: 'Abrir menu' });
-    expect(botao.props.accessibilityState.expanded).toBe(false);
-    expect(screen.queryByRole('link', { name: 'Leituras' })).toBeNull();
-  });
-
-  it('o mesmo botão abre e fecha o menu', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
-    const fechar = screen.getByRole('button', { name: 'Fechar menu' });
-    expect(fechar.props.accessibilityState.expanded).toBe(true);
+    expect(screen.queryByRole('img', { name: 'Livre Arbítrio' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
-    await fireEvent.press(fechar);
-    expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Leituras' })).toBeNull();
+    expect(screen.queryByLabelText('Menu')).toBeNull();
+    expect(barra()).toBeTruthy();
   });
 
-  it('mostra as seis áreas na ordem e marca a atual', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
-    const ordem = screen
+  it('a barra tem Diário, Evolução, Novo registro, Escolhas e Mais, nessa ordem', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    const nomes = within(barra() as never)
+      .getAllByRole(/^(link|button)$/)
+      .map(
+        (controle) =>
+          controle.props.accessibilityLabel ??
+          within(controle).getByText(/./).props.children,
+      );
+    expect(nomes).toEqual([
+      'Diário',
+      'Evolução',
+      'Novo registro',
+      'Escolhas',
+      'Mais',
+    ]);
+  });
+
+  it.each([
+    ['/meu-diario', 'Diário'],
+    ['/meu-diario/calendario', 'Diário'],
+    ['/evolucao', 'Evolução'],
+    ['/escolhas-e-retornos', 'Escolhas'],
+    ['/mais', 'Mais'],
+    ['/pilares', 'Mais'],
+    ['/leituras', 'Mais'],
+    ['/privacidade-e-dados', 'Mais'],
+    ['/privacidade-e-dados/exportar', 'Mais'],
+  ])('em %s a barra marca %s', async (rota, nome) => {
+    await renderRouter(pastaDasRotas, { initialUrl: rota });
+    const marcados = within(barra() as never)
+      .getAllByRole('link')
+      .filter((link) => link.props['aria-current'] === 'page');
+    expect(marcados).toEqual([itemDaBarra(nome)]);
+  });
+
+  it('tocar num item da barra abre a área, e a barra continua', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    await fireEvent.press(itemDaBarra('Evolução'));
+    expect(screen).toHavePathname('/evolucao');
+    expect(
+      await screen.findByRole('heading', { name: 'Evolução' }),
+    ).toBeTruthy();
+    await fireEvent.press(itemDaBarra('Escolhas'));
+    expect(screen).toHavePathname('/escolhas-e-retornos');
+    await fireEvent.press(itemDaBarra('Mais'));
+    expect(screen).toHavePathname('/mais');
+    expect(await screen.findByRole('heading', { name: 'Mais' })).toBeTruthy();
+  });
+
+  it('Novo registro, no meio da barra, abre o registro, e a barra some durante ele', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    await fireEvent.press(
+      within(barra() as never).getByRole('button', { name: 'Novo registro' }),
+    );
+    expect(screen).toHavePathname('/novo-registro');
+    expect(screen).toHaveSearchParams({});
+    expect(
+      await screen.findByRole('heading', { name: 'Novo registro' }),
+    ).toBeTruthy();
+    expect(barra()).toBeNull();
+  });
+
+  it('Mais leva a Pilares, Leituras, Modo vitrine e Privacidade e dados', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/mais' });
+    // A tela vem antes da barra, que tem os outros quatro links.
+    const nomes = screen
       .getAllByRole('link')
       .map((link) => within(link).getByText(/./).props.children);
-    expect(ordem).toEqual(nomesDasAreas);
-    expect(
-      screen.getByRole('link', { name: 'Pilares' }).props['aria-current'],
-    ).toBe('page');
-    expect(
-      screen.getByRole('link', { name: 'Leituras' }).props['aria-current'],
-    ).toBeUndefined();
-  });
-
-  it('esconde o resto da tela do leitor de tela com o menu aberto', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    expect(screen.getByRole('heading', { name: 'Pilares' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
-    expect(screen.queryByRole('heading', { name: 'Pilares' })).toBeNull();
-  });
-
-  it('tocar numa área abre a área e fecha o menu', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
+    expect(nomes).toEqual([
+      'Pilares',
+      'Leituras',
+      'Modo vitrine',
+      'Privacidade e dados',
+      'Diário',
+      'Evolução',
+      'Escolhas',
+      'Mais',
+    ]);
     await fireEvent.press(screen.getByRole('link', { name: 'Leituras' }));
     expect(screen).toHavePathname('/leituras');
-    expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Leituras' })).toBeNull();
   });
 });
 
 describe('computador', () => {
   beforeEach(() => janela(1280));
 
-  it('mostra o menu lateral com a logo e sem o botão do menu', async () => {
+  it('mostra o menu lateral com a logo e Evolução, sem a barra inferior', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/leituras' });
     expect(screen.getByRole('img', { name: 'Livre Arbítrio' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
-    for (const nome of nomesDasAreas) {
-      expect(screen.getByRole('link', { name: nome })).toBeTruthy();
-    }
+    expect(barra()).toBeNull();
+    const ordem = within(screen.getByLabelText('Menu'))
+      .getAllByRole('link')
+      .map((link) => within(link).getByText(/./).props.children);
+    expect(ordem).toEqual(nomesDasAreas);
     expect(
       screen.getByRole('link', { name: 'Leituras' }).props['aria-current'],
     ).toBe('page');
-    expect(screen.getByLabelText('Menu')).toBeTruthy();
+  });
+
+  it('Evolução é área do menu, com endereço próprio', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    await fireEvent.press(screen.getByRole('link', { name: 'Evolução' }));
+    expect(screen).toHavePathname('/evolucao');
+    expect(
+      screen.getByRole('link', { name: 'Evolução' }).props['aria-current'],
+    ).toBe('page');
   });
 
   it('a partir de 960 px usa duas colunas', async () => {
     janela(960);
     await renderRouter(pastaDasRotas, { initialUrl: '/leituras' });
-    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
+    expect(barra()).toBeNull();
+    expect(screen.getByLabelText('Menu')).toBeTruthy();
   });
 
   it('abaixo de 960 px usa uma coluna', async () => {
     janela(959);
     await renderRouter(pastaDasRotas, { initialUrl: '/leituras' });
-    expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeTruthy();
+    expect(barra()).toBeTruthy();
+    expect(screen.queryByLabelText('Menu')).toBeNull();
   });
 });
 
@@ -139,9 +197,7 @@ describe('abas de Meu diário', () => {
       screen.getByRole('link', { name: 'Calendário' }).props['aria-current'],
     ).toBe('page');
     expect(
-      screen.getByRole('link', { name: 'Linha do tempo' }).props[
-        'aria-current'
-      ],
+      screen.getByRole('link', { name: 'Lista' }).props['aria-current'],
     ).toBeUndefined();
   });
 
@@ -150,23 +206,36 @@ describe('abas de Meu diário', () => {
     expect(screen.getByLabelText('Meu diário')).toBeTruthy();
   });
 
-  it('a linha do tempo é a aba da página inicial', async () => {
+  it('a Lista é a aba da página inicial, e só há Lista e Calendário', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    const abas = within(screen.getByLabelText('Meu diário')).getAllByRole(
+      'link',
+    );
     expect(
-      screen.getByRole('link', { name: 'Linha do tempo' }).props[
-        'aria-current'
-      ],
+      abas.map((aba) => within(aba).getByText(/./).props.children),
+    ).toEqual(['Lista', 'Calendário']);
+    expect(
+      screen.getByRole('link', { name: 'Lista' }).props['aria-current'],
     ).toBe('page');
   });
 
   it('guardam a posição ao sair de Meu diário e voltar pelo menu', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
-    await fireEvent.press(screen.getByRole('link', { name: 'Evolução' }));
-    expect(screen).toHavePathname('/meu-diario/evolucao');
+    await fireEvent.press(screen.getByRole('link', { name: 'Calendário' }));
+    expect(screen).toHavePathname('/meu-diario/calendario');
     await fireEvent.press(screen.getByRole('link', { name: 'Leituras' }));
     expect(screen).toHavePathname('/leituras');
     await fireEvent.press(screen.getByRole('link', { name: 'Meu diário' }));
-    expect(screen).toHavePathname('/meu-diario/evolucao');
+    expect(screen).toHavePathname('/meu-diario/calendario');
+  });
+
+  it('a barra do celular também volta à última aba vista', async () => {
+    janela(320);
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario/calendario' });
+    await fireEvent.press(itemDaBarra('Escolhas'));
+    expect(screen).toHavePathname('/escolhas-e-retornos');
+    await fireEvent.press(itemDaBarra('Diário'));
+    expect(screen).toHavePathname('/meu-diario/calendario');
   });
 });
 
@@ -179,25 +248,13 @@ describe('320 px', () => {
     expect(StyleSheet.flatten(abas.props.style).flexWrap).toBe('wrap');
   });
 
-  it('o nome dos itens do menu encolhe', async () => {
+  it('o nome dos itens do menu lateral encolhe', async () => {
+    janela(1280);
     await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
     const nome = within(
       screen.getByRole('link', { name: 'Privacidade e dados' }),
     ).getByText('Privacidade e dados');
     expect(StyleSheet.flatten(nome.props.style).flexShrink).toBe(1);
-  });
-
-  it('o menu aberto rola quando falta altura', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
-    let no = screen.getByLabelText('Menu').parent;
-    let achou = false;
-    while (no) {
-      if (no.type === 'RCTScrollView') achou = true;
-      no = no.parent;
-    }
-    expect(achou).toBe(true);
   });
 
   it('o menu lateral rola quando falta altura', async () => {
@@ -228,10 +285,11 @@ const todasAsAreas = [
   '/meu-diario',
   '/meu-diario/linha-do-tempo',
   '/meu-diario/calendario',
-  '/meu-diario/evolucao',
+  '/evolucao',
   '/escolhas-e-retornos',
   '/leituras',
   '/pilares',
+  '/mais',
   '/modo-vitrine',
   '/privacidade-e-dados',
 ];
@@ -244,16 +302,24 @@ const outrasAreas = todasAsAreas.filter(
 );
 
 describe('faixa das baterias nas áreas', () => {
-  it.each(outrasAreas)('no celular aparece uma vez em %s', async (rota) => {
-    janela(390);
-    await renderRouter(pastaDasRotas, { initialUrl: rota });
-    expect(
-      await screen.findAllByRole('img', { name: 'Leve: sem registros' }),
-    ).toHaveLength(1);
-    expect(
-      screen.getAllByRole('img', { name: 'Pesado: sem registros' }),
-    ).toHaveLength(1);
-  });
+  // Decisão do Eli (18/12/2026): no celular nenhuma área mostra a faixa; as
+  // baterias ficam no Diário (cartão) e no Modo vitrine.
+  it.each([...outrasAreas, '/novo-registro'])(
+    'no celular não há faixa em %s',
+    async (rota) => {
+      janela(390);
+      await renderRouter(pastaDasRotas, { initialUrl: rota });
+      await esperarALeitura();
+      expect(
+        screen.queryByTestId('faixa-das-baterias', { hidden: true }),
+      ).toBeNull();
+      if (rota === '/modo-vitrine') {
+        expect(screen.getAllByRole('img')).toHaveLength(2);
+      } else if (rota !== '/pilares') {
+        expect(screen.queryByRole('img', { name: /^Leve/ })).toBeNull();
+      }
+    },
+  );
 
   // Em Meu diário só o cartão (MD-01) tem baterias: uma de cada, no tamanho
   // "cartão" (114 px de altura), nunca a faixa compacta (19 px).
@@ -281,7 +347,7 @@ describe('faixa das baterias nas áreas', () => {
   // F0-08d: no computador a faixa entra só em Calendário, Evolução e Pilares.
   const comFaixaNoComputador = [
     '/meu-diario/calendario',
-    '/meu-diario/evolucao',
+    '/evolucao',
     '/pilares',
   ];
   const semFaixaNoComputador = todasAsAreas.filter(

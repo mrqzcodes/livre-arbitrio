@@ -20,7 +20,7 @@ function FaixaComDados({ fonte, noCabecalho }: Props) {
   return <FaixaDaLeitura leitura={leitura} noCabecalho={noCabecalho} />;
 }
 
-// Mesma leitura, vinda de quem já a tem (o layout das áreas, no celular).
+// Mesma leitura, vinda de quem já a tem (Pilares, no computador).
 export function FaixaDaLeitura({
   leitura,
   noCabecalho,
@@ -41,18 +41,17 @@ export function FaixaDaLeitura({
   );
 }
 
-// Faixa compacta das telas do celular do guia (p. 17), em todas as áreas menos
-// Meu diário (decisão do Eli em 05/12/2026). No computador (F0-08d) ela entra
-// no cabeçalho de Calendário e Evolução e no topo de Pilares. Quem a posiciona
-// é o layout ou a tela.
+// Faixa compacta das baterias, só no computador (F0-08d): no cabeçalho do
+// Calendário e da Evolução e no topo de Pilares. No celular ela não aparece em
+// nenhuma área (decisão do Eli, 18/12/2026). Quem a posiciona é a tela.
 export function FaixaLigada({ fonte, noCabecalho }: Props) {
   return <FaixaComDados fonte={fonte} noCabecalho={noCabecalho} />;
 }
 
-// Leitura feita pelo layout das áreas no celular (VF-20): a faixa e o conteúdo
-// da área entram juntos, quando a primeira leitura chega, e nada se desloca
-// depois. Só assina quando `ativa`; a leitura do diário é uma só para todos os
-// que observam, então isto não lê o diário de novo.
+// Leitura de quem espera a faixa para mostrar o conteúdo (Pilares no
+// computador, VF-20): os dois entram juntos, quando a primeira leitura chega, e
+// nada se desloca depois. Só assina quando `ativa`; a leitura do diário é uma
+// só para todos os que observam, então isto não lê o diário de novo.
 export function useLeituraDaFaixa(
   ativa: boolean,
   fonte: FonteDeRegistros = repositorioDoApp,

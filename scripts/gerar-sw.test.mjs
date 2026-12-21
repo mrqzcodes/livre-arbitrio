@@ -246,6 +246,107 @@ test('as fontes, immutable no vercel.json, vêm do cache do navegador: não baix
   assert.match(regra.headers[0].value, /immutable/);
 });
 
+test('a fonte que vem errada da cópia do navegador é pedida de novo à rede antes de falhar', async () => {
+  for (const errada of [
+    { ok: false, redirected: false },
+    { ok: true, redirected: true },
+  ]) {
+    const dist = criarDist();
+    mkdirSync(join(dist, 'fontes'));
+    writeFileSync(join(dist, 'fontes', 'Serifada.woff2'), 'x');
+    const ambiente = rodar(gerar(dist));
+    const daFonte = [];
+    ambiente.contexto.fetch = async (pedido) => {
+      if (pedido.url === '/fontes/Serifada.woff2') {
+        daFonte.push(pedido.opcoes.cache);
+        if (pedido.opcoes.cache === 'default') return errada;
+      }
+      return { ok: true, redirected: false, corpo: pedido.url };
+    };
+    await ambiente.disparar('install');
+    assert.deepEqual(daFonte, ['default', 'reload']);
+    const [cache] = ambiente.caches.values();
+    assert.equal(
+      cache.get('/fontes/Serifada.woff2').corpo,
+      '/fontes/Serifada.woff2',
+    );
+  }
+});
+
+test('a fonte boa na cópia do navegador não é pedida de novo', async () => {
+  const dist = criarDist();
+  mkdirSync(join(dist, 'fontes'));
+  writeFileSync(join(dist, 'fontes', 'Serifada.woff2'), 'x');
+  const ambiente = rodar(gerar(dist));
+  await ambiente.disparar('install');
+  assert.equal(
+    ambiente.pedidos.filter((url) => url === '/fontes/Serifada.woff2').length,
+    1,
+  );
+});
+
+test('a fonte que falha também na rede falha a instalação, sem cache pela metade', async () => {
+  const dist = criarDist();
+  mkdirSync(join(dist, 'fontes'));
+  writeFileSync(join(dist, 'fontes', 'Serifada.woff2'), 'x');
+  const ambiente = rodar(gerar(dist));
+  const daFonte = [];
+  ambiente.contexto.fetch = async (pedido) => {
+    if (pedido.url !== '/fontes/Serifada.woff2')
+      return { ok: true, redirected: false };
+    daFonte.push(pedido.opcoes.cache);
+    return { ok: false, redirected: false };
+  };
+  await assert.rejects(ambiente.disparar('install'));
+  assert.deepEqual(daFonte, ['default', 'reload']);
+  assert.equal(ambiente.caches.size, 0);
+});
+
+test('o arquivo que não é fonte não é pedido duas vezes', async () => {
+  const ambiente = rodar(gerar(criarDist()));
+  ambiente.contexto.fetch = async (pedido) => {
+    ambiente.pedidos.push(pedido.url);
+    return { ok: pedido.url !== '/meu-diario/x', redirected: false };
+  };
+  await assert.rejects(ambiente.disparar('install'));
+  assert.equal(
+    ambiente.pedidos.filter((url) => url === '/meu-diario/x').length,
+    1,
+  );
+});
+
+test('as imagens de @react-navigation, as fontes em uso e o entry-*.js continuam no cache', () => {
+  const dist = criarDist();
+  const imagens = join(
+    dist,
+    'assets',
+    '_node_modules',
+    '@react-navigation',
+    'elements',
+    'lib',
+    'module',
+    'assets',
+  );
+  mkdirSync(imagens, { recursive: true });
+  mkdirSync(join(dist, 'fontes'));
+  mkdirSync(join(dist, '_expo', 'static', 'js', 'web'));
+  const guardados = [
+    join(imagens, 'back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png'),
+    join(dist, 'fontes', 'SourceSerif4Variable-Roman.ttf.woff2'),
+    join(dist, 'fontes', 'SourceSans3VF-Upright.ttf.woff2'),
+    join(dist, '_expo', 'static', 'js', 'web', 'entry-7104afa1a8a8.js'),
+  ];
+  for (const arquivo of guardados) writeFileSync(arquivo, 'x');
+  const { caminhos } = listaDoDist(dist);
+  for (const caminho of [
+    '/assets/_node_modules/@react-navigation/elements/lib/module/assets/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png',
+    '/fontes/SourceSerif4Variable-Roman.ttf.woff2',
+    '/fontes/SourceSans3VF-Upright.ttf.woff2',
+    '/_expo/static/js/web/entry-7104afa1a8a8.js',
+  ])
+    assert.ok(caminhos.includes(caminho), caminho);
+});
+
 test('/+not-found e .routes.json não entram na lista do sw.js', () => {
   const sw = gerar(criarDist());
   assert.ok(!sw.includes('not-found'));

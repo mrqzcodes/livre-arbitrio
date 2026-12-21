@@ -15,7 +15,7 @@ import { escalaDeFonteDeUmaColuna, TelaEvolucao } from '../tela-evolucao';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => {} }),
-  usePathname: () => '/meu-diario/evolucao',
+  usePathname: () => '/evolucao',
   Link: ({ children }: { children: unknown }) => children,
 }));
 const mockEscala = jest.fn(() => 1);
@@ -254,10 +254,12 @@ describe('Evolução: estatísticas e estados', () => {
     expect(screen.getByLabelText('Estatísticas').props.role).toBe('region');
   });
 
-  it('carregando e falha: só o cabeçalho, sem texto novo', async () => {
+  it('carregando e falha: só o título da área, sem texto novo', async () => {
     const fonteDeTeste = await montar(null);
     expect(screen.queryByText('Peso por período')).toBeNull();
-    expect(screen.getByText('Meu diário')).toBeTruthy();
+    // Área própria desde o redesenho (N2): o título é o dela, não o do diário.
+    expect(screen.getByRole('heading', { name: 'Evolução' })).toBeTruthy();
+    expect(screen.queryByText('Meu diário')).toBeNull();
     await fonteDeTeste.falhar();
     expect(screen.queryByText('Peso por período')).toBeNull();
     expect(screen.queryByLabelText('Estatísticas')).toBeNull();

@@ -13,6 +13,13 @@ const proibeDexie = {
   message:
     'Dados só pela interface de app/src/dados, nunca o IndexedDB direto na tela.',
 };
+// O índice da Lucide leva os mais de 2 mil desenhos para o app publicado: cada
+// ícone vem do próprio arquivo, lucide-react-native/icons/<nome>.
+const proibeIndiceDaLucide = {
+  name: 'lucide-react-native',
+  message:
+    'Importe cada ícone de lucide-react-native/icons/<nome>, nunca do índice do pacote.',
+};
 
 const proibidosNoDominio = [
   'react',
@@ -82,6 +89,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
+          paths: [proibeIndiceDaLucide],
           patterns: [proibeDexie],
         },
       ],
@@ -119,6 +127,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
+          paths: [proibeIndiceDaLucide],
           patterns: [
             proibeDexie,
             {
@@ -151,6 +160,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
+          paths: [proibeIndiceDaLucide],
           patterns: [{ group: caminhosDoDominio, message: mensagemDominio }],
         },
       ],

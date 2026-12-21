@@ -28,6 +28,7 @@ jest.mock('expo-router', () => {
   const React = require('react');
   return {
     usePathname: () => mockCaminhoAtual,
+    useRouter: () => ({ push: () => {} }),
     Link: ({
       href,
       children,
@@ -220,10 +221,13 @@ describe('anel de foco na web: Tab e Shift+Tab com anel', () => {
   });
 });
 
-describe('anel de foco do menu do celular na web', () => {
-  const botao = () =>
-    document.querySelector<HTMLElement>('[aria-expanded]') as HTMLElement;
-  const itens = () => Array.from(document.querySelectorAll<HTMLElement>('a'));
+describe('anel de foco da barra inferior do celular na web', () => {
+  const controles = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[aria-label="Áreas"] a, [aria-label="Áreas"] [role="button"]',
+      ),
+    );
 
   async function montarCelular() {
     mockLargura.mockReturnValue(320);
@@ -234,88 +238,33 @@ describe('anel de foco do menu do celular na web', () => {
     );
   }
 
-  it('botão do menu: o clique mantém o foco no botão sem anel; aberto, o primeiro item fica sem anel e Tab mostra o anel', async () => {
+  it('cada item e o Novo registro: clicar foca e não mostra o anel', async () => {
     const usuario = userEvent.setup();
     await montarCelular();
-    await act(async () =>
-      usuario.pointer({ keys: '[MouseLeft>]', target: botao() }),
-    );
-    expect(document.activeElement).toBe(botao());
-    expect(temAnel(botao())).toBe(false);
-    await act(async () => usuario.pointer({ keys: '[/MouseLeft]' }));
-    expect(botao().getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement).toBe(itens()[0]);
-    expect(temAnel(itens()[0] as HTMLElement)).toBe(false);
-    await act(async () => usuario.tab());
-    expect(document.activeElement).toBe(itens()[1]);
-    expect(temAnel(itens()[1] as HTMLElement)).toBe(true);
+    expect(controles()).toHaveLength(5);
+    for (const controle of controles()) {
+      await act(async () =>
+        usuario.pointer({ keys: '[MouseLeft>]', target: controle }),
+      );
+      expect(document.activeElement).toBe(controle);
+      expect(temAnel(controle)).toBe(false);
+      await act(async () => usuario.pointer({ keys: '[/MouseLeft]' }));
+    }
   });
 
-  it('item do menu: clicar foca e não mostra o anel', async () => {
+  it('Tab e Shift+Tab percorrem a barra, todos com anel', async () => {
     const usuario = userEvent.setup();
     await montarCelular();
-    await act(async () => usuario.click(botao()));
-    const ultimo = itens()[itens().length - 1] as HTMLElement;
-    await act(async () =>
-      usuario.pointer({ keys: '[MouseLeft>]', target: ultimo }),
-    );
-    expect(document.activeElement).toBe(ultimo);
-    expect(temAnel(ultimo)).toBe(false);
-    await act(async () => usuario.pointer({ keys: '[/MouseLeft]' }));
-  });
-
-  it('Tab e Shift+Tab percorrem o botão e os itens, todos com anel', async () => {
-    const usuario = userEvent.setup();
-    await montarCelular();
-    await act(async () => usuario.click(botao()));
-    for (let indice = 0; indice < itens().length; indice++) {
+    for (const controle of controles()) {
       await act(async () => usuario.tab());
-      expect(temAnel(document.activeElement)).toBe(true);
+      expect(document.activeElement).toBe(controle);
+      expect(temAnel(controle)).toBe(true);
     }
-    expect(document.activeElement).toBe(botao());
-    for (let indice = 0; indice < itens().length; indice++) {
+    for (const controle of controles().reverse().slice(1)) {
       await act(async () => usuario.tab({ shift: true }));
-      expect(temAnel(document.activeElement)).toBe(true);
+      expect(document.activeElement).toBe(controle);
+      expect(temAnel(controle)).toBe(true);
     }
-  });
-
-  it('aberto com o teclado: primeiro item com anel', async () => {
-    const usuario = userEvent.setup();
-    await montarCelular();
-    await act(async () => botao().focus());
-    await act(async () => usuario.keyboard('{Enter}'));
-    expect(document.activeElement).toBe(itens()[0]);
-    expect(temAnel(itens()[0] as HTMLElement)).toBe(true);
-  });
-
-  it('fechar com clique no item devolve o foco ao botão sem anel', async () => {
-    const usuario = userEvent.setup();
-    await montarCelular();
-    await act(async () => usuario.click(botao()));
-    await act(async () => usuario.click(itens()[2] as HTMLElement));
-    expect(botao().getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(botao());
-    expect(temAnel(botao())).toBe(false);
-  });
-
-  it('fechar com clique no botão mantém o botão sem anel', async () => {
-    const usuario = userEvent.setup();
-    await montarCelular();
-    await act(async () => usuario.click(botao()));
-    await act(async () => usuario.click(botao()));
-    expect(botao().getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(botao());
-    expect(temAnel(botao())).toBe(false);
-  });
-
-  it('fechar com Esc devolve o foco ao botão com anel', async () => {
-    const usuario = userEvent.setup();
-    await montarCelular();
-    await act(async () => usuario.click(botao()));
-    await act(async () => usuario.keyboard('{Escape}'));
-    expect(botao().getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(botao());
-    expect(temAnel(botao())).toBe(true);
   });
 });
 
@@ -328,11 +277,11 @@ describe('anel de foco do menu lateral (computador) na web', () => {
         <h1>Pilares</h1>
       </EstruturaDeNavegacao>,
     );
-    expect(document.querySelector('[aria-expanded]')).toBeNull();
+    expect(document.querySelector('[aria-label="Áreas"]')).toBeNull();
     const itens = Array.from(
       document.querySelectorAll<HTMLElement>('[role="navigation"] a'),
     );
-    expect(itens).toHaveLength(6);
+    expect(itens).toHaveLength(7);
     await act(async () => usuario.click(itens[1] as HTMLElement));
     expect(document.activeElement).toBe(itens[1]);
     expect(temAnel(itens[1] as HTMLElement)).toBe(false);

@@ -111,9 +111,16 @@ for (const { nome, janela, insets } of [
     ).toBeVisible();
     await conferir('Meu diário');
     if (janela.width < 960) {
-      await pagina.getByRole('button', { name: 'Abrir menu' }).click();
-      await conferir('menu aberto');
-      await pagina.keyboard.press('Escape');
+      const barra = pagina.getByRole('navigation', { name: 'Áreas' });
+      await barra.getByRole('link', { name: 'Mais' }).click();
+      await expect(
+        pagina.getByRole('heading', { name: 'Mais', level: 1 }),
+      ).toBeVisible();
+      await conferir('Mais');
+      await barra.getByRole('link', { name: 'Diário' }).click();
+      await expect(
+        pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
+      ).toBeVisible();
     }
     await pagina.getByRole('button', { name: 'Novo registro' }).click();
     await conferir('Novo registro');
@@ -286,7 +293,7 @@ test('mouse por cima sublinha o registro na lista; a seta troca o período da Ev
   await expect(texto).toHaveCSS('text-decoration-line', 'underline');
   await expect(texto).toHaveCSS('text-underline-offset', '4px');
 
-  await pagina.goto('/meu-diario/evolucao');
+  await pagina.goto('/evolucao');
   const semana = pagina.getByRole('radio', { name: 'Semana' });
   const mes = pagina.getByRole('radio', { name: 'Mês' });
   await semana.focus();
@@ -337,7 +344,7 @@ for (const largura of [320, 390, 1280])
     await pagina.setViewportSize({ width: largura, height: 844 });
     await entrarPeloComecar(pagina);
     await guardarRegistro(pagina, escolha);
-    await pagina.goto('/meu-diario/evolucao');
+    await pagina.goto('/evolucao');
     await conferirSinalERotulo(pagina.getByRole('radio', { name: 'Semana' }));
 
     await pagina.goto('/meu-diario');

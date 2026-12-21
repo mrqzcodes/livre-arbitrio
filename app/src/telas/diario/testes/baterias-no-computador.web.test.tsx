@@ -223,7 +223,8 @@ describe('onde as baterias do cabeçalho aparecem', () => {
   });
 
   it.each(['Calendário', 'Evolução', 'Pilares', 'Linha do tempo'] as const)(
-    '%s no celular: a tela não desenha a faixa (ela vem do layout)',
+    // No celular nenhuma área tem a faixa (decisão de 18/12/2026).
+    '%s no celular: a tela não desenha a faixa',
     async (nomeDaTela) => {
       const { raiz, desmontar } = await montar(nomeDaTela, larguraDoCelular);
       expect(faixas(raiz)).toHaveLength(0);
@@ -237,7 +238,7 @@ describe('onde as baterias do cabeçalho aparecem', () => {
     nomesDasImagens(
       raiz.querySelector('[role="navigation"]')!.parentElement!,
     ).filter((nome) => nome?.startsWith(prefixo));
-  const abasDoDiario = ['Calendário', 'Evolução', 'Linha do tempo'] as const;
+  const abasDoDiario = ['Calendário', 'Linha do tempo'] as const;
 
   describe.each(['com-registros', 'sem-registros'] as const)(
     'cada aba, %s',
@@ -259,6 +260,39 @@ describe('onde as baterias do cabeçalho aparecem', () => {
           await desmontar();
         },
       );
+
+      // Evolução é área própria (N2): sem as abas nem o cartão do diário.
+      it('Evolução no computador: Leve e Pesado uma vez só, na faixa do cabeçalho', async () => {
+        const { raiz, desmontar } = await montar(
+          'Evolução',
+          larguraDoComputador,
+          emissao,
+        );
+        const nomes = nomesDasImagens(raiz);
+        expect(nomes.filter((nome) => nome?.startsWith('Leve'))).toHaveLength(
+          1,
+        );
+        expect(nomes.filter((nome) => nome?.startsWith('Pesado'))).toHaveLength(
+          1,
+        );
+        expect(raiz.textContent).not.toContain('Seu diário em duas baterias');
+        await desmontar();
+      });
+
+      it('Evolução no celular: nem faixa nem cartão', async () => {
+        const { raiz, desmontar } = await montar(
+          'Evolução',
+          larguraDoCelular,
+          emissao,
+        );
+        expect(
+          nomesDasImagens(raiz).filter((nome) =>
+            /^(Leve|Pesado)/.test(nome ?? ''),
+          ),
+        ).toHaveLength(0);
+        expect(raiz.textContent).not.toContain('Seu diário em duas baterias');
+        await desmontar();
+      });
 
       it.each(abasDoDiario)(
         '%s no celular: só o cartão, uma bateria de cada',

@@ -13,7 +13,7 @@ import { TelaEvolucao } from '../tela-evolucao';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => {} }),
-  usePathname: () => '/meu-diario/evolucao',
+  usePathname: () => '/evolucao',
   Link: ({ children }: { children: unknown }) => children,
 }));
 jest.mock('../../../dados/repositorio-do-app', () => ({

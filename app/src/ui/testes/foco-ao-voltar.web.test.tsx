@@ -85,6 +85,28 @@ describe('focarTituloSeFocoPerdido', () => {
     expect(document.activeElement?.id).toBe('aviso');
   });
 
+  it('com o foco na barra inferior, a área nova recebe o foco no título', () => {
+    document.body.innerHTML =
+      '<div role="main"></div><div role="navigation" aria-label="Áreas"><a href="/evolucao" id="item">Evolução</a></div>';
+    document.getElementById('item')?.focus();
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('item');
+    document
+      .querySelector('[role="main"]')!
+      .insertAdjacentHTML('afterbegin', '<h1>Evolução</h1>');
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  it('o h1 da tela que sai, inerte durante a troca, não recebe o foco', () => {
+    document.body.innerHTML =
+      '<div role="main"><div inert><h1 id="antigo">Meu diário</h1></div><h1 id="novo">Evolução</h1></div>';
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('novo');
+  });
+
   it('o cancelamento impede o foco', () => {
     document.body.innerHTML = '<main role="main"><h1>x</h1></main>';
     focarTituloSeFocoPerdido()();

@@ -3,7 +3,14 @@ import { StyleSheet } from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { guardarAba } from '../ui/areas';
-import { alvoMinimo, cores, navegacao, type NomeDoTema } from '../ui/tokens';
+import {
+  alvoMinimo,
+  anelDeFoco,
+  cores,
+  estadoDeInteracao,
+  navegacao,
+  type NomeDoTema,
+} from '../ui/tokens';
 
 // Medidas da VF-07 (#164), conferidas nas pranchas D-01 e D-05 (ver o PR). Os
 // testes leem os estilos renderizados; voltar ao desenho antigo os derruba.
@@ -122,27 +129,87 @@ describe.each(temas)('celular, tema %s', (tema) => {
     noTema(tema);
   });
 
-  it('botão do menu a 18 px da borda, com alvo de 44 x 44', async () => {
+  // Barra inferior (redesenho, N1), nas medidas do protótipo.
+  it('barra de 68 px com a linha no topo, no fundo da tela', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    const botao = screen.getByRole('button', { name: 'Abrir menu' });
-    expect(estilo(botao)).toMatchObject({ width: 44, height: 44 });
-    const cabecalho = estilo(botao.parent!);
-    // Ícone de 24 centrado no alvo de 44: 10 px de cada lado.
-    const iconeAteABorda =
-      Number(cabecalho.paddingRight) + (44 - navegacao.tamanhoDoIcone) / 2;
-    expect(iconeAteABorda).toBe(18);
-    expect(cabecalho.paddingLeft).toBe(16);
+    const barra = screen.getByLabelText('Áreas');
+    expect(estilo(barra)).toMatchObject({
+      height: 68,
+      borderTopWidth: 1,
+      borderTopColor: cores[tema].linha,
+      backgroundColor: cores[tema].fundo,
+    });
   });
 
-  it('item do menu aberto continua com 52 px', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir menu' }));
-    expect(
-      estilo(screen.getByRole('link', { name: 'Leituras' })).minHeight,
-    ).toBe(52);
-    expect(
-      estilo(screen.getByRole('link', { name: 'Pilares' })).backgroundColor,
-    ).toBe(cores[tema].navegacaoAtual);
+  it('itens com a altura da barra, rótulo de 13 px e a área atual em destaque', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/evolucao' });
+    const atual = screen.getByRole('link', { name: 'Evolução' });
+    const outro = screen.getByRole('link', { name: 'Diário' });
+    for (const item of [atual, outro]) {
+      expect(estilo(item).flex).toBe(1);
+      expect(estilo(item).paddingTop).toBe(7);
+    }
+    const rotulo = (item: No) =>
+      estilo(item.children[1] as No) as Record<string, unknown>;
+    expect(rotulo(atual)).toMatchObject({
+      fontSize: 13,
+      color: cores[tema].texto,
+      fontWeight: '600',
+    });
+    expect(rotulo(outro)).toMatchObject({
+      fontSize: 13,
+      color: cores[tema].textoDeApoio,
+    });
+    expect(rotulo(outro).fontWeight).toBeUndefined();
+  });
+
+  it('Novo registro é um círculo de 52 px na cor da ação principal', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    const novo = screen.getByRole('button', { name: 'Novo registro' });
+    expect(estilo(novo)).toMatchObject({
+      width: 52,
+      height: 52,
+      borderRadius: 999,
+      backgroundColor: cores[tema].acaoPrincipal,
+    });
+    expect(estilo(novo.parent!).width).toBe(64);
+  });
+
+  it('item da barra e Novo registro: pressionado e com foco', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    const item = screen.getByRole('link', { name: 'Escolhas' });
+    await fireEvent(item, 'pressIn');
+    expect(estilo(item).opacity).toBe(estadoDeInteracao.opacidadePressionado);
+    await fireEvent(item, 'pressOut');
+    expect(estilo(item).opacity).toBeUndefined();
+    await fireEvent(item, 'focus');
+    expect(estilo(item)).toMatchObject({
+      outlineWidth: anelDeFoco.espessura,
+      outlineColor: cores[tema].anelDeFoco,
+    });
+    const novo = screen.getByRole('button', { name: 'Novo registro' });
+    await fireEvent(novo, 'focus');
+    // Sobre a cor da ação, o anel ganha o respiro na cor do fundo.
+    expect(estilo(novo)).toMatchObject({
+      outlineColor: cores[tema].anelDeFoco,
+      boxShadow: `0 0 0 ${anelDeFoco.afastamento}px ${cores[tema].fundo}`,
+    });
+  });
+
+  it('linhas de Mais: 60 px com a linha embaixo, pressionadas e com foco', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/mais' });
+    const linha = screen.getByRole('link', { name: 'Leituras' });
+    expect(estilo(linha)).toMatchObject({
+      minHeight: 60,
+      borderBottomWidth: 1,
+      borderBottomColor: cores[tema].linha,
+    });
+    expect(estilo(linha).minHeight).toBeGreaterThanOrEqual(alvoMinimo);
+    await fireEvent(linha, 'pressIn');
+    expect(estilo(linha).opacity).toBe(estadoDeInteracao.opacidadePressionado);
+    await fireEvent(linha, 'pressOut');
+    await fireEvent(linha, 'focus');
+    expect(estilo(linha).outlineColor).toBe(cores[tema].anelDeFoco);
   });
 
   it('abas com 15 px por lado (cerca de 30 px entre os textos) e alvo de 44', async () => {
@@ -157,7 +224,7 @@ describe.each(temas)('celular, tema %s', (tema) => {
     expect(Number(aba.paddingHorizontal) * 2).toBeGreaterThanOrEqual(27);
     expect(Number(aba.paddingHorizontal) * 2).toBeLessThanOrEqual(31);
     expect(aba.minHeight).toBeGreaterThanOrEqual(alvoMinimo);
-    const atual = estilo(screen.getByRole('link', { name: 'Linha do tempo' }));
+    const atual = estilo(screen.getByRole('link', { name: 'Lista' }));
     expect(atual.borderBottomColor).toBe(cores[tema].selecionada);
   });
 });

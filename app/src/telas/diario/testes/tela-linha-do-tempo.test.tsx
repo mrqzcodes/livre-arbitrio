@@ -14,6 +14,11 @@ jest.mock('expo-router', () => ({
   usePathname: () => '/meu-diario',
   Link: ({ children }: { children: unknown }) => children,
 }));
+// A largura que decide celular ou computador (useLayoutDeCelular).
+let mockLarguraDaJanela = 390;
+jest.mock('../../../ui/largura-da-janela', () => ({
+  useLarguraDaJanela: () => mockLarguraDaJanela,
+}));
 jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: { observarRegistros: () => () => {} },
 }));
@@ -54,6 +59,7 @@ async function montar(
   jest
     .spyOn(ReactNative, 'useColorScheme')
     .mockReturnValue(tema === 'escuro' ? 'dark' : 'light');
+  mockLarguraDaJanela = largura;
   jest
     .spyOn(ReactNative, 'useWindowDimensions')
     .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale: 1 });
@@ -108,9 +114,10 @@ describe.each(['claro', 'escuro'] as const)(
         ),
       ).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Meu diário' })).toBeTruthy();
-      expect(screen.getByRole('link', { name: 'Linha do tempo' })).toBeTruthy();
+      // O diário fica com Lista e Calendário; Evolução virou área (N2).
+      expect(screen.getByRole('link', { name: 'Lista' })).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Calendário' })).toBeTruthy();
-      expect(screen.getByRole('link', { name: 'Evolução' })).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Evolução' })).toBeNull();
     });
 
     it('agrupa por dia, do mais recente ao mais antigo, com descrição, horário, tipo e etiquetas', async () => {
@@ -353,15 +360,24 @@ describe.each(['claro', 'escuro'] as const)(
 
     it('"Novo registro" leva à rota do registro, sem conteúdo na URL', async () => {
       const { fonte, emitir } = fonteFalsa();
-      await montar(fonte, tema);
+      await montar(fonte, tema, 1280);
       await emitir([]);
       fireEvent.press(screen.getByRole('button', { name: 'Novo registro' }));
       expect(mockEmpurrar).toHaveBeenCalledWith('/novo-registro');
     });
 
-    it('não há caminho para editar: nenhum botão de editar nas linhas', async () => {
+    it('no celular, "Novo registro" fica na barra inferior, não no título (N1)', async () => {
       const { fonte, emitir } = fonteFalsa();
       await montar(fonte, tema);
+      await emitir([]);
+      expect(
+        screen.queryByRole('button', { name: 'Novo registro' }),
+      ).toBeNull();
+    });
+
+    it('não há caminho para editar: nenhum botão de editar nas linhas', async () => {
+      const { fonte, emitir } = fonteFalsa();
+      await montar(fonte, tema, 1280);
       const hoje = AGORA;
       await emitir([
         registroEm(

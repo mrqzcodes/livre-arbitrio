@@ -26,6 +26,28 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: {},
 }));
 
+// O "hoje" das fixtures (22 de novembro de 2026): sem ele, as seções dependem
+// do dia em que o teste roda. Só o Date é falso.
+beforeEach(() => {
+  jest.useFakeTimers({
+    now: new Date(2026, 10, 22, 12, 0),
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+      'nextTick',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+    ],
+  });
+});
+afterEach(() => jest.useRealTimers());
+
 function simularEsquema(esquema: 'light' | 'dark') {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,

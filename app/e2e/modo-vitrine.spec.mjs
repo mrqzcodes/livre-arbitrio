@@ -18,12 +18,18 @@ const registro = {
 };
 
 async function abrirPeloMenu(pagina) {
-  // Menu do celular abaixo de 960 px (navegacao.pontoDeDuasColunas). Espera a
-  // troca de layout depois de um redimensionamento.
+  // No celular, abaixo de 960 px (navegacao.pontoDeDuasColunas), o Modo vitrine
+  // fica em Mais, na barra inferior. Espera a troca de layout depois de um
+  // redimensionamento.
   if (pagina.viewportSize().width < 960) {
-    const abrir = pagina.getByRole('button', { name: 'Abrir menu' });
-    await expect(abrir).toBeVisible();
-    await abrir.click();
+    const mais = pagina
+      .getByRole('navigation', { name: 'Áreas' })
+      .getByRole('link', { name: 'Mais' });
+    await expect(mais).toBeVisible();
+    await mais.click();
+    await expect(
+      pagina.getByRole('heading', { name: 'Mais', level: 1 }),
+    ).toBeVisible();
   }
   await pagina.getByRole('link', { name: 'Modo vitrine' }).click();
   await expect(
@@ -93,9 +99,7 @@ test('entra pelo menu, sai por Esc e pelo X e volta à tela anterior', async ({
     pagina.getByRole('button', { name: 'Novo registro' }),
   ).toHaveCount(0);
   await expect(pagina.getByRole('link')).toHaveCount(0);
-  await expect(pagina.getByRole('button', { name: 'Abrir menu' })).toHaveCount(
-    0,
-  );
+  await expect(pagina.getByRole('navigation')).toHaveCount(0);
 
   await pagina.keyboard.press('Escape');
   await expect(pagina).toHaveURL(/\/meu-diario/);

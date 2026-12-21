@@ -46,9 +46,10 @@ type Props = {
   noCabecalho?: boolean;
 };
 
-// Faixa compacta das baterias (D-01), com a onda parada: no celular, em todas
-// as áreas menos Meu diário; no computador, no cabeçalho de Calendário e
-// Evolução (sem painel) e no topo de Pilares (com painel e divisória).
+// Faixa compacta das baterias (D-01), com a onda parada, só no computador: no
+// cabeçalho de Calendário e Evolução (sem painel) e no topo de Pilares (com
+// painel e divisória). No celular nenhuma área a mostra (decisão do Eli,
+// 18/12/2026).
 export function FaixaDasBaterias({ leve, pesado, noCabecalho = false }: Props) {
   const estilos = useEstilos();
   return (

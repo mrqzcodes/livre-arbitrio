@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { EstruturaDeNavegacao } from '../estrutura-de-navegacao';
 import { ProvedorDeTema } from '../tema';
 
@@ -9,19 +10,22 @@ import { ProvedorDeTema } from '../tema';
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-// O roteador não roda no jsdom: Link e usePathname são trocados por versões
-// simples. O comportamento do menu (foco, Esc, inert) é o que está em teste.
+// O roteador não roda no jsdom: Link, useRouter e usePathname são trocados por
+// versões simples. O que está em teste é a barra inferior do celular e o menu
+// lateral do computador.
 const mockLargura = jest.fn<number, []>();
 jest.mock('../largura-da-janela', () => ({
   useLarguraDaJanela: () => mockLargura(),
 }));
 
 let mockCaminhoAtual = '/pilares';
+const mockEmpurrar = jest.fn();
 jest.mock('expo-router', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
   return {
     usePathname: () => mockCaminhoAtual,
+    useRouter: () => ({ push: mockEmpurrar }),
     Link: ({
       href,
       children,
@@ -59,6 +63,7 @@ let react: Root;
 
 beforeEach(() => {
   mockCaminhoAtual = '/pilares';
+  mockEmpurrar.mockClear();
   simularEsquema('light');
   raiz = document.createElement('div');
   document.body.appendChild(raiz);
@@ -83,13 +88,12 @@ async function montar(largura: number) {
   });
 }
 
-const botao = () =>
-  document.querySelector<HTMLElement>('[aria-expanded]') as HTMLElement;
+const barra = () => document.querySelector<HTMLElement>('[aria-label="Áreas"]');
 const itens = () => Array.from(document.querySelectorAll<HTMLElement>('a'));
-const emInerte = () =>
-  Array.from(document.querySelectorAll('[inert]')).map(
-    (item) => item.textContent ?? '',
-  );
+const novoRegistro = () =>
+  document.querySelector<HTMLElement>(
+    '[role="button"][aria-label="Novo registro"]',
+  ) as HTMLElement;
 
 async function violacoes() {
   const resultado = await axe.run(document.body, {
@@ -100,114 +104,121 @@ async function violacoes() {
   );
 }
 
-describe('faixa das baterias no celular', () => {
-  it('fica dentro do conteúdo principal (marco), antes do conteúdo', async () => {
-    mockLargura.mockReturnValue(320);
-    await act(async () => {
-      react.render(
-        <ProvedorDeTema>
-          <EstruturaDeNavegacao faixa={<p data-testid="faixa">Faixa</p>}>
-            <h1>Pilares</h1>
-          </EstruturaDeNavegacao>
-        </ProvedorDeTema>,
-      );
-    });
+describe('barra inferior do celular na web', () => {
+  it('é a navegação "Áreas", sem cabeçalho nem logo, depois do conteúdo', async () => {
+    await montar(320);
+    expect(barra()?.getAttribute('role')).toBe('navigation');
+    expect(document.querySelector('[role="banner"]')).toBeNull();
+    expect(document.querySelector('img')).toBeNull();
     const principal = document.querySelector('[role="main"]') as HTMLElement;
-    expect(principal.querySelector('[data-testid="faixa"]')).not.toBeNull();
+    expect(principal.contains(barra())).toBe(false);
     expect(
-      principal
-        .querySelector('[data-testid="faixa"]')
-        ?.compareDocumentPosition(principal.querySelector('h1') as Element),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-});
-
-describe('menu do celular na web', () => {
-  it('abre com o teclado, manda o foco ao primeiro item e deixa o resto inerte', async () => {
-    const usuario = userEvent.setup();
-    await montar(320);
-    expect(botao().getAttribute('aria-label')).toBe('Abrir menu');
-    expect(botao().getAttribute('aria-expanded')).toBe('false');
-    expect(itens()).toHaveLength(0);
-    await act(async () => botao().focus());
-    await act(async () => usuario.keyboard('{Enter}'));
-    expect(botao().getAttribute('aria-label')).toBe('Fechar menu');
-    expect(botao().getAttribute('aria-expanded')).toBe('true');
-    expect(itens().map((item) => item.textContent)).toEqual([
-      'Meu diário',
-      'Escolhas e retornos',
-      'Leituras',
-      'Pilares',
-      'Modo vitrine',
-      'Privacidade e dados',
-    ]);
-    expect(document.activeElement).toBe(itens()[0]);
-    expect(emInerte()).toHaveLength(2);
-    expect(itens()[3]?.getAttribute('aria-current')).toBe('page');
+      principal.compareDocumentPosition(barra() as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it('Tab circula só entre o botão e os itens, nos dois sentidos', async () => {
+  it('o teclado percorre Diário, Evolução, Novo registro, Escolhas e Mais', async () => {
     const usuario = userEvent.setup();
     await montar(320);
-    await act(async () => usuario.click(botao()));
-    const ordem = [botao(), ...itens()];
-    // Do primeiro item até o último, e daí de volta ao botão.
-    for (let indice = 1; indice < itens().length; indice++) {
+    const nomes: string[] = [];
+    for (let indice = 0; indice < 5; indice++) {
       await act(async () => usuario.tab());
-      expect(document.activeElement).toBe(itens()[indice]);
+      const focado = document.activeElement as HTMLElement;
+      nomes.push(focado.getAttribute('aria-label') ?? focado.textContent ?? '');
     }
-    await act(async () => usuario.tab());
-    expect(document.activeElement).toBe(botao());
-    await act(async () => usuario.tab());
-    expect(document.activeElement).toBe(itens()[0]);
-    await act(async () => usuario.tab({ shift: true }));
-    expect(document.activeElement).toBe(botao());
-    await act(async () => usuario.tab({ shift: true }));
-    expect(document.activeElement).toBe(ordem[ordem.length - 1]);
+    expect(nomes).toEqual([
+      'Diário',
+      'Evolução',
+      'Novo registro',
+      'Escolhas',
+      'Mais',
+    ]);
   });
 
-  it('Esc fecha o menu e devolve o foco ao botão', async () => {
-    const usuario = userEvent.setup();
+  it.each([
+    ['/meu-diario/calendario', 'Diário'],
+    ['/evolucao', 'Evolução'],
+    ['/escolhas-e-retornos', 'Escolhas'],
+    ['/pilares', 'Mais'],
+  ])('em %s só %s fica marcado como atual', async (caminho, nome) => {
+    mockCaminhoAtual = caminho;
     await montar(320);
-    await act(async () => usuario.click(botao()));
-    expect(itens().length).toBe(6);
-    await act(async () => usuario.keyboard('{Escape}'));
-    expect(itens()).toHaveLength(0);
-    expect(botao().getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(botao());
-    expect(emInerte()).toHaveLength(0);
+    const atuais = itens().filter(
+      (item) => item.getAttribute('aria-current') === 'page',
+    );
+    expect(atuais.map((item) => item.textContent)).toEqual([nome]);
   });
 
-  it('tocar num item fecha o menu', async () => {
+  it('os links levam ao endereço de cada área', async () => {
+    await montar(320);
+    expect(itens().map((item) => item.getAttribute('href'))).toEqual([
+      '/meu-diario',
+      '/evolucao',
+      '/escolhas-e-retornos',
+      '/mais',
+    ]);
+  });
+
+  it('Novo registro é um botão com nome; Enter e clique abrem o registro', async () => {
     const usuario = userEvent.setup();
     await montar(320);
-    await act(async () => usuario.click(botao()));
-    await act(async () => usuario.click(itens()[2] as HTMLElement));
-    expect(itens()).toHaveLength(0);
-    expect(botao().getAttribute('aria-label')).toBe('Abrir menu');
+    expect(novoRegistro().textContent).toBe('');
+    await act(async () => novoRegistro().focus());
+    await act(async () => usuario.keyboard('{Enter}'));
+    expect(mockEmpurrar).toHaveBeenLastCalledWith('/novo-registro');
+    await act(async () => usuario.click(novoRegistro()));
+    expect(mockEmpurrar).toHaveBeenCalledTimes(2);
   });
+
+  it.each(['/novo-registro', '/registro', '/registro/apagar'])(
+    'some em %s',
+    async (caminho) => {
+      mockCaminhoAtual = caminho;
+      await montar(320);
+      expect(barra()).toBeNull();
+    },
+  );
 
   it.each(['light', 'dark'] as const)(
-    'não tem violações do axe, fechado e aberto, no tema %s',
+    'não tem violações do axe no tema %s',
     async (esquema) => {
       simularEsquema(esquema);
-      const usuario = userEvent.setup();
-      await montar(320);
-      expect(await violacoes()).toEqual([]);
-      await act(async () => usuario.click(botao()));
+      await montar(390);
       expect(await violacoes()).toEqual([]);
     },
   );
+
+  it('entra depois da hidratação: o HTML estático não tem a barra', () => {
+    mockLargura.mockReturnValue(0);
+    const html = renderToString(
+      <ProvedorDeTema>
+        <EstruturaDeNavegacao>
+          <h1>Pilares</h1>
+        </EstruturaDeNavegacao>
+      </ProvedorDeTema>,
+    );
+    expect(html).not.toContain('aria-label="Áreas"');
+    expect(html).not.toMatch(/\sstyle=/);
+  });
 });
 
 describe('menu lateral na web', () => {
   it.each(['light', 'dark'] as const)(
-    'tem as seis áreas, a logo nomeada e nenhuma violação do axe no tema %s',
+    'tem as sete áreas, a logo nomeada e nenhuma violação do axe no tema %s',
     async (esquema) => {
       simularEsquema(esquema);
       await montar(1280);
-      expect(document.querySelector('[aria-expanded]')).toBeNull();
-      expect(itens()).toHaveLength(6);
+      expect(barra()).toBeNull();
+      expect(itens().map((item) => item.textContent)).toEqual([
+        'Meu diário',
+        'Evolução',
+        'Escolhas e retornos',
+        'Leituras',
+        'Pilares',
+        'Modo vitrine',
+        'Privacidade e dados',
+      ]);
       expect(
         document
           .querySelector('[role="navigation"]')
@@ -221,9 +232,4 @@ describe('menu lateral na web', () => {
       expect(await violacoes()).toEqual([]);
     },
   );
-
-  it('não usa atributo style no HTML estático das áreas', async () => {
-    await montar(320);
-    expect(raiz.querySelector('[style]')).toBeNull();
-  });
 });

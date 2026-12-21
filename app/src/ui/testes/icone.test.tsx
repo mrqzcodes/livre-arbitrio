@@ -73,8 +73,8 @@ describe('Icone da Lucide', () => {
     expect(grupo?.children?.length).toBeGreaterThan(0);
   });
 
-  it('menu mantém traço 2 e é decorativo', async () => {
-    const { svg } = await desenhar(<Icone nome="menu" cor={cor} />);
+  it('Mais mantém traço 2 e é decorativo', async () => {
+    const { svg } = await desenhar(<Icone nome="reticencias" cor={cor} />);
     expect(svg.strokeWidth).toBe(2);
     expect(svg['aria-hidden']).toBe(true);
   });

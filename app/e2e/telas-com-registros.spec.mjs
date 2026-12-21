@@ -57,7 +57,7 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
   await seletor.setFiles(arquivoFicticio);
   await expect(pagina.getByText('Importação concluída')).toBeVisible();
 
-  // Cabeçalho das três abas, com o link das outras escolhas aguardando.
+  // Cabeçalho das duas abas, com o link das outras escolhas aguardando.
   await pagina.goto('/meu-diario/linha-do-tempo');
   await expect(
     pagina.getByRole('heading', { name: 'Como foram suas escolhas?' }),
@@ -80,15 +80,18 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
     pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
   ).toBeVisible();
 
+  // Evolução é área própria desde o redesenho (N2), sem o pedido do retorno.
   await pagina.getByRole('link', { name: 'Evolução' }).click();
-  await expect(pagina).toHaveURL(/\/meu-diario\/evolucao$/);
+  await expect(pagina).toHaveURL(/\/evolucao$/);
   await expect(
     pagina.getByRole('heading', { name: 'Peso por período' }),
   ).toBeVisible();
   await expect(
     pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 
+  await pagina.goBack();
+  await expect(pagina).toHaveURL(/\/meu-diario\/calendario$/);
   await pagina
     .getByRole('link', { name: /^Mais \d+ escolhas aguardando/ })
     .click();

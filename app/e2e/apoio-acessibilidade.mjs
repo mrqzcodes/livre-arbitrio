@@ -75,13 +75,19 @@ function medirNaPagina({ alvoMinimo, conferirAlvos, conferirMarcos }) {
   }
 
   if (conferirMarcos) {
-    for (const marco of ['banner', 'main']) {
+    // No celular (abaixo de 960 px, redesenho N1) não há cabeçalho: a logo saiu
+    // e a barra inferior é navegação. O main continua um por tela.
+    const esperados = {
+      banner: larguraDaJanela >= 960 ? 1 : 0,
+      main: 1,
+    };
+    for (const [marco, esperado] of Object.entries(esperados)) {
       const quantos = document.querySelectorAll(`[role="${marco}"]`).length;
-      if (quantos !== 1) {
+      if (quantos !== esperado) {
         achados.push({
           regra: 'marcos',
           alvo: `role="${marco}"`,
-          detalhe: `esperado 1 por tela, achei ${quantos}`,
+          detalhe: `esperado ${esperado} por tela, achei ${quantos}`,
         });
       }
     }
@@ -247,7 +253,8 @@ function bate(excecao, achado, tela, largura) {
 export function criarAuditor({ pagina, configuracao, largura, excecoes }) {
   const usadas = new Set();
   return {
-    // Opções: `axe`, `alvos` e `marcos` (um banner e um main por tela).
+    // Opções: `axe`, `alvos` e `marcos` (um main por tela; um banner no
+    // computador, nenhum no celular).
     async auditar(tela, { axe = true, alvos = true, marcos = true } = {}) {
       const { achados, controles } = await medirGeometria(pagina, {
         alvos,
@@ -312,6 +319,13 @@ const bateriaSemValor = (pagina) =>
 export const cartaoDoDiario = (pagina) =>
   pagina.getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / }).first();
 
+// No celular Pilares não tem a faixa e, com os pilares fechados (o padrão), a
+// tela carregada é igual à da leitura em curso: espera os cadeados.
+const pilaresNaTela = (bateria) => (pagina) =>
+  pagina.viewportSize().width < 960
+    ? expect(pagina.getByLabel(/^Mostrar baterias de /).first()).toBeVisible()
+    : expect(bateria(pagina)).toBeVisible();
+
 export const aguardar = {
   comRegistros: {
     '/meu-diario': (pagina) => expect(cartaoDoDiario(pagina)).toBeVisible(),
@@ -321,9 +335,13 @@ export const aguardar = {
       expect(
         pagina.getByRole('button', { name: /: Leve \d+%/ }).first(),
       ).toBeVisible(),
-    '/meu-diario/evolucao': (pagina) =>
-      expect(bateriaComValor(pagina)).toBeVisible(),
-    '/pilares': (pagina) => expect(bateriaComValor(pagina)).toBeVisible(),
+    // No celular a Evolução não tem a faixa, e a semana pode não ter registro:
+    // as estatísticas só aparecem com a leitura terminada.
+    '/evolucao': (pagina) =>
+      expect(
+        pagina.getByRole('region', { name: 'Estatísticas' }),
+      ).toBeVisible(),
+    '/pilares': pilaresNaTela(bateriaComValor),
     '/escolhas-e-retornos': (pagina) =>
       expect(
         pagina.getByRole('heading', { name: 'Antes do prazo', level: 2 }),
@@ -338,11 +356,11 @@ export const aguardar = {
       expect(
         pagina.getByRole('button', { name: '15 de dezembro', exact: true }),
       ).toBeVisible(),
-    '/meu-diario/evolucao': (pagina) =>
+    '/evolucao': (pagina) =>
       expect(
         pagina.getByText(/^Nenhum registro (nesta semana|neste mês)\.$/),
       ).toBeVisible(),
-    '/pilares': (pagina) => expect(bateriaSemValor(pagina)).toBeVisible(),
+    '/pilares': pilaresNaTela(bateriaSemValor),
     '/escolhas-e-retornos': (pagina) =>
       expect(
         pagina.getByText('Nenhuma escolha registrada ainda.'),

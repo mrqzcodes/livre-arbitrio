@@ -1,6 +1,7 @@
 import type { NomeDoIcone } from './icone';
 
-// As seis áreas, na ordem e nos grupos do menu (guia p. 11; D-05).
+// As áreas do menu do computador, na ordem e nos grupos (guia p. 11; D-05;
+// Evolução virou área no redesenho, N1).
 export type Area = {
   chave: string;
   nome: string;
@@ -8,55 +9,89 @@ export type Area = {
   icone: NomeDoIcone;
 };
 
+const diario: Area = {
+  chave: 'meu-diario',
+  nome: 'Meu diário',
+  href: '/meu-diario',
+  icone: 'diario',
+};
+const evolucao: Area = {
+  chave: 'evolucao',
+  nome: 'Evolução',
+  href: '/evolucao',
+  icone: 'evolucao',
+};
+const escolhas: Area = {
+  chave: 'escolhas-e-retornos',
+  nome: 'Escolhas e retornos',
+  href: '/escolhas-e-retornos',
+  icone: 'balanca',
+};
+const leituras: Area = {
+  chave: 'leituras',
+  nome: 'Leituras',
+  href: '/leituras',
+  icone: 'camadas',
+};
+const pilares: Area = {
+  chave: 'pilares',
+  nome: 'Pilares',
+  href: '/pilares',
+  icone: 'pilares',
+};
+const modoVitrine: Area = {
+  chave: 'modo-vitrine',
+  nome: 'Modo vitrine',
+  href: '/modo-vitrine',
+  icone: 'olho',
+};
+const privacidade: Area = {
+  chave: 'privacidade-e-dados',
+  nome: 'Privacidade e dados',
+  href: '/privacidade-e-dados',
+  icone: 'escudo',
+};
+
 export const gruposDeAreas: readonly (readonly Area[])[] = [
-  [
-    {
-      chave: 'meu-diario',
-      nome: 'Meu diário',
-      href: '/meu-diario',
-      icone: 'diario',
-    },
-    {
-      chave: 'escolhas-e-retornos',
-      nome: 'Escolhas e retornos',
-      href: '/escolhas-e-retornos',
-      icone: 'balanca',
-    },
-    {
-      chave: 'leituras',
-      nome: 'Leituras',
-      href: '/leituras',
-      icone: 'camadas',
-    },
-  ],
-  [
-    { chave: 'pilares', nome: 'Pilares', href: '/pilares', icone: 'pilares' },
-    {
-      chave: 'modo-vitrine',
-      nome: 'Modo vitrine',
-      href: '/modo-vitrine',
-      icone: 'olho',
-    },
-    {
-      chave: 'privacidade-e-dados',
-      nome: 'Privacidade e dados',
-      href: '/privacidade-e-dados',
-      icone: 'escudo',
-    },
-  ],
+  [diario, evolucao, escolhas, leituras],
+  [pilares, modoVitrine, privacidade],
 ];
+
+// Barra inferior do celular (redesenho, N1): nomes curtos, na ordem em que as
+// telas deslizam. As outras áreas ficam atrás de Mais.
+export const itensDaBarra: readonly Area[] = [
+  { ...diario, nome: 'Diário' },
+  evolucao,
+  { ...escolhas, nome: 'Escolhas' },
+  { chave: 'mais', nome: 'Mais', href: '/mais', icone: 'reticencias' },
+];
+export const areasDeMais: readonly Area[] = [
+  pilares,
+  leituras,
+  modoVitrine,
+  privacidade,
+];
+
+// Posição na barra da área aberta. -1: a tela não é de área nenhuma (registro
+// e Novo registro), e a barra não aparece.
+export function posicaoNaBarra(caminho: string) {
+  const ativa = (area: Area) => areaEstaAtiva(area, caminho);
+  return areasDeMais.some(ativa)
+    ? itensDaBarra.length - 1
+    : itensDaBarra.findIndex(ativa);
+}
 
 export function areaEstaAtiva(area: Area, caminho: string) {
   return caminho === area.href || caminho.startsWith(`${area.href}/`);
 }
 
-// Abas de Meu diário (guia p. 11 e 19). A linha do tempo é a página inicial.
+// Abas de Meu diário (redesenho, N2 e T1). A Lista é a página inicial; o endereço
+// dela continua o da linha do tempo.
 export type Aba = { chave: string; nome: string; href: string };
 
 export const abasDoDiario: readonly Aba[] = [
-  { chave: 'linha-do-tempo', nome: 'Linha do tempo', href: '/meu-diario' },
+  { chave: 'linha-do-tempo', nome: 'Lista', href: '/meu-diario' },
   { chave: 'calendario', nome: 'Calendário', href: '/meu-diario/calendario' },
-  { chave: 'evolucao', nome: 'Evolução', href: '/meu-diario/evolucao' },
 ];
 
 export function abaEstaAtiva(aba: Aba, caminho: string) {

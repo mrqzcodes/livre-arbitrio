@@ -103,22 +103,22 @@ self.addEventListener('install', (evento) => {
       .open(CACHE)
       .then((cache) =>
         Promise.all(
-          ARQUIVOS.map((caminho) =>
+          ARQUIVOS.map((caminho) => {
+            const pedir = (modo) => fetch(new Request(caminho, { cache: modo }));
+            const serve = (resposta) => resposta.ok && !resposta.redirected;
             // As fontes são immutable no vercel.json: a que a página acabou de
-            // baixar serve, sem baixar de novo.
-            fetch(
-              new Request(caminho, {
-                cache: /^\\/fontes\\//.test(caminho) ? 'default' : 'reload',
-              }),
-            ).then(
-              (resposta) => {
-                if (!resposta.ok || resposta.redirected) {
-                  throw new Error('falha');
-                }
-                return cache.put(caminho, resposta);
-              },
-            ),
-          ),
+            // baixar serve, sem baixar de novo. Se a cópia do navegador não
+            // serve (um erro guardado por até um ano), pede de novo à rede.
+            const resposta = /^\\/fontes\\//.test(caminho)
+              ? pedir('default').then((daCopia) =>
+                  serve(daCopia) ? daCopia : pedir('reload'),
+                )
+              : pedir('reload');
+            return resposta.then((recebida) => {
+              if (!serve(recebida)) throw new Error('falha');
+              return cache.put(caminho, recebida);
+            });
+          }),
         ),
       )
       .catch((erro) =>

@@ -85,7 +85,7 @@ for (const configuracao of configuracoes) {
       viewport: { width: configuracao.largura, height: configuracao.altura },
     });
     // 960 é navegacao.pontoDeDuasColunas (src/ui/tokens.ts): abaixo dele é
-    // celular, com a faixa das baterias; o arquivo é .mjs e não importa o TS.
+    // celular, com a barra inferior; o arquivo é .mjs e não importa o TS.
     const celular = configuracao.largura < 960;
 
     test('todas as telas: axe, alvos e geometria', async ({
@@ -141,15 +141,11 @@ for (const configuracao of configuracoes) {
       ).toBeVisible();
       await conferir('Meu diário vazio');
       if (celular) {
-        await botao('Abrir menu').click();
-        await expect(botao('Fechar menu')).toBeVisible();
-        await conferir('menu aberto no celular');
-        await botao('Fechar menu').click();
-        await expect(botao('Abrir menu')).toBeVisible();
+        await abrir('/mais', 'mais', () => titulo('Mais'));
       }
       await abrirVazio('/meu-diario/linha-do-tempo', 'linha do tempo vazia');
       await abrirVazio('/meu-diario/calendario', 'calendário vazio');
-      await abrirVazio('/meu-diario/evolucao', 'evolução vazia');
+      await abrirVazio('/evolucao', 'evolução vazia');
       await abrirVazio('/pilares', 'pilares vazio');
       await abrirVazio('/escolhas-e-retornos', 'escolhas e retornos vazio');
       await abrir('/leituras', 'leituras', () => titulo('Leituras'));
@@ -218,7 +214,7 @@ for (const configuracao of configuracoes) {
         pagina.getByRole('heading', { name: 'Peso do dia' }),
       ).toBeVisible();
       await conferir('calendário com dia aberto');
-      await abrirComRegistros('/meu-diario/evolucao', 'evolução');
+      await abrirComRegistros('/evolucao', 'evolução');
       await abrirComRegistros('/pilares', 'pilares com registros');
       await abrirComRegistros('/escolhas-e-retornos', 'escolhas e retornos');
 

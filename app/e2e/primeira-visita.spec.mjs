@@ -49,12 +49,18 @@ test('a Source Serif 4 romana é pré-carregada e pedida uma só vez pela págin
   expect(pedidos.filter((caminho) => caminho === fontePrincipal)).toHaveLength(
     1,
   );
-  await pagina.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
+  // A instalação terminou quando o cache do app (la-*) já tem a fonte.
   await expect
     .poll(() =>
-      pedidosDoServiceWorker.some((caminho) => caminho.endsWith('.js')),
+      pagina.evaluate(async (fonte) => {
+        await navigator.serviceWorker.ready;
+        const nomes = (await caches.keys()).filter((nome) =>
+          nome.startsWith('la-'),
+        );
+        for (const nome of nomes)
+          if (await (await caches.open(nome)).match(fonte)) return true;
+        return false;
+      }, fontePrincipal),
     )
     .toBe(true);
   expect(

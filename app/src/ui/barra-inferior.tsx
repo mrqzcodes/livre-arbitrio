@@ -187,7 +187,13 @@ function Marca({ posicao, largura }: { posicao: number; largura: number }) {
   const estilo = useAnimatedStyle(() => ({
     transform: [{ translateX: deslocamento.value }],
   }));
-  return <Animated.View aria-hidden style={[estilos.marca, estilo]} />;
+  return (
+    <Animated.View
+      aria-hidden
+      testID="marca-da-area"
+      style={[estilos.marca, estilo]}
+    />
+  );
 }
 
 // Barra inferior do celular (redesenho, N1): Diário, Evolução, Escolhas e Mais,

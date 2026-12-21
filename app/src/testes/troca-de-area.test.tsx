@@ -4,7 +4,9 @@ import { duracao } from '../ui/tokens';
 
 // Troca de área na barra (redesenho, tabela de movimento): a tela antiga fica
 // montada só durante a troca, fora do leitor de tela; com "reduzir movimento",
-// a nova aparece na hora. O deslize em si é conferido no navegador (e2e).
+// a nova aparece na hora. O deslize em si (sentido, 420 ms, curva `folha`, a
+// barra parada e a marca) é conferido no navegador, em
+// app/e2e/troca-de-area.spec.mjs.
 jest.mock('../dados/repositorio-do-app', () => ({
   repositorioDoApp: {
     observarRegistros: (ouvinte: (registros: never[]) => void) => {

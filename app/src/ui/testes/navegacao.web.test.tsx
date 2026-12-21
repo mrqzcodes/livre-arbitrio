@@ -136,11 +136,18 @@ describe('barra inferior do celular na web', () => {
     ]);
   });
 
+  // As áreas que ficam em Mais marcam Mais. No app, o Modo vitrine abre em
+  // tela cheia, sem a barra (PV-02); aqui a estrutura é montada direto.
   it.each([
     ['/meu-diario/calendario', 'Diário'],
     ['/evolucao', 'Evolução'],
     ['/escolhas-e-retornos', 'Escolhas'],
+    ['/mais', 'Mais'],
     ['/pilares', 'Mais'],
+    ['/leituras', 'Mais'],
+    ['/modo-vitrine', 'Mais'],
+    ['/privacidade-e-dados', 'Mais'],
+    ['/privacidade-e-dados/importar', 'Mais'],
   ])('em %s só %s fica marcado como atual', async (caminho, nome) => {
     mockCaminhoAtual = caminho;
     await montar(320);

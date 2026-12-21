@@ -133,6 +133,8 @@ function Camada({
   return (
     <Animated.View
       ref={referencia}
+      // Para o e2e do movimento (troca-de-area.spec.mjs) achar as duas telas.
+      testID={saindo ? 'tela-saindo' : 'tela-da-area'}
       // A que sai é só imagem: fora do leitor de tela, do Tab e do toque.
       aria-hidden={saindo}
       // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.

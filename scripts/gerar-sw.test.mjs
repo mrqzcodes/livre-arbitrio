@@ -315,36 +315,45 @@ test('o arquivo que não é fonte não é pedido duas vezes', async () => {
   );
 });
 
-test('as imagens de @react-navigation, as fontes em uso e o entry-*.js continuam no cache', () => {
+// O build copia as imagens do @react-navigation/elements (voltar, busca,
+// fechar) para dentro de expo-router. O app não as mostra em tela nenhuma: as
+// telas têm cabeçalho e botões próprios, com ícones da Lucide. Por isso ficam
+// fora do cache, e as fontes e o entry-*.js, dentro.
+test('as imagens de react-navigation que o build gera ficam fora do cache; as fontes em uso e o entry-*.js, dentro', () => {
   const dist = criarDist();
   const imagens = join(
     dist,
     'assets',
     '_node_modules',
-    '@react-navigation',
-    'elements',
-    'lib',
-    'module',
+    'expo-router',
     'assets',
+    'react-navigation',
+    'elements',
   );
   mkdirSync(imagens, { recursive: true });
   mkdirSync(join(dist, 'fontes'));
   mkdirSync(join(dist, '_expo', 'static', 'js', 'web'));
-  const guardados = [
+  const arquivos = [
     join(imagens, 'back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png'),
+    join(imagens, 'clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png'),
     join(dist, 'fontes', 'SourceSerif4Variable-Roman.ttf.woff2'),
     join(dist, 'fontes', 'SourceSans3VF-Upright.ttf.woff2'),
     join(dist, '_expo', 'static', 'js', 'web', 'entry-7104afa1a8a8.js'),
   ];
-  for (const arquivo of guardados) writeFileSync(arquivo, 'x');
+  for (const arquivo of arquivos) writeFileSync(arquivo, 'x');
   const { caminhos } = listaDoDist(dist);
   for (const caminho of [
-    '/assets/_node_modules/@react-navigation/elements/lib/module/assets/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png',
     '/fontes/SourceSerif4Variable-Roman.ttf.woff2',
     '/fontes/SourceSans3VF-Upright.ttf.woff2',
     '/_expo/static/js/web/entry-7104afa1a8a8.js',
   ])
     assert.ok(caminhos.includes(caminho), caminho);
+  assert.deepEqual(
+    caminhos.filter((caminho) => caminho.includes('react-navigation')),
+    [],
+  );
+  gerar(dist);
+  for (const arquivo of arquivos) assert.ok(existsSync(arquivo));
 });
 
 test('/+not-found e .routes.json não entram na lista do sw.js', () => {

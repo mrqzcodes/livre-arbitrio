@@ -206,9 +206,15 @@ test.describe('computador', () => {
 
     await pagina.goto('/novo-registro');
     await expect(
-      pagina.getByRole('button', { name: 'Revisar registro' }),
+      pagina.getByRole('button', { name: 'Continuar' }),
     ).toBeVisible();
-    await percorrerComTab(pagina, 'Novo registro');
+    await percorrerComTab(pagina, 'Novo registro, Escrever');
+    await pagina.getByRole('button', { name: 'Continuar' }).click();
+    await pagina.getByRole('button', { name: 'Fé', exact: true }).click();
+    await expect(
+      pagina.getByRole('heading', { name: 'Partes de Fé' }),
+    ).toBeVisible();
+    await percorrerComTab(pagina, 'Novo registro, Marcar');
 
     await pagina.goto('/privacidade-e-dados/apagar');
     await expect(
@@ -294,11 +300,15 @@ test.describe('computador', () => {
     await tituloSemAnel('Boas-vindas ao Livre Arbítrio');
     await ativar('button', 'Começar');
     await ativar('button', 'Novo registro');
+    // A folha abre com o cursor na anotação, sem anel; quem chega pelo Tab o vê.
     const campo = pagina.getByRole('textbox');
+    await expect(campo).toBeFocused();
+    expect(await aneisDoFoco(pagina), 'anotação ao abrir').toEqual([]);
     for (const forcedColors of ['none', 'active']) {
       await pagina.emulateMedia({ forcedColors });
-      await campo.blur();
-      await campo.focus();
+      await pagina.keyboard.press('Tab');
+      await pagina.keyboard.press('Shift+Tab');
+      await expect(campo).toBeFocused();
       await expect
         .poll(() => aneisDoFoco(pagina), {
           message: `campo de texto, cores forçadas: ${forcedColors}`,
@@ -306,44 +316,12 @@ test.describe('computador', () => {
         .toEqual(soOAnelDoApp);
     }
     await pagina.emulateMedia({ forcedColors: 'none' });
-    await ativar('button', /^Pilar e parte/);
+    await ativar('button', 'Continuar');
     await tituloSemAnel('Pilar e parte');
-    await pagina.keyboard.press('Escape');
     await pagina.goto('/privacidade-e-dados');
     await tituloSemAnel('Privacidade e dados');
     await ativar('link', 'Modo vitrine');
     await tituloSemAnel('Modo vitrine');
-  });
-
-  test('Esc fecha o seletor, o foco fica preso nele e volta ao botão que o abriu', async ({
-    page: pagina,
-  }) => {
-    await entrarPeloComecar(pagina);
-    await pagina.getByRole('button', { name: 'Novo registro' }).click();
-    for (const [rotulo, opcao] of [
-      [/^Pilar e parte/, 'Lazer'],
-      [/^Emoções/, 'Calma'],
-    ]) {
-      const abridor = pagina.getByRole('button', { name: rotulo });
-      await abridor.focus();
-      await pagina.keyboard.press('Enter');
-      const dialogo = pagina.getByRole('dialog');
-      await expect(dialogo).toBeVisible();
-      await expect(
-        dialogo.getByRole('button', { name: opcao, exact: true }),
-      ).toBeVisible();
-      // Tab circula dentro do diálogo.
-      for (let vez = 0; vez < 20; vez += 1) {
-        await pagina.keyboard.press('Tab');
-        const dentro = await pagina.evaluate(() =>
-          Boolean(document.activeElement?.closest('[role="dialog"]')),
-        );
-        expect(dentro, `Tab ${vez + 1} saiu do diálogo`).toBe(true);
-      }
-      await pagina.keyboard.press('Escape');
-      await expect(dialogo).toHaveCount(0);
-      await expect(abridor).toBeFocused();
-    }
   });
 });
 
@@ -382,5 +360,83 @@ test.describe('celular', () => {
       pagina.getByRole('heading', { name: 'Evolução', level: 1 }),
     ).toBeFocused();
     await expect(evolucao).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('folha do registro: o foco entra na anotação, não sai dela, acompanha os passos e volta ao botão que a abriu', async ({
+    page: pagina,
+  }) => {
+    await entrarPeloComecar(pagina);
+    const abridor = pagina
+      .getByRole('navigation', { name: 'Áreas' })
+      .getByRole('button', { name: 'Novo registro' });
+    await abridor.focus();
+    await pagina.keyboard.press('Enter');
+    const folha = pagina.getByRole('dialog', { name: 'Novo registro' });
+    await expect(folha.getByRole('textbox')).toBeFocused();
+    // Nada atrás dela recebe o Tab: ele só passa pela folha e pelo navegador.
+    for (let vez = 0; vez < 10; vez += 1) {
+      await pagina.keyboard.press('Tab');
+      expect(
+        await pagina.evaluate(
+          () =>
+            document.activeElement === document.body ||
+            Boolean(document.activeElement?.closest('[role="dialog"]')),
+        ),
+        `Tab ${vez + 1} saiu da folha`,
+      ).toBe(true);
+    }
+    await folha.getByRole('button', { name: 'Continuar' }).focus();
+    await pagina.keyboard.press('Enter');
+    const grupo = folha.getByRole('heading', { name: 'Pilar e parte' });
+    await expect(grupo).toBeFocused();
+    // Esc volta um passo; no primeiro, fecha a folha.
+    await pagina.keyboard.press('Escape');
+    await expect(folha.getByRole('textbox')).toBeFocused();
+    await pagina.keyboard.press('Escape');
+    await expect(pagina.getByTestId('folha')).toHaveCount(0);
+    await expect(pagina).toHaveURL(/\/meu-diario$/);
+    await expect(abridor).toBeFocused();
+  });
+
+  test('registro mínimo só pelo teclado, com as partes logo depois da linha do pilar aberto', async ({
+    page: pagina,
+  }) => {
+    await entrarPeloComecar(pagina);
+    await pagina.getByRole('button', { name: 'Novo registro' }).focus();
+    await pagina.keyboard.press('Enter');
+    await expect(pagina.getByRole('textbox')).toBeFocused();
+    const irAte = async (papel, nome) => {
+      const alvo = pagina.getByRole(papel, { name: nome });
+      for (let vez = 0; vez < 60; vez += 1) {
+        if (await alvo.evaluate((no) => no === document.activeElement)) return;
+        await pagina.keyboard.press('Tab');
+      }
+      throw new Error(`o Tab não chegou a ${nome}`);
+    };
+    await irAte('button', 'Continuar');
+    await pagina.keyboard.press('Enter');
+    await expect(
+      pagina.getByRole('heading', { name: 'Pilar e parte' }),
+    ).toBeFocused();
+    await irAte('button', 'Lazer');
+    await pagina.keyboard.press('Enter');
+    await expect(pagina.getByRole('button', { name: 'Lazer' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await irAte('checkbox', /^Descanso/);
+    await pagina.keyboard.press('Space');
+    await irAte('button', 'Calma');
+    await pagina.keyboard.press('Enter');
+    await irAte('button', 'Revisar registro');
+    await pagina.keyboard.press('Enter');
+    await expect(
+      pagina.getByRole('heading', { name: 'Revisar registro', level: 1 }),
+    ).toBeFocused();
+    await irAte('button', 'Guardar para sempre');
+    await pagina.keyboard.press('Enter');
+    await expect(
+      pagina.getByRole('heading', { name: 'Registro guardado', level: 1 }),
+    ).toBeFocused();
   });
 });

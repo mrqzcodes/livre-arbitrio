@@ -6,6 +6,7 @@ import {
   fixarDataEHora,
   fusoDosTestes,
   guardarRegistro,
+  preencherRegistro,
 } from './passos.mjs';
 
 test.use(fusoDosTestes);
@@ -24,22 +25,12 @@ test('diário apagado em outra aba: a aba com rascunho vai às boas-vindas com o
   });
 
   // Aba 1: rascunho aberto, na revisão, pronto para guardar.
-  await abaDoRascunho.getByRole('button', { name: 'Novo registro' }).click();
-  await abaDoRascunho
-    .getByRole('textbox')
-    .fill('Rascunho que não deve ser gravado.');
-  await abaDoRascunho.getByRole('button', { name: /^Pilar e parte/ }).click();
-  await abaDoRascunho
-    .getByRole('button', { name: 'Trabalho', exact: true })
-    .click();
-  await abaDoRascunho.getByRole('checkbox', { name: /^Carreira/ }).click();
-  await abaDoRascunho.getByRole('button', { name: 'Confirmar' }).click();
-  await abaDoRascunho.getByRole('button', { name: /^Emoções/ }).click();
-  await abaDoRascunho
-    .getByRole('button', { name: 'Raiva', exact: true })
-    .click();
-  await abaDoRascunho.getByRole('button', { name: 'Confirmar' }).click();
-  await abaDoRascunho.getByRole('button', { name: 'Revisar registro' }).click();
+  await preencherRegistro(abaDoRascunho, {
+    texto: 'Rascunho que não deve ser gravado.',
+    pilar: 'Trabalho',
+    parte: 'Carreira',
+    emocao: 'Raiva',
+  });
   await expect(
     abaDoRascunho.getByRole('button', { name: 'Guardar para sempre' }),
   ).toBeVisible();
@@ -81,6 +72,9 @@ test('diário apagado em outra aba: a aba com rascunho vai às boas-vindas com o
   await expect(
     abaDoRascunho.getByText('Rascunho que não deve ser gravado.'),
   ).toHaveCount(0);
+  // Nem ficou em memória para o próximo Novo registro.
+  await abaDoRascunho.getByRole('button', { name: 'Novo registro' }).click();
+  await expect(abaDoRascunho.getByRole('textbox')).toHaveValue('');
   await abaQueApaga.getByRole('button', { name: 'Começar' }).click();
   await expect(
     abaQueApaga.getByText('Nenhum registro guardado ainda.'),

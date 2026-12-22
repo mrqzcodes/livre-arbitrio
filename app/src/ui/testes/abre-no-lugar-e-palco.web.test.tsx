@@ -1,0 +1,106 @@
+import { act, type ReactElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { AbreNoLugar } from '../abre-no-lugar';
+import { Palco, type Cena } from '../palco';
+import { ProvedorDeTema } from '../tema';
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+// O caminho do movimento (sentido, duração e curva) é conferido no navegador, em
+// app/e2e/folha-do-registro.spec.mjs. Aqui, quem está na tela em cada momento.
+let mockReduzido = false;
+jest.mock('../movimento', () => ({
+  ...jest.requireActual('../movimento'),
+  useMovimentoReduzido: () => mockReduzido,
+}));
+
+let recipiente: HTMLElement;
+let raiz: Root;
+
+beforeEach(() => {
+  mockReduzido = false;
+  recipiente = document.body.appendChild(document.createElement('div'));
+  raiz = createRoot(recipiente);
+});
+afterEach(async () => {
+  await act(async () => raiz.unmount());
+  recipiente.remove();
+});
+
+const montar = (elemento: ReactElement) =>
+  act(async () => raiz.render(<ProvedorDeTema>{elemento}</ProvedorDeTema>));
+const porId = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+// Espera o resultado, não um tempo fixo: a máquina de teste pode estar lenta.
+const esperarAte = async (pronto: () => boolean) => {
+  for (let vez = 0; vez < 100 && !pronto(); vez++)
+    await act(async () => {
+      await new Promise((seguir) => setTimeout(seguir, 20));
+    });
+  expect(pronto()).toBe(true);
+};
+
+describe('AbreNoLugar', () => {
+  const comPrazo = (aberto: boolean) => (
+    <AbreNoLugar aberto={aberto} espacoDoPai={18}>
+      <span>prazo</span>
+    </AbreNoLugar>
+  );
+  const conteudo = () => porId('abre-no-lugar');
+
+  it('fechado, não está na tela; fechando, fica inerte até sair', async () => {
+    await montar(comPrazo(false));
+    expect(conteudo()).toBeNull();
+    await montar(comPrazo(true));
+    expect(conteudo()?.textContent).toBe('prazo');
+    expect(conteudo()?.hasAttribute('inert')).toBe(false);
+    await montar(comPrazo(false));
+    expect(conteudo()?.hasAttribute('inert')).toBe(true);
+    await esperarAte(() => conteudo() === null);
+  });
+
+  it('com "reduzir movimento", some na hora', async () => {
+    mockReduzido = true;
+    await montar(comPrazo(true));
+    await montar(comPrazo(false));
+    expect(conteudo()).toBeNull();
+  });
+});
+
+describe('Palco', () => {
+  const cena = (chave: string, posicao: number): Cena => ({
+    chave,
+    posicao,
+    desenhar: () => <span>{chave}</span>,
+  });
+  const palco = (daVez: Cena) => (
+    <Palco cena={daVez} nomes={{ atual: 'atual', saindo: 'saindo' }} />
+  );
+
+  it('a cena antiga fica inerte e fora do leitor de tela durante a troca, e depois sai', async () => {
+    await montar(palco(cena('escrever', 0)));
+    expect(porId('saindo')).toBeNull();
+    await montar(palco(cena('marcar', 1)));
+    expect(porId('atual')?.textContent).toBe('marcar');
+    expect(porId('saindo')?.textContent).toBe('escrever');
+    expect(porId('saindo')?.getAttribute('aria-hidden')).toBe('true');
+    expect(porId('saindo')?.hasAttribute('inert')).toBe(true);
+    await esperarAte(() => porId('saindo') === null);
+    expect(porId('atual')?.style.transform).toBe('');
+  });
+
+  it('na mesma posição, fora da ordem ou com "reduzir movimento", troca na hora', async () => {
+    await montar(palco(cena('mais', 4)));
+    await montar(palco(cena('pilares', 4)));
+    expect(porId('saindo')).toBeNull();
+    await montar(palco(cena('fora', -1)));
+    expect(porId('saindo')).toBeNull();
+    await montar(palco(cena('diario', 0)));
+    mockReduzido = true;
+    await montar(palco(cena('evolucao', 1)));
+    expect(porId('saindo')).toBeNull();
+    expect(porId('atual')?.textContent).toBe('evolucao');
+  });
+});

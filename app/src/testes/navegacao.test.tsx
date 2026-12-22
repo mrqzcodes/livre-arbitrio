@@ -114,9 +114,7 @@ describe('celular', () => {
     expect(await screen.findByRole('heading', { name: 'Mais' })).toBeTruthy();
   });
 
-  // Decisão do Eli (22/12/2026): até a RD-06 a barra fica no Novo registro e
-  // no registro, sem área marcada.
-  it('Novo registro, no meio da barra, abre o registro; a barra fica, sem área marcada', async () => {
+  it('Novo registro, no meio da barra, abre a folha do registro por cima dela', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
     await fireEvent.press(
       within(barra() as never).getByRole('button', { name: 'Novo registro' }),
@@ -126,12 +124,7 @@ describe('celular', () => {
     expect(
       await screen.findByRole('heading', { name: 'Novo registro' }),
     ).toBeTruthy();
-    const marcados = within(barra() as never)
-      .getAllByRole('link')
-      .filter((link) => link.props['aria-current'] === 'page');
-    expect(marcados).toEqual([]);
-    await fireEvent.press(itemDaBarra('Evolução'));
-    expect(screen).toHavePathname('/evolucao');
+    expect(barra()).toBeNull();
   });
 
   it('Mais leva a Pilares, Leituras, Modo vitrine e Privacidade e dados', async () => {

@@ -61,6 +61,17 @@ const abrirNovoRegistro = async (pagina) => {
     pagina.getByRole('heading', { name: 'Novo registro', level: 1 }),
   ).toBeVisible();
 };
+const abrirPassoMarcar = async (pagina) => {
+  await abrirNovoRegistro(pagina);
+  await pagina.getByRole('textbox').fill('Caminhei no intervalo.');
+  await continuarParaMarcar(pagina);
+};
+const continuarParaMarcar = async (pagina) => {
+  await pagina.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(
+    pagina.getByRole('heading', { name: 'Pilar e parte' }),
+  ).toBeVisible();
+};
 // O título existe antes das baterias, e elas só se ampliam e vão ao centro depois
 // de a tela medir o espaço: espera o grupo centrado e parado.
 const vitrineAssentada = (pagina) =>
@@ -94,6 +105,14 @@ const abrirRegistroDeUmaEscolha = async (pagina) => {
     .click();
   await expect(
     pagina.getByRole('link', { name: 'Responder antes do prazo' }),
+  ).toBeVisible();
+};
+
+const abrirRetorno = async (pagina) => {
+  await abrirRegistroDeUmaEscolha(pagina);
+  await pagina.getByRole('link', { name: 'Responder antes do prazo' }).click();
+  await expect(
+    pagina.getByRole('button', { name: 'Continuar', exact: true }),
   ).toBeVisible();
 };
 
@@ -151,37 +170,24 @@ const telas = [
     abrir: abrirNovoRegistro,
   },
   {
-    nome: 'novo-registro-preenchido',
+    nome: 'novo-registro-partes',
     abrir: async (pagina) => {
-      await abrirNovoRegistro(pagina);
-      await pagina.getByRole('textbox').fill('Caminhei no intervalo.');
-      await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
-      await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
-      await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
-      await pagina.getByRole('button', { name: 'Confirmar' }).click();
-      await pagina.getByRole('button', { name: /^Emoções/ }).click();
-      await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
-      await pagina.getByRole('button', { name: 'Confirmar' }).click();
-      await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
-      await pagina.getByRole('radio', { name: '7 dias' }).click();
-    },
-  },
-  {
-    nome: 'lista-de-partes',
-    abrir: async (pagina) => {
-      await abrirNovoRegistro(pagina);
-      await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
+      await abrirPassoMarcar(pagina);
       await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
       await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
     },
   },
   {
-    nome: 'lista-de-emocoes',
+    nome: 'novo-registro-marcado',
     abrir: async (pagina) => {
-      await abrirNovoRegistro(pagina);
-      await pagina.getByRole('button', { name: /^Emoções/ }).click();
+      await abrirPassoMarcar(pagina);
+      await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
+      await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
+      await pagina.getByRole('button', { name: 'Lazer' }).click();
       for (const nome of ['Calma', 'Raiva', 'Neutro'])
         await pagina.getByRole('button', { name: nome, exact: true }).click();
+      await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
+      await pagina.getByRole('radio', { name: '7 dias' }).click();
     },
   },
   {
@@ -237,13 +243,26 @@ const telas = [
   {
     nome: 'registro-retorno',
     estados: ['registros'],
+    abrir: abrirRetorno,
+  },
+  {
+    nome: 'registro-retorno-marcar',
+    estados: ['registros'],
     abrir: async (pagina) => {
-      await abrirRegistroDeUmaEscolha(pagina);
-      await pagina
-        .getByRole('link', { name: 'Responder antes do prazo' })
-        .click();
+      await abrirRetorno(pagina);
+      await continuarParaMarcar(pagina);
+    },
+  },
+  {
+    nome: 'registro-retorno-revisao',
+    estados: ['registros'],
+    abrir: async (pagina) => {
+      await abrirRetorno(pagina);
+      await pagina.getByRole('textbox').fill('Deu certo.');
+      await continuarParaMarcar(pagina);
+      await pagina.getByRole('button', { name: 'Revisar retorno' }).click();
       await expect(
-        pagina.getByRole('heading', { name: 'Retorno', level: 1 }),
+        pagina.getByRole('heading', { name: 'Revisar retorno', level: 1 }),
       ).toBeVisible();
     },
   },
@@ -328,8 +347,11 @@ try {
             Math.max(
               0,
               ...[...document.querySelectorAll('*')]
-                .filter((elemento) =>
-                  /auto|scroll/.test(getComputedStyle(elemento).overflowY),
+                // A área atrás da folha do registro não conta na altura.
+                .filter(
+                  (elemento) =>
+                    !elemento.closest('[inert]') &&
+                    /auto|scroll/.test(getComputedStyle(elemento).overflowY),
                 )
                 .map(
                   (elemento) => elemento.scrollHeight - elemento.clientHeight,

@@ -18,6 +18,7 @@ import { diaLocalDe } from '../../../dados/dia-local';
 import { diaPorExtenso } from '../tela-revisar-registro';
 import { useBateriaPrincipal } from '../../../dados/use-bateria-principal';
 import { FluxoDoRegistro } from '../fluxo-do-registro';
+import { apagarTodosOsRascunhos } from '../rascunhos';
 import { repositorioEmMemoria } from './repositorio-em-memoria';
 import { ProvedorDeTema } from '../../../ui/tema';
 
@@ -35,7 +36,9 @@ function simularEsquema(esquema: 'light' | 'dark') {
     configurable: true,
     writable: true,
     value: (consulta: string) => ({
-      matches: consulta.includes(esquema),
+      // "Reduzir movimento" ligado: os passos trocam na hora. O movimento está
+      // nos testes do Palco e nos e2e.
+      matches: consulta.includes(esquema) || consulta.includes('reduce'),
       media: consulta,
       addListener: () => {},
       removeListener: () => {},
@@ -48,12 +51,15 @@ function simularEsquema(esquema: 'light' | 'dark') {
 let raiz: HTMLElement;
 let react: Root;
 const aoVoltarAoDiario = jest.fn();
+const aoFechar = jest.fn();
 let repo = repositorioEmMemoria();
 
 beforeEach(() => {
   mockLargura.mockReturnValue(390);
   simularEsquema('light');
   aoVoltarAoDiario.mockClear();
+  aoFechar.mockClear();
+  apagarTodosOsRascunhos();
   repo = repositorioEmMemoria();
   raiz = document.createElement('div');
   document.body.appendChild(raiz);
@@ -87,6 +93,7 @@ async function montar() {
         <SondaDasBaterias />
         <FluxoDoRegistro
           repositorio={repo}
+          aoFechar={aoFechar}
           aoVoltarAoDiario={aoVoltarAoDiario}
         />
       </ProvedorDeTema>,
@@ -101,10 +108,6 @@ const botaoPorNome = (nome: string) =>
     (botao) =>
       botao.textContent === nome || botao.getAttribute('aria-label') === nome,
   );
-const campoPorRotulo = (rotulo: string) =>
-  Array.from(
-    document.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]'),
-  ).find((botao) => botao.textContent?.startsWith(rotulo));
 const caixaDeMarcar = (inicio: string) =>
   Array.from(document.querySelectorAll<HTMLElement>('[role="checkbox"]')).find(
     (opcao) => opcao.textContent?.startsWith(inicio),
@@ -137,16 +140,13 @@ async function escrever(texto: string) {
 
 async function preencher() {
   await escrever('Decidi caminhar no intervalo.');
-  await tocar(campoPorRotulo('Pilar e parte'));
+  await tocar(botaoPorNome('Continuar'));
   await tocar(botaoPorNome('Lazer'));
   await tocar(caixaDeMarcar('Descanso'));
   await tocar(botaoPorNome('Trabalho'));
   await tocar(caixaDeMarcar('Carreira'));
-  await tocar(botaoPorNome('Confirmar'));
-  await tocar(campoPorRotulo('Emoções'));
   await tocar(botaoPorNome('Cansaço'));
   await tocar(botaoPorNome('Calma'));
-  await tocar(botaoPorNome('Confirmar'));
   const grupo = document.querySelector('[aria-label="Intensidade de calma"]')!;
   await tocar(
     Array.from(grupo.querySelectorAll<HTMLElement>('[role="button"]')).find(
@@ -186,17 +186,6 @@ const esperadoNoRepositorio = {
   prazo_retorno: '30_dias',
 };
 
-const esperado = {
-  texto: 'Decidi caminhar no intervalo.',
-  pilares: [
-    { pilar: 'trabalho', parte: 'trabalho.carreira' },
-    { pilar: 'lazer', parte: 'lazer.descanso' },
-  ],
-  emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'cansaco' }],
-  escolha: true,
-  prazo_retorno: '30_dias',
-};
-
 describe('fluxo Novo registro e Revisar registro', () => {
   it('mostra o texto, as escolhas na ordem do catálogo, o aviso corrigido e nada de sugestão', async () => {
     await montar();
@@ -210,31 +199,30 @@ describe('fluxo Novo registro e Revisar registro', () => {
     expect(tudo.indexOf('Trabalho · Carreira')).toBeLessThan(
       tudo.indexOf('Lazer · Descanso'),
     );
-    expect(tudo.indexOf('Calma · Média')).toBeLessThan(tudo.indexOf('Cansaço'));
-    expect(tudo).toContain('Escolha com retorno em 30 dias');
+    expect(tudo).toContain('Calma (média), Cansaço');
+    const prazo = diaPorExtenso(
+      dataDoRetorno(diaLocalDe(new Date()), '30_dias'),
+    );
+    expect(tudo).toContain(`Prazo: ${prazo}`);
     expect(tudo).toContain(
       'Depois de guardar, o registro pode ser consultado ou apagado, mas não pode ser editado.',
     );
     expect(tudo).not.toContain('excluído');
     // Nenhum campo para editar o texto nem as escolhas.
     expect(document.querySelector('textarea, input')).toBeNull();
-    expect(campoPorRotulo('Pilar e parte')).toBeUndefined();
   });
 
   it('sem anotação, mostra "Nenhuma anotação feita no registro" e sem prazo se não é escolha', async () => {
     await montar();
-    await tocar(campoPorRotulo('Pilar e parte'));
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Lazer'));
     await tocar(caixaDeMarcar('Descanso'));
-    await tocar(botaoPorNome('Confirmar'));
-    await tocar(campoPorRotulo('Emoções'));
     await tocar(botaoPorNome('Calma'));
-    await tocar(botaoPorNome('Confirmar'));
     await tocar(botaoPorNome('Revisar registro'));
     expect(linhas()).toContain('Nenhuma anotação feita no registro');
     expect(linhas()).toContain('Calma');
-    expect(linhas()).not.toContain('Calma ·');
-    expect(linhas()).not.toContain('Escolha com retorno');
+    expect(linhas()).not.toContain('Calma (');
+    expect(linhas()).not.toContain('Prazo:');
   });
 
   it('ir e voltar várias vezes não perde texto, pilares, emoções, intensidades, escolha nem prazo', async () => {
@@ -243,17 +231,12 @@ describe('fluxo Novo registro e Revisar registro', () => {
     for (let volta = 0; volta < 3; volta += 1) {
       await tocar(botaoPorNome('Revisar registro'));
       expect(titulo()?.textContent).toBe('Revisar registro');
-      await tocar(botaoPorNome('Voltar ao registro'));
+      await tocar(botaoPorNome('Voltar'));
       expect(titulo()?.textContent).toBe('Novo registro');
-      expect(document.querySelector('textarea')!.value).toBe(esperado.texto);
-      expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
-        'Trabalho · Carreira',
-      );
-      expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
-        'Lazer · Descanso',
-      );
-      expect(campoPorRotulo('Emoções')?.textContent).toContain('Calma');
-      expect(campoPorRotulo('Emoções')?.textContent).toContain('Cansaço');
+      expect(botaoPorNome('Trabalho: Carreira')).toBeDefined();
+      expect(botaoPorNome('Lazer: Descanso')).toBeDefined();
+      for (const emocao of ['Calma', 'Cansaço'])
+        expect(botaoPorNome(emocao)?.getAttribute('aria-pressed')).toBe('true');
       const grupo = document.querySelector(
         '[aria-label="Intensidade de calma"]',
       )!;
@@ -270,6 +253,11 @@ describe('fluxo Novo registro e Revisar registro', () => {
           .filter((opcao) => opcao.getAttribute('aria-checked') === 'true')
           .map((opcao) => opcao.textContent),
       ).toEqual(['30 dias']);
+      await tocar(botaoPorNome('Voltar'));
+      expect(document.querySelector('textarea')!.value).toBe(
+        esperadoNoRepositorio.texto,
+      );
+      await tocar(botaoPorNome('Continuar'));
     }
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
@@ -284,21 +272,27 @@ describe('fluxo Novo registro e Revisar registro', () => {
     await montar();
     await preencher();
     await tocar(botaoPorNome('Revisar registro'));
-    await tocar(botaoPorNome('Voltar ao registro'));
+    await tocar(botaoPorNome('Voltar'));
+    await tocar(botaoPorNome('Voltar'));
     await escrever('Outro texto.');
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Revisar registro'));
     expect(linhas()).toContain('Outro texto.');
     expect(linhas()).not.toContain('Decidi caminhar');
   });
 
-  it('o foco vai ao título da tela nova em cada troca', async () => {
+  it('o foco vai à anotação, a "Pilar e parte" e ao título da revisão', async () => {
     await montar();
+    expect(ativo()).toBe(document.querySelector('textarea'));
     await preencher();
+    await tocar(botaoPorNome('Voltar'));
+    expect(ativo()).toBe(document.querySelector('textarea'));
+    await tocar(botaoPorNome('Continuar'));
+    expect(ativo()?.textContent).toBe('Pilar e parte');
     await tocar(botaoPorNome('Revisar registro'));
     expect(ativo()).toBe(titulo());
-    await tocar(botaoPorNome('Voltar ao registro'));
-    expect(ativo()).toBe(titulo());
-    expect(ativo()?.textContent).toBe('Novo registro');
+    await tocar(botaoPorNome('Voltar'));
+    expect(ativo()?.textContent).toBe('Pilar e parte');
   });
 
   it('o rascunho não vai para URL nem para o armazenamento do navegador', async () => {
@@ -312,15 +306,15 @@ describe('fluxo Novo registro e Revisar registro', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('o teclado percorre a revisão: Tab chega a Guardar e a Voltar, Enter aciona', async () => {
+  it('o teclado percorre a revisão: Tab chega a Guardar e Shift+Tab a Voltar, Enter aciona', async () => {
     const usuario = userEvent.setup();
     await montar();
     await preencher();
     await tocar(botaoPorNome('Revisar registro'));
     await act(async () => usuario.tab());
     expect(ativo()?.textContent).toBe('Guardar para sempre');
-    await act(async () => usuario.tab());
-    expect(ativo()?.textContent).toBe('Voltar ao registro');
+    await act(async () => usuario.tab({ shift: true }));
+    expect(ativo()?.getAttribute('aria-label')).toBe('Voltar');
     await act(async () => usuario.keyboard('{Enter}'));
     expect(titulo()?.textContent).toBe('Novo registro');
   });
@@ -362,13 +356,10 @@ describe('Guardar para sempre e Registro guardado', () => {
 
   it('sem escolha, é vivência e não mostra a data do retorno', async () => {
     await montar();
-    await tocar(campoPorRotulo('Pilar e parte'));
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Lazer'));
     await tocar(caixaDeMarcar('Descanso'));
-    await tocar(botaoPorNome('Confirmar'));
-    await tocar(campoPorRotulo('Emoções'));
     await tocar(botaoPorNome('Calma'));
-    await tocar(botaoPorNome('Confirmar'));
     await guardar();
     expect(linhas()).toContain('Nenhuma anotação feita no registro');
     expect(linhas()).toContain('Leve 100%');
@@ -380,13 +371,10 @@ describe('Guardar para sempre e Registro guardado', () => {
   it('anotação só com espaços vai como texto vazio (sem_texto)', async () => {
     await montar();
     await escrever('   ');
-    await tocar(campoPorRotulo('Pilar e parte'));
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Lazer'));
     await tocar(caixaDeMarcar('Descanso'));
-    await tocar(botaoPorNome('Confirmar'));
-    await tocar(campoPorRotulo('Emoções'));
     await tocar(botaoPorNome('Calma'));
-    await tocar(botaoPorNome('Confirmar'));
     await guardar();
     expect(repo.guardarRegistro).toHaveBeenCalledWith(
       expect.objectContaining({ texto: '' }),
@@ -428,9 +416,8 @@ describe('Guardar para sempre e Registro guardado', () => {
     await guardar();
     expect(document.querySelector('textarea, input')).toBeNull();
     expect(botaoPorNome('Revisar registro')).toBeUndefined();
-    expect(botaoPorNome('Voltar ao registro')).toBeUndefined();
+    expect(botaoPorNome('Voltar')).toBeUndefined();
     expect(botaoPorNome('Guardar para sempre')).toBeUndefined();
-    expect(campoPorRotulo('Pilar e parte')).toBeUndefined();
   });
 
   it('"Voltar ao diário" chama a navegação', async () => {
@@ -549,8 +536,10 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     await preencher();
     await tocar(botaoPorNome('Revisar registro'));
     expect(await violacoes()).toEqual([]);
-    await tocar(botaoPorNome('Voltar ao registro'));
+    await tocar(botaoPorNome('Voltar'));
+    await tocar(botaoPorNome('Voltar'));
     await escrever('');
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Revisar registro'));
     expect(linhas()).toContain('Nenhuma anotação feita no registro');
     expect(await violacoes()).toEqual([]);
@@ -579,15 +568,34 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
 describe('Continuar em novo registro (RG-06)', () => {
   const noLimite = 'a'.repeat(5000);
 
+  // Preenche e volta a Escrever, com a anotação no limite.
   async function preencherNoLimite() {
     await preencher();
+    await tocar(botaoPorNome('Voltar'));
     await escrever(noLimite);
   }
+
+  // No passo Marcar, com o que preencher() marcou.
+  const conferirMarcados = () => {
+    expect(botaoPorNome('Trabalho: Carreira')).toBeDefined();
+    expect(botaoPorNome('Lazer: Descanso')).toBeDefined();
+    expect(botaoPorNome('Calma')?.getAttribute('aria-pressed')).toBe('true');
+    expect(botaoPorNome('Cansaço')?.getAttribute('aria-pressed')).toBe('true');
+    const grupo = document.querySelector(
+      '[aria-label="Intensidade de calma"]',
+    )!;
+    expect(
+      Array.from(grupo.querySelectorAll('[role="button"]'))
+        .filter((botao) => botao.getAttribute('aria-pressed') === 'true')
+        .map((botao) => botao.textContent),
+    ).toEqual(['Média']);
+  };
 
   it('tocar em "Continuar em novo registro" leva à revisão e não grava nada', async () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     expect(titulo()?.textContent).toBe('Revisar registro');
     expect(repo.guardarRegistro).not.toHaveBeenCalled();
     expect(await repo.listarRegistros()).toHaveLength(0);
@@ -597,8 +605,11 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
-    await tocar(botaoPorNome('Voltar ao registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Voltar'));
     expect(titulo()?.textContent).toBe('Novo registro');
+    conferirMarcados();
+    await tocar(botaoPorNome('Voltar'));
     expect(document.querySelector('textarea')!.value).toBe(noLimite);
     expect(linhas()).toContain('Continuar em novo registro');
     expect(repo.guardarRegistro).not.toHaveBeenCalled();
@@ -608,20 +619,20 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
     const [primeiro] = await repo.listarRegistros();
     expect(primeiro!.registro.texto).toBe(noLimite);
     expect(titulo()?.textContent).toBe('Novo registro');
-    expect(ativo()).toBe(titulo());
+    expect(ativo()).toBe(document.querySelector('textarea'));
     expect(document.querySelector('textarea')!.value).toBe('');
-    expect(linhas()).toContain('Carreira');
-    expect(linhas()).toContain('Descanso');
-    expect(linhas()).toContain('Calma');
-    expect(linhas()).toContain('Cansaço');
     expect(await violacoes()).toEqual([]);
 
     await escrever('Segue o relato.');
+    await tocar(botaoPorNome('Continuar'));
+    conferirMarcados();
+    expect(await violacoes()).toEqual([]);
     await tocar(botaoPorNome('Revisar registro'));
     expect(titulo()?.textContent).toBe('Revisar registro');
     expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
@@ -648,11 +659,11 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
-    await tocar(campoPorRotulo('Emoções'));
-    await tocar(botaoPorNome('Cansaço'));
-    await tocar(botaoPorNome('Confirmar'));
     await escrever('x');
+    await tocar(botaoPorNome('Continuar'));
+    await tocar(botaoPorNome('Cansaço'));
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     const chamada = (repo.guardarRegistro as jest.Mock).mock.calls[1]![0];
@@ -669,6 +680,7 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     const original = (
       repo.guardarRegistro as jest.Mock
     ).getMockImplementation()!;
@@ -693,8 +705,10 @@ describe('Continuar em novo registro (RG-06)', () => {
   it('se gravar falha, fica na revisão e o novo registro não abre; tentar de novo abre', async () => {
     await montar();
     await preencher();
+    await tocar(botaoPorNome('Voltar'));
     await escrever('a'.repeat(5000));
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(alertas()).toContain(mensagemDeFalha);
@@ -711,6 +725,7 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await escrever('curto');
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Registro guardado');
@@ -720,6 +735,7 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     const botao = botaoPorNome('Guardar para sempre');
     const original = (
       repo.guardarRegistro as jest.Mock
@@ -750,7 +766,10 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
-    await tocar(botaoPorNome('Voltar ao registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Voltar'));
+    await tocar(botaoPorNome('Voltar'));
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Registro guardado');
@@ -764,12 +783,15 @@ describe('Continuar em novo registro (RG-06)', () => {
     await montar();
     await preencherNoLimite();
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     await escrever('b'.repeat(5000));
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Novo registro');
     await escrever('Fim.');
+    await tocar(botaoPorNome('Continuar'));
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Registro guardado');
@@ -791,33 +813,6 @@ describe('Continuar em novo registro (RG-06)', () => {
     expect(primeiraContinuacao!.id).not.toBe(segundaContinuacao!.id);
   });
 
-  it('a continuação mostra pilar, emoção e intensidade marcados nas listas', async () => {
-    await montar();
-    await preencherNoLimite();
-    await tocar(botaoPorNome('Continuar em novo registro'));
-    await tocar(botaoPorNome('Guardar para sempre'));
-    await tocar(campoPorRotulo('Pilar e parte'));
-    expect(caixaDeMarcar('Carreira')?.getAttribute('aria-checked')).toBe(
-      'true',
-    );
-    expect(caixaDeMarcar('Descanso')?.getAttribute('aria-checked')).toBe(
-      'true',
-    );
-    await tocar(botaoPorNome('Confirmar'));
-    await tocar(campoPorRotulo('Emoções'));
-    expect(botaoPorNome('Calma')?.getAttribute('aria-pressed')).toBe('true');
-    expect(botaoPorNome('Cansaço')?.getAttribute('aria-pressed')).toBe('true');
-    await tocar(botaoPorNome('Confirmar'));
-    const grupo = document.querySelector(
-      '[aria-label="Intensidade de calma"]',
-    )!;
-    expect(
-      Array.from(grupo.querySelectorAll('[role="button"]'))
-        .filter((botao) => botao.getAttribute('aria-pressed') === 'true')
-        .map((botao) => botao.textContent),
-    ).toEqual(['Média']);
-  });
-
   describe('gravação pendente e voltar', () => {
     async function pendente() {
       await montar();
@@ -836,7 +831,7 @@ describe('Continuar em novo registro (RG-06)', () => {
         },
       );
       await tocar(botaoPorNome('Guardar para sempre'));
-      await tocar(botaoPorNome('Voltar ao registro'));
+      await tocar(botaoPorNome('Voltar'));
       return () => act(async () => liberar());
     }
 
@@ -852,8 +847,10 @@ describe('Continuar em novo registro (RG-06)', () => {
 
     it('voltar e "Continuar em novo registro" com a gravação pendente não grava de novo', async () => {
       const terminar = await pendente();
+      await tocar(botaoPorNome('Voltar'));
       await escrever(noLimite);
       await tocar(botaoPorNome('Continuar em novo registro'));
+      await tocar(botaoPorNome('Revisar registro'));
       await tocar(botaoPorNome('Guardar para sempre'));
       expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
       await terminar();
@@ -871,13 +868,14 @@ describe.each(['light', 'dark'] as const)(
     it('aviso de 5.000 caracteres e Novo registro da continuação', async () => {
       await montar();
       await preencher();
+      await tocar(botaoPorNome('Voltar'));
       await escrever('a'.repeat(5000));
       expect(linhas()).toContain('Continuar em novo registro');
       expect(await violacoes()).toEqual([]);
       await tocar(botaoPorNome('Continuar em novo registro'));
+      await tocar(botaoPorNome('Revisar registro'));
       await tocar(botaoPorNome('Guardar para sempre'));
       expect(titulo()?.textContent).toBe('Novo registro');
-      expect(linhas()).toContain('Carreira');
       expect(await violacoes()).toEqual([]);
     });
   },
@@ -900,7 +898,7 @@ describe('diário apagado em outra aba (PD-06)', () => {
     await montar();
     await preencher();
     await tocar(botaoPorNome('Revisar registro'));
-    await tocar(botaoPorNome('Voltar ao registro'));
+    await tocar(botaoPorNome('Voltar'));
     await tocar(botaoPorNome('Revisar registro'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(repo.lerIdentificadorDoDiario).toHaveBeenCalledTimes(1);
@@ -1025,8 +1023,10 @@ describe('diário apagado em outra aba (PD-06)', () => {
   it('Continuar em novo registro com a gravação recusada: não abre o novo registro e mostra o aviso', async () => {
     await montar();
     await preencher();
+    await tocar(botaoPorNome('Voltar'));
     await escrever('a'.repeat(5000));
     await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
     (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(
       new DiarioApagadoErro(),
     );

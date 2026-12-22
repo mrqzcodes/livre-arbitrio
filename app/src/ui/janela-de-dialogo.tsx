@@ -33,8 +33,6 @@ type PropsDoConteudo = {
   // Esc (Android: botão voltar).
   aoFechar: () => void;
   papel: 'dialog' | 'alertdialog';
-  // Cobre a tela e não anima (lista do Novo registro no celular, D-02).
-  telaInteira?: boolean;
   estiloDaCaixa: StyleProp<ViewStyle>;
   children: ReactNode;
 };
@@ -77,13 +75,12 @@ function Conteudo({
   idDoTexto,
   aoFechar,
   papel,
-  telaInteira = false,
   estiloDaCaixa,
   children,
 }: PropsDoConteudo & { aberta: boolean; aoTerminar: () => void }) {
   const { cores } = useTema();
   const web = Platform.OS === 'web';
-  const parado = useMovimentoReduzido() || telaInteira;
+  const parado = useMovimentoReduzido();
   const veu = useSharedValue(parado ? 1 : 0);
   const caixa = useSharedValue(parado ? 1 : 0);
   useEffect(() => {
@@ -128,7 +125,7 @@ function Conteudo({
     <Modal
       visible
       onShow={() => definirMostrada(true)}
-      transparent={!telaInteira}
+      transparent
       animationType="none"
       onRequestClose={aberta ? aoFechar : undefined}
       // Na web, o Modal já é o diálogo (role dialog) e leva o nome aqui.
@@ -145,7 +142,7 @@ function Conteudo({
           {
             flex: 1,
             // Véu translúcido: a tela continua visível por baixo.
-            backgroundColor: telaInteira ? cores.fundo : cores.veuDoDialogo,
+            backgroundColor: cores.veuDoDialogo,
           },
           estiloDoVeu,
         ]}
@@ -156,7 +153,7 @@ function Conteudo({
               flex: 1,
               alignItems: 'center',
               justifyContent: 'center',
-              padding: telaInteira ? 0 : dialogo.respiro,
+              padding: dialogo.respiro,
             }}
           >
             <Animated.View

@@ -12,6 +12,11 @@ import {
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
+import {
+  apagarTodosOsRascunhos,
+  guardarRascunho,
+  lerRascunho,
+} from '../../registro/rascunhos';
 import { TelaApagarRegistro } from '../tela-apagar-registro';
 import { registro, repositorioFalso } from './fixtures';
 
@@ -35,6 +40,19 @@ jest.mock('../../diario/aviso-de-apagado', () => {
     definirAvisoDeApagado: jest.fn(real.definirAvisoDeApagado),
   };
 });
+
+const comecarRascunho = (chave: string) =>
+  guardarRascunho(chave, {
+    rascunho: {
+      texto: 'a',
+      pilares: [],
+      emocoes: [],
+      escolha: false,
+      prazo_retorno: '7_dias',
+    },
+    continuacaoDe: null,
+    diarioEsperado: async () => null,
+  });
 
 const AGORA = new Date(2026, 10, 22, 12, 0);
 beforeEach(() => {
@@ -231,6 +249,26 @@ describe('Confirmação, ações', () => {
     expect(definirAvisoDeApagado).toHaveBeenCalledWith(
       'Escolha e retorno apagados.',
     );
+  });
+
+  it('o retorno começado sai da memória com a escolha; os outros rascunhos ficam', async () => {
+    apagarTodosOsRascunhos();
+    ['e2', 'outra', 'novo'].forEach(comecarRascunho);
+    const repositorio = repositorioFalso([escolhaComRetorno, retorno]);
+    repositorio.apagarRegistro.mockRejectedValueOnce(new Error('x'));
+    await abrir(repositorio, 'e2');
+    const apagar = () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Apagar escolha' }));
+    apagar();
+    await waitFor(() =>
+      expect(screen.getByText(/^Não foi possível apagar/)).toBeTruthy(),
+    );
+    expect(lerRascunho('e2')).toBeDefined();
+    apagar();
+    await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
+    expect(lerRascunho('e2')).toBeUndefined();
+    expect(lerRascunho('outra')).toBeDefined();
+    expect(lerRascunho('novo')).toBeDefined();
   });
 
   it('escolha sem retorno: "Escolha apagada."', async () => {

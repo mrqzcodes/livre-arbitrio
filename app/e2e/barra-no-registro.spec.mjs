@@ -1,9 +1,7 @@
-// RD-03, decisão do Eli (22/12/2026): até a RD-06 trazer o X "Fechar", a barra
-// inferior fica no celular no Novo registro e no registro (aberto, responder
-// retorno, apagar registro e apagar pedido). Essas telas não são áreas da
-// barra: nenhum item marcado. A barra não cobre conteúdo nem botão, com a
-// página rolada até o fim, e leva a uma área pelo teclado, com o foco no
-// título.
+// RD-06: no celular, as telas do registro cobrem a barra inferior, como no
+// protótipo. Nenhuma fica sem saída: Novo registro e retorno têm o X "Fechar";
+// o registro aberto, "Voltar"; apagar registro e apagar pedido, "Cancelar".
+// Também abertas direto pelo endereço, sem histórico para voltar.
 import { expect, test } from './apoio.mjs';
 import {
   entrarPeloComecar,
@@ -16,51 +14,30 @@ test.use(fusoDosTestes);
 
 const anotacao = 'Decidi caminhar todo dia.';
 
-// Rola tudo até o fim e devolve o que ficou sob a barra: o conteúdo principal
-// que passa do topo dela e o último controle, se não recebe o próprio clique.
-const sobAbarra = (pagina) =>
+// Rola tudo até o fim e diz se o último controle recebe o próprio clique.
+const ultimoControleRecebeOToque = (pagina) =>
   pagina.evaluate(() => {
-    for (const elemento of document.querySelectorAll('*')) {
-      const { overflowY } = getComputedStyle(elemento);
-      if (
-        (overflowY === 'auto' || overflowY === 'scroll') &&
-        elemento.scrollHeight > elemento.clientHeight
-      )
+    for (const elemento of document.querySelectorAll('*'))
+      if (elemento.scrollHeight > elemento.clientHeight)
         elemento.scrollTop = elemento.scrollHeight;
-    }
-    window.scrollTo(0, document.documentElement.scrollHeight);
-    const barra = document
-      .querySelector('[role="navigation"][aria-label="Áreas"]')
-      .getBoundingClientRect();
-    const principal = document.querySelector('[role="main"]');
-    const controles = [
-      ...principal.querySelectorAll(
-        'a[href], button, [role="button"], input, textarea, [role="switch"], [role="radio"]',
+    const ultimo = [
+      ...document.querySelectorAll(
+        '[role="main"] :is(a[href], button, [role="button"], input, textarea)',
       ),
-    ].filter((controle) => controle.checkVisibility());
-    const ultimo = controles.at(-1);
+    ]
+      .filter((controle) => controle.checkVisibility())
+      .at(-1);
     const caixa = ultimo.getBoundingClientRect();
     const topo = document.elementFromPoint(
       caixa.left + caixa.width / 2,
       caixa.top + caixa.height / 2,
     );
-    return {
-      principalPassaDaBarra:
-        principal.getBoundingClientRect().bottom > barra.top + 0.5,
-      ultimoControle: (ultimo.getAttribute('aria-label') || ultimo.textContent)
-        .trim()
-        .slice(0, 40),
-      ultimoSobABarra: caixa.bottom > barra.top + 0.5,
-      ultimoCoberto: !(
-        topo &&
-        (ultimo.contains(topo) || topo.contains(ultimo))
-      ),
-    };
+    return Boolean(topo && ultimo.contains(topo));
   });
 
 for (const tema of ['light', 'dark'])
   for (const largura of [320, 390])
-    test(`${largura} px, tema ${tema}: a barra fica no registro sem área marcada, não cobre nada e leva a uma área pelo teclado`, async ({
+    test(`${largura} px, tema ${tema}: a barra some nas telas do registro, e cada uma tem a própria saída`, async ({
       page: pagina,
       context: contexto,
     }) => {
@@ -79,46 +56,33 @@ for (const tema of ['light', 'dark'])
         prazo: '7 dias',
       });
       await pagina.goto('/meu-diario');
+      const barra = pagina.getByRole('navigation', { name: 'Áreas' });
+      await expect(barra).toBeVisible();
       await pagina.getByText(anotacao).click();
       await expect(pagina).toHaveURL(/\/registro\?id=/);
       const doRegistro = new URL(pagina.url()).search;
-      const barra = pagina.getByRole('navigation', { name: 'Áreas' });
 
-      for (const rota of [
-        '/novo-registro',
-        `/registro${doRegistro}`,
-        `/registro/retorno${doRegistro}`,
-        `/registro/apagar${doRegistro}`,
-        `/registro/apagar-pedido${doRegistro}`,
+      for (const [rota, saida, destino] of [
+        ['/novo-registro', 'Fechar', '/meu-diario'],
+        [`/registro/retorno${doRegistro}`, 'Fechar', '/meu-diario'],
+        [`/registro${doRegistro}`, 'Voltar', '/meu-diario'],
+        [`/registro/apagar${doRegistro}`, 'Cancelar', '/registro'],
+        [`/registro/apagar-pedido${doRegistro}`, 'Cancelar', '/registro'],
       ]) {
         const tela = rota.split('?')[0];
         await pagina.goto(rota);
-        await expect(
-          pagina.getByRole('main').getByRole('heading', { level: 1 }),
-        ).toBeVisible();
-        await expect(barra, tela).toBeVisible();
-        await expect(barra.locator('[aria-current]'), tela).toHaveCount(0);
-        await expect(pagina.getByTestId('marca-da-area'), tela).toHaveCount(0);
-        const medida = await sobAbarra(pagina);
-        expect(medida, `${tela}: nada sob a barra`).toEqual({
-          principalPassaDaBarra: false,
-          ultimoControle: medida.ultimoControle,
-          ultimoSobABarra: false,
-          ultimoCoberto: false,
+        const botaoDeSaida = pagina.getByRole('button', {
+          name: saida,
+          exact: true,
         });
-
-        // Pelo teclado: do Diário, Tab até Evolução e Enter.
-        const diario = barra.getByRole('link', { name: 'Diário' });
-        await diario.focus();
-        await pagina.keyboard.press('Tab');
-        await expect(
-          barra.getByRole('link', { name: 'Evolução' }),
-        ).toBeFocused();
+        await expect(botaoDeSaida, tela).toBeVisible();
+        await expect(barra, tela).toHaveCount(0);
+        expect(await ultimoControleRecebeOToque(pagina), tela).toBe(true);
+        // Aberta pelo endereço, sair leva ao diário ou ao registro.
+        await botaoDeSaida.focus();
         await pagina.keyboard.press('Enter');
-        await expect(pagina, tela).toHaveURL('/evolucao');
-        await expect(
-          pagina.getByRole('heading', { name: 'Evolução', level: 1 }),
-          tela,
-        ).toBeFocused();
+        await expect
+          .poll(() => new URL(pagina.url()).pathname, { message: tela })
+          .toBe(destino);
       }
     });

@@ -197,7 +197,7 @@ export function Folha({
       testID="folha"
       // Descendo, é só imagem: fora do leitor de tela, do Tab e do toque.
       aria-hidden={aberta ? undefined : true}
-      {...(naJanela
+      {...(naJanela && aberta
         ? { role: 'dialog', 'aria-modal': true, 'aria-label': desenho.nome }
         : {})}
       {...({ inert: !aberta } as object)}

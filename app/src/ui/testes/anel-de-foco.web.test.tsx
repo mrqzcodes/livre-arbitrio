@@ -9,6 +9,7 @@ import { Interruptor } from '../interruptor';
 import { ListaDeAreas } from '../lista-de-areas';
 import { Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
+import { folhaFechada } from './folha-fechada';
 import { simularFocoVisivel } from './modalidade-de-entrada';
 
 (
@@ -232,7 +233,7 @@ describe('anel de foco da barra inferior do celular na web', () => {
   async function montarCelular() {
     mockLargura.mockReturnValue(320);
     await montar(
-      <EstruturaDeNavegacao>
+      <EstruturaDeNavegacao folha={folhaFechada}>
         <h1>Pilares</h1>
       </EstruturaDeNavegacao>,
     );
@@ -273,7 +274,7 @@ describe('anel de foco do menu lateral (computador) na web', () => {
     const usuario = userEvent.setup();
     mockLargura.mockReturnValue(1280);
     await montar(
-      <EstruturaDeNavegacao>
+      <EstruturaDeNavegacao folha={folhaFechada}>
         <h1>Pilares</h1>
       </EstruturaDeNavegacao>,
     );

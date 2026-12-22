@@ -123,12 +123,13 @@ for (const { nome, janela, insets } of [
       ).toBeVisible();
     }
     await pagina.getByRole('button', { name: 'Novo registro' }).click();
+    await expect(pagina.getByRole('button', { name: 'Fechar' })).toBeVisible();
     await conferir('Novo registro');
-    await pagina.getByRole('button', { name: /^Emoções/ }).click();
+    await pagina.getByRole('button', { name: 'Continuar' }).click();
     await expect(
-      pagina.getByRole('button', { name: 'Confirmar' }),
+      pagina.getByRole('button', { name: 'Revisar registro' }),
     ).toBeVisible();
-    await conferir('lista de emoções');
+    await conferir('passo Marcar');
     await pagina.goto('/modo-vitrine');
     await expect(
       pagina.getByRole('button', { name: 'Sair do modo vitrine' }),
@@ -349,9 +350,8 @@ for (const largura of [320, 390, 1280])
 
     await pagina.goto('/meu-diario');
     await pagina.getByRole('button', { name: 'Novo registro' }).click();
-    await pagina.getByRole('button', { name: /^Emoções/ }).click();
+    await pagina.getByRole('button', { name: 'Continuar' }).click();
     await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
-    await pagina.getByRole('button', { name: 'Confirmar' }).click();
     await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
     for (const opcao of [
       pagina.getByRole('button', { name: 'Média' }),
@@ -380,7 +380,7 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
 
   // A caixa da parte fica sobre a linha marcada: o visto e a borda dela precisam
   // contrastar com o fundo da linha, e a caixa não pode trazer cor do app.
-  await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
+  await pagina.getByRole('button', { name: 'Continuar' }).click();
   await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
   const parte = pagina.getByRole('checkbox', { name: /^Descanso/ });
   await parte.click();
@@ -390,14 +390,7 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
   await expect(caixaDaParte).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(caixaDaParte).toHaveCSS('border-top-color', corDoSistema);
   await expect(caixaDaParte.locator('svg')).toHaveCSS('stroke', corDoSistema);
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
 
-  await pagina.getByRole('button', { name: /^Emoções/ }).click();
-  // A janela não tem borda: o limite dela vem de um contorno só deste modo.
-  await expect(pagina.getByTestId('caixa-do-dialogo')).not.toHaveCSS(
-    'outline-color',
-    'rgba(0, 0, 0, 0)',
-  );
   const emocao = (nome) => pagina.getByRole('button', { name: nome });
   for (const nome of ['Calma', 'Raiva']) await emocao(nome).click();
   const desmarcada = await fundoDe(emocao('Alegria'));
@@ -407,7 +400,6 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
       await fundoDe(emocao(nome)),
     );
   }
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
 
   const chave = pagina.getByRole('switch', { name: 'É uma escolha' });
   const trilha = chave.locator('> :last-child');

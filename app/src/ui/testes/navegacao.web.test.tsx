@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { EstruturaDeNavegacao } from '../estrutura-de-navegacao';
 import { ProvedorDeTema } from '../tema';
+import { folhaFechada } from './folha-fechada';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -80,7 +81,7 @@ async function montar(largura: number) {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <EstruturaDeNavegacao>
+        <EstruturaDeNavegacao folha={folhaFechada}>
           <h1>Pilares</h1>
         </EstruturaDeNavegacao>
       </ProvedorDeTema>,
@@ -178,23 +179,17 @@ describe('barra inferior do celular na web', () => {
     expect(mockEmpurrar).toHaveBeenCalledTimes(2);
   });
 
-  // Decisão do Eli (22/12/2026): até a RD-06 a barra fica no Novo registro e
-  // no registro. Não são áreas da barra: nenhum item marcado e nenhuma marca.
-  it.each([
-    '/novo-registro',
-    '/registro',
-    '/registro/retorno',
-    '/registro/apagar',
-    '/registro/apagar-pedido',
-  ])('fica em %s, sem área marcada', async (caminho) => {
-    mockCaminhoAtual = caminho;
-    await montar(320);
-    expect(barra()).not.toBeNull();
-    expect(itens().filter((item) => item.hasAttribute('aria-current'))).toEqual(
-      [],
-    );
-    expect(document.querySelector('[data-testid="marca-da-area"]')).toBeNull();
-  });
+  // Protótipo do redesenho: cobrem a barra, porque cada uma tem a própria saída
+  // (Voltar ou Cancelar). Novo registro e retorno abrem na folha, por cima dela:
+  // src/testes/folha-do-registro.test.tsx.
+  it.each(['/registro', '/registro/apagar', '/registro/apagar-pedido'])(
+    'não aparece em %s',
+    async (caminho) => {
+      mockCaminhoAtual = caminho;
+      await montar(320);
+      expect(barra()).toBeNull();
+    },
+  );
 
   it.each(['light', 'dark'] as const)(
     'não tem violações do axe no tema %s',
@@ -209,7 +204,7 @@ describe('barra inferior do celular na web', () => {
     mockLargura.mockReturnValue(0);
     const html = renderToString(
       <ProvedorDeTema>
-        <EstruturaDeNavegacao>
+        <EstruturaDeNavegacao folha={folhaFechada}>
           <h1>Pilares</h1>
         </EstruturaDeNavegacao>
       </ProvedorDeTema>,

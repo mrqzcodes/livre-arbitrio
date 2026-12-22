@@ -46,11 +46,16 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 type Props = { folha: EstadoDaFolha; children: ReactNode };
 
+// O Animated.View escreve style no HTML estático, e a CSP o recusa: lá, uma View.
+const telaQueEncolhe = (noCliente: boolean) =>
+  (noCliente ? Animated.View : View) as typeof Animated.View;
+
 // A folha do registro ocupa a área de conteúdo, e o menu continua ao lado e
 // responde (D-04, "Computador").
 function MenuLateral({ folha, children }: Props) {
   const estilos = useEstilos();
   const atras = useAtrasDaFolha(folha);
+  const Tela = telaQueEncolhe(useNoCliente());
   return (
     <View style={[areaSegura, estilos.colunas]}>
       <View style={estilos.lateral}>
@@ -63,14 +68,15 @@ function MenuLateral({ folha, children }: Props) {
         </ScrollView>
       </View>
       <View style={[estilos.principal, atras.fundo]}>
-        <Animated.View
+        <Tela
           role={folha.aberta ? undefined : 'main'}
+          aria-hidden={folha.aberta || undefined}
           // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
           {...({ inert: folha.aberta } as object)}
           style={[estilos.conteudo, atras.tela]}
         >
           {children}
-        </Animated.View>
+        </Tela>
         <Folha folha={folha} naJanela={false} />
       </View>
     </View>
@@ -88,19 +94,22 @@ function Celular({ folha, children }: Props) {
   // A barra pinta pelo tema ativo e anima: entra depois da hidratação, como o
   // Botao (nada de atributo style no HTML estático).
   const noCliente = useNoCliente();
+  const Tela = telaQueEncolhe(noCliente);
   return (
     <View style={[estilos.raiz, atras.fundo]}>
       <View style={areaSegura}>
-        <Animated.View
+        <Tela
           role={folha.aberta ? undefined : 'main'}
+          aria-hidden={folha.aberta || undefined}
           {...({ inert: folha.aberta } as object)}
           style={[estilos.conteudo, atras.tela]}
         >
           {children}
-        </Animated.View>
+        </Tela>
         {noCliente && !cobreABarra(caminho) ? (
           <Animated.View
             testID="barra-inferior"
+            aria-hidden={folha.aberta || undefined}
             {...({ inert: folha.aberta } as object)}
             style={atras.barra}
           >

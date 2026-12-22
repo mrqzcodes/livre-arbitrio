@@ -56,14 +56,15 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
   await expect(
     pagina.getByRole('heading', { name: 'Retorno', level: 1 }),
   ).toBeVisible();
+  await pagina.getByRole('textbox').fill('Caminhei quase todos os dias.');
+  await pagina.getByRole('button', { name: 'Continuar', exact: true }).click();
   // O retorno herda pilar e emoção da escolha.
   await expect(
-    pagina.getByRole('button', { name: /^Pilar e parte Trabalho · Carreira/ }),
+    pagina.getByRole('button', { name: 'Trabalho: Carreira' }),
   ).toBeVisible();
   await expect(
-    pagina.getByRole('button', { name: /^Emoções Esperança/ }),
-  ).toBeVisible();
-  await pagina.getByRole('textbox').fill('Caminhei quase todos os dias.');
+    pagina.getByRole('button', { name: 'Esperança', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await pagina.getByRole('button', { name: 'Revisar retorno' }).click();
   await expect(
     pagina.getByRole('heading', { name: 'Revisar retorno', level: 1 }),
@@ -118,6 +119,7 @@ test('apagar escolha com retorno na área Escolhas e retornos: aviso no topo e o
   await pagina.goto('/meu-diario');
   await pagina.getByRole('button', { name: 'Responder' }).click();
   await pagina.getByRole('textbox').fill('Caminhei quase todos os dias.');
+  await pagina.getByRole('button', { name: 'Continuar', exact: true }).click();
   await pagina.getByRole('button', { name: 'Revisar retorno' }).click();
   await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
   await expect(

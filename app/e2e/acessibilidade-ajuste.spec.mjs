@@ -96,9 +96,18 @@ const telasComRegistros = [
     'Novo registro',
     '/novo-registro',
     (pagina) =>
-      expect(
-        pagina.getByRole('button', { name: 'Revisar registro' }),
-      ).toBeVisible(),
+      expect(pagina.getByRole('button', { name: 'Continuar' })).toBeVisible(),
+  ],
+  [
+    'Novo registro, passo Marcar com as partes abertas',
+    '/novo-registro',
+    async (pagina) => {
+      await pagina.getByRole('button', { name: 'Continuar' }).click();
+      await pagina.getByRole('button', { name: 'Fé', exact: true }).click();
+      await expect(
+        pagina.getByRole('heading', { name: 'Partes de Fé' }),
+      ).toBeVisible();
+    },
   ],
 ];
 

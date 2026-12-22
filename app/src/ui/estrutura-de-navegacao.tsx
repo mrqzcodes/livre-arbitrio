@@ -1,8 +1,6 @@
-import { usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { areaSegura } from './area-segura';
-import { posicaoNaBarra } from './areas';
 import { BarraInferior } from './barra-inferior';
 import { criarEstilosDoTema } from './estilos-do-tema';
 import { ListaDeAreas } from './lista-de-areas';
@@ -63,10 +61,10 @@ function MenuLateral({ children }: { children: ReactNode }) {
 }
 
 // Celular (redesenho, N1): sem cabeçalho nem logo; a barra inferior fica embaixo
-// do conteúdo, fora das telas que não são de área (registro e Novo registro).
+// do conteúdo, em todas as telas. No Novo registro e no registro ela fica até a
+// RD-06 trazer o X "Fechar" (decisão do Eli, 22/12/2026), sem área marcada.
 function Celular({ children }: { children: ReactNode }) {
   const estilos = useEstilos();
-  const caminho = usePathname();
   // A barra pinta pelo tema ativo e anima: entra depois da hidratação, como o
   // Botao (nada de atributo style no HTML estático).
   const noCliente = useNoCliente();
@@ -75,7 +73,7 @@ function Celular({ children }: { children: ReactNode }) {
       <View role="main" style={estilos.conteudo}>
         {children}
       </View>
-      {noCliente && posicaoNaBarra(caminho) >= 0 ? <BarraInferior /> : null}
+      {noCliente ? <BarraInferior /> : null}
     </View>
   );
 }

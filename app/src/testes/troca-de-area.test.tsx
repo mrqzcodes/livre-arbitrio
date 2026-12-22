@@ -88,6 +88,13 @@ describe('troca de área no celular', () => {
     expect(titulo('Novo registro')).not.toBeNull();
     expect(titulo('Evolução', true)).toBeNull();
   });
+
+  it('sair do Novo registro pela barra também não desliza', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/novo-registro' });
+    await tocar('Escolhas');
+    expect(titulo('Escolhas e retornos')).not.toBeNull();
+    expect(titulo('Novo registro', true)).toBeNull();
+  });
 });
 
 describe('troca de área no computador', () => {

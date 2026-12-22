@@ -175,8 +175,10 @@ test('320 px: o link direto de um registro, com a leitura em curso, abre o regis
     await soltar();
     await expect(pagina.getByText(anotacao)).toBeVisible();
     await expect(pagina).toHaveURL(`${endereco.pathname}${endereco.search}`);
-    // O registro não é área da barra: ela fica fora durante ele.
-    await expect(barra(pagina)).toHaveCount(0);
+    // O registro não é área da barra: ela fica (decisão do Eli, 22/12/2026),
+    // sem item marcado.
+    await expect(barra(pagina)).toBeVisible();
+    await expect(barra(pagina).locator('[aria-current]')).toHaveCount(0);
   } finally {
     await soltar().catch(() => {});
   }
@@ -211,8 +213,11 @@ for (const largura of [320, 1280])
       await expect(
         pagina.getByRole('heading', { name: titulo, level: 1 }),
       ).toBeVisible();
-      if (largura >= 960 || itemDaBarra === null) {
+      if (largura >= 960) {
         await expect(barra(pagina)).toHaveCount(0);
+      } else if (itemDaBarra === null) {
+        await expect(barra(pagina)).toBeVisible();
+        await expect(barra(pagina).locator('[aria-current]')).toHaveCount(0);
       } else {
         await expect(
           barra(pagina).getByRole('link', { name: itemDaBarra }),

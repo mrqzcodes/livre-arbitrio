@@ -73,7 +73,7 @@ export const areasDeMais: readonly Area[] = [
 ];
 
 // Posição na barra da área aberta. -1: a tela não é de área nenhuma (registro
-// e Novo registro), e a barra não aparece.
+// e Novo registro): a barra aparece sem item marcado, e a troca não desliza.
 export function posicaoNaBarra(caminho: string) {
   const ativa = (area: Area) => areaEstaAtiva(area, caminho);
   return areasDeMais.some(ativa)

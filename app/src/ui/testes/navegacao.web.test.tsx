@@ -178,14 +178,23 @@ describe('barra inferior do celular na web', () => {
     expect(mockEmpurrar).toHaveBeenCalledTimes(2);
   });
 
-  it.each(['/novo-registro', '/registro', '/registro/apagar'])(
-    'some em %s',
-    async (caminho) => {
-      mockCaminhoAtual = caminho;
-      await montar(320);
-      expect(barra()).toBeNull();
-    },
-  );
+  // Decisão do Eli (22/12/2026): até a RD-06 a barra fica no Novo registro e
+  // no registro. Não são áreas da barra: nenhum item marcado e nenhuma marca.
+  it.each([
+    '/novo-registro',
+    '/registro',
+    '/registro/retorno',
+    '/registro/apagar',
+    '/registro/apagar-pedido',
+  ])('fica em %s, sem área marcada', async (caminho) => {
+    mockCaminhoAtual = caminho;
+    await montar(320);
+    expect(barra()).not.toBeNull();
+    expect(itens().filter((item) => item.hasAttribute('aria-current'))).toEqual(
+      [],
+    );
+    expect(document.querySelector('[data-testid="marca-da-area"]')).toBeNull();
+  });
 
   it.each(['light', 'dark'] as const)(
     'não tem violações do axe no tema %s',

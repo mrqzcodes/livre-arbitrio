@@ -1,8 +1,7 @@
 import { renderRouter, screen } from 'expo-router/testing-library';
 
-// A faixa das baterias lê o repositório; aqui ele emite "sem registros" e não
-// usa Dexie (a leitura em si é testada em faixa-ligada.test.tsx). No celular a
-// área só aparece com a primeira leitura (VF-20), então a leitura precisa vir.
+// As telas leem o repositório; aqui ele emite "sem registros" e não usa Dexie
+// (a leitura em si é testada em faixa-ligada.test.tsx).
 jest.mock('../dados/repositorio-do-app', () => ({
   repositorioDoApp: {
     observarRegistros: (ouvinte: (registros: never[]) => void) => {
@@ -21,11 +20,11 @@ const rotas: [string, string][] = [
   ['/meu-diario', 'Meu diário'],
   ['/meu-diario/linha-do-tempo', 'Meu diário'],
   ['/meu-diario/calendario', 'Meu diário'],
-  // A Evolução não tem título próprio (guia, p. 13): o cabeçalho de Meu diário
-  // abre a página, como na Linha do tempo. O conteúdo próprio dela é conferido
-  // em rota-da-evolucao.test.tsx.
-  ['/meu-diario/evolucao', 'Meu diário'],
+  // Área própria desde o redesenho (N2); o endereço antigo é conferido em
+  // rota-da-evolucao.test.tsx.
+  ['/evolucao', 'Evolução'],
   ['/escolhas-e-retornos', 'Escolhas e retornos'],
+  ['/mais', 'Mais'],
   ['/leituras', 'Leituras'],
   ['/pilares', 'Pilares'],
   ['/modo-vitrine', 'Modo vitrine'],
@@ -87,10 +86,10 @@ describe('rotas das áreas', () => {
 
 describe('abas de Meu diário', () => {
   it.each(['/meu-diario', '/meu-diario/linha-do-tempo'])(
-    '%s abre com a aba Linha do tempo selecionada',
+    '%s abre com a aba Lista selecionada',
     async (caminho) => {
       await renderRouter(pastaDasRotas, { initialUrl: caminho });
-      const aba = screen.getByRole('link', { name: 'Linha do tempo' });
+      const aba = screen.getByRole('link', { name: 'Lista' });
       expect(aba.props['aria-current']).toBe('page');
       expect(
         screen.getByRole('link', { name: 'Calendário' }).props['aria-current'],

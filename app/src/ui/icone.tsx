@@ -2,6 +2,7 @@ import AlertCircle from 'lucide-react-native/icons/alert-circle';
 import BookOpen from 'lucide-react-native/icons/book-open';
 import Calendar from 'lucide-react-native/icons/calendar';
 import Briefcase from 'lucide-react-native/icons/briefcase';
+import ChartNoAxesColumn from 'lucide-react-native/icons/chart-no-axes-column';
 import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
@@ -11,6 +12,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import Coins from 'lucide-react-native/icons/coins';
 import Download from 'lucide-react-native/icons/download';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import GraduationCap from 'lucide-react-native/icons/graduation-cap';
 import Headset from 'lucide-react-native/icons/headset';
 import Heart from 'lucide-react-native/icons/heart';
@@ -23,7 +25,6 @@ import Landmark from 'lucide-react-native/icons/landmark';
 import Layers from 'lucide-react-native/icons/layers';
 import Lock from 'lucide-react-native/icons/lock';
 import LockOpen from 'lucide-react-native/icons/lock-open';
-import Menu from 'lucide-react-native/icons/menu';
 import Pencil from 'lucide-react-native/icons/pencil';
 import Plus from 'lucide-react-native/icons/plus';
 import Scale from 'lucide-react-native/icons/scale';
@@ -59,7 +60,8 @@ const icones = {
   pilares: Landmark,
   olho: Eye,
   escudo: Shield,
-  menu: Menu,
+  evolucao: ChartNoAxesColumn,
+  reticencias: Ellipsis,
   pessoas: Users,
   maleta: Briefcase,
   capelo: GraduationCap,

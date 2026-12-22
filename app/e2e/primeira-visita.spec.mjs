@@ -13,12 +13,21 @@ test.use(fusoDosTestes);
 
 const fontePrincipal = '/fontes/SourceSerif4Variable-Roman.ttf.woff2';
 
-test('a Source Serif 4 romana é pré-carregada e pedida uma só vez pela página', async ({
+test('a Source Serif 4 romana é pré-carregada e pedida uma só vez pela página e uma pelo service worker', async ({
   page: pagina,
+  context: contexto,
 }) => {
   const pedidos = [];
   pagina.on('request', (pedido) => {
     if (!pedido.serviceWorker()) pedidos.push(new URL(pedido.url()).pathname);
+  });
+  // O que o service worker pede ao instalar chega pelo contexto, não pela
+  // página. A fonte vem da cópia do navegador; só se ela falhar o pedido se
+  // repete na rede (gerar-sw.mjs).
+  const pedidosDoServiceWorker = [];
+  contexto.on('request', (pedido) => {
+    if (pedido.serviceWorker())
+      pedidosDoServiceWorker.push(new URL(pedido.url()).pathname);
   });
   await pagina.goto('/');
   await expect(
@@ -40,6 +49,23 @@ test('a Source Serif 4 romana é pré-carregada e pedida uma só vez pela págin
   expect(pedidos.filter((caminho) => caminho === fontePrincipal)).toHaveLength(
     1,
   );
+  // A instalação terminou quando o cache do app (la-*) já tem a fonte.
+  await expect
+    .poll(() =>
+      pagina.evaluate(async (fonte) => {
+        await navigator.serviceWorker.ready;
+        const nomes = (await caches.keys()).filter((nome) =>
+          nome.startsWith('la-'),
+        );
+        for (const nome of nomes)
+          if (await (await caches.open(nome)).match(fonte)) return true;
+        return false;
+      }, fontePrincipal),
+    )
+    .toBe(true);
+  expect(
+    pedidosDoServiceWorker.filter((caminho) => caminho === fontePrincipal),
+  ).toHaveLength(1);
 });
 
 test('depois da primeira visita o app abre e guarda um registro sem internet', async ({
@@ -63,26 +89,48 @@ test('depois da primeira visita o app abre e guarda um registro sem internet', a
 
   await contexto.setOffline(true);
   await pagina.reload();
+  // Uma escolha com prazo: as rotas de retorno e de apagar o pedido valem
+  // para ela.
   await guardarRegistro(pagina, {
     texto: 'Caminhei no intervalo.',
     pilar: 'Lazer',
     parte: 'Descanso',
     emocao: 'Calma',
+    prazo: '7 dias',
   });
+  await pagina.goto('/meu-diario');
+  await pagina.getByText('Caminhei no intervalo.').click();
+  await expect(pagina).toHaveURL(/\/registro\?id=/);
+  const doRegistro = new URL(pagina.url()).search;
+  // Todas as rotas do app. `null`: qualquer título de página (h1).
   for (const [rota, titulo] of [
+    ['/meu-diario', 'Meu diário'],
     ['/meu-diario/linha-do-tempo', 'Meu diário'],
     ['/meu-diario/calendario', 'Meu diário'],
-    ['/meu-diario/evolucao', 'Meu diário'],
-    ['/pilares', 'Pilares'],
+    ['/evolucao', 'Evolução'],
+    ['/meu-diario/evolucao', 'Evolução'],
     ['/escolhas-e-retornos', 'Escolhas e retornos'],
+    ['/mais', 'Mais'],
+    ['/pilares', 'Pilares'],
     ['/leituras', 'Leituras'],
     ['/modo-vitrine', 'Modo vitrine'],
+    ['/novo-registro', 'Novo registro'],
+    [`/registro${doRegistro}`, null],
+    [`/registro/apagar${doRegistro}`, null],
+    [`/registro/retorno${doRegistro}`, null],
+    [`/registro/apagar-pedido${doRegistro}`, null],
     ['/privacidade-e-dados', 'Privacidade e dados'],
     ['/privacidade-e-dados/exportar', 'Exportar'],
+    ['/privacidade-e-dados/importar', null],
+    ['/privacidade-e-dados/instalar', null],
+    ['/privacidade-e-dados/apagar', null],
   ]) {
     await pagina.goto(rota);
     await expect(
-      pagina.getByRole('heading', { name: titulo, level: 1 }).first(),
+      pagina
+        .getByRole('heading', { level: 1, ...(titulo ? { name: titulo } : {}) })
+        .first(),
+      `sem internet: ${rota.split('?')[0]}`,
     ).toBeAttached();
   }
 });

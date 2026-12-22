@@ -1,5 +1,6 @@
-import { TelaEvolucao } from '../../../telas/evolucao/tela-evolucao';
+import { Redirect } from 'expo-router';
 
-export default function Evolucao() {
-  return <TelaEvolucao />;
+// Endereço antigo da Evolução, quando era aba de Meu diário (N2): leva ao novo.
+export default function EvolucaoAntiga() {
+  return <Redirect href="/evolucao" />;
 }

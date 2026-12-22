@@ -1,10 +1,17 @@
+// O h1 da tela de agora. Durante a troca de área a tela que sai continua no
+// documento, inerte: o título dela não conta.
+function tituloDaTela() {
+  return Array.from(document.querySelectorAll<HTMLElement>('h1')).find(
+    (titulo) => !titulo.closest('[inert]'),
+  );
+}
+
 // Depois do modo vitrine o menu volta ao DOM e o foco estaria perdido: vai ao
 // título (h1) da tela, ou à área principal se ela não tiver.
 export function focarTituloDaTela() {
   if (typeof document === 'undefined') return;
   const alvo =
-    document.querySelector<HTMLElement>('h1') ??
-    document.querySelector<HTMLElement>('[role="main"]');
+    tituloDaTela() ?? document.querySelector<HTMLElement>('[role="main"]');
   if (!alvo) return;
   alvo.setAttribute('tabindex', '-1');
   alvo.style.outline = 'none';
@@ -15,19 +22,24 @@ export function focarTituloDaTela() {
 // segundo plano: o tempo real pode passar disso, e a espera retoma na volta.
 const quadrosMaximosDeEspera = 60;
 
-// Ao mudar de tela, se o foco se perdeu (caiu no body), ele vai ao título da
-// tela de destino. A tela pode carregar depois: espera até ~1 s pelo h1 e, se
-// outro elemento (como o aviso de resultado) tomar o foco, não mexe. Devolve
-// o cancelamento.
+// A barra inferior do celular (barra-inferior.tsx) fica na tela quando a área
+// muda: o foco nela conta como perdido, e vai ao título da área nova (RD-03).
+const focoNaBarraInferior = (ativo: Element) =>
+  ativo.closest('[role="navigation"][aria-label="Áreas"]') !== null;
+
+// Ao mudar de tela, se o foco se perdeu (caiu no body) ou ficou na barra
+// inferior, ele vai ao título da tela de destino. A tela pode carregar depois:
+// espera até ~1 s pelo h1 e, se outro elemento (como o aviso de resultado)
+// tomar o foco, não mexe. Devolve o cancelamento.
 export function focarTituloSeFocoPerdido(): () => void {
   if (typeof document === 'undefined') return () => undefined;
   let tentativa = 0;
   let quadro = 0;
   const passo = () => {
     const ativo = document.activeElement;
-    if (ativo && ativo !== document.body) return;
+    if (ativo && ativo !== document.body && !focoNaBarraInferior(ativo)) return;
     tentativa += 1;
-    if (document.querySelector('h1') || tentativa >= quadrosMaximosDeEspera) {
+    if (tituloDaTela() || tentativa >= quadrosMaximosDeEspera) {
       focarTituloDaTela();
       return;
     }

@@ -27,6 +27,7 @@ jest.mock('expo-router', () => {
   const React = require('react');
   return {
     usePathname: () => '/pilares',
+    useRouter: () => ({ push: () => {} }),
     Link: ({
       href,
       children,
@@ -98,9 +99,11 @@ describe('hidratação da estrutura de navegação', () => {
       expect(recuperavel).not.toHaveBeenCalled();
       expect(erro).not.toHaveBeenCalled();
       // Depois da hidratação a tela é a da largura real: abaixo do ponto de
-      // duas colunas o botão do menu, a partir dele o menu lateral.
-      const botao = conteiner.querySelector('[aria-label="Abrir menu"]');
-      expect(botao === null).toBe(largura >= 960);
+      // duas colunas a barra inferior, a partir dele o menu lateral.
+      const barra = conteiner.querySelector('[aria-label="Áreas"]');
+      const menu = conteiner.querySelector('[aria-label="Menu"]');
+      expect(barra === null).toBe(largura >= 960);
+      expect(menu === null).toBe(largura < 960);
       await act(async () => raiz.unmount());
     },
   );

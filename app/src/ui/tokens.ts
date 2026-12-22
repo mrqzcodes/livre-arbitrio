@@ -491,15 +491,12 @@ export const reflexoDaBateria = {
 // Celular: cabeçalho de 64 com logo de 48 e botão de 44. Computador: logo de 96
 // no topo do menu lateral, que ocupa cerca de um quinto da largura.
 export const navegacao = {
-  alturaDoCabecalho: 64,
-  alturaDaLogoNoCabecalho: 48,
   alturaDaLogoNoMenu: 96,
   // Largura da logo = proporção × altura (D-01).
   proporcaoDaLogo: 0.7888,
   alturaDaFaixaDasBaterias: 44,
-  // Item do menu: 52 no celular (D-05) e 48 no computador, com 4 px entre eles
-  // (decisão 10 da #157).
-  alturaDoItem: 52,
+  // Item do menu lateral: 48, com 4 px entre eles (decisão 10 da #157). O menu
+  // recolhido do celular (D-05) saiu no redesenho (N1).
   alturaDoItemNoComputador: 48,
   // Menu lateral (D-01, encaixe-menu-lateral): do topo à logo, da logo à
   // divisória, da divisória ao primeiro item e depois do último item.
@@ -509,9 +506,6 @@ export const navegacao = {
   respiroDepoisDoUltimoItem: 24,
   // Aba de Meu diário (D-05): 15 px por lado dá cerca de 30 px entre os textos.
   respiroLateralDaAba: 15,
-  // O ícone do menu fica a 18 px da borda direita: 8 px de cabeçalho mais os
-  // 10 px que o ícone de 24 tem dentro do alvo de 44 (D-05).
-  respiroDoBotaoDoMenu: 8,
   margemDoMenu: 12,
   entreItens: 4,
   tamanhoDoIcone: 24,
@@ -521,6 +515,23 @@ export const navegacao = {
   // duas colunas. Proposta: com 20% de 960 o menu tem 192 px, onde "Privacidade
   // e dados" ainda cabe em duas linhas, como nas pranchas.
   pontoDeDuasColunas: 960,
+} as const;
+
+// Barra inferior do celular (redesenho, N1; medidas do protótipo): 68 px de
+// altura; quatro itens com o espaço do Novo registro no meio; a marca da área
+// atual é uma pílula atrás do ícone.
+export const barraInferior = {
+  altura: 68,
+  larguraDoMeio: 64,
+  diametroDoNovoRegistro: 52,
+  marca: { largura: 52, altura: 30, topo: 7 },
+  tamanhoDoRotulo: 13,
+} as const;
+
+// Linha da tela Mais (redesenho, N1; protótipo): 60 px, ícone, nome e seta.
+export const linhaDeMais = {
+  altura: 60,
+  borda: 1,
 } as const;
 
 // Linha de lista dentro de um grupo (D-06, "Neste aparelho"): 56 px de altura,

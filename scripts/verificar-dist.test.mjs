@@ -480,6 +480,8 @@ test('as rotas atrás do portão das boas-vindas (PU-01) saem sem conteúdo est�
   const rotas = [
     'index',
     'escolhas-e-retornos',
+    'evolucao',
+    'mais',
     'leituras',
     'modo-vitrine',
     'novo-registro',

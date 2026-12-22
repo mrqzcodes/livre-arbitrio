@@ -350,33 +350,37 @@ test.describe('computador', () => {
 test.describe('celular', () => {
   test.use({ viewport: { width: 360, height: 700 } });
 
-  test('menu: abre pelo teclado com foco no primeiro item, prende o Tab e fecha com Esc devolvendo o foco', async ({
+  test('barra inferior: o Tab passa pelos cinco controles na ordem, e a área nova recebe o foco no título', async ({
     page: pagina,
   }) => {
     await entrarPeloComecar(pagina);
-    const abrir = pagina.getByRole('button', { name: 'Abrir menu' });
-    await abrir.focus();
-    await pagina.keyboard.press('Enter');
-    await expect(
-      pagina.getByRole('button', { name: 'Fechar menu' }),
-    ).toBeVisible();
-    await expect
-      .poll(() => focoAtual(pagina), { message: 'foco ao abrir o menu' })
-      .toMatch(/Meu diário/);
-    for (let vez = 0; vez < 12; vez += 1) {
+    const barra = pagina.getByRole('navigation', { name: 'Áreas' });
+    const diario = barra.getByRole('link', { name: 'Diário' });
+    await diario.focus();
+    // Focado por código não conta como teclado: sai e volta pelo Tab.
+    await pagina.keyboard.press('Tab');
+    await pagina.keyboard.press('Shift+Tab');
+    await expect(diario).toBeFocused();
+    await expect(diario).toHaveCSS('outline-style', 'solid');
+    const evolucao = barra.getByRole('link', { name: 'Evolução' });
+    for (const controle of [
+      evolucao,
+      barra.getByRole('button', { name: 'Novo registro' }),
+      barra.getByRole('link', { name: 'Escolhas' }),
+      barra.getByRole('link', { name: 'Mais' }),
+    ]) {
       await pagina.keyboard.press('Tab');
-      const permitido = await pagina.evaluate(() => {
-        const ativo = document.activeElement;
-        return (
-          ativo?.getAttribute('aria-label') === 'Fechar menu' ||
-          Boolean(ativo?.closest('a[href]'))
-        );
-      });
-      expect(permitido, `Tab ${vez + 1} saiu do menu`).toBe(true);
+      await expect(controle).toBeFocused();
+      await expect(controle).toHaveCSS('outline-style', 'solid');
     }
-    await pagina.keyboard.press('Escape');
+    for (let vez = 0; vez < 3; vez += 1)
+      await pagina.keyboard.press('Shift+Tab');
+    await expect(evolucao).toBeFocused();
+    await pagina.keyboard.press('Enter');
+    await expect(pagina).toHaveURL(/\/evolucao$/);
     await expect(
-      pagina.getByRole('button', { name: 'Abrir menu' }),
+      pagina.getByRole('heading', { name: 'Evolução', level: 1 }),
     ).toBeFocused();
+    await expect(evolucao).toHaveAttribute('aria-current', 'page');
   });
 });

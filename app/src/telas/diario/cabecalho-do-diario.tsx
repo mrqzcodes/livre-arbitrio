@@ -50,15 +50,15 @@ type Props = {
   hoje?: Date;
   // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
   focarTitulo?: boolean;
-  // Calendário e Evolução, no computador: baterias à direita do título
-  // (F0-08d; guia, p. 12 e 13), no lugar do cartão. A Linha do tempo só tem
-  // o cartão grande.
+  // Calendário, no computador: baterias à direita do título (F0-08d; guia,
+  // p. 12), no lugar do cartão. A Linha do tempo só tem o cartão grande.
   comBaterias?: boolean;
 };
 
 // Topo de Meu diário (guia, p. 11 e 19): data, título com "Novo registro",
-// cartão das baterias e as três abas. Vai antes da lista na linha do tempo e
-// antes do conteúdo nas outras abas.
+// cartão das baterias e as abas Lista e Calendário (redesenho, N2). Vai antes
+// da lista na linha do tempo e antes do conteúdo do calendário. No celular,
+// "Novo registro" fica no meio da barra inferior (N1), não no título.
 export function CabecalhoDoDiario({
   fonte,
   fonteDoPedido,
@@ -73,8 +73,8 @@ export function CabecalhoDoDiario({
   // CSP) não podem ir no HTML estático: entram depois da hidratação.
   const noCliente = useNoCliente();
   const celular = useLayoutDeCelular();
-  // No computador, Calendário e Evolução trocam o cartão grande pelas baterias
-  // do cabeçalho (decisão do Eli, 17/12/2026): o cartão nem é montado.
+  // No computador, o Calendário troca o cartão grande pelas baterias do
+  // cabeçalho (decisão do Eli, 17/12/2026): o cartão nem é montado.
   const mostrarFaixaNoCabecalho = comBaterias && !celular;
   return (
     <View>
@@ -101,7 +101,7 @@ export function CabecalhoDoDiario({
             <FaixaLigada fonte={fonte} noCabecalho />
           </View>
         ) : null}
-        {noCliente ? (
+        {noCliente && !celular ? (
           <Botao
             rotulo="Novo registro"
             icone="mais"

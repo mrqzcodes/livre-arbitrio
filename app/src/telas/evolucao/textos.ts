@@ -3,6 +3,8 @@ import type { PeriodoDaEvolucao } from '@livre-arbitrio/dominio';
 // Todos os textos da Evolução (MD-04) num só lugar, aprovados pelo Eli em
 // 15/12/2026 (comentários da issue #33).
 
+export const titulo = 'Evolução';
+
 export const nomesDoPeriodo: Record<PeriodoDaEvolucao, string> = {
   semana: 'Semana',
   mes: 'Mês',

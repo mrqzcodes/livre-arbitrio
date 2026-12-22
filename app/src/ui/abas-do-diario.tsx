@@ -80,8 +80,9 @@ function ItemDaAba({ aba, atual }: { aba: Aba; atual: boolean }) {
   );
 }
 
-// As três abas de Meu diário. A posição vive na rota (recarregar mantém) e a
-// última aba vista fica guardada para quando a pessoa volta pelo menu.
+// As abas de Meu diário, Lista e Calendário (redesenho, N2). A posição vive na
+// rota (recarregar mantém) e a última aba vista fica guardada para quando a
+// pessoa volta pela barra ou pelo menu.
 export function AbasDoDiario() {
   const estilos = useEstilos();
   const caminho = usePathname();

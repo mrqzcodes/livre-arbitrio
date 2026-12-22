@@ -25,6 +25,8 @@ const useEstilos = criarEstilosDoTema(() =>
     pagina: {
       width: '100%',
       maxWidth: 640,
+      // O respiro do título das outras telas (TituloDaArea).
+      paddingTop: espaco.p16,
       paddingHorizontal: espaco.p16,
       paddingBottom: espaco.p24,
       gap: espaco.p16,

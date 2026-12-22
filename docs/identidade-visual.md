@@ -125,7 +125,7 @@ Mesmas famílias de cor do guia, em novos papéis: o carvão vira fundo e o marf
 | Interior e contorno da bateria | Marfim e Carvão | #121715 e #D9DED6 | Contorno: 10,7:1 sobre o painel |
 | Ação principal | Azul ardósia #45677A | Igual, com texto marfim | 5,8:1 |
 | Ação secundária | Azul ardósia #45677A | Azul ardósia claro #A7C0CE | 8,7:1 sobre o fundo |
-| Ação de apagar | Terracota escura #A34F40 | Igual, com texto marfim | 5,4:1 |
+| Ação de apagar | Terracota escura #A34F40 | Terracota clara #E09A8B, no contorno e no texto (protótipo do redesenho, 18/12/2026) | 7,2:1 sobre o fundo |
 | Opção selecionada | Verde de seleção #4A6C57, com texto branco e sinal de marcado (24/11; o guia usava o Verde Leve) | Verde de seleção #4A6C57, com sinal de marcado | Texto marfim: 5,6:1 |
 
 - **Tema:** segue o tema do aparelho; a pessoa pode escolher Automático, Claro ou Escuro em Privacidade e dados (decidido por Eli em 24/11).

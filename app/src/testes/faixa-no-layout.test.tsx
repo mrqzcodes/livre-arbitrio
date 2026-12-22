@@ -2,8 +2,9 @@ import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
-// VF-20: no celular a faixa das baterias e a área entram juntas, quando a
-// primeira leitura do diário chega. Aqui roda o layout real das áreas; só o
+// VF-20 previa a faixa das baterias no celular, entrando junto com a área.
+// Desde o redesenho (18/12/2026) nenhuma área do celular tem a faixa: a área
+// não espera a leitura do diário. Aqui roda o layout real das áreas; só o
 // repositório é de mentira, para a leitura chegar, falhar ou nunca chegar.
 const mockObservarRegistros = jest.fn();
 jest.mock('../dados/repositorio-do-app', () => ({
@@ -41,22 +42,6 @@ function leituraTravada() {
   mockObservarRegistros.mockImplementation(() => () => {});
 }
 
-// A primeira assinatura (a do layout) recebe "sem registros" depois do
-// primeiro desenho; as seguintes nunca emitem, então o que a segunda área
-// mostra vem do que o layout já tinha.
-function leituraSoNaPrimeiraAssinatura() {
-  let assinaturas = 0;
-  mockObservarRegistros.mockImplementation((ouvinte: Ouvinte) => {
-    assinaturas += 1;
-    if (assinaturas > 1) return () => {};
-    let ativo = true;
-    void Promise.resolve().then(() => ativo && ouvinte([]));
-    return () => {
-      ativo = false;
-    };
-  });
-}
-
 function leituraQueFalha() {
   mockObservarRegistros.mockImplementation(
     (_ouvinte: Ouvinte, aoFalhar?: (erro: unknown) => void) => {
@@ -82,14 +67,19 @@ beforeEach(() => {
 describe('layout das áreas, celular', () => {
   beforeEach(() => mockLargura.mockReturnValue(320));
 
-  it('a área e a faixa aparecem juntas, só com a primeira leitura', async () => {
-    leituraQueOTesteSolta();
+  it('a área aparece com a leitura travada, sem a faixa', async () => {
+    leituraTravada();
     await renderRouter(pastaDasRotas, { initialUrl: '/privacidade-e-dados' });
-    expect(titulo('Privacidade e dados')).toBeNull();
-    expect(faixa()).toBeNull();
-    await act(async () => soltarALeitura());
     expect(titulo('Privacidade e dados')).not.toBeNull();
-    expect(faixa()).not.toBeNull();
+    expect(faixa()).toBeNull();
+  });
+
+  it('a leitura chega e a faixa continua fora', async () => {
+    leituraQueOTesteSolta();
+    await renderRouter(pastaDasRotas, { initialUrl: '/escolhas-e-retornos' });
+    await act(async () => soltarALeitura());
+    expect(titulo('Escolhas e retornos')).not.toBeNull();
+    expect(faixa()).toBeNull();
   });
 
   it('com a leitura falha, a área aparece sem a faixa', async () => {
@@ -101,40 +91,27 @@ describe('layout das áreas, celular', () => {
     expect(faixa()).toBeNull();
   });
 
-  it('Meu diário não espera a faixa: a área aparece com a leitura travada', async () => {
+  it('Meu diário não espera a leitura: a área aparece com ela travada', async () => {
     leituraTravada();
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
     expect(titulo('Meu diário')).not.toBeNull();
     expect(faixa()).toBeNull();
   });
 
-  it('ao trocar de área a segunda já abre com a faixa', async () => {
-    leituraSoNaPrimeiraAssinatura();
-    await renderRouter(pastaDasRotas, { initialUrl: '/privacidade-e-dados' });
-    expect(
-      await screen.findByRole('heading', { name: 'Privacidade e dados' }),
-    ).toBeTruthy();
-    await act(async () => router.push('/pilares'));
-    expect(titulo('Pilares')).not.toBeNull();
-    expect(faixa()).not.toBeNull();
-  });
-
-  // VF-22: a rota escolhida durante a leitura não se perde.
+  // VF-22: a rota escolhida com a leitura em curso não se perde.
   it.each([
     ['/meu-diario', '/novo-registro', 'Novo registro'],
     ['/privacidade-e-dados', '/leituras', 'Leituras'],
+    ['/meu-diario', '/evolucao', 'Evolução'],
   ])(
-    'de %s para %s com a leitura travada: solta, abre o destino com a faixa',
+    'de %s para %s com a leitura travada: o destino abre na hora',
     async (origem, destino, nome) => {
-      leituraQueOTesteSolta();
+      leituraTravada();
       await renderRouter(pastaDasRotas, { initialUrl: origem });
       await act(async () => router.push(destino));
-      expect(titulo(nome)).toBeNull();
-      expect(faixa()).toBeNull();
-      await act(async () => soltarALeitura());
       expect(screen).toHavePathname(destino);
       expect(titulo(nome)).not.toBeNull();
-      expect(faixa()).not.toBeNull();
+      expect(faixa()).toBeNull();
     },
   );
 });

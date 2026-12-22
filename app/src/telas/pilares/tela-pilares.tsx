@@ -152,8 +152,8 @@ export function TelaPilares({ fonte, repositorio }: Props) {
   const { cores } = useTema();
   const leitura = useRegistrosDoDiario(fonte);
   // No computador a faixa fica acima do título: a tela e a faixa entram juntas,
-  // na primeira leitura, para nada se deslocar (VF-20). No celular a faixa é do
-  // layout das áreas.
+  // na primeira leitura, para nada se deslocar (VF-20). No celular não há
+  // faixa (decisão do Eli, 18/12/2026).
   const leituraDaFaixa = useLeituraDaFaixa(!celular, fonte);
   const { visiveis, alternar } = usePilaresVisiveis(repositorio);
   const baterias = useMemo(() => {

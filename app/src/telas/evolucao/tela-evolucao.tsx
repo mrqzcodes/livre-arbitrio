@@ -4,11 +4,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
+import { FaixaLigada } from '../../ui/faixa-ligada';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
 import { Interruptor } from '../../ui/interruptor';
 import { useEscalaDaFonte } from '../../ui/escala-da-fonte';
+import { useLayoutDeCelular } from '../../ui/layout';
 import { SelecaoSegmentada } from '../../ui/selecao';
 import { useTema } from '../../ui/tema';
+import { TituloDaArea } from '../../ui/titulo-da-area';
 import {
   espaco,
   familiaDeFonte,
@@ -17,7 +20,6 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
-import { CabecalhoDoDiario } from '../diario/cabecalho-do-diario';
 import { useRegistrosDoDiario } from '../diario/use-registros-do-diario';
 import { montarEvolucao, type VisaoDaEvolucao } from './montar-evolucao';
 import * as textos from './textos';
@@ -30,6 +32,18 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     pagina: { flex: 1 },
     conteudo: { paddingBottom: espaco.p24 },
+    // Como no cabeçalho de Meu diário: no computador, as baterias à direita do
+    // título; com zoom de 200%, elas descem para a linha de baixo.
+    cabecalho: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      rowGap: espaco.p8,
+      paddingRight: espaco.p16,
+    },
+    nome: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    faixaDoCabecalho: { marginHorizontal: espaco.p16 },
     corpo: { paddingHorizontal: espaco.p16, gap: espaco.p16 },
     titulo: {
       color: paleta.texto,
@@ -271,12 +285,14 @@ function Estatisticas({ visao }: { visao: VisaoDaEvolucao }) {
 
 type Props = { fonte?: FonteDeRegistros; hoje?: Date };
 
-// Aba Evolução (MD-04; guia, p. 13 e 21; D-08). Carregando ou falha: só o
-// cabeçalho, como a Linha do tempo (sem texto novo). A leitura traz os
-// registros do aparelho; as contas são do domínio (R-05).
+// Área Evolução (MD-04; guia, p. 13 e 21; D-08; área própria desde o
+// redesenho, N2). Carregando ou falha: só o título, sem texto novo. A leitura
+// traz os registros do aparelho; as contas são do domínio (R-05). No
+// computador, as baterias ficam no cabeçalho, como quando era aba do diário.
 export function TelaEvolucao({ fonte, hoje: dataDeHoje }: Props) {
   const estilos = useEstilos();
   const leitura = useRegistrosDoDiario(fonte);
+  const celular = useLayoutDeCelular();
   const [periodo, definirPeriodo] = useState<PeriodoDaEvolucao>('semana');
   const [soEscolhas, definirSoEscolhas] = useState(false);
   const diaDeHoje = diaLocalDe(dataDeHoje ?? new Date());
@@ -291,7 +307,16 @@ export function TelaEvolucao({ fonte, hoje: dataDeHoje }: Props) {
   }, [leitura, periodo, soEscolhas, diaDeHoje]);
   return (
     <ScrollView style={estilos.pagina} contentContainerStyle={estilos.conteudo}>
-      <CabecalhoDoDiario fonte={fonte} hoje={dataDeHoje} comBaterias />
+      <View style={estilos.cabecalho}>
+        <View style={estilos.nome}>
+          <TituloDaArea titulo={textos.titulo} />
+        </View>
+        {celular ? null : (
+          <View style={estilos.faixaDoCabecalho}>
+            <FaixaLigada fonte={fonte} noCabecalho />
+          </View>
+        )}
+      </View>
       {visao ? (
         <View style={estilos.corpo}>
           <Text role="heading" aria-level={2} style={estilos.titulo}>

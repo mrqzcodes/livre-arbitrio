@@ -61,11 +61,7 @@ const telasComRegistros = [
     '/meu-diario/calendario',
     aguardar.comRegistros['/meu-diario/calendario'],
   ],
-  [
-    'Evolução',
-    '/meu-diario/evolucao',
-    aguardar.comRegistros['/meu-diario/evolucao'],
-  ],
+  ['Evolução', '/evolucao', aguardar.comRegistros['/evolucao']],
   ['Pilares', '/pilares', aguardar.comRegistros['/pilares']],
   [
     'Escolhas e retornos',

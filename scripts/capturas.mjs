@@ -118,7 +118,7 @@ const telas = [
     abrir: rotaDoDiario('/meu-diario/linha-do-tempo'),
   },
   { nome: 'calendario', abrir: rotaDoDiario('/meu-diario/calendario') },
-  { nome: 'evolucao', abrir: rotaDoDiario('/meu-diario/evolucao') },
+  { nome: 'evolucao', abrir: rotaDoDiario('/evolucao') },
   { nome: 'pilares', abrir: rotaDoDiario('/pilares') },
   {
     nome: 'escolhas-e-retornos',
@@ -197,17 +197,7 @@ const telas = [
       });
     },
   },
-  {
-    nome: 'menu-aberto',
-    soCelular: true,
-    abrir: async (pagina) => {
-      await pagina.goto('/meu-diario');
-      await pagina.getByRole('button', { name: 'Abrir menu' }).click();
-      await expect(
-        pagina.getByRole('button', { name: 'Fechar menu' }),
-      ).toBeVisible();
-    },
-  },
+  { nome: 'mais', soCelular: true, abrir: rotaSimples('/mais') },
   {
     nome: 'modo-vitrine',
     abrir: rotaSimples('/modo-vitrine', vitrineAssentada),

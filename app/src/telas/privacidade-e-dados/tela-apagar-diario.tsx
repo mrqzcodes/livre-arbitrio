@@ -19,6 +19,7 @@ import {
 } from '../../ui/tokens';
 import { adotarIdentificadorAtual } from '../boas-vindas/diario-apagado-em-outra-aba';
 import { definirAvisoDeDiarioApagado } from '../boas-vindas/estado';
+import { apagarTodosOsRascunhos } from '../registro/rascunhos';
 import { PaginaInterna } from './pagina-interna';
 import { rotasDePrivacidade } from './rotas';
 import { textos } from './textos';
@@ -127,6 +128,7 @@ export function TelaApagarDiario({ repositorio = repositorioDoApp }: Props) {
     // Só depois de concluir; o portão mostra as boas-vindas. O identificador
     // novo é desta aba: não pode virar aviso nela mesma.
     void adotarIdentificadorAtual(repositorio);
+    apagarTodosOsRascunhos();
     definirAvisoDeDiarioApagado();
   }
 

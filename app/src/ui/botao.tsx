@@ -14,8 +14,9 @@ import {
   tamanhoDeTexto,
 } from './tokens';
 
-// "apagar" tem só o contorno, sem fundo cheio (redesenho).
-export type VarianteDeBotao = 'principal' | 'secundario' | 'apagar';
+// "apagar" tem só o contorno, sem fundo cheio; "texto" não tem nem contorno: o
+// Descartar do registro e, na cor do texto, o X e a seta dele (redesenho).
+export type VarianteDeBotao = 'principal' | 'secundario' | 'apagar' | 'texto';
 
 export type TamanhoDeBotao = 'padrao' | 'compacto';
 
@@ -51,7 +52,7 @@ function useVisual(variante: VarianteDeBotao) {
     cores,
     fundo: 'transparent',
     texto: cores.acaoSecundaria,
-    borda: cores.acaoSecundaria,
+    borda: variante === 'texto' ? 'transparent' : cores.acaoSecundaria,
     colorido: false,
   };
 }
@@ -107,9 +108,12 @@ export function Botao({
         {
           minHeight: compacto ? botao.alturaCompacta : botao.alturaPadrao,
           minWidth: alvoMinimo,
-          paddingHorizontal: compacto
-            ? botao.respiroCompacto
-            : botao.respiroPadrao,
+          paddingHorizontal:
+            variante === 'texto'
+              ? espaco.p4
+              : compacto
+                ? botao.respiroCompacto
+                : botao.respiroPadrao,
           paddingVertical: espaco.p8,
           flexDirection: 'row',
           alignItems: 'center',
@@ -194,7 +198,10 @@ export function BotaoDeIcone({
         estiloDeFoco(visual.cores, focado, visual.colorido),
       ]}
     >
-      <Icone nome={icone} cor={visual.texto} />
+      <Icone
+        nome={icone}
+        cor={variante === 'texto' ? visual.cores.texto : visual.texto}
+      />
     </PressionavelAnimado>
   );
 }

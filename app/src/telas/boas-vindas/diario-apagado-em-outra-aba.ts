@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { observarDiarioApagado } from '../../dados/aviso-entre-abas';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
+import { apagarTodosOsRascunhos } from '../registro/rascunhos';
 import { definirAvisoDeDiarioApagado, lerFase } from './estado';
 
 export type FonteDoIdentificador = Pick<
@@ -47,6 +48,7 @@ export function mostrarDiarioApagadoEmOutraAba(
   repositorio: FonteDoIdentificador,
 ) {
   apagamentosVistos += 1;
+  apagarTodosOsRascunhos();
   if (lerFase() !== 'mostrar') definirAvisoDeDiarioApagado();
   void adotarIdentificadorAtual(repositorio);
 }

@@ -72,8 +72,8 @@ export const areasDeMais: readonly Area[] = [
   privacidade,
 ];
 
-// Posição na barra da área aberta. -1: a tela não é de área nenhuma (registro
-// e Novo registro): a barra aparece sem item marcado, e a troca não desliza.
+// Posição na barra da área aberta. -1: a tela não é de área nenhuma (registro):
+// a troca não desliza.
 export function posicaoNaBarra(caminho: string) {
   const ativa = (area: Area) => areaEstaAtiva(area, caminho);
   return areasDeMais.some(ativa)
@@ -84,6 +84,20 @@ export function posicaoNaBarra(caminho: string) {
 export function areaEstaAtiva(area: Area, caminho: string) {
   return caminho === area.href || caminho.startsWith(`${area.href}/`);
 }
+
+// Telas que abrem na folha que sobe do rodapé (redesenho, F1): Novo registro e
+// Responder o retorno.
+// O nome de cada uma é o do diálogo.
+export const nomesDasFolhas: Record<string, string> = {
+  '/novo-registro': 'Novo registro',
+  '/registro/retorno': 'Retorno',
+};
+export const abreNaFolha = (caminho: string) => caminho in nomesDasFolhas;
+
+// Registro aberto, apagar registro e apagar pedido: cobrem a barra, como no
+// protótipo, porque cada uma tem a própria saída (Voltar ou Cancelar).
+export const cobreABarra = (caminho: string) =>
+  caminho === '/registro' || caminho.startsWith('/registro/');
 
 // Abas de Meu diário (redesenho, N2 e T1). A Lista é a página inicial; o endereço
 // dela continua o da linha do tempo.

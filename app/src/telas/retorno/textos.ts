@@ -8,7 +8,6 @@ export const tituloDaRevisaoDoRetorno = 'Revisar retorno';
 export const tituloDoRetornoGuardado = 'Retorno guardado';
 export const ajudaDoRetorno =
   'Os pilares e as emoções vêm marcados da escolha. Você pode mudar.';
-export const rotuloDeVoltarAoRetorno = 'Voltar ao retorno';
 export const tituloDaEscolhaDoRetorno = 'Escolha deste retorno';
 
 export const escolhaDeOrigem = (dia: string, hoje: string) =>
@@ -16,3 +15,7 @@ export const escolhaDeOrigem = (dia: string, hoje: string) =>
 
 export const retornoDaEscolha = (dia: string, hoje: string) =>
   `Retorno da escolha de ${dataDoPedido(dia, hoje)}`;
+
+// Rótulo da anotação no retorno (redesenho, passo Escrever).
+export const rotuloDaAnotacaoDoRetorno = (dia: string, hoje: string) =>
+  `${retornoDaEscolha(dia, hoje)} (anotação opcional)`;

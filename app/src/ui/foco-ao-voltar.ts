@@ -48,3 +48,31 @@ export function focarTituloSeFocoPerdido(): () => void {
   quadro = requestAnimationFrame(passo);
   return () => cancelAnimationFrame(quadro);
 }
+
+// Quem abriu a folha do registro (o Novo registro da barra, o Responder...).
+let quemAbriu: HTMLElement | null = null;
+
+export function guardarQuemAbriu() {
+  if (typeof document === 'undefined') return;
+  const ativo = document.activeElement;
+  quemAbriu = ativo instanceof HTMLElement ? ativo : null;
+}
+
+// A folha fechou: o foco, que ficou nela ou no body, volta a quem a abriu. Se
+// esse controle já não está na tela, vai ao título. Foco que a pessoa já levou a
+// outro lugar (o menu do computador) fica onde está. Devolve o cancelamento.
+export function devolverFocoAQuemAbriu(): () => void {
+  if (typeof document === 'undefined') return () => undefined;
+  const quem = quemAbriu;
+  quemAbriu = null;
+  const ativo = document.activeElement;
+  if (ativo instanceof HTMLElement && ativo !== document.body) {
+    if (!ativo.closest('[inert]')) return () => undefined;
+    ativo.blur();
+  }
+  if (quem?.isConnected && quem !== document.body && !quem.closest('[inert]')) {
+    quem.focus({ preventScroll: true });
+    if (document.activeElement === quem) return () => undefined;
+  }
+  return focarTituloSeFocoPerdido();
+}

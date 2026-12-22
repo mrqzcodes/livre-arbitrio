@@ -35,6 +35,8 @@ export type Cores = {
   textoSobreSelecionada: string;
   anelDeFoco: string;
   veuDoDialogo: string;
+  // Atrás da tela que encolhe quando a folha do registro sobe (RD-06).
+  atrasDaFolha: string;
   caixaVazia: string;
   erro: string;
   fundoDoCampo: string;
@@ -59,6 +61,8 @@ const terracotaEscura = '#A34F40';
 const terracotaClara = '#E09A8B';
 // Véu do diálogo, igual nos dois temas (redesenho).
 const veuDoDialogo = '#232A2799';
+// Atrás da tela encolhida, igual nos dois temas (redesenho, protótipo).
+const atrasDaFolha = '#0D110F';
 const verdeDeSelecao = '#4A6C57';
 const verdeLeve = '#5A846A';
 // Borda do campo de texto: igual nos dois temas (decisão 1 de Eli, 05/12/2026, #157).
@@ -104,6 +108,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     textoSobreSelecionada: branco,
     anelDeFoco: carvao,
     veuDoDialogo,
+    atrasDaFolha,
     caixaVazia: '#6A756E',
     erro: terracotaEscura,
     fundoDoCampo: branco,
@@ -142,6 +147,7 @@ export const cores: Record<NomeDoTema, Cores> = {
     textoSobreSelecionada: marfim,
     anelDeFoco: marfim,
     veuDoDialogo,
+    atrasDaFolha,
     caixaVazia: '#B5BFB8',
     erro: terracotaPesado,
     fundoDoCampo: '#121715',
@@ -255,29 +261,67 @@ export const campoDeTexto = {
   entreIconeETexto: 8,
 } as const;
 
-// Seletor de pilar e parte (D-02, LEIAME): tamanhos em px.
+// Pilares e partes no passo Marcar (redesenho, partes.html): botões arredondados
+// e, abaixo da linha do pilar aberto, o painel das partes. Tamanhos em px.
 export const seletorDePilar = {
-  nomeDoPilar: 18,
-  nomeDaParte: 17,
-  alturaDaParte: 60,
-  alturaDoPilar: 48,
-  // Passo entre pilares fechados: 1 de linha + 4 + 48 = 53 px (D-02, medido na
-  // prancha: 53 px entre as linhas de separação, sem espaço entre os blocos).
-  paddingSuperiorDoPilar: 4,
-  bordaDoPilar: 1,
-  caixa: 22,
-  iconeDoPilar: 24,
-  iconeDaSeta: 20,
-  iconeDoMarcado: 16,
+  icone: 20,
+  borda: 1.5,
+  bordaDoAberto: 2,
+  respiro: 15,
+  entreBotoes: 8,
+  painel: {
+    raio: 16,
+    respiroDeCima: 14,
+    respiroDosLados: 16,
+    respiroDeBaixo: 8,
+    // Do botão ao painel, contado o espaço entre as linhas: 20; depois dele: 14.
+    antes: 12,
+    depois: 6,
+  },
+  // Quadrado de canto, virado, com o centro a 28 px do começo do botão.
+  ponta: { lado: 16, sobe: 7, raio: 3, recuo: 28 },
+  tituloDoPainel: 18,
+  parte: {
+    altura: 52,
+    respiro: 10,
+    entreCaixaETexto: 14,
+    caixa: 24,
+    borda: 2,
+    raio: 6,
+    marcado: 18,
+    ajuda: 15,
+    alturaDaAjuda: 20,
+  },
 } as const;
 
-// Seletor de emoções (D-02, medido na prancha em escala 2x): título do grupo
-// 18 px, 8 px entre pílulas e linhas; nome da emoção na linha de intensidade.
-export const seletorDeEmocoes = {
-  tituloDoGrupo: 18,
-  espacoEntreGrupos: 16,
-  larguraDoNomeNaIntensidade: 96,
-  larguraMinimaDosSegmentos: 220,
+// Registro em três passos (redesenho, F1; medidas do protótipo), em px. A coluna
+// de leitura do computador continua a de antes (D-04).
+export const registroEmPassos = {
+  larguraDaColuna: 640,
+  margem: 20,
+  cabecalho: {
+    altura: 60,
+    // O alvo de 44 passa da margem: o desenho do ícone fica alinhado ao texto.
+    recuoDoIcone: 10,
+    icone: 24,
+    entreItens: 8,
+    passo: 15,
+    entrePassos: 4,
+  },
+  corpo: { respiroDeCima: 8, respiroDeBaixo: 20, entreItens: 14 },
+  rodape: { respiroDeCima: 12, respiroDeBaixo: 20, entreItens: 10 },
+  // Folha pautada: texto de 22 com uma linha a cada 32.
+  anotacao: {
+    rotulo: 15,
+    tamanho: 22,
+    alturaDeLinha: 32,
+    respiro: 10,
+    linhasMinimas: 4,
+  },
+  tituloDeGrupo: 19,
+  respiroAntesDoGrupo: 6,
+  intensidade: { entreEmocoes: 10, entreNomeEOpcoes: 6 },
+  revisao: { entreItens: 22, texto: 22, colunaDoNome: 88, respiroDaLinha: 10 },
 } as const;
 
 // Anel de foco (decisão de Eli em 30/11): 2 px de espessura, afastado 2 px.
@@ -351,6 +395,8 @@ export const duracao = {
   telaVolta: 320,
   folhaAbre: 520,
   folhaFecha: 360,
+  // Partes do pilar e prazo, que abrem no lugar.
+  abreNoLugar: 360,
   // Entrada em sequência: cada item, e a espera entre um item e o próximo.
   sequencia: 520,
   intervaloDaSequencia: 60,

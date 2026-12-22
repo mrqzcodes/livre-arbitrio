@@ -1,18 +1,24 @@
+import type { ComponentRef, Ref } from 'react';
 import { Text, View } from 'react-native';
-import { CATALOGO, lerDia } from '@livre-arbitrio/dominio';
+import { CATALOGO, dataDoRetorno, lerDia } from '@livre-arbitrio/dominio';
 import { Botao } from '../../ui/botao';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
-import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
+import { semAnelDoNavegador } from '../../ui/interacao';
 import { MensagemDeErro } from '../../ui/mensagem-de-erro';
-import { prazos, type RascunhoDoRegistro } from './tela-novo-registro';
+import type { EmocaoMarcada } from '../../ui/seletor-de-emocoes';
 import { useTema } from '../../ui/tema';
 import {
-  campoDeTexto,
   espaco,
   familiaDeFonte,
   raio,
+  registroEmPassos,
   tamanhoDeTexto,
 } from '../../ui/tokens';
+import { prazoDe } from '../diario/pedido-do-retorno-textos';
+import { Passo } from './passo';
+import type { RascunhoDoRegistro } from './rascunhos';
+
+const { revisao } = registroEmPassos;
 
 export const textoSemAnotacao = 'Nenhuma anotação feita no registro';
 // Texto corrigido da p. 15 (cobertura-guia-visual.md, "Ajustes no guia").
@@ -34,11 +40,6 @@ const meses = [
   'dezembro',
 ];
 
-// "20 de novembro": dia do aparelho, à mão para não depender do ICU.
-export function dataPorExtenso(data: Date): string {
-  return `${data.getDate()} de ${meses[data.getMonth()]}`;
-}
-
 // "27 de novembro", a partir de AAAA-MM-DD (data_retorno do registro).
 export function diaPorExtenso(dia: string): string {
   const [, mes, diaDoMes] = lerDia(dia);
@@ -58,18 +59,23 @@ export function rotuloDaParte(pilar: string, parte: string) {
   return `${pilarDoCatalogo?.nome ?? pilar} · ${parteDoCatalogo?.nome ?? parte}`;
 }
 
-export function rotuloDaEmocao(emocao: string, intensidade?: string) {
-  const nome = CATALOGO.emocoes.find(
-    (emocaoDoCatalogo) => emocaoDoCatalogo.codigo === emocao,
+const nomeDaEmocao = (emocao: string) =>
+  maiuscula(
+    CATALOGO.emocoes.find(
+      (emocaoDoCatalogo) => emocaoDoCatalogo.codigo === emocao,
+    )?.nome ?? emocao,
+  );
+
+const nomeDaIntensidade = (intensidade?: string) =>
+  CATALOGO.intensidades.find(
+    (intensidadeDoCatalogo) => intensidadeDoCatalogo.codigo === intensidade,
   )?.nome;
-  const nomeDaIntensidade = intensidade
-    ? CATALOGO.intensidades.find(
-        (intensidadeDoCatalogo) => intensidadeDoCatalogo.codigo === intensidade,
-      )?.nome
-    : undefined;
-  return nomeDaIntensidade
-    ? `${maiuscula(nome ?? emocao)} · ${maiuscula(nomeDaIntensidade)}`
-    : maiuscula(nome ?? emocao);
+
+export function rotuloDaEmocao(emocao: string, intensidade?: string) {
+  const nome = nomeDaIntensidade(intensidade);
+  return nome
+    ? `${nomeDaEmocao(emocao)} · ${maiuscula(nome)}`
+    : nomeDaEmocao(emocao);
 }
 
 // Linha de escolha da p. 15: painel com o ícone, uma divisória e o texto.
@@ -105,129 +111,149 @@ export function Linha({ icone, texto }: { icone: NomeDoIcone; texto: string }) {
   );
 }
 
-type Props = {
-  rascunho: RascunhoDoRegistro;
-  // Dia mostrado sob o título; o padrão é hoje, no aparelho.
-  data?: Date;
-  // Volta à tela Novo registro com tudo como estava.
-  aoVoltar: () => void;
-  // Quem grava é o fluxo (RG-05).
-  aoGuardar: (rascunho: RascunhoDoRegistro) => void;
-  // Mensagem fixa de falha ao gravar, perto de "Guardar para sempre".
-  erroAoGuardar?: string;
-  // Retorno (ER-02): a linha sob o título e o rótulo de voltar mudam.
-  subtitulo?: string;
-  rotuloDeVoltar?: string;
-};
-
-// Revisar registro (guia p. 15): mostra o texto e as escolhas como estão, sem
-// sugerir nada. Pilares e emoções na ordem do catálogo (o rascunho já vem
-// assim). Aqui não se edita nada: o que se corrige é o rascunho, em "Voltar
-// ao registro".
-export function TelaRevisarRegistro({
-  rascunho,
-  data,
-  aoVoltar,
-  aoGuardar,
-  erroAoGuardar,
-  subtitulo,
-  rotuloDeVoltar = 'Voltar ao registro',
-}: Props) {
+// Filete, nome à esquerda e conteúdo à direita.
+function Fato({ nome, linhas }: { nome: string; linhas: string[] }) {
   const { cores } = useTema();
-  const prazo = prazos.find(
-    (opcaoDePrazo) => opcaoDePrazo.valor === rascunho.prazo_retorno,
-  );
-  const temTexto = rascunho.texto.trim().length > 0;
+  const texto = {
+    fontFamily: familiaDeFonte.semSerifa,
+    fontSize: tamanhoDeTexto.texto.celular,
+  };
   return (
     <View
       style={{
-        width: '100%',
-        maxWidth: 640,
-        paddingHorizontal: espaco.p16,
-        paddingBottom: espaco.p24,
-        gap: espaco.p16,
+        flexDirection: 'row',
+        gap: espaco.p12,
+        paddingVertical: revisao.respiroDaLinha,
+        borderTopWidth: 1,
+        borderTopColor: cores.linha,
       }}
     >
       <Text
         style={{
-          color: cores.texto,
-          fontFamily: familiaDeFonte.semSerifa,
-          fontSize: tamanhoDeTexto.tituloDeSecao.celular,
+          ...texto,
+          width: revisao.colunaDoNome,
+          color: cores.textoDeApoio,
         }}
       >
-        {subtitulo ?? dataPorExtenso(data ?? new Date())}
+        {nome}
       </Text>
-
-      <View
-        style={{
-          minHeight: 2 * campoDeTexto.alturaMinima,
-          padding: espaco.p12,
-          borderRadius: raio.media,
-          borderWidth: campoDeTexto.borda,
-          borderColor: cores.bordaDoCampo,
-          backgroundColor: cores.fundoDoCampo,
-        }}
-      >
-        <Text
-          style={{
-            color: temTexto ? cores.texto : cores.textoDeApoio,
-            fontFamily: temTexto
-              ? familiaDeFonte.serifada
-              : familiaDeFonte.semSerifa,
-            fontSize: tamanhoDeTexto.texto.celular,
-          }}
-        >
-          {temTexto ? rascunho.texto : textoSemAnotacao}
-        </Text>
-      </View>
-
-      <View style={{ gap: espaco.p8 }}>
-        {rascunho.pilares.map(({ pilar, parte }) => (
-          <Linha
-            key={`${pilar}/${parte}`}
-            icone={iconeDoPilar[pilar] ?? 'pilares'}
-            texto={rotuloDaParte(pilar, parte)}
-          />
+      <View style={{ flex: 1 }}>
+        {linhas.map((linha) => (
+          <Text key={linha} style={{ ...texto, color: cores.texto }}>
+            {linha}
+          </Text>
         ))}
-        {rascunho.emocoes.map(({ emocao, intensidade }) => (
-          <Linha
-            key={emocao}
-            icone="lotus"
-            texto={rotuloDaEmocao(emocao, intensidade)}
-          />
-        ))}
-        {rascunho.escolha && prazo ? (
-          <Linha
-            icone="calendario"
-            texto={`Escolha com retorno em ${prazo.rotulo}`}
-          />
-        ) : null}
-      </View>
-
-      <Text
-        style={{
-          color: cores.texto,
-          fontFamily: familiaDeFonte.semSerifa,
-          fontSize: tamanhoDeTexto.texto.celular,
-        }}
-      >
-        {avisoDaRevisao}
-      </Text>
-
-      <View style={{ gap: espaco.p12 }}>
-        {erroAoGuardar ? (
-          <MensagemDeErro id="erro-ao-guardar" texto={erroAoGuardar} alerta />
-        ) : null}
-        <Botao
-          rotulo="Guardar para sempre"
-          aoPressionar={() => aoGuardar(rascunho)}
-        />
-        <Botao
-          rotulo={rotuloDeVoltar}
-          variante="secundario"
-          aoPressionar={aoVoltar}
-        />
       </View>
     </View>
+  );
+}
+
+// "Ansiedade (alta)": a intensidade entre parênteses, como no protótipo.
+function emocaoComIntensidade({ emocao, intensidade }: EmocaoMarcada) {
+  const nome = nomeDaIntensidade(intensidade);
+  return nome ? `${nomeDaEmocao(emocao)} (${nome})` : nomeDaEmocao(emocao);
+}
+
+type Props = {
+  titulo: string;
+  // Retorno (ER-02): de qual escolha ele é.
+  subtitulo?: string;
+  rascunho: RascunhoDoRegistro;
+  // Dia do aparelho (AAAA-MM-DD), de onde se conta o prazo.
+  hoje: string;
+  // Quem grava é o fluxo (RG-05).
+  aoGuardar: () => void;
+  // Mensagem fixa de falha ao gravar, perto de "Guardar para sempre".
+  erroAoGuardar?: string;
+  // O título: recebe o foco ao abrir o passo.
+  referencia: Ref<ComponentRef<typeof Text>>;
+};
+
+// Passo 3, Revisar (redesenho, F1): mostra o texto e as marcações como estão,
+// sem sugerir nada. Pilares e emoções na ordem do catálogo (o rascunho já vem
+// assim). Aqui não se edita nada: o que se corrige é o rascunho, na seta Voltar.
+export function TelaRevisarRegistro({
+  titulo,
+  subtitulo,
+  rascunho,
+  hoje,
+  aoGuardar,
+  erroAoGuardar,
+  referencia,
+}: Props) {
+  const { cores } = useTema();
+  const temTexto = rascunho.texto.trim().length > 0;
+  const textoComum = {
+    color: cores.texto,
+    fontFamily: familiaDeFonte.semSerifa,
+    fontSize: tamanhoDeTexto.texto.celular,
+  };
+  return (
+    <Passo
+      semControles
+      entreItens={revisao.entreItens}
+      peDoPasso={
+        <>
+          {erroAoGuardar ? (
+            <MensagemDeErro id="erro-ao-guardar" texto={erroAoGuardar} alerta />
+          ) : null}
+          <Text style={textoComum}>{avisoDaRevisao}</Text>
+          <Botao rotulo="Guardar para sempre" aoPressionar={aoGuardar} />
+        </>
+      }
+    >
+      <View style={{ gap: espaco.p4 }}>
+        <Text
+          ref={referencia}
+          role="heading"
+          aria-level={1}
+          {...({ tabIndex: -1 } as object)}
+          style={{
+            color: cores.texto,
+            fontFamily: familiaDeFonte.serifada,
+            fontSize: tamanhoDeTexto.tituloDaPagina.celular,
+            fontWeight: '700',
+            ...semAnelDoNavegador,
+          }}
+        >
+          {titulo}
+        </Text>
+        {subtitulo ? <Text style={textoComum}>{subtitulo}</Text> : null}
+      </View>
+      <Text
+        style={
+          temTexto
+            ? {
+                color: cores.texto,
+                fontFamily: familiaDeFonte.serifada,
+                fontSize: revisao.texto,
+                lineHeight: registroEmPassos.anotacao.alturaDeLinha,
+              }
+            : { ...textoComum, color: cores.textoDeApoio }
+        }
+      >
+        {temTexto ? rascunho.texto : textoSemAnotacao}
+      </Text>
+      <View>
+        <Fato
+          nome="Pilares"
+          linhas={rascunho.pilares.map(({ pilar, parte }) =>
+            rotuloDaParte(pilar, parte),
+          )}
+        />
+        <Fato
+          nome="Emoções"
+          linhas={[rascunho.emocoes.map(emocaoComIntensidade).join(', ')]}
+        />
+        {rascunho.escolha ? (
+          <Fato
+            nome="Retorno"
+            linhas={[
+              prazoDe(dataDoRetorno(hoje, rascunho.prazo_retorno), hoje),
+            ]}
+          />
+        ) : null}
+      </View>
+    </Passo>
   );
 }

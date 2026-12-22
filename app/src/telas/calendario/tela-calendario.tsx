@@ -3,13 +3,13 @@ import {
   type DiaDoCalendario,
   type RegistroDoCalendario,
 } from '@livre-arbitrio/dominio';
-import { usePathname } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { Bateria } from '../../ui/bateria';
+import { useCaminhoDaArea } from '../../ui/caminho-da-area';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
 import { estiloDeFoco, useInteracao } from '../../ui/interacao';
@@ -539,7 +539,7 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
   const leitura = useRegistrosDoDiario(fonte);
-  const origem = lerOrigem(usePathname());
+  const origem = lerOrigem(useCaminhoDaArea());
   const comAviso = useAvisoDeApagado() !== null;
   const diaDeHoje = diaLocalDe(dataDeHoje ?? new Date());
   const [mes, definirMes] = useState<MesVisivel>(() => mesDoDia(diaDeHoje));

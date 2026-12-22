@@ -9,6 +9,7 @@ import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { espaco } from '../../ui/tokens';
 import { definirAvisoDeApagado } from '../diario/aviso-de-apagado';
+import { apagarRascunhos } from '../registro/rascunhos';
 import { ResumoDoRegistro, Texto, TituloDaPagina } from './blocos';
 import { hrefDoRegistro, useVoltar } from './rotas';
 import {
@@ -90,6 +91,8 @@ export function TelaApagarPedido({
       definirFalhou(true);
       return;
     }
+    // Sem pedido não há retorno: o que a pessoa começou a responder também sai.
+    apagarRascunhos([id]);
     definirAvisoDeApagado(avisoDoPedidoApagado);
     // Com histórico, volta à escolha aberta que já está na pilha (ela relê ao
     // ganhar o foco); sem histórico, abre a escolha. Nunca empilha outra cópia.

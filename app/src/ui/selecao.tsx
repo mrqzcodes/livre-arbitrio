@@ -311,8 +311,8 @@ type PropsDoGrupoOpcional<T extends string> = {
   aoMudar: (valor: T | undefined) => void;
 };
 
-// Segmentos opcionais (D-02, intensidade): botões com aria-pressed; tocar de
-// novo na marcada deixa em branco.
+// Opções opcionais (D-02, intensidade): botões com aria-pressed e a largura do
+// conteúdo (redesenho); tocar de novo na marcada deixa em branco.
 export function SegmentosOpcionais<T extends string>({
   nome,
   opcoes,
@@ -323,7 +323,7 @@ export function SegmentosOpcionais<T extends string>({
     <View
       role="group"
       aria-label={nome}
-      style={{ flexDirection: 'row', gap: espaco.p8 }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}
     >
       {opcoes.map((opcao) => (
         <OpcaoVisual
@@ -332,7 +332,6 @@ export function SegmentosOpcionais<T extends string>({
           selecionada={opcao.valor === valor}
           desabilitada={opcao.desabilitada ?? false}
           papel="botao"
-          larguraIgual
           aoPressionar={() =>
             aoMudar(opcao.valor === valor ? undefined : opcao.valor)
           }

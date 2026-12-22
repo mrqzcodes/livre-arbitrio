@@ -3,7 +3,12 @@ import { ScrollView, Text, View } from 'react-native';
 import { Botao, BotaoDeIcone } from '../../ui/botao';
 import { estiloDeFoco, useInteracao } from '../../ui/interacao';
 import { useTema } from '../../ui/tema';
-import { anelDeFoco, familiaDeFonte, registroEmPassos } from '../../ui/tokens';
+import {
+  anelDeFoco,
+  espaco,
+  familiaDeFonte,
+  registroEmPassos,
+} from '../../ui/tokens';
 
 export const passos = ['Escrever', 'Marcar', 'Revisar'];
 
@@ -91,12 +96,15 @@ export function CabecalhoDosPassos({
             })}
       </View>
       {aoDescartar ? (
-        <Botao
-          rotulo="Descartar"
-          variante="texto"
-          tamanho="compacto"
-          aoPressionar={aoDescartar}
-        />
+        // O respiro do botão passa da margem, para o texto acabar nela.
+        <View style={{ marginRight: -espaco.p4 }}>
+          <Botao
+            rotulo="Descartar"
+            variante="texto"
+            tamanho="compacto"
+            aoPressionar={aoDescartar}
+          />
+        </View>
       ) : (
         // A largura do ícone, para os passos ficarem no centro.
         <View style={{ width: cabecalho.icone }} />

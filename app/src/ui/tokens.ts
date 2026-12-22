@@ -304,7 +304,8 @@ export const registroEmPassos = {
     // O alvo de 44 passa da margem: o desenho do ícone fica alinhado ao texto.
     recuoDoIcone: 10,
     icone: 24,
-    entreItens: 8,
+    // Os três passos e o Descartar cabem numa linha a partir de 320 px.
+    entreItens: 4,
     passo: 15,
     entrePassos: 4,
   },

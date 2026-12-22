@@ -116,6 +116,8 @@ for (const tema of ['light', 'dark']) {
     test.use({
       ...fusoDosTestes,
       colorScheme: tema,
+      // A geometria é medida com a tela parada: os passos do registro deslizam.
+      reducedMotion: 'reduce',
       viewport: { width: 1280, height: 800 },
     });
 

@@ -25,7 +25,10 @@ const ultimoControleRecebeOToque = (pagina) =>
         '[role="main"] :is(a[href], button, [role="button"], input, textarea)',
       ),
     ]
-      .filter((controle) => controle.checkVisibility())
+      .filter(
+        (controle) =>
+          controle.checkVisibility() && !controle.closest('[inert]'),
+      )
       .at(-1);
     const caixa = ultimo.getBoundingClientRect();
     const topo = document.elementFromPoint(

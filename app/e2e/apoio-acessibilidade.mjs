@@ -76,13 +76,16 @@ function medirNaPagina({ alvoMinimo, conferirAlvos, conferirMarcos }) {
 
   if (conferirMarcos) {
     // No celular (abaixo de 960 px, redesenho N1) não há cabeçalho: a logo saiu
-    // e a barra inferior é navegação. O main continua um por tela.
+    // e a barra inferior é navegação. O main continua um por tela: o da área
+    // atrás da folha do registro está inerte, fora do leitor de tela.
     const esperados = {
       banner: larguraDaJanela >= 960 ? 1 : 0,
       main: 1,
     };
     for (const [marco, esperado] of Object.entries(esperados)) {
-      const quantos = document.querySelectorAll(`[role="${marco}"]`).length;
+      const quantos = document.querySelectorAll(
+        `[role="${marco}"]:not([inert], [inert] *)`,
+      ).length;
       if (quantos !== esperado) {
         achados.push({
           regra: 'marcos',

@@ -143,18 +143,22 @@ export function useAtrasDaFolha({ desenho, abertura }: EstadoDaFolha) {
   const estilos = useEstilos();
   const noCliente = useNoCliente();
   const presente = noCliente && desenho !== null;
-  // A tela encolhe, arredonda e escurece contra o fundo quase preto.
+  // A tela encolhe, arredonda e escurece contra o fundo quase preto. No 0, nenhum
+  // transform: o último valor fica no elemento depois que a folha sai.
   const encolhida = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale: interpolate(
-          abertura.value,
-          [0, 1],
-          [1, telaAtrasDaFolha.escala],
-        ),
-      },
-      { translateY: telaAtrasDaFolha.descida * abertura.value },
-    ],
+    transform:
+      abertura.value === 0
+        ? []
+        : [
+            {
+              scale: interpolate(
+                abertura.value,
+                [0, 1],
+                [1, telaAtrasDaFolha.escala],
+              ),
+            },
+            { translateY: telaAtrasDaFolha.descida * abertura.value },
+          ],
     borderRadius: telaAtrasDaFolha.raio * abertura.value,
     opacity: interpolate(
       abertura.value,
@@ -163,7 +167,10 @@ export function useAtrasDaFolha({ desenho, abertura }: EstadoDaFolha) {
     ),
   }));
   const descida = useAnimatedStyle(() => ({
-    transform: [{ translateY: `${abertura.value * 100}%` }],
+    transform:
+      abertura.value === 0
+        ? []
+        : [{ translateY: `${abertura.value * 100}%` as const }],
   }));
   return {
     fundo: presente && estilos.fundo,
@@ -204,7 +211,8 @@ export function Folha({
       style={[estilos.folha, estilo]}
     >
       <View
-        role={aberta ? 'main' : undefined}
+        // Fixo: na web o papel escolhe a tag, e trocá-la refaria a tela que desce.
+        role="main"
         style={naJanela ? areaSegura : preenche}
       >
         <Fragment key={desenho.chave}>{desenho.desenhar()}</Fragment>

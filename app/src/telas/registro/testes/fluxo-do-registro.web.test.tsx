@@ -295,6 +295,28 @@ describe('fluxo Novo registro e Revisar registro', () => {
     expect(ativo()?.textContent).toBe('Pilar e parte');
   });
 
+  it('Esc volta um passo e, na anotação, fecha; no meio de uma composição do teclado, não', async () => {
+    await montar();
+    await tocar(botaoPorNome('Continuar'));
+    const teclarEsc = (compondo = false) =>
+      act(async () => {
+        ativo()!.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            isComposing: compondo,
+          }),
+        );
+      });
+    await teclarEsc();
+    expect(ativo()).toBe(document.querySelector('textarea'));
+    expect(aoFechar).not.toHaveBeenCalled();
+    await teclarEsc(true);
+    expect(aoFechar).not.toHaveBeenCalled();
+    await teclarEsc();
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+
   it('o rascunho não vai para URL nem para o armazenamento do navegador', async () => {
     const antes = window.location.href;
     await montar();

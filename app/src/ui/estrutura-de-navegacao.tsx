@@ -69,7 +69,8 @@ function MenuLateral({ folha, children }: Props) {
       </View>
       <View style={[estilos.principal, atras.fundo]}>
         <Tela
-          role={folha.aberta ? undefined : 'main'}
+          // Fixo: na web o papel escolhe a tag, e trocá-la refaria a área inteira.
+          role="main"
           aria-hidden={folha.aberta || undefined}
           // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
           {...({ inert: folha.aberta } as object)}
@@ -99,7 +100,7 @@ function Celular({ folha, children }: Props) {
     <View style={[estilos.raiz, atras.fundo]}>
       <View style={areaSegura}>
         <Tela
-          role={folha.aberta ? undefined : 'main'}
+          role="main"
           aria-hidden={folha.aberta || undefined}
           {...({ inert: folha.aberta } as object)}
           style={[estilos.conteudo, atras.tela]}

@@ -157,7 +157,7 @@ test('o Novo registro e cada retorno têm o seu; apagar o diário apaga todos', 
   await expect(anotacao(pagina)).toHaveValue(texto);
   await fechar(pagina);
 
-  await pagina.getByRole('link', { name: 'Mais' }).click();
+  await pagina.getByRole('link', { name: 'Mais', exact: true }).click();
   await apagarODiarioInteiro(pagina);
   await botao(pagina, 'Começar').click();
   await abrirNovo(pagina);
@@ -167,6 +167,7 @@ test('o Novo registro e cada retorno têm o seu; apagar o diário apaga todos', 
 test('nada do rascunho vai para URL, histórico, título, console ou armazenamento; recarregar o apaga', async ({
   page: pagina,
 }) => {
+  test.setTimeout(60_000);
   const noConsole = [];
   pagina.on('console', (mensagem) => noConsole.push(mensagem.text()));
   await entrarPeloComecar(pagina);

@@ -35,6 +35,8 @@ const foraDaAreaSegura = (pagina, insets) =>
     for (const controle of document.querySelectorAll(
       'a[href], button, input, textarea, [role="checkbox"], [role="radio"], [role="switch"], [role="link"]',
     )) {
+      // Atrás da folha do registro nada responde: a barra desce para fora.
+      if (controle.closest('[inert]')) continue;
       const visivel = controle.getBoundingClientRect().toJSON();
       for (let pai = controle.parentElement; pai; pai = pai.parentElement) {
         if (getComputedStyle(pai).overflowY === 'visible') continue;
@@ -207,7 +209,8 @@ test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', 
   await conferir('Meu diário vazio', [daBateria]);
 
   await preencherRegistro(pagina, escolha);
-  await conferir('revisão', [daPessoa]);
+  // O diário continua montado atrás da folha, com as baterias.
+  await conferir('revisão', [daPessoa, daBateria]);
   await pagina.goto('/meu-diario');
   await guardarRegistro(pagina, escolha);
   await guardarRegistro(pagina, {

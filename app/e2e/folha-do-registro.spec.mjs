@@ -42,8 +42,12 @@ const medir = (pagina) =>
     };
     const atras = achar('tela-da-area');
     let opacidadeDeTras = 1;
-    for (let elemento = atras; elemento; elemento = elemento.parentElement)
-      opacidadeDeTras *= Number(getComputedStyle(elemento).opacity);
+    let transformDeTras = false;
+    for (let elemento = atras; elemento; elemento = elemento.parentElement) {
+      const { opacity, transform } = getComputedStyle(elemento);
+      opacidadeDeTras *= Number(opacity);
+      transformDeTras ||= transform !== 'none';
+    }
     return {
       folha: deslocado(achar('folha')),
       barra: deslocado(achar('barra-inferior')),
@@ -51,6 +55,7 @@ const medir = (pagina) =>
       passoSaindo: deslocado(achar('passo-saindo')),
       escalaDeTras: atras.getBoundingClientRect().width / atras.offsetWidth,
       opacidadeDeTras,
+      transformDeTras,
       aberto: achar('abre-no-lugar')?.offsetHeight ?? 0,
     };
   });
@@ -117,9 +122,33 @@ test.describe('com movimento', () => {
       expect(andaNaCurva(fechando, progressoDe, fecharFolha), nome).toBe(true);
     const fechada = fechando.at(-1);
     expect(fechada.folha).toBeNull();
-    expect(fechada.escalaDeTras).toBe(1);
+    expect(fechada.transformDeTras).toBe(false);
     expect(fechada.opacidadeDeTras).toBe(1);
     expect(fechada.barra.transform).toBe('none');
+  });
+
+  test('abrir e fechar não refaz nada: a área atrás e o passo que desce são os mesmos', async ({
+    page: pagina,
+  }) => {
+    await preparar(pagina);
+    const marcar = (nome) =>
+      pagina.getByTestId(nome).evaluate((elemento) => {
+        elemento.marcado = true;
+      });
+    const estaMarcado = (nome) =>
+      pagina.getByTestId(nome).evaluate((elemento) => elemento.marcado);
+    await marcar('tela-da-area');
+    await irParaMarcar(pagina);
+    expect(await estaMarcado('tela-da-area')).toBe(true);
+    await marcar('passo');
+    // Pelo voltar do navegador, no segundo passo.
+    await pagina.goBack();
+    await pagina.clock.runFor(100);
+    expect(await estaMarcado('passo')).toBe(true);
+    await expect(pagina.getByTestId('passo')).toContainText('Pilar e parte');
+    await pagina.clock.runFor(1000);
+    await expect(folha(pagina)).toHaveCount(0);
+    expect(await estaMarcado('tela-da-area')).toBe(true);
   });
 
   for (const { nome, tocar, sentido } of [

@@ -1,8 +1,8 @@
-// O h1 da tela de agora. Durante a troca de área a tela que sai continua no
-// documento, inerte: o título dela não conta.
-function tituloDaTela() {
-  return Array.from(document.querySelectorAll<HTMLElement>('h1')).find(
-    (titulo) => !titulo.closest('[inert]'),
+// O h1 ou o main da tela de agora. A que sai na troca de área e a que fica atrás
+// da folha do registro continuam no documento, inertes: não contam.
+function daTela(seletor: string) {
+  return Array.from(document.querySelectorAll<HTMLElement>(seletor)).find(
+    (elemento) => !elemento.closest('[inert]'),
   );
 }
 
@@ -10,8 +10,7 @@ function tituloDaTela() {
 // título (h1) da tela, ou à área principal se ela não tiver.
 export function focarTituloDaTela() {
   if (typeof document === 'undefined') return;
-  const alvo =
-    tituloDaTela() ?? document.querySelector<HTMLElement>('[role="main"]');
+  const alvo = daTela('h1') ?? daTela('[role="main"]');
   if (!alvo) return;
   alvo.setAttribute('tabindex', '-1');
   alvo.style.outline = 'none';
@@ -39,7 +38,7 @@ export function focarTituloSeFocoPerdido(): () => void {
     const ativo = document.activeElement;
     if (ativo && ativo !== document.body && !focoNaBarraInferior(ativo)) return;
     tentativa += 1;
-    if (tituloDaTela() || tentativa >= quadrosMaximosDeEspera) {
+    if (daTela('h1') || tentativa >= quadrosMaximosDeEspera) {
       focarTituloDaTela();
       return;
     }

@@ -45,9 +45,11 @@ const estilos = StyleSheet.create({
   // não mostra título, e a página precisa de um.
   tituloEscondido: {
     position: 'absolute',
-    width: 1,
+    left: 0,
+    right: 0,
     height: 1,
     overflow: 'hidden',
+    opacity: 0,
   },
 });
 
@@ -336,12 +338,13 @@ function useSairComEsc(fluxo: RefObject<unknown>, sair: () => void) {
       const no = fluxo.current as HTMLElement | null;
       const focado = document.activeElement;
       if (evento.key !== 'Escape' || evento.isComposing) return;
-      if (!no || evento.defaultPrevented || no.closest('[inert]')) return;
+      if (!no || no.closest('[inert]')) return;
       if (focado && focado !== document.body && !no.contains(focado)) return;
       evento.preventDefault();
       acao.current();
     };
-    document.addEventListener('keydown', aoTeclar);
-    return () => document.removeEventListener('keydown', aoTeclar);
+    // Na captura: o campo de texto do react-native-web não deixa a tecla subir.
+    document.addEventListener('keydown', aoTeclar, true);
+    return () => document.removeEventListener('keydown', aoTeclar, true);
   }, [fluxo]);
 }

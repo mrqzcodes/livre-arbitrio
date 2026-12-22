@@ -56,6 +56,8 @@ describe('AbreNoLugar', () => {
     await montar(comPrazo(true));
     expect(conteudo()?.textContent).toBe('prazo');
     expect(conteudo()?.hasAttribute('inert')).toBe(false);
+    // Fechado antes do primeiro quadro, sairia na hora: não há o que fechar.
+    await esperarAte(() => conteudo()?.style.height === 'auto');
     await montar(comPrazo(false));
     expect(conteudo()?.hasAttribute('inert')).toBe(true);
     await esperarAte(() => conteudo() === null);

@@ -41,7 +41,7 @@ jest.mock('../../diario/aviso-de-apagado', () => {
   };
 });
 
-const comecarRascunho = (chave: string) =>
+const comecarRascunho = (chave: string, continuacaoDe: string | null = null) =>
   guardarRascunho(chave, {
     rascunho: {
       texto: 'a',
@@ -50,7 +50,7 @@ const comecarRascunho = (chave: string) =>
       escolha: false,
       prazo_retorno: '7_dias',
     },
-    continuacaoDe: null,
+    continuacaoDe,
     diarioEsperado: async () => null,
   });
 
@@ -253,7 +253,7 @@ describe('Confirmação, ações', () => {
 
   it('o retorno começado sai da memória com a escolha; os outros rascunhos ficam', async () => {
     apagarTodosOsRascunhos();
-    ['e2', 'outra', 'novo'].forEach(comecarRascunho);
+    ['e2', 'outra', 'novo'].forEach((chave) => comecarRascunho(chave));
     const repositorio = repositorioFalso([escolhaComRetorno, retorno]);
     repositorio.apagarRegistro.mockRejectedValueOnce(new Error('x'));
     await abrir(repositorio, 'e2');
@@ -270,6 +270,28 @@ describe('Confirmação, ações', () => {
     expect(lerRascunho('outra')).toBeDefined();
     expect(lerRascunho('novo')).toBeDefined();
   });
+
+  it.each([
+    ['a escolha apagada', 'e2', null],
+    ['o retorno apagado com ela', 'r', null],
+    ['outro registro', 'v', 'v'],
+  ])(
+    'o rascunho que continua %s fica; a ligação só vale com o anterior guardado',
+    async (_caso, anterior, ligacao) => {
+      apagarTodosOsRascunhos();
+      comecarRascunho('novo', anterior);
+      const repositorio = repositorioFalso(
+        [vivencia, escolhaComRetorno, retorno],
+        [],
+        (id) => [id, 'r'],
+      );
+      await abrir(repositorio, 'e2');
+      fireEvent.press(screen.getByRole('button', { name: 'Apagar escolha' }));
+      await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
+      expect(lerRascunho('novo')?.rascunho.texto).toBe('a');
+      expect(lerRascunho('novo')?.continuacaoDe).toBe(ligacao);
+    },
+  );
 
   it('escolha sem retorno: "Escolha apagada."', async () => {
     const repositorioComEscolhaEsperando = repositorioFalso([escolhaEsperando]);

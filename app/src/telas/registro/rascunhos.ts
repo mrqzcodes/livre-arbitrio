@@ -40,6 +40,14 @@ export function apagarRascunhos(chaves: readonly string[]) {
   limpezas += 1;
 }
 
+// Registro apagado: a continuação dele, ainda em rascunho, fica sem a ligação
+// (D-03).
+export function desligarContinuacao(apagados: readonly string[]) {
+  const novo = rascunhos.get(chaveDoNovoRegistro);
+  if (novo?.continuacaoDe && apagados.includes(novo.continuacaoDe))
+    rascunhos.set(chaveDoNovoRegistro, { ...novo, continuacaoDe: null });
+}
+
 // Diário apagado, nesta aba ou em outra.
 export function apagarTodosOsRascunhos() {
   rascunhos.clear();

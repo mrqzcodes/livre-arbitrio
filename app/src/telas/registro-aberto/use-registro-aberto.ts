@@ -15,7 +15,7 @@ export type EstadoDoRegistroAberto =
   | { estado: 'carregando' }
   | { estado: 'pronto'; aberto: RegistroAberto }
   // Registro que não existe mais (apagado, ou id solto) ou leitura que falhou.
-  | { estado: 'ausente' };
+  | { estado: 'ausente'; motivo: 'nao_existe' | 'falha_de_leitura' };
 
 // Lê o registro e o que se liga a ele, uma vez. O erro não vai para console nem
 // log (pode carregar conteúdo de registro).
@@ -36,7 +36,7 @@ export function useRegistroAberto(
     versaoLida.current = versao;
     if (!recarga) definirEstado({ estado: 'carregando' });
     if (!id) {
-      definirEstado({ estado: 'ausente' });
+      definirEstado({ estado: 'ausente', motivo: 'nao_existe' });
       return;
     }
     Promise.all([fonte.listarRegistros(), fonte.listarMarcas()])
@@ -49,11 +49,14 @@ export function useRegistroAberto(
           diaLocalDe(new Date()),
         );
         definirEstado(
-          aberto ? { estado: 'pronto', aberto } : { estado: 'ausente' },
+          aberto
+            ? { estado: 'pronto', aberto }
+            : { estado: 'ausente', motivo: 'nao_existe' },
         );
       })
       .catch(() => {
-        if (ativo) definirEstado({ estado: 'ausente' });
+        if (ativo)
+          definirEstado({ estado: 'ausente', motivo: 'falha_de_leitura' });
       });
     return () => {
       ativo = false;

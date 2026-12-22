@@ -270,12 +270,19 @@ describe('passo Escrever do retorno', () => {
     expect(mockVoltar).toHaveBeenCalledTimes(1);
   });
 
-  it('no limite, não oferece continuar em outro registro: o retorno é um só', async () => {
+  it('no limite, o leitor de tela é avisado, sem oferecer outro registro: o retorno é um só', async () => {
     await montar();
+    // A região já está na tela, vazia: só assim a entrada do aviso é anunciada.
+    const regiao = document.querySelector('[role="status"]')!;
+    expect(regiao.textContent).toBe('');
     await escrever('a'.repeat(5000));
-    expect(linhas()).toContain('5.000 / 5.000');
+    expect(regiao.isConnected).toBe(true);
+    expect(regiao.textContent).toBe('5.000 / 5.000 caracteres');
+    expect(linhas()).not.toContain('próximo registro');
     expect(botaoPorNome('Continuar em novo registro')).toBeUndefined();
     expect(botaoPorNome('Continuar')).toBeDefined();
+    await escrever('a'.repeat(4999));
+    expect(regiao.textContent).toBe('');
   });
 });
 
@@ -584,6 +591,13 @@ describe('escolha que não aceita retorno', () => {
     expect(linhas()).toBe('');
   };
 
+  const comecarRascunho = () =>
+    guardarRascunho(idDaEscolha, {
+      rascunho: { ...rascunhoVazio, texto: 'Deu certo.' },
+      continuacaoDe: null,
+      diarioEsperado: async () => null,
+    });
+
   it('id inválido', () => semConteudo(null));
   it('id que não existe', () =>
     semConteudo('0192f3a4-7b1c-7d2e-8f3a-5b6c7d8e9fff'));
@@ -619,13 +633,21 @@ describe('escolha que não aceita retorno', () => {
       [novaEscolha()],
       [{ escolha_id: idDaEscolha, agora_nao: false, pedido_apagado: true }],
     );
-    guardarRascunho(idDaEscolha, {
-      rascunho: { ...rascunhoVazio, texto: 'Deu certo.' },
-      continuacaoDe: null,
-      diarioEsperado: async () => null,
-    });
+    comecarRascunho();
     await semConteudo(idDaEscolha);
     expect(lerRascunho(idDaEscolha)).toBeUndefined();
+  });
+  it('escolha apagada em outra aba: o rascunho do retorno sai da memória', async () => {
+    repo = montarRepo([]);
+    comecarRascunho();
+    await semConteudo(idDaEscolha);
+    expect(lerRascunho(idDaEscolha)).toBeUndefined();
+  });
+  it('falha de leitura: volta a Meu diário e o rascunho fica', async () => {
+    repo.listarRegistros = () => Promise.reject(new Error('x'));
+    comecarRascunho();
+    await semConteudo(idDaEscolha);
+    expect(lerRascunho(idDaEscolha)?.rascunho.texto).toBe('Deu certo.');
   });
 });
 
@@ -671,6 +693,8 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
 
   it('os passos, a revisão com alerta e retorno guardado', async () => {
     await montar();
+    expect(await violacoes()).toEqual([]);
+    await escrever('a'.repeat(5000));
     expect(await violacoes()).toEqual([]);
     await irParaMarcar();
     expect(await violacoes()).toEqual([]);

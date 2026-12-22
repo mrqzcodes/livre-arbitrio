@@ -128,12 +128,10 @@ export function PassoEscrever({
       >
         {textoDoContador(quantidade, LIMITE_DE_CARACTERES)}
       </Text>
-      {aoContinuarEmOutro ? (
-        <AvisoDoLimite
-          noLimite={quantidade >= LIMITE_DE_CARACTERES}
-          aoContinuar={aoContinuarEmOutro}
-        />
-      ) : null}
+      <AvisoDoLimite
+        noLimite={quantidade >= LIMITE_DE_CARACTERES}
+        aoContinuar={aoContinuarEmOutro}
+      />
     </Passo>
   );
 }

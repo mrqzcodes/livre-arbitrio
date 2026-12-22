@@ -80,7 +80,8 @@ function rascunhoDaEscolha({
 // Responder o retorno (ER-02), nos passos de RegistroEmPassos. A rota leva só o
 // id da escolha. Escolha que não existe, que não é escolha ou que já não aceita
 // retorno (já tem retorno, pedido apagado) volta a Meu diário, como o registro
-// aberto, e o rascunho dela sai da memória.
+// aberto, e o rascunho dela sai da memória. Se a leitura falha, também volta, mas
+// o rascunho fica: a escolha pode continuar guardada.
 export function FluxoDoRetorno({ id, repositorio }: Props) {
   const roteador = useRouter();
   // Lido ao abrir o fluxo, antes da leitura da escolha.
@@ -93,7 +94,10 @@ export function FluxoDoRetorno({ id, repositorio }: Props) {
     leitura.aberto.dados.registro.tipo === 'escolha' &&
     !!leitura.aberto.situacao &&
     podeReceberRetorno(leitura.aberto.situacao);
-  const naoAceita = leitura.estado === 'pronto' && !aceita;
+  const naoAceita =
+    leitura.estado === 'ausente'
+      ? leitura.motivo === 'nao_existe'
+      : leitura.estado === 'pronto' && !aceita;
   const ausente = leitura.estado === 'ausente' || naoAceita;
   useEffect(() => {
     if (naoAceita && id) apagarRascunhos([id]);

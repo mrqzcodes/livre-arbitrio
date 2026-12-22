@@ -341,8 +341,33 @@ const conferirSinalERotulo = async (opcao) => {
   expect(linhas[0].right).toBeLessThan(caixa.right);
 };
 
-for (const largura of [320, 390, 1280])
-  test(`a ${largura} px, o segmento marcado mostra o sinal inteiro e o rótulo numa linha`, async ({
+// Registro, passo Escrever (RD-06): a anotação ocupa a folha, e os três passos e o
+// "Descartar" cabem numa linha, com o espaço do protótipo; em 320 px, com menos.
+const conferirPassoEscrever = async (pagina, espacoEntrePassos) => {
+  await pagina.getByRole('textbox').fill(anotacao);
+  await expect(pagina.getByRole('button', { name: 'Descartar' })).toBeVisible();
+  const medidas = await pagina.getByTestId('folha').evaluate((folha) => {
+    const passos = folha.querySelector('[aria-current="step"]').parentElement
+      .parentElement;
+    return {
+      parteDaFolha:
+        folha.querySelector('textarea').offsetHeight / folha.offsetHeight,
+      linhas: new Set([...passos.children].map((passo) => passo.offsetTop))
+        .size,
+      espaco: getComputedStyle(passos).columnGap,
+    };
+  });
+  expect(medidas.parteDaFolha).toBeGreaterThan(0.6);
+  expect(medidas.linhas).toBe(1);
+  expect(medidas.espaco).toBe(`${espacoEntrePassos}px`);
+};
+
+for (const [largura, espacoEntrePassos] of [
+  [320, 4],
+  [390, 6],
+  [1280, 6],
+])
+  test(`a ${largura} px, a anotação ocupa a folha, e o segmento marcado mostra o sinal inteiro e o rótulo numa linha`, async ({
     page: pagina,
   }) => {
     await pagina.setViewportSize({ width: largura, height: 844 });
@@ -353,6 +378,7 @@ for (const largura of [320, 390, 1280])
 
     await pagina.goto('/meu-diario');
     await pagina.getByRole('button', { name: 'Novo registro' }).click();
+    await conferirPassoEscrever(pagina, espacoEntrePassos);
     await pagina.getByRole('button', { name: 'Continuar' }).click();
     await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
     await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
@@ -405,7 +431,7 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
   }
 
   const chave = pagina.getByRole('switch', { name: 'É uma escolha' });
-  const trilha = chave.locator('> :last-child');
+  const trilha = chave.locator('> :first-child');
   const pino = trilha.locator('> *');
   const desligada = await fundoDe(trilha);
   expect(await fundoDe(pino)).not.toBe(desligada);

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Botao, BotaoDeIcone } from '../../ui/botao';
 import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import { useLarguraDaJanela } from '../../ui/largura-da-janela';
 import { useTema } from '../../ui/tema';
 import {
   anelDeFoco,
@@ -30,6 +31,10 @@ export function CabecalhoDosPassos({
 }) {
   const { cores } = useTema();
   const comVoltar = atual > 0;
+  const entrePassos =
+    useLarguraDaJanela() < cabecalho.larguraEstreita
+      ? cabecalho.entrePassosEstreito
+      : cabecalho.entrePassos;
   return (
     <View
       style={{
@@ -56,7 +61,7 @@ export function CabecalhoDosPassos({
           flexDirection: 'row',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          gap: cabecalho.entrePassos,
+          gap: entrePassos,
         }}
       >
         {atual < 0
@@ -66,7 +71,7 @@ export function CabecalhoDosPassos({
               return (
                 <View
                   key={passo}
-                  style={{ flexDirection: 'row', gap: cabecalho.entrePassos }}
+                  style={{ flexDirection: 'row', gap: entrePassos }}
                 >
                   {indice > 0 ? (
                     <Text

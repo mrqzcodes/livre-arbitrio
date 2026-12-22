@@ -14,6 +14,9 @@ import {
 test.use({ ...fusoDosTestes, viewport: { width: 390, height: 800 } });
 
 const texto = 'Rascunho fictício da caminhada.';
+// O que não pode aparecer fora da memória. Só letras ASCII: numa URL, acento,
+// espaço e aspas mudam de forma, e a busca passaria mesmo com vazamento.
+const marcasDoRascunho = ['caminhada', 'lazer.descanso', 'calma'];
 
 const botao = (pagina, nome) =>
   pagina.getByRole('button', { name: nome, exact: true });
@@ -208,8 +211,8 @@ test('nada do rascunho vai para URL, histórico, título, console ou armazenamen
     const tudo = await guardado();
     // Controle: a leitura alcança o banco do app.
     expect(tudo, momento).toContain('livre-arbitrio/registro');
-    for (const doRascunho of ['fictício', 'lazer.descanso', '"calma"'])
-      expect(tudo, `${momento}: ${doRascunho}`).not.toContain(doRascunho);
+    for (const marca of marcasDoRascunho)
+      expect(tudo, `${momento}: ${marca}`).not.toContain(marca);
   };
 
   await abrirNovo(pagina);
@@ -227,5 +230,6 @@ test('nada do rascunho vai para URL, histórico, título, console ou armazenamen
   await pagina.reload();
   await expect(anotacao(pagina)).toHaveValue('');
   await conferir('depois de recarregar');
-  expect(noConsole.join('\n')).not.toContain('fictício');
+  for (const marca of marcasDoRascunho)
+    expect(noConsole.join('\n')).not.toContain(marca);
 });

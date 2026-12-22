@@ -101,6 +101,13 @@ async function montar() {
   });
 }
 
+// Sai do fluxo e volta: só o que está na memória do app reaparece.
+async function reabrir() {
+  await act(async () => react.unmount());
+  react = createRoot(raiz);
+  await montar();
+}
+
 const botoes = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[role="button"]'));
 const botaoPorNome = (nome: string) =>
@@ -388,6 +395,21 @@ describe('Guardar para sempre e Registro guardado', () => {
     expect(linhas()).not.toContain('Retorno em');
     expect((await repo.listarRegistros())[0]!.registro.tipo).toBe('vivencia');
     expect(sonda()).toBe('100/0');
+    expect(
+      (repo.guardarRegistro as jest.Mock).mock.calls[0]![0],
+    ).not.toHaveProperty('prazo_retorno');
+  });
+
+  it('"É uma escolha" ligada, com 30 dias, e desligada: vai como vivência, sem o prazo', async () => {
+    await montar();
+    await preencher();
+    await tocar(document.querySelector<HTMLElement>('[role="switch"]')!);
+    await guardar();
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    const enviado = (repo.guardarRegistro as jest.Mock).mock.calls[0]![0];
+    expect(enviado.tipo).toBe('vivencia');
+    expect(enviado).not.toHaveProperty('prazo_retorno');
+    expect(linhas()).not.toContain('Retorno em');
   });
 
   it('anotação só com espaços vai como texto vazio (sem_texto)', async () => {
@@ -503,6 +525,24 @@ describe('Guardar para sempre e Registro guardado', () => {
     expect(titulo()?.textContent).toBe('Revisar registro');
     await act(async () => liberar());
     expect(titulo()?.textContent).toBe('Registro guardado');
+  });
+
+  it('depois da falha, sair e reabrir traz o rascunho de volta', async () => {
+    await montar();
+    await preencher();
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
+    await guardar();
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    await reabrir();
+    expect(document.querySelector('textarea')!.value).toBe(
+      esperadoNoRepositorio.texto,
+    );
+    await tocar(botaoPorNome('Continuar'));
+    await guardar();
+    expect(repo.guardarRegistro).toHaveBeenLastCalledWith(
+      esperadoNoRepositorio,
+      null,
+    );
   });
 
   it('duplo toque seguido de falha mostra um só alerta e permite nova tentativa', async () => {
@@ -675,6 +715,59 @@ describe('Continuar em novo registro (RG-06)', () => {
     expect(
       (repo.guardarRegistro as jest.Mock).mock.calls[0]![0],
     ).not.toHaveProperty('continuacao_de');
+  });
+
+  it('sair e reabrir na continuação mantém a seleção copiada e a ligação ao anterior', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    const [primeiro] = await repo.listarRegistros();
+    await reabrir();
+    expect(document.querySelector('textarea')!.value).toBe('');
+    await tocar(botaoPorNome('Continuar'));
+    conferirMarcados();
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(2);
+    expect(repo.guardarRegistro).toHaveBeenLastCalledWith(
+      {
+        tipo: 'vivencia',
+        texto: '',
+        pilares: esperadoNoRepositorio.pilares,
+        emocoes: esperadoNoRepositorio.emocoes,
+        continuacao_de: primeiro!.registro.id,
+      },
+      null,
+    );
+  });
+
+  it('a continuação não cobre o rascunho começado enquanto o anterior era gravado', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (novoRegistro: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(novoRegistro);
+      },
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await reabrir();
+    await escrever('Outro relato.');
+    await act(async () => liberar());
+    expect(await repo.listarRegistros()).toHaveLength(1);
+    await reabrir();
+    expect(document.querySelector('textarea')!.value).toBe('Outro relato.');
   });
 
   it('a pessoa pode mudar o que veio marcado', async () => {
@@ -941,6 +1034,36 @@ describe('diário apagado em outra aba (PD-06)', () => {
     expect(alertas()).toEqual([]);
     expect(linhas()).not.toContain('Decidi caminhar');
     expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+  });
+
+  it('rascunho reaberto depois de o diário trocar: nada é gravado no diário novo', async () => {
+    let identificador = 'diario-a';
+    (repo.lerIdentificadorDoDiario as jest.Mock).mockImplementation(
+      async () => identificador,
+    );
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    // A conferência que o repositório do app faz ao gravar.
+    (repo.guardarRegistro as jest.Mock).mockImplementation(
+      async (novoRegistro: unknown, diarioEsperado: unknown) => {
+        if (diarioEsperado !== identificador) throw new DiarioApagadoErro();
+        return original(novoRegistro);
+      },
+    );
+    await montar();
+    await preencher();
+    identificador = 'diario-b';
+    await reabrir();
+    await tocar(botaoPorNome('Continuar'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(repo.guardarRegistro).toHaveBeenLastCalledWith(
+      expect.anything(),
+      'diario-a',
+    );
+    expect(await repo.listarRegistros()).toHaveLength(0);
+    expect(lerFase()).toBe('mostrar');
   });
 
   it('falha ao ler o identificador: nada é gravado, o texto fica e a mensagem de sempre aparece', async () => {

@@ -1,4 +1,4 @@
-import { Link, usePathname, useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Pressable,
@@ -19,6 +19,7 @@ import {
   posicaoNaBarra,
   type Area,
 } from './areas';
+import { useCaminhoDaArea } from './caminho-da-area';
 import { criarEstilosDoTema } from './estilos-do-tema';
 import { Icone } from './icone';
 import { estiloDeFoco, useInteracao } from './interacao';
@@ -200,7 +201,7 @@ function Marca({ posicao, largura }: { posicao: number; largura: number }) {
 // com Novo registro no meio. Fica parada enquanto o conteúdo troca de área.
 export function BarraInferior() {
   const estilos = useEstilos();
-  const caminho = usePathname();
+  const caminho = useCaminhoDaArea();
   const posicao = posicaoNaBarra(caminho);
   const [largura, definirLargura] = useState(0);
   const medir = (evento: LayoutChangeEvent) =>

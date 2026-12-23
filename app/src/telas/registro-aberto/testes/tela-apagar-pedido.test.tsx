@@ -12,6 +12,7 @@ import {
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
+import { guardarRascunho, lerRascunho } from '../../registro/rascunhos';
 import { TelaApagarPedido } from '../tela-apagar-pedido';
 import { registro, repositorioFalso } from './fixtures';
 
@@ -28,6 +29,19 @@ jest.mock('expo-router', () => ({
 jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: {},
 }));
+const comecarRascunho = (chave: string) =>
+  guardarRascunho(chave, {
+    rascunho: {
+      texto: 'a',
+      pilares: [],
+      emocoes: [],
+      escolha: false,
+      prazo_retorno: '7_dias',
+    },
+    continuacaoDe: null,
+    diarioEsperado: async () => null,
+  });
+
 jest.mock('../../diario/aviso-de-apagado', () => {
   const real = jest.requireActual('../../diario/aviso-de-apagado');
   return {
@@ -143,11 +157,14 @@ describe.each(['claro', 'escuro'] as const)(
 describe('Apagar o pedido, ações', () => {
   it('com histórico: apaga o pedido, guarda o aviso e volta (back) à escolha da pilha, sem empilhar outra', async () => {
     const repositorio = repositorioFalso([antes]);
+    // Sem pedido não há retorno: o que foi começado sai da memória.
+    comecarRascunho('b');
     await abrir(repositorio, 'b');
     await fireEvent.press(
       screen.getByRole('button', { name: 'Apagar pedido' }),
     );
     await waitFor(() => expect(mockRoteador.back).toHaveBeenCalled());
+    expect(lerRascunho('b')).toBeUndefined();
     expect(repositorio.apagarPedidoDeRetorno).toHaveBeenCalledWith('b');
     expect(definirAvisoDeApagado).toHaveBeenCalledWith(
       'Pedido de retorno apagado.',

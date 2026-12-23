@@ -3,47 +3,19 @@
 // cada vez e lê onde estão as telas e a marca. Segue a linha "Troca de área na
 // barra" da tabela de movimento do LEIAME: a tela inteira desliza na ordem da
 // barra e a marca da área corre até o ícone, em 420 ms, com a curva `folha`
-// (duracao.vista e curva.folha em src/ui/tokens.ts; o arquivo é .mjs e não
-// importa o TS). Com "reduzir movimento", nada se desloca.
+// (duracao.vista e curva.folha em src/ui/tokens.ts). Com "reduzir movimento",
+// nada se desloca.
 import { expect, test } from './apoio.mjs';
+import {
+  curvas,
+  gravarQuadros,
+  pausarORelogio,
+  quadro,
+  seguemACurva,
+} from './apoio-movimento.mjs';
 import { entrarPeloComecar } from './passos.mjs';
 
-const duracaoDaVista = 420;
-const curvaFolha = [0.32, 0.72, 0, 1];
-const quadro = 16;
-
-// cubic-bezier(x1, y1, x2, y2) do CSS: o progresso no instante `fracao` (0 a 1).
-function bezier([x1, y1, x2, y2], fracao) {
-  const ponto = (inicio, fim, parte) =>
-    3 * inicio * parte * (1 - parte) ** 2 +
-    3 * fim * parte ** 2 * (1 - parte) +
-    parte ** 3;
-  let menor = 0;
-  let maior = 1;
-  for (let vez = 0; vez < 50; vez += 1) {
-    const meio = (menor + maior) / 2;
-    if (ponto(x1, x2, meio) < fracao) menor = meio;
-    else maior = meio;
-  }
-  return ponto(y1, y2, (menor + maior) / 2);
-}
-
-// Algum começo entre os dois quadros põe todas as amostras na curva? Cada
-// amostra é { tempo, progresso }; a tolerância cobre o arredondamento de px.
-function seguemACurva(amostras, comecoMinimo, comecoMaximo) {
-  for (let comeco = comecoMinimo; comeco <= comecoMaximo; comeco += 1) {
-    const cabem = amostras.every(({ tempo, progresso }) => {
-      const fracao = Math.min(
-        1,
-        Math.max(0, (tempo - comeco) / duracaoDaVista),
-      );
-      return Math.abs(bezier(curvaFolha, fracao) - progresso) < 0.03;
-    });
-    if (cabem) return true;
-  }
-  return false;
-}
-
+const naVista = { duracao: 420, curva: curvas.folha };
 const barra = (pagina) => pagina.getByRole('navigation', { name: 'Áreas' });
 const tocar = (pagina, nome) =>
   barra(pagina).getByRole('link', { name: nome }).click();
@@ -86,12 +58,7 @@ const medir = (pagina, destino) =>
 async function gravarTroca(pagina, destino, { comDeslize }) {
   await tocar(pagina, destino);
   if (comDeslize) await expect(telaSaindo(pagina)).toHaveCount(1);
-  const quadros = [{ tempo: 0, ...(await medir(pagina, destino)) }];
-  for (let vez = 1; vez <= 45; vez += 1) {
-    await pagina.clock.runFor(quadro);
-    quadros.push({ tempo: vez * quadro, ...(await medir(pagina, destino)) });
-  }
-  return quadros;
+  return gravarQuadros(pagina, () => medir(pagina, destino), 45);
 }
 
 async function prepararNoDiario(pagina) {
@@ -110,8 +77,7 @@ async function prepararNoDiario(pagina) {
     ).toBeVisible();
     await expect(telaSaindo(pagina)).toHaveCount(0);
   }
-  const agora = await pagina.evaluate(() => Date.now());
-  await pagina.clock.pauseAt(agora + 1000);
+  await pausarORelogio(pagina);
 }
 
 test.describe('troca de área com movimento', () => {
@@ -162,11 +128,11 @@ test.describe('troca de área com movimento', () => {
         progresso: 1 - Math.abs(entrando.x) / largura,
       }));
       expect(
-        seguemACurva(
-          amostras,
-          quadros[parado].tempo - quadro,
-          quadros[parado + 1].tempo,
-        ),
+        seguemACurva(amostras, {
+          ...naVista,
+          comecoMinimo: quadros[parado].tempo - quadro,
+          comecoMaximo: quadros[parado + 1].tempo,
+        }),
         'telas na curva folha, em 420 ms',
       ).toBe(true);
 
@@ -201,8 +167,11 @@ test.describe('troca de área com movimento', () => {
             tempo,
             progresso: (marca - inicioDaMarca) / (fimDaMarca - inicioDaMarca),
           })),
-          quadros[ultimaParada].tempo - quadro,
-          quadros[ultimaParada + 1].tempo,
+          {
+            ...naVista,
+            comecoMinimo: quadros[ultimaParada].tempo - quadro,
+            comecoMaximo: quadros[ultimaParada + 1].tempo,
+          },
         ),
         'marca na curva folha, em 420 ms',
       ).toBe(true);

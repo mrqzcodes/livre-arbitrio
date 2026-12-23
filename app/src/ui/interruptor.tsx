@@ -93,30 +93,6 @@ export function Interruptor({
         estiloDeFoco(cores, focado),
       ]}
     >
-      <View style={{ flexShrink: 1 }}>
-        <Text
-          style={{
-            color: cores.texto,
-            fontFamily: familiaDeFonte.semSerifa,
-            fontSize: tamanhoDeTexto.texto.celular,
-            fontWeight: '600',
-          }}
-        >
-          {rotulo}
-        </Text>
-        {descricao ? (
-          <Text
-            nativeID={idDaDescricao}
-            style={{
-              color: cores.textoDeApoio,
-              fontFamily: familiaDeFonte.semSerifa,
-              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
-            }}
-          >
-            {descricao}
-          </Text>
-        ) : null}
-      </View>
       <Animated.View
         style={[
           {
@@ -148,6 +124,30 @@ export function Interruptor({
           ]}
         />
       </Animated.View>
+      <View style={{ flexShrink: 1 }}>
+        <Text
+          style={{
+            color: cores.texto,
+            fontFamily: familiaDeFonte.semSerifa,
+            fontSize: tamanhoDeTexto.texto.celular,
+            fontWeight: '600',
+          }}
+        >
+          {rotulo}
+        </Text>
+        {descricao ? (
+          <Text
+            nativeID={idDaDescricao}
+            style={{
+              color: cores.textoDeApoio,
+              fontFamily: familiaDeFonte.semSerifa,
+              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+            }}
+          >
+            {descricao}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }

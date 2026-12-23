@@ -69,9 +69,7 @@ describe('rota do Novo registro', () => {
     expect(
       await screen.findByRole('heading', { name: 'Novo registro' }),
     ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Revisar registro' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeTruthy();
     expect(screen).toHaveSearchParams({});
   });
 });

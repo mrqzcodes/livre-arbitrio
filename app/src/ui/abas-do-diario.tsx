@@ -1,4 +1,4 @@
-import { Link, usePathname } from 'expo-router';
+import { Link } from 'expo-router';
 import { useEffect } from 'react';
 import {
   Pressable,
@@ -8,6 +8,7 @@ import {
   type PressableProps,
 } from 'react-native';
 import { abaEstaAtiva, abasDoDiario, guardarAba, type Aba } from './areas';
+import { useCaminhoDaArea } from './caminho-da-area';
 import { criarEstilosDoTema } from './estilos-do-tema';
 import { estiloDeFoco, useInteracao } from './interacao';
 import { useTema } from './tema';
@@ -85,7 +86,7 @@ function ItemDaAba({ aba, atual }: { aba: Aba; atual: boolean }) {
 // pessoa volta pela barra ou pelo menu.
 export function AbasDoDiario() {
   const estilos = useEstilos();
-  const caminho = usePathname();
+  const caminho = useCaminhoDaArea();
   useEffect(() => guardarAba(caminho), [caminho]);
   return (
     <View role="navigation" aria-label="Meu diário" style={estilos.abas}>

@@ -18,9 +18,8 @@ import { ProvedorDeTema } from '../tema';
 import {
   alvoMinimo,
   cores,
-  espaco,
   familiaDeFonte,
-  seletorDeEmocoes,
+  registroEmPassos,
   type NomeDoTema,
 } from '../tokens';
 
@@ -95,7 +94,7 @@ it('sem valor, não mostra linhas de intensidade', async () => {
 });
 
 describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
-  it('mostra as 22 emoções do catálogo em Leves, Pesadas e Neutra, na ordem', async () => {
+  it('mostra as 22 emoções do catálogo em leves, pesadas e neutra, na ordem', async () => {
     await noTema(tema);
     const botoes = screen.getAllByRole('button');
     expect(botoes).toHaveLength(22);
@@ -105,33 +104,30 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
       ),
     );
     for (const [grupo, quantas] of [
-      ['Leves', 10],
-      ['Pesadas', 11],
+      ['Emoções leves', 10],
+      ['Emoções pesadas', 11],
       ['Neutra', 1],
     ] as const) {
-      const elementoDoGrupo = screen.getByLabelText(grupo);
+      const titulo = screen.getByRole('heading', { name: grupo });
+      const elementoDoGrupo = titulo.parent!;
       expect(elementoDoGrupo).toHaveProp('role', 'group');
+      expect(elementoDoGrupo).toHaveProp('aria-labelledby', titulo.props.id);
       expect(within(elementoDoGrupo).getAllByRole('button')).toHaveLength(
         quantas,
       );
-      expect(within(elementoDoGrupo).getByText(grupo)).toBeTruthy();
     }
-    expect(screen.getByText('Marque uma ou mais emoções.')).toBeTruthy();
-    expect(screen.getByText('0 emoções marcadas')).toBeTruthy();
   });
 
-  it('marca e desmarca, com estado acessível (aria-pressed) e contador', async () => {
+  it('marca e desmarca, com estado acessível (aria-pressed)', async () => {
     await noTema(tema);
     expect(pilula('calma')).not.toHaveProp('aria-pressed', true);
     await fireEvent.press(pilula('calma'));
     expect(pilula('calma')).toHaveProp('aria-pressed', true);
     expect(ultimo).toEqual([{ emocao: 'calma' }]);
-    expect(screen.getByText('1 emoção marcada')).toBeTruthy();
     await fireEvent.press(pilula('calma'));
     expect(pilula('calma')).toHaveProp('aria-pressed', false);
     expect(ultimo).toEqual([]);
     expect(selecaoDeEmocoesValida(ultimo)).toBe(false);
-    expect(screen.getByText('0 emoções marcadas')).toBeTruthy();
   });
 
   it('marca várias, de grupos diferentes, na ordem do catálogo', async () => {
@@ -145,7 +141,6 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
       { emocao: 'neutro' },
     ]);
     expect(selecaoDeEmocoesValida(ultimo)).toBe(true);
-    expect(screen.getByText('3 emoções marcadas')).toBeTruthy();
   });
 
   it('marcada usa o Verde de seleção; a vazia, o fundo da página', async () => {
@@ -210,28 +205,19 @@ describe.each(['claro', 'escuro'] as NomeDoTema[])('no tema %s', (tema) => {
     expect(ultimo[0]).toEqual({ emocao: 'calma' });
   });
 
-  it('alvos de 44 px, tamanhos e fontes do D-02', async () => {
+  it('alvos de 44 px, tamanhos e fontes', async () => {
     await noTema(tema, [{ emocao: 'calma' }]);
     expect(pilula('calma')).toHaveStyle({ minHeight: alvoMinimo });
     expect(screen.getByRole('button', { name: 'Baixa' })).toHaveStyle({
       minHeight: alvoMinimo,
     });
-    expect(screen.getByText('Leves')).toHaveStyle({
+    expect(screen.getByText('Emoções leves')).toHaveStyle({
       fontFamily: familiaDeFonte.serifada,
-      fontSize: seletorDeEmocoes.tituloDoGrupo,
+      fontSize: registroEmPassos.tituloDeGrupo,
     });
     expect(screen.getByText('Alegria')).toHaveStyle({
       fontFamily: familiaDeFonte.semSerifa,
       fontSize: 16,
-    });
-    expect(screen.getByText('Marque uma ou mais emoções.')).toHaveStyle({
-      fontFamily: familiaDeFonte.semSerifa,
-      color: cores[tema].textoDeApoio,
-      marginBottom: espaco.p8,
-    });
-    expect(screen.getByText('1 emoção marcada')).toHaveStyle({
-      fontFamily: familiaDeFonte.semSerifa,
-      color: cores[tema].textoDeApoio,
     });
   });
 

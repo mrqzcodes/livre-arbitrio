@@ -12,49 +12,41 @@ test('registro no limite de 5.000 caracteres continua em novo registro, e os doi
   const textoDoLimite = 'a'.repeat(5000);
   const textoDaContinuacao = 'Segue o mesmo assunto.';
 
-  // Preenche até o limite, sem revisar, para o aviso do limite aparecer.
+  // No limite, o aviso oferece continuar em outro registro.
   await pagina.getByRole('button', { name: 'Novo registro' }).click();
   await pagina.getByRole('textbox').fill(textoDoLimite);
-  await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
-  await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
-  await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
-  await pagina.getByRole('button', { name: /^Emoções/ }).click();
-  await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
   await expect(pagina.getByRole('status')).toContainText(
     '5.000 / 5.000 caracteres',
   );
-
+  await pagina
+    .getByRole('button', { name: 'Continuar em novo registro' })
+    .click();
+  await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
+  await pagina.getByRole('checkbox', { name: /^Descanso/ }).click();
+  await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
   await pagina
     .getByRole('group', { name: 'Intensidade de calma' })
     .getByRole('button', { name: 'Média' })
     .click();
 
-  // Continuar leva à revisão do registro cheio; guardar abre o novo registro
-  // com os pilares e as emoções já marcados e a anotação vazia.
-  await pagina
-    .getByRole('button', { name: 'Continuar em novo registro' })
-    .click();
+  // O registro cheio passa pela revisão; guardar abre o novo registro, com a
+  // anotação vazia e os pilares, as emoções e a intensidade já marcados.
+  await pagina.getByRole('button', { name: 'Revisar registro' }).click();
   await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
-  await expect(
-    pagina.getByRole('heading', { name: 'Novo registro', level: 1 }),
-  ).toBeVisible();
   await expect(pagina.getByRole('textbox')).toHaveValue('');
-  // A intensidade marcada também vai para o novo registro.
+  await pagina.getByRole('textbox').fill(textoDaContinuacao);
+  await pagina.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(
     pagina
       .getByRole('group', { name: 'Intensidade de calma' })
       .getByRole('button', { name: 'Média' }),
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(
-    pagina.getByRole('button', { name: /^Pilar e parte Lazer · Descanso/ }),
+    pagina.getByRole('button', { name: 'Lazer: Descanso' }),
   ).toBeVisible();
   await expect(
-    pagina.getByRole('button', { name: /^Emoções Calma/ }),
-  ).toBeVisible();
-
-  await pagina.getByRole('textbox').fill(textoDaContinuacao);
+    pagina.getByRole('button', { name: 'Calma', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await pagina.getByRole('button', { name: 'Revisar registro' }).click();
   await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
   await pagina.getByRole('button', { name: 'Voltar ao diário' }).click();

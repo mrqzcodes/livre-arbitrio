@@ -72,6 +72,8 @@ test('depois da primeira visita o app abre e guarda um registro sem internet', a
   page: pagina,
   context: contexto,
 }) => {
+  // Abre todas as rotas do app, uma a uma.
+  test.setTimeout(60_000);
   await fixarDataEHora(contexto, '2026-12-10T15:00:00-03:00');
   await entrarPeloComecar(pagina);
   const guardados = await pagina.evaluate(async () => {

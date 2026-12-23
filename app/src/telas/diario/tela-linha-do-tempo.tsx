@@ -1,4 +1,3 @@
-import { usePathname } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
 import {
   FlatList,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
+import { useCaminhoDaArea } from '../../ui/caminho-da-area';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular } from '../../ui/layout';
 import {
@@ -69,7 +69,7 @@ export function TelaLinhaDoTempo({ fonte, fonteDoPedido }: Props) {
   const leitura = useRegistrosDoDiario(fonte);
   // Rota desta lista: vai na rota do registro aberto, para "voltar" e "apagar"
   // reencontrarem a lista (e a posição) de onde a pessoa saiu.
-  const origem = lerOrigem(usePathname());
+  const origem = lerOrigem(useCaminhoDaArea());
   const lista = useRef<FlatList<ItemDaLinha>>(null);
   const restaurada = useRef(false);
   const comAviso = useAvisoDeApagado() !== null;

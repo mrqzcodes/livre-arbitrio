@@ -8,6 +8,7 @@ import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { espaco } from '../../ui/tokens';
 import { definirAvisoDeApagado } from '../diario/aviso-de-apagado';
+import { apagarRascunhos, desligarContinuacao } from '../registro/rascunhos';
 import { ResumoDoRegistro, Texto, TituloDaPagina } from './blocos';
 import {
   botoesDeApagar,
@@ -89,6 +90,9 @@ export function TelaApagarRegistro({
       definirFalhou(true);
       return;
     }
+    // O retorno que a pessoa começou a responder sai com a escolha.
+    apagarRascunhos([id, ...apagados]);
+    desligarContinuacao([id, ...apagados]);
     if (apagados.length > 0)
       definirAvisoDeApagado(textoDoApagado(tipo, apagados.length));
     // Se o registro de onde a pessoa veio também foi apagado, a lista de

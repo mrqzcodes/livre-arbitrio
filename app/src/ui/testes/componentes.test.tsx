@@ -908,8 +908,9 @@ describe.each(temas)('interruptor no tema %s', (tema) => {
         />,
       );
       const chave = screen.getByRole('switch', { name: 'Lembrete' });
+      // A chave vem antes do rótulo, como no protótipo.
       const elementoDaTrilha = chave
-        .children[1] as unknown as ReactTestInstance;
+        .children[0] as unknown as ReactTestInstance;
       const trilha = StyleSheet.flatten(elementoDaTrilha.props.style);
       expect(trilha).toMatchObject({
         width: 52,

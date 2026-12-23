@@ -35,6 +35,8 @@ const foraDaAreaSegura = (pagina, insets) =>
     for (const controle of document.querySelectorAll(
       'a[href], button, input, textarea, [role="checkbox"], [role="radio"], [role="switch"], [role="link"]',
     )) {
+      // Atrás da folha do registro nada responde: a barra desce para fora.
+      if (controle.closest('[inert]')) continue;
       const visivel = controle.getBoundingClientRect().toJSON();
       for (let pai = controle.parentElement; pai; pai = pai.parentElement) {
         if (getComputedStyle(pai).overflowY === 'visible') continue;
@@ -123,12 +125,13 @@ for (const { nome, janela, insets } of [
       ).toBeVisible();
     }
     await pagina.getByRole('button', { name: 'Novo registro' }).click();
+    await expect(pagina.getByRole('button', { name: 'Fechar' })).toBeVisible();
     await conferir('Novo registro');
-    await pagina.getByRole('button', { name: /^Emoções/ }).click();
+    await pagina.getByRole('button', { name: 'Continuar' }).click();
     await expect(
-      pagina.getByRole('button', { name: 'Confirmar' }),
+      pagina.getByRole('button', { name: 'Revisar registro' }),
     ).toBeVisible();
-    await conferir('lista de emoções');
+    await conferir('passo Marcar');
     await pagina.goto('/modo-vitrine');
     await expect(
       pagina.getByRole('button', { name: 'Sair do modo vitrine' }),
@@ -206,7 +209,8 @@ test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', 
   await conferir('Meu diário vazio', [daBateria]);
 
   await preencherRegistro(pagina, escolha);
-  await conferir('revisão', [daPessoa]);
+  // O diário continua montado atrás da folha, com as baterias.
+  await conferir('revisão', [daPessoa, daBateria]);
   await pagina.goto('/meu-diario');
   await guardarRegistro(pagina, escolha);
   await guardarRegistro(pagina, {
@@ -337,8 +341,33 @@ const conferirSinalERotulo = async (opcao) => {
   expect(linhas[0].right).toBeLessThan(caixa.right);
 };
 
-for (const largura of [320, 390, 1280])
-  test(`a ${largura} px, o segmento marcado mostra o sinal inteiro e o rótulo numa linha`, async ({
+// Registro, passo Escrever (RD-06): a anotação ocupa a folha, e os três passos e o
+// "Descartar" cabem numa linha, com o espaço do protótipo; em 320 px, com menos.
+const conferirPassoEscrever = async (pagina, espacoEntrePassos) => {
+  await pagina.getByRole('textbox').fill(anotacao);
+  await expect(pagina.getByRole('button', { name: 'Descartar' })).toBeVisible();
+  const medidas = await pagina.getByTestId('folha').evaluate((folha) => {
+    const passos = folha.querySelector('[aria-current="step"]').parentElement
+      .parentElement;
+    return {
+      parteDaFolha:
+        folha.querySelector('textarea').offsetHeight / folha.offsetHeight,
+      linhas: new Set([...passos.children].map((passo) => passo.offsetTop))
+        .size,
+      espaco: getComputedStyle(passos).columnGap,
+    };
+  });
+  expect(medidas.parteDaFolha).toBeGreaterThan(0.6);
+  expect(medidas.linhas).toBe(1);
+  expect(medidas.espaco).toBe(`${espacoEntrePassos}px`);
+};
+
+for (const [largura, espacoEntrePassos] of [
+  [320, 4],
+  [390, 6],
+  [1280, 6],
+])
+  test(`a ${largura} px, a anotação ocupa a folha, e o segmento marcado mostra o sinal inteiro e o rótulo numa linha`, async ({
     page: pagina,
   }) => {
     await pagina.setViewportSize({ width: largura, height: 844 });
@@ -349,9 +378,9 @@ for (const largura of [320, 390, 1280])
 
     await pagina.goto('/meu-diario');
     await pagina.getByRole('button', { name: 'Novo registro' }).click();
-    await pagina.getByRole('button', { name: /^Emoções/ }).click();
+    await conferirPassoEscrever(pagina, espacoEntrePassos);
+    await pagina.getByRole('button', { name: 'Continuar' }).click();
     await pagina.getByRole('button', { name: 'Calma', exact: true }).click();
-    await pagina.getByRole('button', { name: 'Confirmar' }).click();
     await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
     for (const opcao of [
       pagina.getByRole('button', { name: 'Média' }),
@@ -380,7 +409,7 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
 
   // A caixa da parte fica sobre a linha marcada: o visto e a borda dela precisam
   // contrastar com o fundo da linha, e a caixa não pode trazer cor do app.
-  await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
+  await pagina.getByRole('button', { name: 'Continuar' }).click();
   await pagina.getByRole('button', { name: 'Lazer', exact: true }).click();
   const parte = pagina.getByRole('checkbox', { name: /^Descanso/ });
   await parte.click();
@@ -390,14 +419,7 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
   await expect(caixaDaParte).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(caixaDaParte).toHaveCSS('border-top-color', corDoSistema);
   await expect(caixaDaParte.locator('svg')).toHaveCSS('stroke', corDoSistema);
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
 
-  await pagina.getByRole('button', { name: /^Emoções/ }).click();
-  // A janela não tem borda: o limite dela vem de um contorno só deste modo.
-  await expect(pagina.getByTestId('caixa-do-dialogo')).not.toHaveCSS(
-    'outline-color',
-    'rgba(0, 0, 0, 0)',
-  );
   const emocao = (nome) => pagina.getByRole('button', { name: nome });
   for (const nome of ['Calma', 'Raiva']) await emocao(nome).click();
   const desmarcada = await fundoDe(emocao('Alegria'));
@@ -407,10 +429,9 @@ test('alto contraste do sistema: opção, emoção e interruptor marcados se dis
       await fundoDe(emocao(nome)),
     );
   }
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
 
   const chave = pagina.getByRole('switch', { name: 'É uma escolha' });
-  const trilha = chave.locator('> :last-child');
+  const trilha = chave.locator('> :first-child');
   const pino = trilha.locator('> *');
   const desligada = await fundoDe(trilha);
   expect(await fundoDe(pino)).not.toBe(desligada);

@@ -92,6 +92,11 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
         aoMudar={() => {}}
       />,
     );
+    await act(async () =>
+      Array.from(raiz.querySelectorAll<HTMLElement>('[aria-expanded]'))
+        .find((botao) => botao.textContent === 'Fé: Prática')!
+        .click(),
+    );
     expect(raiz.querySelectorAll('[role="checkbox"]').length).toBe(3);
     expect(raiz.querySelectorAll('[aria-expanded="true"]').length).toBe(1);
     expect(await violacoes(raiz)).toEqual([]);

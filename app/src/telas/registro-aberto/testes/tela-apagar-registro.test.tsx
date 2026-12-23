@@ -12,6 +12,11 @@ import {
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
+import {
+  apagarTodosOsRascunhos,
+  guardarRascunho,
+  lerRascunho,
+} from '../../registro/rascunhos';
 import { TelaApagarRegistro } from '../tela-apagar-registro';
 import { registro, repositorioFalso } from './fixtures';
 
@@ -35,6 +40,19 @@ jest.mock('../../diario/aviso-de-apagado', () => {
     definirAvisoDeApagado: jest.fn(real.definirAvisoDeApagado),
   };
 });
+
+const comecarRascunho = (chave: string, continuacaoDe: string | null = null) =>
+  guardarRascunho(chave, {
+    rascunho: {
+      texto: 'a',
+      pilares: [],
+      emocoes: [],
+      escolha: false,
+      prazo_retorno: '7_dias',
+    },
+    continuacaoDe,
+    diarioEsperado: async () => null,
+  });
 
 const AGORA = new Date(2026, 10, 22, 12, 0);
 beforeEach(() => {
@@ -232,6 +250,48 @@ describe('Confirmação, ações', () => {
       'Escolha e retorno apagados.',
     );
   });
+
+  it('o retorno começado sai da memória com a escolha; os outros rascunhos ficam', async () => {
+    apagarTodosOsRascunhos();
+    ['e2', 'outra', 'novo'].forEach((chave) => comecarRascunho(chave));
+    const repositorio = repositorioFalso([escolhaComRetorno, retorno]);
+    repositorio.apagarRegistro.mockRejectedValueOnce(new Error('x'));
+    await abrir(repositorio, 'e2');
+    const apagar = () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Apagar escolha' }));
+    apagar();
+    await waitFor(() =>
+      expect(screen.getByText(/^Não foi possível apagar/)).toBeTruthy(),
+    );
+    expect(lerRascunho('e2')).toBeDefined();
+    apagar();
+    await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
+    expect(lerRascunho('e2')).toBeUndefined();
+    expect(lerRascunho('outra')).toBeDefined();
+    expect(lerRascunho('novo')).toBeDefined();
+  });
+
+  it.each([
+    ['a escolha apagada', 'e2', null],
+    ['o retorno apagado com ela', 'r', null],
+    ['outro registro', 'v', 'v'],
+  ])(
+    'o rascunho que continua %s fica; a ligação só vale com o anterior guardado',
+    async (_caso, anterior, ligacao) => {
+      apagarTodosOsRascunhos();
+      comecarRascunho('novo', anterior);
+      const repositorio = repositorioFalso(
+        [vivencia, escolhaComRetorno, retorno],
+        [],
+        (id) => [id, 'r'],
+      );
+      await abrir(repositorio, 'e2');
+      fireEvent.press(screen.getByRole('button', { name: 'Apagar escolha' }));
+      await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
+      expect(lerRascunho('novo')?.rascunho.texto).toBe('a');
+      expect(lerRascunho('novo')?.continuacaoDe).toBe(ligacao);
+    },
+  );
 
   it('escolha sem retorno: "Escolha apagada."', async () => {
     const repositorioComEscolhaEsperando = repositorioFalso([escolhaEsperando]);

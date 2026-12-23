@@ -195,7 +195,7 @@ describe('mudança de estado', () => {
       </>
     );
   }
-  const trilha = () => porNome('Chave').children[1] as HTMLElement;
+  const trilha = () => porNome('Chave').children[0] as HTMLElement;
   const botaoDaChave = () => trilha().children[0] as HTMLElement;
   // A cor como o navegador a escreve.
   const escrita = (cor: string) => {

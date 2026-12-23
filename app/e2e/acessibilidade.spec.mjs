@@ -159,31 +159,26 @@ for (const configuracao of configuracoes) {
         expect(botao('Escolher arquivo')).toBeVisible(),
       );
 
-      // Novo registro, com os seletores abertos, revisão e registro guardado.
+      // Novo registro: os três passos, com as partes abertas, e registro guardado.
       await pagina.goto('/meu-diario');
       await botao('Novo registro').click();
       await titulo('Novo registro');
       await pagina.getByRole('textbox').fill('Caminhei no intervalo.');
-      await conferir('novo registro');
-      await botao(/^Pilar e parte/).click();
+      await conferir('novo registro, Escrever');
+      await botao('Continuar').click();
       await expect(botao('Lazer')).toBeVisible();
-      await conferir('seletor de pilar');
+      await conferir('novo registro, Marcar');
       await botao('Lazer').click();
       const parte = pagina.getByRole('checkbox', { name: /^Descanso/ });
       await expect(parte).toBeVisible();
-      await conferir('seletor de partes');
+      await conferir('partes do pilar');
       await parte.click();
-      await conferir('seletor de partes marcada');
-      await botao('Confirmar').click();
-      await botao(/^Emoções/).click();
-      await expect(botao('Calma')).toBeVisible();
-      await conferir('seletor de emoções');
+      await conferir('partes do pilar, uma marcada');
       await botao('Calma').click();
-      await conferir('seletor de emoções marcada');
-      await botao('Confirmar').click();
+      await conferir('emoção marcada, com a intensidade');
       await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
       await pagina.getByRole('radio', { name: '7 dias' }).click();
-      await conferir('novo registro preenchido, escolha com prazo');
+      await conferir('Marcar preenchido, escolha com prazo');
       await botao('Revisar registro').click();
       await titulo('Revisar registro');
       await conferir('revisão');

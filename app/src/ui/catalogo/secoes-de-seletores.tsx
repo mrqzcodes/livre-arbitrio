@@ -21,18 +21,17 @@ export function SecaoDeSeletorDePilarEParte() {
   const { cores } = useTema();
   return (
     <Secao titulo="Seletor de pilar e parte">
-      <Painel>
-        <SeletorDePilarEParte valor={partes} aoMudar={definirPartes} />
-        <Text
-          style={{
-            color: cores.texto,
-            fontFamily: familiaDeFonte.semSerifa,
-            fontSize: tamanhoDeTexto.textoAuxiliar.celular,
-          }}
-        >
-          {selecaoDePilarValida(partes) ? 'Válida' : 'Inválida'}
-        </Text>
-      </Painel>
+      {/* Sem o Painel: o das partes tem a mesma cor e sumiria nele. */}
+      <SeletorDePilarEParte valor={partes} aoMudar={definirPartes} />
+      <Text
+        style={{
+          color: cores.texto,
+          fontFamily: familiaDeFonte.semSerifa,
+          fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+        }}
+      >
+        {selecaoDePilarValida(partes) ? 'Válida' : 'Inválida'}
+      </Text>
     </Secao>
   );
 }

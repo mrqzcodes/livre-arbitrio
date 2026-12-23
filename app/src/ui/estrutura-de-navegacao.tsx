@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { areaSegura } from './area-segura';
+import { cobreABarra } from './areas';
 import { BarraInferior } from './barra-inferior';
+import { useCaminhoDaArea } from './caminho-da-area';
 import { criarEstilosDoTema } from './estilos-do-tema';
+import { Folha, useAtrasDaFolha, type EstadoDaFolha } from './folha';
 import { ListaDeAreas } from './lista-de-areas';
 import { useLayoutDeCelular, useNoCliente } from './layout';
 import { Logo } from './logo';
@@ -40,10 +44,20 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-function MenuLateral({ children }: { children: ReactNode }) {
+type Props = { folha: EstadoDaFolha; children: ReactNode };
+
+// O Animated.View escreve style no HTML estático, e a CSP o recusa: lá, uma View.
+const telaQueEncolhe = (noCliente: boolean) =>
+  (noCliente ? Animated.View : View) as typeof Animated.View;
+
+// A folha do registro ocupa a área de conteúdo, e o menu continua ao lado e
+// responde (D-04, "Computador").
+function MenuLateral({ folha, children }: Props) {
   const estilos = useEstilos();
+  const atras = useAtrasDaFolha(folha, false);
+  const Tela = telaQueEncolhe(useNoCliente());
   return (
-    <View style={estilos.colunas}>
+    <View style={[areaSegura, estilos.colunas]}>
       <View style={estilos.lateral}>
         <ScrollView contentContainerStyle={estilos.conteudoDaLateral}>
           <View role="banner" style={estilos.logoDoMenu}>
@@ -53,42 +67,65 @@ function MenuLateral({ children }: { children: ReactNode }) {
           <ListaDeAreas />
         </ScrollView>
       </View>
-      <View role="main" style={estilos.principal}>
-        {children}
+      <View style={[estilos.principal, atras.fundo]}>
+        <Tela
+          // Fixo: na web o papel escolhe a tag, e trocá-la refaria a área inteira.
+          role="main"
+          aria-hidden={folha.aberta || undefined}
+          // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
+          {...({ inert: folha.aberta } as object)}
+          style={[estilos.conteudo, atras.tela]}
+        >
+          {children}
+        </Tela>
+        <Folha folha={folha} naJanela={false} />
       </View>
     </View>
   );
 }
 
 // Celular (redesenho, N1): sem cabeçalho nem logo; a barra inferior fica embaixo
-// do conteúdo, em todas as telas. No Novo registro e no registro ela fica até a
-// RD-06 trazer o X "Fechar" (decisão do Eli, 22/12/2026), sem área marcada.
-function Celular({ children }: { children: ReactNode }) {
+// do conteúdo. A folha do registro sobe por cima de tudo enquanto a tela encolhe
+// e a barra desce (F1). O registro aberto e as confirmações de apagar não têm
+// barra: cada uma tem a própria saída.
+function Celular({ folha, children }: Props) {
   const estilos = useEstilos();
+  const atras = useAtrasDaFolha(folha, true);
+  const caminho = useCaminhoDaArea();
   // A barra pinta pelo tema ativo e anima: entra depois da hidratação, como o
   // Botao (nada de atributo style no HTML estático).
   const noCliente = useNoCliente();
+  const Tela = telaQueEncolhe(noCliente);
   return (
-    <View style={estilos.raiz}>
-      <View role="main" style={estilos.conteudo}>
-        {children}
+    <View style={[estilos.raiz, atras.fundo]}>
+      <View style={areaSegura}>
+        <Tela
+          role="main"
+          aria-hidden={folha.aberta || undefined}
+          {...({ inert: folha.aberta } as object)}
+          style={[estilos.conteudo, atras.tela]}
+        >
+          {children}
+        </Tela>
+        {noCliente && !cobreABarra(caminho) ? (
+          <Animated.View
+            testID="barra-inferior"
+            aria-hidden={folha.aberta || undefined}
+            {...({ inert: folha.aberta } as object)}
+            style={atras.barra}
+          >
+            <BarraInferior />
+          </Animated.View>
+        ) : null}
       </View>
-      {noCliente ? <BarraInferior /> : null}
+      <Folha folha={folha} naJanela />
     </View>
   );
 }
 
 // Computador: menu lateral de cerca de um quinto da largura. Celular: barra
 // inferior. Quem rola é a tela (TrocaDeArea).
-export function EstruturaDeNavegacao({ children }: { children: ReactNode }) {
+export function EstruturaDeNavegacao(props: Props) {
   const celular = useLayoutDeCelular();
-  return (
-    <View style={areaSegura}>
-      {celular ? (
-        <Celular>{children}</Celular>
-      ) : (
-        <MenuLateral>{children}</MenuLateral>
-      )}
-    </View>
-  );
+  return celular ? <Celular {...props} /> : <MenuLateral {...props} />;
 }

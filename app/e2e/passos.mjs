@@ -45,7 +45,7 @@ export async function segurarALeitura(pagina) {
     });
 }
 
-// Do Meu diário até a revisão: preenche o Novo registro com uma parte de
+// Do Meu diário até a revisão, pelos passos Escrever e Marcar: uma parte de
 // pilar, uma emoção e, se pedido, o prazo da escolha.
 // `registro.texto` pode ser vazio (anotação é opcional).
 export async function preencherRegistro(pagina, registro) {
@@ -53,15 +53,12 @@ export async function preencherRegistro(pagina, registro) {
   await pagina.getByRole('button', { name: 'Novo registro' }).click();
   await expect(
     pagina.getByRole('heading', { name: 'Novo registro', level: 1 }),
-  ).toBeVisible();
+  ).toBeAttached();
   if (texto) await pagina.getByRole('textbox').fill(texto);
-  await pagina.getByRole('button', { name: /^Pilar e parte/ }).click();
+  await pagina.getByRole('button', { name: 'Continuar', exact: true }).click();
   await pagina.getByRole('button', { name: pilar, exact: true }).click();
   await pagina.getByRole('checkbox', { name: new RegExp(`^${parte}`) }).click();
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
-  await pagina.getByRole('button', { name: /^Emoções/ }).click();
   await pagina.getByRole('button', { name: emocao, exact: true }).click();
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
   if (prazo) {
     await pagina.getByRole('switch', { name: 'É uma escolha' }).click();
     await pagina.getByRole('radio', { name: prazo }).click();

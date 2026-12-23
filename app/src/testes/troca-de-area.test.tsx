@@ -79,22 +79,6 @@ describe('troca de área no celular', () => {
     expect(titulo('Escolhas e retornos')).not.toBeNull();
     expect(titulo('Meu diário', true)).toBeNull();
   });
-
-  it('o Novo registro não desliza: a área sai na hora', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/evolucao' });
-    await fireEvent.press(
-      barra().getByRole('button', { name: 'Novo registro' }),
-    );
-    expect(titulo('Novo registro')).not.toBeNull();
-    expect(titulo('Evolução', true)).toBeNull();
-  });
-
-  it('sair do Novo registro pela barra também não desliza', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/novo-registro' });
-    await tocar('Escolhas');
-    expect(titulo('Escolhas e retornos')).not.toBeNull();
-    expect(titulo('Novo registro', true)).toBeNull();
-  });
 });
 
 describe('troca de área no computador', () => {

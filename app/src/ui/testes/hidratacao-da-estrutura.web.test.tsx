@@ -8,6 +8,7 @@ import {
 } from '../preferencia-de-tema';
 import { ProvedorDeTema } from '../tema';
 import { TituloDaArea } from '../titulo-da-area';
+import { folhaFechada } from './folha-fechada';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -55,7 +56,7 @@ function simularEsquema(esquema: 'light' | 'dark') {
 
 const tela = (
   <ProvedorDeTema>
-    <EstruturaDeNavegacao>
+    <EstruturaDeNavegacao folha={folhaFechada}>
       <TituloDaArea titulo="Pilares" />
     </EstruturaDeNavegacao>
   </ProvedorDeTema>

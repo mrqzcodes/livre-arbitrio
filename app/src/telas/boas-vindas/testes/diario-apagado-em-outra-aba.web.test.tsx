@@ -104,7 +104,11 @@ function Raiz({ filho = 'fluxo' }: { filho?: Filho }) {
       <div data-testid="conteudo">
         <PortaoDasBoasVindas repositorio={repositorio}>
           {filho === 'fluxo' ? (
-            <FluxoDoRegistro repositorio={fluxo} aoVoltarAoDiario={() => {}} />
+            <FluxoDoRegistro
+              repositorio={fluxo}
+              aoFechar={() => {}}
+              aoVoltarAoDiario={() => {}}
+            />
           ) : filho === 'retorno' ? (
             <FluxoDoRetorno id={idDoRegistro} repositorio={fluxoDoRetorno} />
           ) : (
@@ -125,7 +129,8 @@ function simularEsquema() {
     configurable: true,
     writable: true,
     value: (consulta: string) => ({
-      matches: consulta.includes('light'),
+      // "Reduzir movimento" ligado: os passos do registro trocam na hora.
+      matches: consulta.includes('light') || consulta.includes('reduce'),
       media: consulta,
       addListener: () => {},
       removeListener: () => {},

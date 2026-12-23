@@ -14,6 +14,12 @@ import { ProvedorDeTema } from '../../../ui/tema';
 import { montarRegistroAberto } from '../../registro-aberto/montar-registro-aberto';
 import { RegistroNaLinha } from '../../diario/registro-na-linha';
 import { registro } from '../../registro-aberto/testes/fixtures';
+import { rascunhoVazio } from '../../registro/fluxo-do-registro';
+import {
+  apagarTodosOsRascunhos,
+  guardarRascunho,
+  lerRascunho,
+} from '../../registro/rascunhos';
 import { repositorioEmMemoria } from '../../registro/testes/repositorio-em-memoria';
 import { FluxoDoRetorno } from '../fluxo-do-retorno';
 
@@ -48,7 +54,8 @@ function simularEsquema(esquema: 'light' | 'dark') {
     configurable: true,
     writable: true,
     value: (consulta: string) => ({
-      matches: consulta.includes(esquema),
+      // "Reduzir movimento" ligado: os passos trocam na hora.
+      matches: consulta.includes(esquema) || consulta.includes('reduce'),
       media: consulta,
       addListener: () => {},
       removeListener: () => {},
@@ -122,6 +129,7 @@ beforeEach(() => {
   mockReplace.mockClear();
   mockVoltar.mockClear();
   simularEsquema('light');
+  apagarTodosOsRascunhos();
   repo = montarRepo([novaEscolha()]);
   raiz = document.createElement('div');
   document.body.appendChild(raiz);
@@ -155,10 +163,11 @@ const botaoPorNome = (nome: string) =>
     (botao) =>
       botao.textContent === nome || botao.getAttribute('aria-label') === nome,
   );
-const campoPorRotulo = (rotulo: string) =>
-  Array.from(
-    document.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]'),
-  ).find((botao) => botao.textContent?.startsWith(rotulo));
+// Botão de um pilar, aberto ou fechado: fechado, o nome leva as partes.
+const pilar = (nome: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>('[aria-expanded]')).find(
+    (botao) => botao.textContent?.split(':')[0] === nome,
+  );
 const titulo = () => document.querySelector('[role="heading"][aria-level="1"]');
 const alertas = () =>
   Array.from(document.querySelectorAll('[role="alert"]')).map(
@@ -186,6 +195,15 @@ async function escrever(texto: string) {
   });
 }
 
+const irParaMarcar = async (texto = 'Deu certo.') => {
+  if (texto) await escrever(texto);
+  await tocar(botaoPorNome('Continuar'));
+};
+const irParaRevisar = async (texto?: string) => {
+  await irParaMarcar(texto);
+  await tocar(botaoPorNome('Revisar retorno'));
+};
+
 async function violacoes() {
   const resultado = await axe.run(document.body, {
     rules: {
@@ -209,8 +227,8 @@ const retornoEsperado = {
   emocoes: [{ emocao: 'calma', intensidade: 'media' }, { emocao: 'cansaco' }],
 };
 
-describe('tela Retorno', () => {
-  it('mostra Voltar, o título, a escolha de origem, a anotação vazia e a ajuda, nesta ordem', async () => {
+describe('passo Escrever do retorno', () => {
+  it('mostra a escolha de origem, o rótulo com a data dela, a anotação vazia e o contador, nesta ordem', async () => {
     await montar();
     expect(titulo()?.textContent).toBe('Retorno');
     const tudo = linhas();
@@ -218,31 +236,68 @@ describe('tela Retorno', () => {
       'Retorno',
       'Sua escolha de 22 de novembro',
       `“${textoDaEscolha}”`,
-      'Anotação (opcional)',
+      'Retorno da escolha de 22 de novembro (anotação opcional)',
       '0 / 5.000',
-      'Os pilares e as emoções vêm marcados da escolha. Você pode mudar.',
-      'Pilar e parte',
-      'Emoções',
-      'Intensidade (opcional)',
-      'Revisar retorno',
+      'Continuar',
     ].map((trecho) => tudo.indexOf(trecho));
     expect(ordem.every((posicao) => posicao >= 0)).toBe(true);
     expect([...ordem].sort((primeiro, segundo) => primeiro - segundo)).toEqual(
       ordem,
     );
-    expect(botaoPorNome('Voltar')).toBeDefined();
-    expect(document.querySelector('textarea')!.value).toBe('');
+    const area = document.querySelector('textarea')!;
+    expect(area.value).toBe('');
+    expect(area.getAttribute('aria-label')).toBe(
+      'Retorno da escolha de 22 de novembro (anotação opcional)',
+    );
+    expect(ativo()).toBe(area);
+    await escrever('Deu certo.');
+    expect(linhas()).toContain('10 / 5.000');
   });
 
-  it('vem com as partes, as emoções e as intensidades da escolha, sem "É uma escolha" nem prazo', async () => {
+  it('"Fechar" usa o histórico', async () => {
     await montar();
-    expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
-      'Trabalho · Carreira',
+    await tocar(botaoPorNome('Fechar'));
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Descartar" só aparece com texto: as marcações são da escolha. Apaga o rascunho e sai', async () => {
+    await montar();
+    expect(botaoPorNome('Descartar')).toBeUndefined();
+    await escrever('Deu certo.');
+    expect(lerRascunho(idDaEscolha)?.rascunho.texto).toBe('Deu certo.');
+    await tocar(botaoPorNome('Descartar'));
+    expect(lerRascunho(idDaEscolha)).toBeUndefined();
+    expect(mockVoltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('no limite, o leitor de tela é avisado, sem oferecer outro registro: o retorno é um só', async () => {
+    await montar();
+    // A região já está na tela, vazia: só assim a entrada do aviso é anunciada.
+    const regiao = document.querySelector('[role="status"]')!;
+    expect(regiao.textContent).toBe('');
+    await escrever('a'.repeat(5000));
+    expect(regiao.isConnected).toBe(true);
+    expect(regiao.textContent).toBe('5.000 / 5.000 caracteres');
+    expect(linhas()).not.toContain('próximo registro');
+    expect(botaoPorNome('Continuar em novo registro')).toBeUndefined();
+    expect(botaoPorNome('Continuar')).toBeDefined();
+    await escrever('a'.repeat(4999));
+    expect(regiao.textContent).toBe('');
+  });
+});
+
+describe('passo Marcar do retorno', () => {
+  it('vem com as partes, as emoções e as intensidades da escolha, com a ajuda, sem "É uma escolha" nem prazo', async () => {
+    await montar();
+    await irParaMarcar();
+    expect(titulo()?.textContent).toBe('Retorno');
+    expect(linhas()).toContain(
+      'Os pilares e as emoções vêm marcados da escolha. Você pode mudar.',
     );
-    expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
-      'Lazer · Descanso',
-    );
-    expect(campoPorRotulo('Emoções')?.textContent).toContain('Calma');
+    expect(pilar('Trabalho')?.textContent).toBe('Trabalho: Carreira');
+    expect(pilar('Lazer')?.textContent).toBe('Lazer: Descanso');
+    expect(botaoPorNome('Calma')?.getAttribute('aria-pressed')).toBe('true');
+    expect(botaoPorNome('Cansaço')?.getAttribute('aria-pressed')).toBe('true');
     const grupo = document.querySelector(
       '[aria-label="Intensidade de calma"]',
     )!;
@@ -256,56 +311,37 @@ describe('tela Retorno', () => {
     expect(document.querySelector('[role="radio"]')).toBeNull();
   });
 
-  it('"Voltar" usa o histórico', async () => {
+  it('sem pilar, mostra o erro do D-02 e não revisa', async () => {
     await montar();
-    await tocar(botaoPorNome('Voltar'));
-    expect(mockVoltar).toHaveBeenCalledTimes(1);
-  });
-
-  it('sem pilar ou sem emoção, mostra os erros do D-02 e não revisa', async () => {
-    await montar();
-    await tocar(campoPorRotulo('Pilar e parte'));
-    for (const nome of ['Trabalho', 'Lazer']) {
-      const pilar = botoes().find((botao) =>
-        botao.textContent?.startsWith(nome),
+    await irParaMarcar();
+    for (const [nome, parte] of [
+      ['Trabalho', 'Carreira'],
+      ['Lazer', 'Descanso'],
+    ] as const) {
+      await tocar(pilar(nome));
+      await tocar(
+        Array.from(
+          document.querySelectorAll<HTMLElement>('[role="checkbox"]'),
+        ).find((opcao) => opcao.textContent?.startsWith(parte)),
       );
-      if (pilar?.getAttribute('aria-expanded') !== 'true') await tocar(pilar);
-      for (const opcao of Array.from(
-        document.querySelectorAll<HTMLElement>('[role="checkbox"]'),
-      ).filter(
-        (opcaoMarcada) => opcaoMarcada.getAttribute('aria-checked') === 'true',
-      ))
-        await tocar(opcao);
     }
-    await tocar(botaoPorNome('Confirmar'));
     await tocar(botaoPorNome('Revisar retorno'));
     expect(titulo()?.textContent).toBe('Retorno');
-    expect(linhas()).toContain('Escolha ao menos um pilar.');
-  });
-
-  it('anotação com o contador', async () => {
-    await montar();
-    await escrever('Deu certo.');
-    expect(linhas()).toContain('10 / 5.000');
+    expect(alertas()).toEqual(['Escolha ao menos um pilar.']);
   });
 });
 
 describe('Revisar retorno', () => {
-  const revisar = async () => {
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
-  };
-
   it('mostra o título, a data da escolha, a anotação, as partes, as emoções e o aviso', async () => {
     await montar();
-    await revisar();
+    await irParaRevisar();
     expect(titulo()?.textContent).toBe('Revisar retorno');
     expect(ativo()).toBe(titulo());
     const tudo = linhas();
     expect(tudo).toContain('Retorno da escolha de 22 de novembro');
     expect(tudo).toContain('Deu certo.');
     expect(tudo).toContain('Trabalho · Carreira');
-    expect(tudo).toContain('Calma · Média');
+    expect(tudo).toContain('Calma (média), Cansaço');
     expect(tudo).toContain(
       'Depois de guardar, o registro pode ser consultado ou apagado, mas não pode ser editado.',
     );
@@ -313,27 +349,24 @@ describe('Revisar retorno', () => {
     expect(document.querySelector('textarea, input')).toBeNull();
   });
 
-  it('"Voltar ao retorno" volta sem perder nada, quantas vezes for', async () => {
+  it('a seta volta aos passos sem perder nada, quantas vezes for', async () => {
     await montar();
+    await irParaRevisar();
     for (let contador = 0; contador < 2; contador += 1) {
-      if (contador === 0) await escrever('Deu certo.');
-      await tocar(botaoPorNome('Revisar retorno'));
-      await tocar(botaoPorNome('Voltar ao retorno'));
+      await tocar(botaoPorNome('Voltar'));
       expect(titulo()?.textContent).toBe('Retorno');
-      expect(ativo()).toBe(titulo());
+      expect(pilar('Lazer')?.textContent).toBe('Lazer: Descanso');
+      await tocar(botaoPorNome('Voltar'));
       expect(document.querySelector('textarea')!.value).toBe('Deu certo.');
-      expect(campoPorRotulo('Pilar e parte')?.textContent).toContain(
-        'Lazer · Descanso',
-      );
-      expect(campoPorRotulo('Emoções')?.textContent).toContain('Cansaço');
+      await irParaRevisar('');
+      expect(titulo()?.textContent).toBe('Revisar retorno');
     }
   });
 });
 
 describe('Guardar para sempre e Retorno guardado', () => {
   const guardar = async () => {
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     await tocar(botaoPorNome('Guardar para sempre'));
   };
 
@@ -378,8 +411,7 @@ describe('Guardar para sempre e Retorno guardado', () => {
 
   it('dois toques em "Guardar para sempre" gravam um retorno só', async () => {
     await montar();
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     const original = (
       memoria.guardarRegistro as jest.Mock
     ).getMockImplementation()!;
@@ -407,8 +439,7 @@ describe('Guardar para sempre e Retorno guardado', () => {
         jest.spyOn(console, nomeDoMetodo).mockImplementation(() => {}),
     );
     await montar();
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
       new Error('retorno invalido'),
     );
@@ -433,8 +464,7 @@ describe('Guardar para sempre e Retorno guardado', () => {
   it('o rascunho não vai para URL nem para o armazenamento do navegador', async () => {
     const antes = window.location.href;
     await montar();
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     expect(window.location.href).toBe(antes);
     expect(window.history.state).toBeNull();
     expect(localStorage.length).toBe(0);
@@ -443,10 +473,9 @@ describe('Guardar para sempre e Retorno guardado', () => {
 });
 
 describe('voltar com a gravação pendente e o alerta de falha', () => {
-  it('Guardar pendente, "Voltar ao retorno", "Revisar retorno" e Guardar gravam um retorno só', async () => {
+  it('Guardar pendente, a seta de voltar, "Revisar retorno" e Guardar gravam um retorno só', async () => {
     await montar();
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     const original = (
       memoria.guardarRegistro as jest.Mock
     ).getMockImplementation()!;
@@ -460,7 +489,7 @@ describe('voltar com a gravação pendente e o alerta de falha', () => {
       },
     );
     await tocar(botaoPorNome('Guardar para sempre'));
-    await tocar(botaoPorNome('Voltar ao retorno'));
+    await tocar(botaoPorNome('Voltar'));
     await tocar(botaoPorNome('Revisar retorno'));
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(memoria.guardarRegistro).toHaveBeenCalledTimes(1);
@@ -470,16 +499,15 @@ describe('voltar com a gravação pendente e o alerta de falha', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('o alerta de falha não volta ao revisar de novo depois de voltar ao retorno', async () => {
+  it('o alerta de falha não volta ao revisar de novo depois de voltar um passo', async () => {
     await montar();
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
       new Error('x'),
     );
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(alertas()).toEqual([mensagemDeFalha]);
-    await tocar(botaoPorNome('Voltar ao retorno'));
+    await tocar(botaoPorNome('Voltar'));
     await tocar(botaoPorNome('Revisar retorno'));
     expect(titulo()?.textContent).toBe('Revisar retorno');
     expect(alertas()).toEqual([]);
@@ -489,8 +517,7 @@ describe('voltar com a gravação pendente e o alerta de falha', () => {
 describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
   it('a escolha vira com_retorno, o registro aberto liga os dois e a linha do tempo mostra o retorno', async () => {
     await montar();
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     await tocar(botaoPorNome('Guardar para sempre'));
     expect(titulo()?.textContent).toBe('Retorno guardado');
     expect(mockReplace).not.toHaveBeenCalled();
@@ -545,12 +572,10 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
   });
 });
 
-describe('semEscolha no formulário', () => {
-  it('sem "É uma escolha" nem prazo, e o rascunho entregue vai como retorno sem prazo', async () => {
+describe('o que é gravado', () => {
+  it('vai como retorno, sem prazo', async () => {
     await montar();
-    expect(document.querySelector('[role="switch"]')).toBeNull();
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     await tocar(botaoPorNome('Guardar para sempre'));
     const chamada = (memoria.guardarRegistro as jest.Mock).mock.calls[0][0];
     expect(chamada.tipo).toBe('retorno');
@@ -565,6 +590,13 @@ describe('escolha que não aceita retorno', () => {
     expect(mockReplace).toHaveBeenCalledWith('/meu-diario');
     expect(linhas()).toBe('');
   };
+
+  const comecarRascunho = () =>
+    guardarRascunho(idDaEscolha, {
+      rascunho: { ...rascunhoVazio, texto: 'Deu certo.' },
+      continuacaoDe: null,
+      diarioEsperado: async () => null,
+    });
 
   it('id inválido', () => semConteudo(null));
   it('id que não existe', () =>
@@ -601,7 +633,21 @@ describe('escolha que não aceita retorno', () => {
       [novaEscolha()],
       [{ escolha_id: idDaEscolha, agora_nao: false, pedido_apagado: true }],
     );
+    comecarRascunho();
     await semConteudo(idDaEscolha);
+    expect(lerRascunho(idDaEscolha)).toBeUndefined();
+  });
+  it('escolha apagada em outra aba: o rascunho do retorno sai da memória', async () => {
+    repo = montarRepo([]);
+    comecarRascunho();
+    await semConteudo(idDaEscolha);
+    expect(lerRascunho(idDaEscolha)).toBeUndefined();
+  });
+  it('falha de leitura: volta a Meu diário e o rascunho fica', async () => {
+    repo.listarRegistros = () => Promise.reject(new Error('x'));
+    comecarRascunho();
+    await semConteudo(idDaEscolha);
+    expect(lerRascunho(idDaEscolha)?.rascunho.texto).toBe('Deu certo.');
   });
 });
 
@@ -623,8 +669,7 @@ describe('antes do prazo e em outro ano', () => {
     repo = montarRepo([novaEscolha({ quando: [2025, 11, 22, 9, 0] })]);
     await montar();
     expect(linhas()).toContain('Sua escolha de 22 de novembro de 2025');
-    await escrever('x');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar('x');
     expect(linhas()).toContain('Retorno da escolha de 22 de novembro de 2025');
   });
 });
@@ -636,6 +681,8 @@ describe('celular e computador', () => {
       mockLargura.mockReturnValue(largura);
       await montar();
       expect(titulo()?.textContent).toBe('Retorno');
+      expect(botaoPorNome('Continuar')).toBeDefined();
+      await irParaMarcar();
       expect(botaoPorNome('Revisar retorno')).toBeDefined();
     },
   );
@@ -644,10 +691,13 @@ describe('celular e computador', () => {
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   beforeEach(() => simularEsquema(esquema));
 
-  it('formulário, revisão com alerta e retorno guardado', async () => {
+  it('os passos, a revisão com alerta e retorno guardado', async () => {
     await montar();
     expect(await violacoes()).toEqual([]);
-    await escrever('Deu certo.');
+    await escrever('a'.repeat(5000));
+    expect(await violacoes()).toEqual([]);
+    await irParaMarcar();
+    expect(await violacoes()).toEqual([]);
     await tocar(botaoPorNome('Revisar retorno'));
     expect(await violacoes()).toEqual([]);
     (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
@@ -664,8 +714,7 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
 
 describe('diário apagado em outra aba (PD-06)', () => {
   const guardar = async () => {
-    await escrever('Deu certo.');
-    await tocar(botaoPorNome('Revisar retorno'));
+    await irParaRevisar();
     await tocar(botaoPorNome('Guardar para sempre'));
   };
 

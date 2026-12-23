@@ -9,14 +9,14 @@ import * as ReactNative from 'react-native';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
-import type { NomeDoTema } from '../../../ui/tokens';
+import { cores, type NomeDoTema } from '../../../ui/tokens';
 import { registroEm } from '../../diario/testes/fixtures';
 import {
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
 import { celulasDoMes, mesVizinho, rotuloDoMes } from '../mes';
-import { TelaCalendario } from '../tela-calendario';
+import { TelaDoDiario } from '../../diario/tela-do-diario';
 
 let mockCelular = true;
 jest.mock('../../../ui/layout', () => ({
@@ -24,8 +24,7 @@ jest.mock('../../../ui/layout', () => ({
   useLayoutDeCelular: () => mockCelular,
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
-  usePathname: () => '/meu-diario/calendario',
+  useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }),
   Link: ({ children, href }: { children: never; href: unknown }) =>
     jest.requireActual('react').cloneElement(children, { href }),
 }));
@@ -72,7 +71,12 @@ async function montar(
     .mockReturnValue({ width: largura, height: 800, scale: 1, fontScale: 1 });
   await render(
     <ProvedorDeTema>
-      <TelaCalendario fonte={fonteCom(registros)} hoje={dataDeHoje} />
+      <TelaDoDiario
+        vista="calendario"
+        origem="/meu-diario/calendario"
+        fonte={fonteCom(registros)}
+        hoje={dataDeHoje}
+      />
     </ProvedorDeTema>,
   );
 }
@@ -219,7 +223,7 @@ describe('detalhe do dia', () => {
     expect(
       ReactNative.StyleSheet.flatten(
         screen.getByTestId('pagina-do-calendario').props.style,
-      ).flexDirection,
+      )?.flexDirection,
     ).toBeUndefined();
   });
 });
@@ -235,11 +239,11 @@ describe('layout', () => {
         screen.getByTestId('pagina-do-calendario').props.style,
       );
     await montar(registrosDoDia20);
-    expect(pagina().flexDirection).toBeUndefined();
+    expect(pagina()?.flexDirection).toBeUndefined();
     await cleanup();
     mockCelular = false;
     await montar(registrosDoDia20);
-    expect(pagina().flexDirection).toBe('row');
+    expect(pagina()?.flexDirection).toBe('row');
   });
 });
 
@@ -249,6 +253,31 @@ describe('temas', () => {
     expect(screen.getByText('Novembro de 2026')).toBeTruthy();
     expect(screen.getByText('Dias com registro')).toBeTruthy();
   });
+
+  // Redesenho: fundo do protótipo e contorno do guia (p. 12).
+  it.each(['claro', 'escuro'] as const)(
+    'o dia escolhido tem fundo e contorno próprios no tema %s',
+    async (tema) => {
+      await montar(registrosDoDia20, tema);
+      const estiloDoDia = (nome: string | RegExp) =>
+        ReactNative.StyleSheet.flatten(
+          (
+            screen.getByRole('button', { name: nome })
+              .children[0] as unknown as {
+              props: { style: object };
+            }
+          ).props.style,
+        ) as { backgroundColor?: string; borderColor?: string };
+      expect(estiloDoDia(/^20 de novembro/)).toMatchObject({
+        backgroundColor: cores[tema].navegacaoAtual,
+        borderColor: cores[tema].anelDoDiaSelecionado,
+      });
+      expect(estiloDoDia('19 de novembro')).toMatchObject({
+        borderColor: 'transparent',
+      });
+      expect(estiloDoDia('19 de novembro').backgroundColor).toBeUndefined();
+    },
+  );
 });
 
 describe('título do dia e aviso de apagado', () => {

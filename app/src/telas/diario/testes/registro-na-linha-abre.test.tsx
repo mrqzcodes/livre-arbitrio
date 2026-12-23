@@ -6,7 +6,7 @@ import {
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../aviso-de-apagado';
-import { RegistroNaLinha } from '../registro-na-linha';
+import { RegistroNaLinha, trechoDoRegistro } from '../registro-na-linha';
 import { guardarPosicaoDaLista, posicaoDaLista } from '../posicao-da-lista';
 import { registroEm } from './fixtures';
 
@@ -29,7 +29,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('linha da linha do tempo', () => {
+describe('registro na lista', () => {
   it('é um link para o registro, só com o id e a origem na rota', async () => {
     const dados = registroEm(2026, 11, 20, 9, 20, {
       id: 'abc',
@@ -37,11 +37,7 @@ describe('linha da linha do tempo', () => {
     });
     await render(
       <ProvedorDeTema>
-        <RegistroNaLinha
-          dados={dados}
-          celular
-          origem="/meu-diario/linha-do-tempo"
-        />
+        <RegistroNaLinha dados={dados} origem="/meu-diario/linha-do-tempo" />
       </ProvedorDeTema>,
     );
     const link = screen.getByRole('link');
@@ -61,11 +57,13 @@ describe('linha da linha do tempo', () => {
     });
     await render(
       <ProvedorDeTema>
-        <RegistroNaLinha dados={dados} celular origem="/meu-diario" />
+        <RegistroNaLinha dados={dados} origem="/meu-diario" />
       </ProvedorDeTema>,
     );
     expect(
-      screen.getByRole('link', { name: 'Escolha · 09h20. Decidi caminhar.' }),
+      screen.getByRole('link', {
+        name: 'Escolha · 09h20. Decidi caminhar. Descanso · Calma.',
+      }),
     ).toBeTruthy();
   });
 
@@ -73,12 +71,12 @@ describe('linha da linha do tempo', () => {
     const dados = registroEm(2026, 11, 20, 9, 20, { id: 'abc', texto: '' });
     await render(
       <ProvedorDeTema>
-        <RegistroNaLinha dados={dados} celular origem="/meu-diario" />
+        <RegistroNaLinha dados={dados} origem="/meu-diario" />
       </ProvedorDeTema>,
     );
     expect(
       screen.getByRole('link', {
-        name: 'Vivência · 09h20. Nenhuma anotação feita no registro',
+        name: 'Vivência · 09h20. Nenhuma anotação feita no registro. Descanso · Calma.',
       }),
     ).toBeTruthy();
   });
@@ -110,5 +108,23 @@ describe('posição da lista', () => {
     expect(posicaoDaLista('/meu-diario/calendario')).toBe(0);
     guardarPosicaoDaLista('/meu-diario/calendario', 420);
     expect(posicaoDaLista('/meu-diario/calendario')).toBe(420);
+  });
+});
+
+describe('trecho do registro', () => {
+  const palavras = 'Uma tarde de caminhada longa. '.repeat(10);
+
+  it('texto que cabe fica inteiro; o que passa é cortado entre palavras', () => {
+    expect(trechoDoRegistro('Texto curto.')).toBe('Texto curto.');
+    const noLimite = palavras.slice(0, 150);
+    expect(trechoDoRegistro(noLimite)).toBe(noLimite);
+    const trecho = trechoDoRegistro(palavras);
+    expect(trecho.length).toBeLessThanOrEqual(151);
+    expect(trecho).toMatch(/\S…$/);
+    expect(palavras.startsWith(`${trecho.slice(0, -1)} `)).toBe(true);
+  });
+
+  it('uma palavra só, maior que o limite, é cortada nela mesma', () => {
+    expect(trechoDoRegistro('a'.repeat(400))).toBe(`${'a'.repeat(151)}…`);
   });
 });

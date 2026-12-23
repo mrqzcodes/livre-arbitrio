@@ -80,7 +80,7 @@ describe('bateria sem valor no web', () => {
     },
   );
 
-  it.each(['grande', 'cartao', 'medio'] as const)(
+  it.each(['grande', 'topo', 'medio'] as const)(
     '%s: reflexo oculto para leitor de tela, com e sem valor (decisão 16)',
     async (tamanho) => {
       const raiz = await montar(

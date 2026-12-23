@@ -7,7 +7,7 @@ import {
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../aviso-de-apagado';
-import { TelaLinhaDoTempo } from '../tela-linha-do-tempo';
+import { TelaDoDiario } from '../tela-do-diario';
 import { registroEm } from './fixtures';
 
 (
@@ -16,7 +16,6 @@ import { registroEm } from './fixtures';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => {} }),
-  usePathname: () => '/meu-diario/linha-do-tempo',
   Link: ({ children }: { children: unknown }) => children,
 }));
 jest.mock('../../../dados/repositorio-do-app', () => ({
@@ -52,7 +51,11 @@ async function montar() {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <TelaLinhaDoTempo fonte={fonte} />
+        <TelaDoDiario
+          vista="lista"
+          origem="/meu-diario/linha-do-tempo"
+          fonte={fonte}
+        />
       </ProvedorDeTema>,
     );
   });

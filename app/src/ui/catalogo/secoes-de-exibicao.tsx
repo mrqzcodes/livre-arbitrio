@@ -103,10 +103,10 @@ export function SecaoDeBateria() {
           <Bateria tipo="pesado" percentual={15} tamanho="medio" />
         </View>
       </Linha>
-      <Linha legenda="cartão, onda contínua">
+      <Linha legenda="topo, onda contínua">
         <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
-          <Bateria tipo="leve" percentual={62} tamanho="cartao" />
-          <Bateria tipo="pesado" percentual={38} tamanho="cartao" />
+          <Bateria tipo="leve" percentual={62} tamanho="topo" />
+          <Bateria tipo="pesado" percentual={38} tamanho="topo" />
         </View>
       </Linha>
       <Linha legenda="vitrine (grande), 0%, 1% e 100%">
@@ -121,16 +121,16 @@ export function SecaoDeBateria() {
           <Bateria tipo="pesado" percentual={0} tamanho="grande" />
         </View>
       </Linha>
-      <Linha legenda="cartão, 0%, 1% e 100%">
+      <Linha legenda="topo, 0%, 1% e 100%">
         <View
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p32 }}
         >
-          <Bateria tipo="leve" percentual={0} tamanho="cartao" />
-          <Bateria tipo="pesado" percentual={100} tamanho="cartao" />
-          <Bateria tipo="leve" percentual={1} tamanho="cartao" />
-          <Bateria tipo="pesado" percentual={99} tamanho="cartao" />
-          <Bateria tipo="leve" percentual={100} tamanho="cartao" />
-          <Bateria tipo="pesado" percentual={0} tamanho="cartao" />
+          <Bateria tipo="leve" percentual={0} tamanho="topo" />
+          <Bateria tipo="pesado" percentual={100} tamanho="topo" />
+          <Bateria tipo="leve" percentual={1} tamanho="topo" />
+          <Bateria tipo="pesado" percentual={99} tamanho="topo" />
+          <Bateria tipo="leve" percentual={100} tamanho="topo" />
+          <Bateria tipo="pesado" percentual={0} tamanho="topo" />
         </View>
       </Linha>
       <Linha legenda="médio, sem valor (percentual null)">
@@ -139,10 +139,10 @@ export function SecaoDeBateria() {
           <Bateria tipo="pesado" percentual={null} tamanho="medio" />
         </View>
       </Linha>
-      <Linha legenda="cartão, sem valor (percentual null)">
+      <Linha legenda="topo, sem valor (percentual null)">
         <View style={{ flexDirection: 'row', gap: espaco.p32 }}>
-          <Bateria tipo="leve" percentual={null} tamanho="cartao" />
-          <Bateria tipo="pesado" percentual={null} tamanho="cartao" />
+          <Bateria tipo="leve" percentual={null} tamanho="topo" />
+          <Bateria tipo="pesado" percentual={null} tamanho="topo" />
         </View>
       </Linha>
       <Linha legenda="compacto, onda contínua">

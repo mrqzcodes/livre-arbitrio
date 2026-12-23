@@ -1,7 +1,7 @@
 import {
   ordenarEmocoes,
   ordenarPilares,
-  pilarDoIcone,
+  percentuaisExibidos,
   type TipoRegistro,
 } from '@livre-arbitrio/dominio';
 import { Link } from 'expo-router';
@@ -15,30 +15,28 @@ import {
 } from 'react-native';
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import { Etiqueta } from '../../ui/etiqueta';
-import { Icone } from '../../ui/icone';
 import {
   estiloDeFoco,
   registroSobOMouse,
   useInteracao,
 } from '../../ui/interacao';
-import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
 import {
+  diario,
   espaco,
+  estadoDeInteracao,
   familiaDeFonte,
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
 import {
+  nomeDaParte,
   rotuloDaEmocao,
-  rotuloDaParte,
   textoSemAnotacao,
 } from '../registro/tela-revisar-registro';
+import { emFrases } from '../registro-aberto/formatar';
 import { hrefDoRegistro } from '../registro-aberto/rotas';
-import { horario } from './agrupar';
-
-export const linhasDaAnotacao = 3;
+import { diaNaMargem, horario } from './agrupar';
 
 const nomesDoTipo: Record<TipoRegistro, string> = {
   vivencia: 'Vivência',
@@ -46,127 +44,195 @@ const nomesDoTipo: Record<TipoRegistro, string> = {
   retorno: 'Retorno',
 };
 
+const medidas = diario.registro;
+
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
-    linha: {
-      flexDirection: 'row',
+    linha: { paddingHorizontal: espaco.p16 },
+    dia: {
+      position: 'absolute',
+      top: medidas.respiroDoDia,
+      left: espaco.p16,
+      width: medidas.larguraDoDia,
       alignItems: 'center',
-      gap: espaco.p12,
-      paddingVertical: espaco.p12,
-      paddingHorizontal: espaco.p4,
-      borderBottomWidth: 1,
-      borderBottomColor: paleta.linha,
     },
-    divisoria: {
-      alignSelf: 'stretch',
-      width: 1,
-      backgroundColor: paleta.linha,
-    },
-    corpo: { flex: 1, minWidth: 0, gap: espaco.p8 },
-    corpoNoComputador: { flexDirection: 'row', alignItems: 'center' },
-    texto: { flex: 1, minWidth: 0, gap: espaco.p4 },
-    descricao: {
+    numeroDoDia: {
       color: paleta.texto,
       fontFamily: familiaDeFonte.serifada,
-      fontSize: tamanhoDeTexto.texto.celular,
-      fontWeight: '700',
+      fontSize: medidas.dia,
+      lineHeight: medidas.dia,
+      fontWeight: '600',
     },
-    descricaoNoComputador: { fontSize: tamanhoDeTexto.texto.computador },
-    semAnotacao: {
-      color: paleta.textoDeApoio,
-      fontFamily: familiaDeFonte.semSerifa,
-      fontWeight: '400',
-    },
-    meta: {
+    diaDaSemana: {
       color: paleta.textoDeApoio,
       fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+      lineHeight: tamanhoDeTexto.textoAuxiliar.celular,
     },
-    metaNoComputador: { fontSize: tamanhoDeTexto.textoAuxiliar.computador },
-    etiquetas: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 },
-    etiquetasNoComputador: { flexShrink: 1, justifyContent: 'flex-end' },
+    link: {
+      flexDirection: 'row',
+      columnGap: medidas.entreColunas,
+      // A margem do dia fica dentro da área de toque.
+      paddingLeft: medidas.larguraDoDia + medidas.entreColunas,
+    },
+    filete: {
+      width: medidas.filete,
+      rowGap: medidas.vaoDoFilete,
+      paddingVertical: medidas.respiroDoFilete,
+    },
+    trechoDoFilete: { flexBasis: 0, borderRadius: medidas.raioDoFilete },
+    corpo: {
+      flex: 1,
+      minWidth: 0,
+      rowGap: espaco.p4,
+      paddingTop: medidas.respiroDeCima,
+      paddingBottom: medidas.respiroDeBaixo,
+      borderBottomWidth: 1,
+      borderBottomColor: paleta.linha,
+    },
+    texto: {
+      color: paleta.texto,
+      fontFamily: familiaDeFonte.serifada,
+      fontSize: medidas.texto,
+      lineHeight: medidas.alturaDeLinha,
+    },
+    semAnotacao: {
+      color: paleta.textoDeApoio,
+      fontFamily: familiaDeFonte.semSerifa,
+      fontSize: medidas.semAnotacao,
+    },
+    apoio: {
+      color: paleta.textoDeApoio,
+      fontFamily: familiaDeFonte.semSerifa,
+      fontSize: medidas.apoio,
+    },
   }),
 );
 
-type PropsDoCorpo = PressableProps & {
-  dados: RegistroCompleto;
-  celular: boolean;
-};
-type Props = { dados: RegistroCompleto; celular: boolean; origem: string };
+/** O começo do texto, cortado entre palavras quando passa do que cabe. */
+export function trechoDoRegistro(texto: string): string {
+  if (texto.length <= medidas.letrasDoTrecho) return texto;
+  const comeco = texto.slice(0, medidas.letrasDoTrecho + 1);
+  const ultimoEspaco = comeco.search(/\s\S*$/);
+  return `${(ultimoEspaco > 0 ? comeco.slice(0, ultimoEspaco) : comeco).trimEnd()}…`;
+}
 
-// Uma linha da linha do tempo (guia, p. 11 e 19): ícone do primeiro pilar, a
-// anotação, horário e tipo, e as etiquetas (partes e emoções), com a seta que
-// abre o registro (MD-02). Só mostra: não há edição. A descrição da IA é da 1b; aqui a descrição é a anotação.
-function CorpoDaLinha({ dados, celular, ...resto }: PropsDoCorpo) {
+// O peso do registro, Leve em cima e Pesado embaixo. Só imagem, como no
+// protótipo: o peso é lido no registro aberto.
+function Filete({ pesoFinal }: { pesoFinal: number | null | undefined }) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, sobre, eventos } = useInteracao();
-  const { registro, pilares, emocoes } = dados;
+  const peso = percentuaisExibidos(pesoFinal ?? null);
+  return (
+    <View aria-hidden testID="filete-do-peso" style={estilos.filete}>
+      {peso?.leve ? (
+        <View
+          style={[
+            estilos.trechoDoFilete,
+            { flexGrow: peso.leve, backgroundColor: cores.liquidoLeve },
+          ]}
+        />
+      ) : null}
+      {peso?.pesado ? (
+        <View
+          style={[
+            estilos.trechoDoFilete,
+            { flexGrow: peso.pesado, backgroundColor: cores.liquidoPesado },
+          ]}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+type PropsDoLink = PressableProps & { dados: RegistroCompleto };
+
+function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
+  const estilos = useEstilos();
+  const { cores } = useTema();
+  const { focado, pressionado, sobre, eventos } = useInteracao();
+  const { registro } = dados;
   const texto = (registro.texto ?? '').trim();
-  const pilar = pilarDoIcone(pilares);
-  const etiquetas = [
-    ...ordenarPilares(pilares).map((marcacao) => ({
-      chave: `p-${marcacao.pilar}/${marcacao.parte}`,
-      rotulo: rotuloDaParte(marcacao.pilar, marcacao.parte),
-    })),
-    ...ordenarEmocoes(emocoes).map((marcacaoDaEmocao) => ({
-      chave: `e-${marcacaoDaEmocao.emocao}`,
-      rotulo: rotuloDaEmocao(marcacaoDaEmocao.emocao),
-    })),
-  ];
+  const partes = ordenarPilares(dados.pilares).map(({ pilar, parte }) =>
+    nomeDaParte(pilar, parte),
+  );
+  const emocoes = ordenarEmocoes(dados.emocoes).map(({ emocao }) =>
+    rotuloDaEmocao(emocao),
+  );
+  const apoio = [partes.join(', '), emocoes.join(', ')]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Pressable
       role="link"
-      // O nome começa por "Tipo · hora", como o cartão ligado, e segue com a
-      // anotação inteira (ou a frase de sem anotação).
-      accessibilityLabel={`${nomesDoTipo[registro.tipo]} · ${horario(registro.criado_em)}. ${texto === '' ? textoSemAnotacao : texto}`}
+      // O nome começa por "Tipo · hora", que só o leitor de tela recebe, e segue
+      // com o conteúdo visível na ordem da tela, a anotação inteira (WCAG 2.5.3).
+      accessibilityLabel={emFrases(
+        [
+          `${nomesDoTipo[registro.tipo]} · ${horario(registro.criado_em)}`,
+          texto === '' ? textoSemAnotacao : texto,
+          apoio,
+        ].filter(Boolean),
+      )}
       {...resto}
       {...eventos}
-      style={[estilos.linha, estiloDeFoco(cores, focado)]}
+      style={[
+        estilos.link,
+        pressionado && { opacity: estadoDeInteracao.opacidadePressionado },
+        estiloDeFoco(cores, focado),
+      ]}
     >
-      <Icone
-        nome={(pilar && iconeDoPilar[pilar]) || 'pilares'}
-        cor={cores.texto}
-        tamanho={24}
-      />
-      <View aria-hidden style={estilos.divisoria} />
-      <View style={[estilos.corpo, !celular && estilos.corpoNoComputador]}>
-        <View style={estilos.texto}>
-          <Text
-            // Corte em 3 linhas com reticências (decisão do Eli, #30). O texto
-            // inteiro continua no DOM/na árvore: o leitor de tela lê tudo.
-            numberOfLines={linhasDaAnotacao}
-            style={[
-              estilos.descricao,
-              !celular && estilos.descricaoNoComputador,
-              texto === '' && estilos.semAnotacao,
-              sobre && registroSobOMouse,
-            ]}
-          >
-            {texto === '' ? textoSemAnotacao : texto}
-          </Text>
-          <Text style={[estilos.meta, !celular && estilos.metaNoComputador]}>
-            {`${horario(registro.criado_em)} · ${nomesDoTipo[registro.tipo]}`}
-          </Text>
-        </View>
-        <View
-          style={[estilos.etiquetas, !celular && estilos.etiquetasNoComputador]}
+      <Filete pesoFinal={registro.peso_final} />
+      <View style={estilos.corpo}>
+        <Text
+          numberOfLines={medidas.linhas}
+          style={[
+            estilos.texto,
+            texto === '' && estilos.semAnotacao,
+            sobre && registroSobOMouse,
+          ]}
         >
-          {etiquetas.map((etiqueta) => (
-            <Etiqueta key={etiqueta.chave} rotulo={etiqueta.rotulo} />
-          ))}
-        </View>
+          {texto === '' ? textoSemAnotacao : trechoDoRegistro(texto)}
+        </Text>
+        <Text style={estilos.apoio}>{apoio}</Text>
       </View>
-      <Icone nome="setaParaDireita" cor={cores.texto} tamanho={20} />
     </Pressable>
   );
 }
 
-function RegistroNaLinhaBruto({ dados, celular, origem }: Props) {
+type Props = {
+  dados: RegistroCompleto;
+  origem: string;
+  // Título do dia para o leitor de tela, no primeiro registro de cada dia da
+  // lista. Nos outros, o dia da margem é só repetição visual.
+  rotuloDoDia?: string;
+};
+
+// Um registro na lista (redesenho, V2): o dia na margem, o filete com o peso, o
+// texto em serifa e, embaixo, as partes e as emoções. Só mostra: não há edição.
+function RegistroNaLinhaBruto({ dados, origem, rotuloDoDia }: Props) {
+  const estilos = useEstilos();
+  const { numero, semana } = diaNaMargem(dados.registro.dia_local);
   return (
-    <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} asChild>
-      <CorpoDaLinha dados={dados} celular={celular} />
-    </Link>
+    <View style={estilos.linha}>
+      <View
+        {...(rotuloDoDia
+          ? {
+              accessible: true,
+              role: 'heading' as const,
+              'aria-level': 2,
+              'aria-label': rotuloDoDia,
+            }
+          : { 'aria-hidden': true })}
+        style={estilos.dia}
+      >
+        <Text style={estilos.numeroDoDia}>{numero}</Text>
+        <Text style={estilos.diaDaSemana}>{semana}</Text>
+      </View>
+      <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} asChild>
+        <CorpoDoLink dados={dados} />
+      </Link>
+    </View>
   );
 }
 

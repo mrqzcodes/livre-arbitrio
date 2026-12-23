@@ -1,5 +1,10 @@
 // Passos repetidos dos fluxos (QA-01). Tudo pelo que a pessoa vê: papel e nome
 // acessível. Os textos dos registros são sempre fictícios.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect } from './apoio.mjs';
 
 export const fusoDosTestes = {
@@ -80,6 +85,35 @@ export async function guardarRegistro(pagina, registro) {
   await expect(
     pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
   ).toBeVisible();
+}
+
+// Gera e importa 200 registros fictícios: semente 1, dia final 2026-12-15, com
+// escolhas que já pedem o retorno e outras antes do prazo.
+export async function importarFicticios(pagina) {
+  const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
+  const pasta = mkdtempSync(join(tmpdir(), 'livre-arbitrio-'));
+  try {
+    const arquivo = join(pasta, 'registros.json');
+    execFileSync(
+      process.execPath,
+      [
+        join(raiz, 'scripts', 'gerar-registros-ficticios.mjs'),
+        arquivo,
+        '200',
+        '1',
+      ],
+      { stdio: 'pipe' },
+    );
+    await pagina.goto('/privacidade-e-dados/importar');
+    const [seletor] = await Promise.all([
+      pagina.waitForEvent('filechooser'),
+      pagina.getByRole('button', { name: 'Escolher arquivo' }).click(),
+    ]);
+    await seletor.setFiles(arquivo);
+    await expect(pagina.getByText('Importação concluída')).toBeVisible();
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
 }
 
 export const baterias = (pagina) => ({

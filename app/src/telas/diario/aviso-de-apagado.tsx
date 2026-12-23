@@ -61,7 +61,7 @@ export function PainelDeAviso({ texto }: { texto: string }) {
   );
 }
 
-// O foco vai ao título da lista (ver `useAvisoDeApagado` na linha do tempo).
+// O foco vai ao título da tela (ver `useAvisoDeApagado` em tela-do-diario.tsx).
 export function AvisoDeApagado() {
   const texto = useAvisoDeApagado();
   // Ao sair da lista, o painel some.

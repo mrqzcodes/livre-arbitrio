@@ -22,3 +22,13 @@ export function diaEHoraCurtos(registro: Registro): string {
 export function tipoDiaEHora(registro: Registro): string {
   return `${nomesDoTipo[registro.tipo]} · ${diaEHoraCurtos(registro)}`;
 }
+
+/**
+ * Junta o que se vê num nome para o leitor de tela, com a pontuação do sistema
+ * (VF-21): o texto da pessoa não precisa terminar em ponto para haver pausa, e o
+ * que já termina em pontuação não ganha outro ponto.
+ */
+export const emFrases = (blocos: string[]) =>
+  blocos
+    .map((bloco) => (/[.!?…]$/.test(bloco) ? bloco : `${bloco}.`))
+    .join(' ');

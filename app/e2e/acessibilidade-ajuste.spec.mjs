@@ -1,6 +1,6 @@
 // QA-02: zoom de 200% e movimento reduzido no Chromium real.
 // Zoom de 200% em janela de 1280 px equivale a 640 px de largura; no celular,
-// 320 px. O cabeçalho de Calendário e Evolução é conferido também em 959 e
+// 320 px. O cabeçalho do diário e da Evolução é conferido também em 959 e
 // 960 px, de um lado e do outro da passagem para duas colunas.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -52,7 +52,7 @@ async function importarRegistros(pagina) {
 const telasComRegistros = [
   ['Meu diário', '/meu-diario', aguardar.comRegistros['/meu-diario']],
   [
-    'Linha do tempo',
+    'Lista',
     '/meu-diario/linha-do-tempo',
     aguardar.comRegistros['/meu-diario/linha-do-tempo'],
   ],

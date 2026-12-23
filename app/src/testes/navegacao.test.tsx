@@ -188,40 +188,42 @@ describe('computador', () => {
   });
 });
 
-describe('abas de Meu diário', () => {
+// Redesenho: as abas viraram um grupo de opções únicas, "Ver registros por".
+describe('vistas de Meu diário', () => {
   beforeEach(() => janela(1280));
+  const vista = (nome: string) => screen.findByRole('radio', { name: nome });
 
-  it('marcam a aba da rota', async () => {
+  it('marcam a vista da rota', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario/calendario' });
-    expect(
-      screen.getByRole('link', { name: 'Calendário' }).props['aria-current'],
-    ).toBe('page');
-    expect(
-      screen.getByRole('link', { name: 'Lista' }).props['aria-current'],
-    ).toBeUndefined();
+    expect(await vista('Calendário')).toBeChecked();
+    expect(await vista('Lista')).not.toBeChecked();
   });
 
-  it('a navegação das abas se chama Meu diário', async () => {
+  it('a Lista é a vista da página inicial, e só há Lista e Calendário', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
-    expect(screen.getByLabelText('Meu diário')).toBeTruthy();
-  });
-
-  it('a Lista é a aba da página inicial, e só há Lista e Calendário', async () => {
-    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
-    const abas = within(screen.getByLabelText('Meu diário')).getAllByRole(
-      'link',
-    );
+    const grupo = await screen.findByLabelText('Ver registros por');
     expect(
-      abas.map((aba) => within(aba).getByText(/./).props.children),
+      within(grupo)
+        .getAllByRole('radio')
+        .map((opcao) => within(opcao).getByText(/./).props.children),
     ).toEqual(['Lista', 'Calendário']);
-    expect(
-      screen.getByRole('link', { name: 'Lista' }).props['aria-current'],
-    ).toBe('page');
+    expect(await vista('Lista')).toBeChecked();
+  });
+
+  it('trocar de vista muda a rota sem desmontar o topo da tela', async () => {
+    await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
+    await vista('Lista');
+    const lista = screen.getByTestId('lista-do-diario');
+    await fireEvent.press(await vista('Calendário'));
+    expect(screen).toHavePathname('/meu-diario/calendario');
+    expect(screen.getByTestId('pagina-do-calendario')).toBeTruthy();
+    expect(screen.getByTestId('lista-do-diario')).toBe(lista);
+    expect(await vista('Calendário')).toBeChecked();
   });
 
   it('guardam a posição ao sair de Meu diário e voltar pelo menu', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
-    await fireEvent.press(screen.getByRole('link', { name: 'Calendário' }));
+    await fireEvent.press(await vista('Calendário'));
     expect(screen).toHavePathname('/meu-diario/calendario');
     await fireEvent.press(screen.getByRole('link', { name: 'Leituras' }));
     expect(screen).toHavePathname('/leituras');
@@ -229,7 +231,7 @@ describe('abas de Meu diário', () => {
     expect(screen).toHavePathname('/meu-diario/calendario');
   });
 
-  it('a barra do celular também volta à última aba vista', async () => {
+  it('a barra do celular também volta à última vista escolhida', async () => {
     janela(320);
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario/calendario' });
     await fireEvent.press(itemDaBarra('Escolhas'));
@@ -242,10 +244,12 @@ describe('abas de Meu diário', () => {
 describe('320 px', () => {
   beforeEach(() => janela(320));
 
-  it('as abas de Meu diário quebram de linha', async () => {
+  it('Lista e Calendário dividem a largura por igual', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
-    const abas = screen.getByLabelText('Meu diário');
-    expect(StyleSheet.flatten(abas.props.style).flexWrap).toBe('wrap');
+    const opcoes = await screen.findAllByRole('radio');
+    expect(
+      opcoes.map((opcao) => StyleSheet.flatten(opcao.props.style).flexGrow),
+    ).toEqual([1, 1]);
   });
 
   it('o nome dos itens do menu lateral encolhe', async () => {
@@ -303,7 +307,7 @@ const outrasAreas = todasAsAreas.filter(
 
 describe('faixa das baterias nas áreas', () => {
   // Decisão do Eli (18/12/2026): no celular nenhuma área mostra a faixa; as
-  // baterias ficam no Diário (cartão) e no Modo vitrine.
+  // baterias ficam no topo do Diário e no Modo vitrine.
   it.each([...outrasAreas, '/novo-registro'])(
     'no celular não há faixa em %s',
     async (rota) => {
@@ -321,35 +325,35 @@ describe('faixa das baterias nas áreas', () => {
     },
   );
 
-  // Em Meu diário só o cartão (MD-01) tem baterias: uma de cada, no tamanho
-  // "cartão" (114 px de altura), nunca a faixa compacta (19 px).
-  async function soAsDoCartao() {
+  // Meu diário abre com as baterias (V1): uma de cada, no tamanho "topo" (84 px
+  // de altura). As de 19 px são a cópia do título, fora do leitor de tela.
+  async function soAsDoTopo() {
     await esperarALeitura();
     expect(screen.getAllByRole('img', { name: /^Leve/ })).toHaveLength(1);
     expect(screen.getAllByRole('img', { name: /^Pesado/ })).toHaveLength(1);
-    const alturas = screen
+    const alturas = within(screen.getByTestId('baterias-do-topo'))
       .getAllByTestId('corpo', { hidden: true })
       .map((corpo) => StyleSheet.flatten(corpo.props.style).height);
-    expect(alturas).toEqual([114, 114]);
+    expect(alturas).toEqual([84, 84]);
+    expect(
+      screen.queryByTestId('faixa-das-baterias', { hidden: true }),
+    ).toBeNull();
     expect(screen.queryByTestId('divisoria')).toBeNull();
   }
 
   it.each(areasDoDiario)(
-    'no celular só o cartão tem baterias em %s',
+    'no celular só o topo do diário tem baterias em %s',
     async (rota) => {
       janela(390);
       await renderRouter(pastaDasRotas, { initialUrl: rota });
-      await screen.findByLabelText('Meu diário');
-      await soAsDoCartao();
+      await screen.findByLabelText('Ver registros por');
+      await soAsDoTopo();
     },
   );
 
-  // F0-08d: no computador a faixa entra só em Calendário, Evolução e Pilares.
-  const comFaixaNoComputador = [
-    '/meu-diario/calendario',
-    '/evolucao',
-    '/pilares',
-  ];
+  // F0-08d: no computador a faixa entra só em Evolução e Pilares. O Calendário a
+  // perdeu no redesenho (V1): abre com as baterias grandes.
+  const comFaixaNoComputador = ['/evolucao', '/pilares'];
   const semFaixaNoComputador = todasAsAreas.filter(
     (rota) => !comFaixaNoComputador.includes(rota),
   );
@@ -388,7 +392,7 @@ describe('faixa das baterias nas áreas', () => {
   );
 });
 
-// Quantos rolos (RCTScrollView) envolvem o nó. Na Linha do tempo a lista
+// Quantos rolos (RCTScrollView) envolvem o nó. Em Meu diário a lista
 // virtualizada é o único rolador (`rolagemPropria`); com um ScrollView por fora
 // ela renderizaria os 5.000 registros de uma vez.
 function rolosAcima(no: { parent: unknown } | null) {
@@ -406,23 +410,23 @@ describe.each([390, 1280])(
   (largura) => {
     beforeEach(() => janela(largura));
 
-    it.each(['/meu-diario', '/meu-diario/linha-do-tempo'])(
-      'em %s só a lista rola, sem ScrollView por fora',
-      async (rota) => {
-        await renderRouter(pastaDasRotas, { initialUrl: rota });
-        const titulo = await screen.findByRole('heading', {
-          name: 'Seu diário em duas baterias',
-        });
-        expect(rolosAcima(titulo)).toBe(1);
-      },
-    );
-
     it.each([
-      ['/pilares', 'Pilares'],
-      ['/meu-diario/calendario', 'Meu diário'],
-    ])('em %s o ScrollView da estrutura continua', async (rota, nome) => {
+      '/meu-diario',
+      '/meu-diario/linha-do-tempo',
+      '/meu-diario/calendario',
+    ])('em %s só a lista rola, sem ScrollView por fora', async (rota) => {
       await renderRouter(pastaDasRotas, { initialUrl: rota });
-      const titulo = await screen.findByRole('heading', { name: nome });
+      const troca = await screen.findByLabelText('Ver registros por');
+      expect(rolosAcima(troca)).toBe(1);
+      // O título fica fora do rolador: as baterias encolhem para ele.
+      expect(
+        rolosAcima(screen.getByRole('heading', { name: 'Meu diário' })),
+      ).toBe(0);
+    });
+
+    it('em /pilares o ScrollView da estrutura continua', async () => {
+      await renderRouter(pastaDasRotas, { initialUrl: '/pilares' });
+      const titulo = await screen.findByRole('heading', { name: 'Pilares' });
       expect(rolosAcima(titulo)).toBe(1);
     });
   },

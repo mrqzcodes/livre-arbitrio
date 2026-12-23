@@ -1,13 +1,12 @@
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { AbasDoDiario } from '../abas-do-diario';
 import { Botao } from '../botao';
 import { CampoDeTexto } from '../campo-de-texto';
 import { EstruturaDeNavegacao } from '../estrutura-de-navegacao';
 import { Interruptor } from '../interruptor';
 import { ListaDeAreas } from '../lista-de-areas';
-import { Pilula, SelecaoSegmentada } from '../selecao';
+import { GrupoDeOpcoesUnicas, Pilula, SelecaoSegmentada } from '../selecao';
 import { ProvedorDeTema } from '../tema';
 import { folhaFechada } from './folha-fechada';
 import { simularFocoVisivel } from './modalidade-de-entrada';
@@ -113,8 +112,8 @@ const alvos: Alvo[] = [
     semAnelNoClique: true,
   },
   {
-    nome: 'aba do diário',
-    achar: () => porTexto('link', 'Calendário'),
+    nome: 'troca de vista do diário',
+    achar: () => porRotulo('Lista'),
     semAnelNoClique: true,
   },
   {
@@ -140,7 +139,16 @@ function Tudo() {
         valor="a"
         aoMudar={() => {}}
       />
-      <AbasDoDiario />
+      <GrupoDeOpcoesUnicas
+        nome="Vista"
+        opcoes={[
+          { valor: 'lista', rotulo: 'Lista' },
+          { valor: 'calendario', rotulo: 'Calendário' },
+        ]}
+        valor="lista"
+        aoMudar={() => {}}
+        noTrilho
+      />
       <ListaDeAreas />
     </>
   );

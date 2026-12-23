@@ -57,28 +57,37 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
   await seletor.setFiles(arquivoFicticio);
   await expect(pagina.getByText('Importação concluída')).toBeVisible();
 
-  // Cabeçalho das duas abas, com o link das outras escolhas aguardando.
+  // Topo das duas vistas: o pedido de retorno em uma linha (redesenho, N3), sem
+  // prazo, sem "Agora não" e sem o total de escolhas aguardando.
+  const pedido = pagina.getByRole('heading', {
+    name: /^Como foi sua escolha de \d+ de [a-zç]+( de \d{4})?\?$/,
+  });
+  const conferirPedido = async () => {
+    await expect(pedido).toBeVisible();
+    await expect(
+      pagina.getByRole('button', { name: 'Responder' }),
+    ).toBeVisible();
+    await expect(pagina.getByRole('button', { name: 'Agora não' })).toHaveCount(
+      0,
+    );
+    await expect(
+      pagina.getByText(/^Prazo: |escolhas? aguardando preenchimento/),
+    ).toHaveCount(0);
+  };
   await pagina.goto('/meu-diario/linha-do-tempo');
-  await expect(
-    pagina.getByRole('heading', { name: 'Como foram suas escolhas?' }),
-  ).toBeVisible();
-  await expect(
-    pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
-  ).toBeVisible();
+  await conferirPedido();
   await expect(
     pagina
       .getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / })
       .first(),
   ).toBeVisible();
 
-  await pagina.getByRole('link', { name: 'Calendário' }).click();
+  await pagina.getByRole('radio', { name: 'Calendário' }).click();
   await expect(pagina).toHaveURL(/\/meu-diario\/calendario$/);
   await expect(
     pagina.getByRole('button', { name: 'Mês anterior' }),
   ).toBeVisible();
-  await expect(
-    pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
-  ).toBeVisible();
+  await conferirPedido();
 
   // Evolução é área própria desde o redesenho (N2), sem o pedido do retorno.
   await pagina.getByRole('link', { name: 'Evolução' }).click();
@@ -86,15 +95,11 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
   await expect(
     pagina.getByRole('heading', { name: 'Peso por período' }),
   ).toBeVisible();
-  await expect(
-    pagina.getByRole('link', { name: /^Mais \d+ escolhas aguardando/ }),
-  ).toHaveCount(0);
+  await expect(pedido).toHaveCount(0);
 
   await pagina.goBack();
   await expect(pagina).toHaveURL(/\/meu-diario\/calendario$/);
-  await pagina
-    .getByRole('link', { name: /^Mais \d+ escolhas aguardando/ })
-    .click();
+  await pagina.getByRole('link', { name: 'Escolhas e retornos' }).click();
   await expect(pagina).toHaveURL(/\/escolhas-e-retornos$/);
   await expect(
     pagina.getByRole('heading', { name: 'Escolhas e retornos' }),

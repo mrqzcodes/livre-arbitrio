@@ -175,7 +175,11 @@ test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', 
         const serifado =
           getComputedStyle(pai).fontFamily.startsWith('"Source Serif 4"');
         const titulo = Boolean(pai.closest('h1, h2, h3, [role="heading"]'));
-        if (titulo && !serifado) textos.titulosSemSerifa.push(texto);
+        // Na margem da lista, o dia da semana fica dentro do título do dia, mas
+        // sem serifa, como no protótipo do redesenho.
+        const diaDaSemana = /^(dom|seg|ter|qua|qui|sex|sáb)$/.test(texto);
+        if (titulo && !serifado && !diaDaSemana)
+          textos.titulosSemSerifa.push(texto);
         if (!titulo && serifado) textos.serifadosForaDeTitulo.push(texto);
       }
       return textos;
@@ -198,7 +202,10 @@ test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', 
         .toBe(true);
   };
   const daPessoa = /^“?Caminhei no intervalo do trabalho\.”?$/;
+  // O número grande do topo do diário e o rótulo das baterias do dia.
+  const doTopo = /^(\d+%|—)$/;
   const daBateria = /^(Leve|Pesado) (\d+%|—)$/;
+  const diaDaMargem = /^\d{1,2}$/;
 
   await pagina.goto('/');
   await expect(pagina.getByRole('button', { name: 'Começar' })).toBeVisible();
@@ -206,11 +213,11 @@ test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', 
     /^(Registros|Baterias|Escolhas e retornos|Neste aparelho)$/,
   ]);
   await entrarPeloComecar(pagina);
-  await conferir('Meu diário vazio', [daBateria]);
+  await conferir('Meu diário vazio', [doTopo]);
 
   await preencherRegistro(pagina, escolha);
   // O diário continua montado atrás da folha, com as baterias.
-  await conferir('revisão', [daPessoa, daBateria]);
+  await conferir('revisão', [daPessoa, doTopo]);
   await pagina.goto('/meu-diario');
   await guardarRegistro(pagina, escolha);
   await guardarRegistro(pagina, {
@@ -221,10 +228,13 @@ test('serifa só nos títulos, no que a pessoa escreve e nos números grandes', 
   });
   await pagina.goto('/meu-diario/linha-do-tempo');
   await expect(pagina.getByText(anotacao)).toBeVisible();
-  await conferir('linha do tempo', [daPessoa, daBateria]);
+  await conferir('lista', [daPessoa, doTopo, diaDaMargem]);
   await pagina.goto('/meu-diario/calendario');
-  await expect(pagina.getByText('Dezembro de 2026')).toBeVisible();
-  await conferir('calendário', [daPessoa, daBateria]);
+  // Exato: a data do cabeçalho também contém "dezembro de 2026".
+  await expect(
+    pagina.getByText('Dezembro de 2026', { exact: true }),
+  ).toBeVisible();
+  await conferir('calendário', [daPessoa, doTopo, daBateria, diaDaMargem]);
   await pagina.goto('/escolhas-e-retornos');
   const ligacao = pagina.getByRole('link', { name: /Retorno em/ });
   await expect(ligacao).toBeVisible();

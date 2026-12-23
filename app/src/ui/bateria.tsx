@@ -1,4 +1,9 @@
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { OndaDaBateria } from './onda-da-bateria';
 import { useTema } from './tema';
 import {
@@ -27,6 +32,9 @@ type Props = {
   // Só o desenho, sem rótulo, sem nome e fora da árvore de acessibilidade
   // (ilustração das boas-vindas, D-07). O percentual é um nível fixo.
   ilustracao?: boolean;
+  // De 0 (vazia) a 1 (no nível): o líquido sobe junto com o número que conta
+  // (abrir o diário). Só nos tamanhos com faixa de interior.
+  enchimento?: SharedValue<number>;
 };
 
 const nomes: Record<TipoDeBateria, string> = {
@@ -39,19 +47,43 @@ const ciclos: Record<TipoDeBateria, number> = {
   pesado: movimentoDaBateria.cicloPesado,
 };
 
+// O líquido inteiro desce o que falta para o nível.
+function Enchendo({
+  nivel,
+  enchimento,
+  children,
+}: {
+  nivel: number;
+  enchimento: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const estilo = useAnimatedStyle(() => ({
+    transform: [{ translateY: `${nivel * (1 - enchimento.value)}%` }],
+  }));
+  return (
+    <Animated.View
+      testID="enchimento"
+      style={[{ width: '100%', height: '100%' }, estilo]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 export function Bateria({
   tipo,
   percentual,
   tamanho,
   emMovimento = true,
   ilustracao = false,
+  enchimento,
 }: Props) {
   const { cores } = useTema();
   const medidas = tamanhoDaBateria[tamanho];
   const compacto = tamanho === 'compacto';
   const { largura, altura, contorno } = medidas;
   const semValor = percentual === null;
-  // Com faixa de interior (médio, cartão e grande) o líquido fica recuado do
+  // Com faixa de interior (médio, topo e grande) o líquido fica recuado do
   // contorno e o reflexo aparece também com valor (decisão 16). O compacto
   // segue como no #148: líquido sobre o interior todo, reflexo só sem valor.
   const recuado = medidas.faixa > 0;
@@ -67,6 +99,18 @@ export function Bateria({
     : `${nomes[tipo]} ${nivel}%`;
   // O traço é só visual: o leitor de tela lê "Leve: sem registros".
   const nomeAcessivel = semValor ? `${nomes[tipo]}: sem registros` : rotulo;
+
+  const liquido = (
+    <OndaDaBateria
+      nivel={nivel}
+      cor={cor}
+      crista={crista}
+      ciclo={ciclos[tipo]}
+      altura={alturaDaOnda}
+      topo={recuado ? -alturaDaOnda / 2 : 1 - alturaDaOnda}
+      emMovimento={emMovimento}
+    />
+  );
 
   return (
     <View
@@ -154,29 +198,17 @@ export function Bateria({
                   bottom: 0,
                 }}
               >
-                <OndaDaBateria
-                  nivel={nivel}
-                  cor={cor}
-                  crista={crista}
-                  ciclo={ciclos[tipo]}
-                  altura={alturaDaOnda}
-                  topo={-alturaDaOnda / 2}
-                  emMovimento={emMovimento}
-                />
+                {enchimento ? (
+                  <Enchendo nivel={nivel} enchimento={enchimento}>
+                    {liquido}
+                  </Enchendo>
+                ) : (
+                  liquido
+                )}
               </View>
             </View>
           )}
-          {nivel > 0 && !recuado && (
-            <OndaDaBateria
-              nivel={nivel}
-              cor={cor}
-              crista={crista}
-              ciclo={ciclos[tipo]}
-              altura={alturaDaOnda}
-              topo={1 - alturaDaOnda}
-              emMovimento={emMovimento}
-            />
-          )}
+          {nivel > 0 && !recuado && liquido}
         </View>
       </View>
       {ilustracao ? null : (

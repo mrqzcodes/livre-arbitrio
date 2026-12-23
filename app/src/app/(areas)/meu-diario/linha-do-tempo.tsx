@@ -1,5 +1,4 @@
-import { TelaLinhaDoTempo } from '../../../telas/diario/tela-linha-do-tempo';
-
+// Endereço antigo da Lista. Quem desenha é o _layout.
 export default function LinhaDoTempo() {
-  return <TelaLinhaDoTempo />;
+  return null;
 }

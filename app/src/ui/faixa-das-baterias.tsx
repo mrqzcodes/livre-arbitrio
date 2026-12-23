@@ -41,14 +41,14 @@ type Props = {
   // null = sem valor (sem registros): baterias vazias com traço (D-08).
   leve: number | null;
   pesado: number | null;
-  // Faixa dentro do cabeçalho de Calendário e Evolução, no computador: sem
-  // painel nem divisória.
+  // Faixa dentro do cabeçalho da Evolução, no computador: sem painel nem
+  // divisória.
   noCabecalho?: boolean;
 };
 
 // Faixa compacta das baterias (D-01), com a onda parada, só no computador: no
-// cabeçalho de Calendário e Evolução (sem painel) e no topo de Pilares (com
-// painel e divisória). No celular nenhuma área a mostra (decisão do Eli,
+// cabeçalho da Evolução (sem painel) e no topo de Pilares (com painel e
+// divisória). O diário tem as baterias grandes no topo (redesenho, V1). No celular nenhuma área a mostra (decisão do Eli,
 // 18/12/2026).
 export function FaixaDasBaterias({ leve, pesado, noCabecalho = false }: Props) {
   const estilos = useEstilos();

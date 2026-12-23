@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   aguardar,
-  cartaoDoDiario,
+  registroNaLista,
   criarAuditor,
   prepararAxe,
 } from './apoio-acessibilidade.mjs';
@@ -36,6 +36,15 @@ const excecoes = [
     issue: '#270',
     defeito:
       'Cartão da área Escolhas e retornos: o nome do link é o conteúdo com a pontuação do sistema; o axe junta os blocos visíveis sem separador e não acha o nome. Falso positivo aceito pelo Eli, registrado na #270.',
+  },
+  {
+    regra: 'label-content-name-mismatch',
+    alvo: / <a href="\/registro\?id=/,
+    telas: ['lista', 'Meu diário com registros', 'calendário com dia aberto'],
+    larguras: [320, 1280],
+    issue: '#280',
+    defeito:
+      'Registro na Lista e no dia do Calendário: o mesmo falso positivo da #270. O nome do link é o conteúdo com a pontuação do sistema e a anotação inteira; o axe junta os blocos visíveis sem separador. Já acontecia antes do redesenho, com a lista abaixo da primeira tela, onde o axe não a vê.',
   },
   {
     regra: 'alvo-44px',
@@ -143,7 +152,7 @@ for (const configuracao of configuracoes) {
       if (celular) {
         await abrir('/mais', 'mais', () => titulo('Mais'));
       }
-      await abrirVazio('/meu-diario/linha-do-tempo', 'linha do tempo vazia');
+      await abrirVazio('/meu-diario/linha-do-tempo', 'lista vazia');
       await abrirVazio('/meu-diario/calendario', 'calendário vazio');
       await abrirVazio('/evolucao', 'evolução vazia');
       await abrirVazio('/pilares', 'pilares vazio');
@@ -199,7 +208,7 @@ for (const configuracao of configuracoes) {
       await conferir('importar com resultado');
 
       // Telas com registros.
-      await abrirComRegistros('/meu-diario/linha-do-tempo', 'linha do tempo');
+      await abrirComRegistros('/meu-diario/linha-do-tempo', 'lista');
       await abrirComRegistros('/meu-diario', 'Meu diário com registros');
       await abrirComRegistros('/meu-diario/calendario', 'calendário');
       const dia = pagina.getByRole('button', { name: /: Leve \d+%/ }).first();
@@ -242,10 +251,10 @@ for (const configuracao of configuracoes) {
       // Registro aberto de uma vivência e apagar registro.
       await pagina.goto('/meu-diario/linha-do-tempo');
       await aguardar.comRegistros['/meu-diario/linha-do-tempo'](pagina);
-      await cartaoDoDiario(pagina).click();
+      await registroNaLista(pagina).click();
       await expect(pagina).toHaveURL(/\/registro/);
       await expect(botao('Apagar registro')).toBeVisible();
-      await conferir('registro aberto (primeiro cartão da linha do tempo)');
+      await conferir('registro aberto (primeiro registro da lista)');
       await botao('Apagar registro').click();
       await expect(pagina).toHaveURL(/\/registro\/apagar/);
       await expect(

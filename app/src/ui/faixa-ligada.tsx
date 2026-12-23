@@ -41,8 +41,8 @@ export function FaixaDaLeitura({
   );
 }
 
-// Faixa compacta das baterias, só no computador (F0-08d): no cabeçalho do
-// Calendário e da Evolução e no topo de Pilares. No celular ela não aparece em
+// Faixa compacta das baterias, só no computador (F0-08d): no cabeçalho da
+// Evolução e no topo de Pilares. No celular ela não aparece em
 // nenhuma área (decisão do Eli, 18/12/2026). Quem a posiciona é a tela.
 export function FaixaLigada({ fonte, noCabecalho }: Props) {
   return <FaixaComDados fonte={fonte} noCabecalho={noCabecalho} />;

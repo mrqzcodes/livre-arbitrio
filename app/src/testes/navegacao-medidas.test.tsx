@@ -212,19 +212,27 @@ describe.each(temas)('celular, tema %s', (tema) => {
     expect(estilo(linha).outlineColor).toBe(cores[tema].anelDeFoco);
   });
 
-  it('abas com 15 px por lado (cerca de 30 px entre os textos) e alvo de 44', async () => {
+  // Redesenho: o trilho de Lista e Calendário no lugar das abas sublinhadas.
+  it('Lista e Calendário: opções de 44 px sobre o trilho, com o indicador na escolhida', async () => {
     await renderRouter(pastaDasRotas, { initialUrl: '/meu-diario' });
-    const abas = screen.getByLabelText('Meu diário');
-    expect(estilo(abas)).toMatchObject({
-      paddingHorizontal: 16,
-      flexWrap: 'wrap',
+    const grupo = await screen.findByLabelText('Ver registros por');
+    expect(estilo(grupo).backgroundColor).toBe(cores[tema].painel);
+    const lista = screen.getByRole('radio', { name: 'Lista' });
+    const calendario = screen.getByRole('radio', { name: 'Calendário' });
+    for (const opcao of [lista, calendario])
+      expect(estilo(opcao).minHeight).toBeGreaterThanOrEqual(alvoMinimo);
+    expect(
+      estilo(screen.getByTestId('indicador-do-trilho', { hidden: true })),
+    ).toMatchObject({ backgroundColor: cores[tema].selecionada });
+    await fireEvent(calendario, 'pressIn');
+    expect(estilo(calendario).opacity).toBe(
+      estadoDeInteracao.opacidadePressionado,
+    );
+    await fireEvent(calendario, 'pressOut');
+    await fireEvent(calendario, 'focus');
+    expect(estilo(calendario)).toMatchObject({
+      outlineWidth: anelDeFoco.espessura,
+      outlineColor: cores[tema].anelDeFoco,
     });
-    const aba = estilo(screen.getByRole('link', { name: 'Calendário' }));
-    expect(aba.paddingHorizontal).toBe(15);
-    expect(Number(aba.paddingHorizontal) * 2).toBeGreaterThanOrEqual(27);
-    expect(Number(aba.paddingHorizontal) * 2).toBeLessThanOrEqual(31);
-    expect(aba.minHeight).toBeGreaterThanOrEqual(alvoMinimo);
-    const atual = estilo(screen.getByRole('link', { name: 'Lista' }));
-    expect(atual.borderBottomColor).toBe(cores[tema].selecionada);
   });
 });

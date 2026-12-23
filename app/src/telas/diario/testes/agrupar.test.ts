@@ -1,6 +1,7 @@
 import {
   agruparPorDia,
   dataCompleta,
+  diaNaMargem,
   diaPorExtenso,
   horario,
   rotuloDoDia,
@@ -50,6 +51,12 @@ describe('rótulos de dia', () => {
     );
   });
 
+  it('na margem da lista: o número e o dia da semana abreviado', () => {
+    expect(diaNaMargem('2026-11-20')).toEqual({ numero: 20, semana: 'sex' });
+    expect(diaNaMargem('2026-11-01')).toEqual({ numero: 1, semana: 'dom' });
+    expect(diaNaMargem('2026-11-07')).toEqual({ numero: 7, semana: 'sáb' });
+  });
+
   it('escreve o horário com dois dígitos', () => {
     expect(horario(new Date(2026, 10, 20, 9, 5).toISOString())).toBe('09h05');
     expect(horario(new Date(2026, 10, 20, 18, 45).toISOString())).toBe('18h45');
@@ -65,11 +72,14 @@ describe('agruparPorDia', () => {
       [registroDeOntem, registroDaManha, registroDaTarde],
       '2026-11-20',
     );
+    // Só o primeiro registro de cada dia leva o título do dia.
     expect(
-      itens.map((item) =>
-        item.tipo === 'dia' ? item.rotulo : item.dados.registro.id,
-      ),
-    ).toEqual(['Hoje, 20 de novembro', 'c', 'b', 'Ontem, 19 de novembro', 'a']);
+      itens.map((item) => [item.dados.registro.id, item.rotuloDoDia]),
+    ).toEqual([
+      ['c', 'Hoje, 20 de novembro'],
+      ['b', undefined],
+      ['a', 'Ontem, 19 de novembro'],
+    ]);
   });
 
   it('sem registros devolve lista vazia', () => {
@@ -95,10 +105,10 @@ describe('agruparPorDia', () => {
 
   it('agrupa 5.000 registros em 1.000 dias, sem perder nenhum', () => {
     // Sem limite de tempo: a prova de volume é estrutural (a lista virtualizada
-    // está em tela-linha-do-tempo.test.tsx e navegacao.test.tsx).
+    // está em tela-do-diario.test.tsx e navegacao.test.tsx).
     const itens = agruparPorDia(muitosRegistros(5000), '2026-11-20');
-    expect(itens.filter((item) => item.tipo === 'registro')).toHaveLength(5000);
-    expect(itens.filter((item) => item.tipo === 'dia')).toHaveLength(1000);
+    expect(itens).toHaveLength(5000);
+    expect(itens.filter((item) => item.rotuloDoDia)).toHaveLength(1000);
   });
 
   it('agrupa pelo dia_local, não pela data de criado_em', () => {
@@ -106,16 +116,14 @@ describe('agruparPorDia', () => {
     const registroDeNoite = registroEm(2026, 11, 19, 23, 30, { id: 'x' });
     registroDeNoite.registro.criado_em = '2026-11-20T02:30:00.000Z';
     const itens = agruparPorDia([registroDeNoite], '2026-11-20');
-    expect(itens[0]).toMatchObject({ rotulo: 'Ontem, 19 de novembro' });
+    expect(itens[0]).toMatchObject({ rotuloDoDia: 'Ontem, 19 de novembro' });
   });
 
   it('desempata por id quando o criado_em é igual', () => {
     const registroDeIdA = registroEm(2026, 11, 20, 9, 0, { id: 'a' });
     const registroDeIdB = registroEm(2026, 11, 20, 9, 0, { id: 'b' });
     const ids = (lista: (typeof registroDeIdA)[]) =>
-      agruparPorDia(lista, '2026-11-20').flatMap((item) =>
-        item.tipo === 'registro' ? [item.dados.registro.id] : [],
-      );
+      agruparPorDia(lista, '2026-11-20').map((item) => item.dados.registro.id);
     expect(ids([registroDeIdA, registroDeIdB])).toEqual(['b', 'a']);
     expect(ids([registroDeIdB, registroDeIdA])).toEqual(['b', 'a']);
   });
@@ -132,7 +140,7 @@ describe('agruparPorDia', () => {
   it('mantém texto com acento e emoji como está', () => {
     const texto = 'Caminhada à tarde 🌿 — não foi fácil, mas valeu 😊';
     const registroComTexto = registroEm(2026, 11, 20, 9, 0, { id: 'e', texto });
-    const item = agruparPorDia([registroComTexto], '2026-11-20')[1];
-    expect(item?.tipo === 'registro' && item.dados.registro.texto).toBe(texto);
+    const [item] = agruparPorDia([registroComTexto], '2026-11-20');
+    expect(item?.dados.registro.texto).toBe(texto);
   });
 });

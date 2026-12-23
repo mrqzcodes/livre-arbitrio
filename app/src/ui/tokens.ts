@@ -408,6 +408,13 @@ export const duracao = {
   valor: 1100,
   // Nível das baterias.
   nivel: 1400,
+  // Marca de cada dia do Calendário, que se abre depois da troca de vista: a
+  // espera da primeira e entre uma e a próxima vêm do protótipo.
+  marcaDoDia: 500,
+  esperaDasMarcas: 260,
+  intervaloDasMarcas: 28,
+  // Registros do dia escolhido no Calendário (só opacidade).
+  registrosDoDia: 220,
 } as const;
 
 export const curva = {
@@ -429,6 +436,8 @@ export const deslocamento = {
   opacidadeDaVistaFora: 0.3,
   sequencia: 36,
   itensDaSequencia: 7,
+  // Baterias pequenas, que sobem para o título quando as grandes rolam.
+  bateriasNoTitulo: 8,
   telaAtrasDaFolha: { escala: 0.9, descida: 10, raio: 28, opacidade: 0.55 },
 } as const;
 
@@ -439,28 +448,28 @@ export const deslocamento = {
 export const movimentoDaBateria = {
   cicloLeve: 4400,
   cicloPesado: 5800,
+  // A onda descansa depois deste tempo, em ms (V5, Eli, 18/12/2026).
+  duracao: 5000,
   // Compacto: 2 (era 4), na proporção do corpo de 19 px (antes 38). Prancha
   // D-01, encaixe-celular, e decisão do Eli de 05/12.
-  // Cartão: 10, na mesma proporção da grande (13 em 116 px de largura).
-  alturaDaOnda: { grande: 13, cartao: 10, medio: 5, compacto: 2 },
+  // Topo: 7, na mesma proporção da grande (13 em 116 px de largura).
+  alturaDaOnda: { grande: 13, topo: 7, medio: 5, compacto: 2 },
 } as const;
 
-// Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 11,
-// 12 e 14): grande (só o modo vitrine), cartão (cartão do Meu diário), médio
-// (peso do dia) e compacto (faixa do cabeçalho). Largura e altura são do corpo,
-// contorno incluído; o terminal fica acima dele.
+// Tamanhos da bateria, em px, propostos a partir das pranchas (guia, p. 7, 12 e
+// 14) e do protótipo do redesenho: grande (só o modo vitrine), topo (abertura do
+// diário, V1), médio (peso do dia) e compacto (faixa do cabeçalho). Largura e
+// altura são do corpo, contorno incluído; o terminal fica acima dele.
 // - terminal: largura do terminal. terminalAltura: o que ele sobe acima do
 //   corpo, cerca de 9% da altura do corpo (D-08, decisão 15 da #157, 05/12).
-// - raio: cerca de 12% da largura (D-08, decisão 15). No cartão vale o medido
-//   por pixel na D-08, claro e escuro: arco circular de 29 px na imagem 2x,
-//   14,5 px CSS (a tangente reta começa em 11,5 e o círculo ajustado dá 14,5).
+// - raio: cerca de 12% da largura (D-08, decisão 15).
 // - faixa: interior entre o contorno e o líquido, nos lados e embaixo (guia,
 //   p. 7, 11 e 14). folgaDoTopo: faixa de cima, a maior entre a faixa e o que a
 //   crista da onda sobe (altura da onda ÷ 4 mais meio traço): a crista nunca
 //   cruza o contorno. O percentual vale sobre o interior recuado.
 // - raioDoLiquido: quinas de baixo do líquido, medidas no guia (p. 11 e 14).
-// Grande 116 por 188 e médio: 01/12 (aprovado pelo Eli). Cartão: D-08 e p. 11
-// (decisão 14). Compacto: D-01 (decisão 18, #148); fica como está, sem faixa.
+// Grande 116 por 188 e médio: 01/12 (aprovado pelo Eli). Topo: 62 por 84, do
+// protótipo (18/12). Compacto: D-01 (decisão 18, #148); fica como está, sem faixa.
 export const tamanhoDaBateria = {
   grande: {
     largura: 116,
@@ -473,16 +482,16 @@ export const tamanhoDaBateria = {
     folgaDoTopo: 5,
     raioDoLiquido: 8,
   },
-  cartao: {
-    largura: 90,
-    altura: 114,
-    terminal: 32,
-    terminalAltura: 10,
+  topo: {
+    largura: 62,
+    altura: 84,
+    terminal: 22,
+    terminalAltura: 7,
     contorno: 2,
-    raio: 14.5,
+    raio: 8,
     faixa: 2,
-    folgaDoTopo: 4,
-    raioDoLiquido: 7,
+    folgaDoTopo: 3,
+    raioDoLiquido: 4,
   },
   medio: {
     largura: 68,
@@ -513,24 +522,24 @@ export const tamanhoDaBateria = {
 } as const;
 
 // Rótulo "Leve 62%" abaixo (ou ao lado) da bateria, em px: um token por tamanho.
-// Cartão: cerca de 19 (D-08 e p. 11, decisão 14). Grande: 22 (p. 14). Médio e
-// compacto: 16 (prancha D-01).
+// Grande: 22 (p. 14). Médio e compacto: 16 (prancha D-01). O diário usa a topo sem
+// rótulo, com o número grande ao lado (`diario.baterias`).
 export const tamanhoDoRotulo = {
   grande: 22,
-  cartao: 19,
+  topo: 16,
   medio: 16,
   compacto: 16,
 } as const;
 
 // Reflexo da bateria: traço vertical curto no canto superior esquerdo do
 // interior, em px (decisão 16 da #157: também nas baterias com valor, abaixo do
-// líquido). Grande e médio medidos no desenho; cartão medido na D-08 (esquerda
-// 8,5, topo 11,5, largura 3, altura 23); o compacto é estimado, proporcional
-// (decisão de Eli: vale o texto do LEIAME do D-08, não o PNG), e só aparece sem
-// valor. Posição em relação ao interior, em px.
+// líquido). Grande e médio medidos no desenho; topo na proporção do médio; o
+// compacto é estimado, proporcional (decisão de Eli: vale o texto do LEIAME do
+// D-08, não o PNG), e só aparece sem valor. Posição em relação ao interior, em
+// px.
 export const reflexoDaBateria = {
   grande: { esquerda: 9, topo: 14, largura: 3, altura: 30 },
-  cartao: { esquerda: 9, topo: 12, largura: 3, altura: 23 },
+  topo: { esquerda: 6, topo: 8, largura: 2, altura: 16 },
   medio: { esquerda: 6, topo: 8, largura: 2, altura: 18 },
   // Compacto: na proporção do corpo de 19 (era 38): esquerda 4 para 2, topo 4
   // para 2, altura 10 para 5 (D-01, decisão do Eli de 05/12).
@@ -554,8 +563,6 @@ export const navegacao = {
   respiroAbaixoDaLogo: 20,
   respiroAbaixoDaDivisoria: 16,
   respiroDepoisDoUltimoItem: 24,
-  // Aba de Meu diário (D-05): 15 px por lado dá cerca de 30 px entre os textos.
-  respiroLateralDaAba: 15,
   margemDoMenu: 12,
   entreItens: 4,
   tamanhoDoIcone: 24,
@@ -577,6 +584,61 @@ export const barraInferior = {
   marca: { largura: 52, altura: 30, topo: 7 },
   tamanhoDoRotulo: 13,
 } as const;
+
+// Meu diário (redesenho, N3, V1 e V2; medidas do protótipo), em px. A margem dos
+// lados é a das outras áreas (espaco.p16), para alinhar com o título.
+export const diario = {
+  baterias: {
+    respiroDeCima: 6,
+    respiroDeBaixo: 26,
+    raio: 28,
+    colunaDaBateria: 72,
+    entreBateriaENumero: 14,
+    proporcaoDoLadoCheio: 1.3,
+    numero: 34,
+    entreLetrasDoNumero: -0.68,
+    nome: 15,
+  },
+  // Baterias pequenas ao lado do título: começam a aparecer quando a tela rolou
+  // `comeca` e estão inteiras `percurso` depois.
+  bateriasNoTitulo: {
+    texto: 15,
+    entreElas: 14,
+    entreDesenhoETexto: 6,
+    comeca: 34,
+    percurso: 46,
+  },
+  pedido: { entreColunas: 12, entreLinhas: 4 },
+  registro: {
+    larguraDoDia: 40,
+    entreColunas: 14,
+    dia: 25,
+    respiroDoDia: 15,
+    filete: 5,
+    raioDoFilete: 3,
+    respiroDoFilete: 3,
+    vaoDoFilete: 2,
+    texto: 18,
+    alturaDeLinha: 25,
+    linhas: 2,
+    semAnotacao: 16,
+    apoio: 15,
+    respiroDeCima: 14,
+    respiroDeBaixo: 16,
+    // Letras do trecho. Cabem em duas linhas de 660 px, a coluna mais estreita
+    // do computador: o corte é nosso, entre palavras, e não o do navegador.
+    letrasDoTrecho: 150,
+  },
+  diaDoCalendario: {
+    altura: 46,
+    entreNumeroEMarca: 4,
+    marca: { largura: 24, altura: 4, vao: 1, raio: 2 },
+  },
+} as const;
+
+// Trilho da troca de vista (redesenho, Lista e Calendário): as opções dividem a
+// largura e o indicador corre de uma à outra.
+export const trilho = { respiro: 3, pesoDoRotulo: '600' } as const;
 
 // Linha da tela Mais (redesenho, N1; protótipo): 60 px, ícone, nome e seta.
 export const linhaDeMais = {

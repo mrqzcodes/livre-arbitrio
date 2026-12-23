@@ -20,10 +20,10 @@ import { curva, deslocamento, duracao } from './tokens';
 const estilos = StyleSheet.create({
   // `clip` na web: o foco numa cena ainda fora do lugar não rola o palco.
   palco: {
-    flex: 1,
     overflow: (Platform.OS === 'web' ? 'clip' : 'hidden') as 'hidden',
   },
-  cena: { flex: 1 },
+  cheio: { flex: 1 },
+  noFluxo: { flexGrow: 1 },
   saindo: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
 });
 
@@ -38,6 +38,10 @@ export type Cena = {
 // Nomes das duas camadas, para os e2e do movimento as acharem.
 type NomesDasCamadas = { atual: string; saindo: string };
 
+// Quais cenas perdem opacidade fora do lugar: só a que sai (passos do registro)
+// ou as duas (Lista e Calendário).
+type Esmaece = 'so-a-que-sai' | 'as-duas';
+
 // Uma cena. -1 fora à esquerda, 0 no lugar, 1 fora à direita. A que entra nasce
 // fora, do lado para onde a pessoa foi; a que sai vai para o outro lado e some
 // ao chegar. As duas andam juntas, quando `andando`.
@@ -47,6 +51,7 @@ function Camada({
   saindo,
   andando,
   esmaece,
+  noFluxo,
   nomes,
   aoFicarPronta,
   aoSair,
@@ -55,7 +60,8 @@ function Camada({
   sentido: number;
   saindo: boolean;
   andando: boolean;
-  esmaece: boolean;
+  esmaece?: Esmaece;
+  noFluxo: boolean;
   nomes: NomesDasCamadas;
   aoFicarPronta: () => void;
   aoSair: () => void;
@@ -83,10 +89,12 @@ function Camada({
       posicao.value === 0 ? [] : [{ translateX: `${posicao.value * 100}%` }],
     ...(esmaece
       ? {
-          opacity: saindo
-            ? 1 -
-              Math.abs(posicao.value) * (1 - deslocamento.opacidadeDaVistaFora)
-            : 1,
+          opacity:
+            saindo || esmaece === 'as-duas'
+              ? 1 -
+                Math.abs(posicao.value) *
+                  (1 - deslocamento.opacidadeDaVistaFora)
+              : 1,
         }
       : {}),
   }));
@@ -98,28 +106,31 @@ function Camada({
       aria-hidden={saindo}
       // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
       {...({ inert: saindo } as object)}
-      style={[estilos.cena, saindo && estilos.saindo, estilo]}
+      style={[!noFluxo && estilos.cheio, saindo && estilos.saindo, estilo]}
     >
       {cena.desenhar()}
     </Animated.View>
   );
 }
 
-// Troca de cena lado a lado (redesenho, tabela de movimento: troca de área e
-// passos do registro): largura inteira, na ordem das posições. As duas ficam
-// montadas durante a troca, e a antiga continua a mesma instância. Com "reduzir
-// movimento", ou sem `desliza`, troca na hora.
+// Troca de cena lado a lado (redesenho, tabela de movimento: troca de área,
+// passos do registro, Lista e Calendário): largura inteira, na ordem das
+// posições. As duas ficam montadas durante a troca, e a antiga continua a mesma
+// instância. Com "reduzir movimento", ou sem `desliza`, troca na hora.
 export function Palco({
   cena,
   nomes,
   desliza = true,
-  esmaece = false,
+  esmaece,
+  noFluxo = false,
 }: {
   cena: Cena | null;
   nomes: NomesDasCamadas;
   desliza?: boolean;
-  // A cena que sai perde opacidade (passos do registro).
-  esmaece?: boolean;
+  esmaece?: Esmaece;
+  // Dentro de uma página que rola: o palco tem a altura da cena da vez, e não a
+  // da tela.
+  noFluxo?: boolean;
 }) {
   const reduzido = useMovimentoReduzido();
   // A última cena desenhada: é ela que sai quando a chave muda.
@@ -154,7 +165,7 @@ export function Palco({
 
   if (!cena) return null;
   return (
-    <View style={estilos.palco}>
+    <View style={[estilos.palco, noFluxo ? estilos.noFluxo : estilos.cheio]}>
       <Camada
         key={cena.chave}
         cena={cena}
@@ -162,6 +173,7 @@ export function Palco({
         saindo={false}
         andando={andando}
         esmaece={esmaece}
+        noFluxo={noFluxo}
         nomes={nomes}
         aoFicarPronta={aoFicarPronta}
         aoSair={aoSair}
@@ -174,6 +186,7 @@ export function Palco({
           saindo
           andando={andando}
           esmaece={esmaece}
+          noFluxo={noFluxo}
           nomes={nomes}
           aoFicarPronta={aoFicarPronta}
           aoSair={aoSair}

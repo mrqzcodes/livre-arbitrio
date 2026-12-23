@@ -8,12 +8,11 @@ import {
   limparAvisoDeApagado,
 } from '../aviso-de-apagado';
 import { guardarPosicaoDaLista, posicaoDaLista } from '../posicao-da-lista';
-import { TelaLinhaDoTempo } from '../tela-linha-do-tempo';
+import { TelaDoDiario } from '../tela-do-diario';
 import { registroEm } from './fixtures';
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: () => {} }),
-  usePathname: () => '/meu-diario/linha-do-tempo',
+  useRouter: () => ({ push: () => {}, navigate: () => {} }),
   Link: ({ children }: { children: unknown }) => children,
 }));
 jest.mock('../../../dados/repositorio-do-app', () => ({
@@ -37,14 +36,17 @@ function fonteFalsa() {
   };
 }
 
-async function montar(fonte: FonteDeRegistros) {
+async function montar(
+  fonte: FonteDeRegistros,
+  vista: 'lista' | 'calendario' = 'lista',
+) {
   jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
   jest
     .spyOn(ReactNative, 'useWindowDimensions')
     .mockReturnValue({ width: 390, height: 800, scale: 1, fontScale: 1 });
   await render(
     <ProvedorDeTema>
-      <TelaLinhaDoTempo fonte={fonte} />
+      <TelaDoDiario vista={vista} origem={ROTA} fonte={fonte} />
     </ProvedorDeTema>,
   );
 }
@@ -77,27 +79,39 @@ afterEach(() => {
 });
 
 describe('posição da lista ao voltar', () => {
-  it('lista que cresce: tenta a posição a cada tamanho até alcançá-la, e só então passa a guardar', async () => {
+  it('volta à posição quando os registros aparecem, e só então passa a guardar', async () => {
     guardarPosicaoDaLista(ROTA, 900);
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
-    // Ainda sem registros: o conteúdo é só o cabeçalho.
+    // Ainda sem registros: o conteúdo é só o topo, e não há aonde voltar.
     await mudarTamanho(300);
-    expect(rolarPara).toHaveBeenLastCalledWith({
-      offset: 900,
-      animated: false,
-    });
+    expect(rolarPara).not.toHaveBeenCalled();
     // O primeiro desenho, no topo, não apaga a posição guardada.
     await rolar(0);
     expect(posicaoDaLista(ROTA)).toBe(900);
     await emitir(registros);
     await mudarTamanho(3000);
-    expect(rolarPara).toHaveBeenCalledTimes(2);
+    expect(rolarPara).toHaveBeenCalledTimes(1);
+    expect(rolarPara).toHaveBeenLastCalledWith({
+      offset: 900,
+      animated: false,
+    });
     await rolar(910);
     expect(posicaoDaLista(ROTA)).toBe(910);
     // Já restaurada: tamanhos seguintes não rolam de novo.
     await mudarTamanho(3200);
-    expect(rolarPara).toHaveBeenCalledTimes(2);
+    expect(rolarPara).toHaveBeenCalledTimes(1);
+  });
+
+  it('a rolagem do Calendário não muda a posição guardada da Lista', async () => {
+    guardarPosicaoDaLista(ROTA, 900);
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte, 'calendario');
+    await emitir(registros);
+    await mudarTamanho(3000);
+    expect(rolarPara).not.toHaveBeenCalled();
+    await rolar(50);
+    expect(posicaoDaLista(ROTA)).toBe(900);
   });
 
   it('lista que encolhe (apagou perto do fim): vai ao fim e volta a guardar a posição', async () => {
@@ -122,7 +136,7 @@ describe('posição da lista ao voltar', () => {
   });
 });
 
-describe('painel de apagado na linha do tempo', () => {
+describe('painel de apagado no diário', () => {
   it('aparece no topo da lista, como status, com o texto', async () => {
     definirAvisoDeApagado('Escolha e retorno apagados.');
     const { fonte, emitir } = fonteFalsa();
@@ -136,6 +150,15 @@ describe('painel de apagado na linha do tempo', () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
     await emitir(registros);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('some quando a pessoa troca de vista', async () => {
+    definirAvisoDeApagado('Registro apagado.');
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte);
+    await emitir(registros);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Calendário' }));
     expect(screen.queryByRole('status')).toBeNull();
   });
 

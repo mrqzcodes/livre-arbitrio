@@ -82,16 +82,16 @@ describe('rotas das áreas', () => {
   });
 });
 
-describe('abas de Meu diário', () => {
+describe('vistas de Meu diário', () => {
   it.each(['/meu-diario', '/meu-diario/linha-do-tempo'])(
-    '%s abre com a aba Lista selecionada',
+    '%s abre com a Lista escolhida',
     async (caminho) => {
       await renderRouter(pastaDasRotas, { initialUrl: caminho });
-      const aba = screen.getByRole('link', { name: 'Lista' });
-      expect(aba.props['aria-current']).toBe('page');
+      const lista = await screen.findByRole('radio', { name: 'Lista' });
+      expect(lista).toBeChecked();
       expect(
-        screen.getByRole('link', { name: 'Calendário' }).props['aria-current'],
-      ).toBeUndefined();
+        screen.getByRole('radio', { name: 'Calendário' }),
+      ).not.toBeChecked();
     },
   );
 });

@@ -550,7 +550,7 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
       ),
     ).toBe(true);
 
-    // Linha do tempo: o retorno guardado entra na lista e abre pelo id.
+    // Lista do diário: o retorno guardado entra nela e abre pelo id.
     const outra = document.createElement('div');
     document.body.appendChild(outra);
     const segunda = createRoot(outra);
@@ -559,13 +559,15 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
         <ProvedorDeTema>
           <RegistroNaLinha
             dados={ligado.dados}
-            celular
             origem="/meu-diario/linha-do-tempo"
           />
         </ProvedorDeTema>,
       );
     });
-    expect(outra.textContent).toContain('Retorno');
+    // O tipo saiu do desenho da linha (redesenho, V2) e segue no nome do link.
+    expect(
+      outra.querySelector('[role="link"]')?.getAttribute('aria-label'),
+    ).toMatch(/^Retorno · /);
     expect(outra.textContent).toContain('Deu certo.');
     await act(async () => segunda.unmount());
     outra.remove();

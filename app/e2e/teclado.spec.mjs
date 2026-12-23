@@ -232,7 +232,7 @@ test.describe('computador', () => {
     await guardarRegistro(pagina, escolha);
     await esperarFocoUtil(pagina, 'depois de guardar e voltar ao diário');
 
-    // Cartão da Linha do tempo.
+    // Registro na Lista.
     const cartao = pagina.getByRole('link', {
       name: 'Escolha · 15h00. Decidi caminhar todo dia.',
     });

@@ -120,10 +120,12 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       right: 0,
       bottom: 0,
       left: 0,
-      borderTopLeftRadius: telaAtrasDaFolha.raio,
-      borderTopRightRadius: telaAtrasDaFolha.raio,
       overflow: (Platform.OS === 'web' ? 'clip' : 'hidden') as 'hidden',
       backgroundColor: paleta.fundo,
+    },
+    cantosDaFolha: {
+      borderTopLeftRadius: telaAtrasDaFolha.raio,
+      borderTopRightRadius: telaAtrasDaFolha.raio,
     },
     fundo: {
       overflow: (Platform.OS === 'web' ? 'clip' : 'hidden') as 'hidden',
@@ -138,11 +140,16 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 // Estilos de quem fica atrás, só enquanto há folha na tela e depois da hidratação:
 // sem ela, nada de transform nem de fundo, e nada de atributo style no HTML
-// estático (CSP).
-export function useAtrasDaFolha({ desenho, abertura }: EstadoDaFolha) {
+// estático (CSP). No computador (sem `naJanela`), nem a folha nem a tela de trás
+// arredondam: as pontas mostrariam o fundo escuro (decisão do Eli, 23/12/2026).
+export function useAtrasDaFolha(
+  { desenho, abertura }: EstadoDaFolha,
+  naJanela: boolean,
+) {
   const estilos = useEstilos();
   const noCliente = useNoCliente();
   const presente = noCliente && desenho !== null;
+  const raio = naJanela ? telaAtrasDaFolha.raio : 0;
   // A tela encolhe, arredonda e escurece contra o fundo quase preto. No 0, nenhum
   // transform: o último valor fica no elemento depois que a folha sai.
   const encolhida = useAnimatedStyle(() => ({
@@ -159,7 +166,7 @@ export function useAtrasDaFolha({ desenho, abertura }: EstadoDaFolha) {
             },
             { translateY: telaAtrasDaFolha.descida * abertura.value },
           ],
-    borderRadius: telaAtrasDaFolha.raio * abertura.value,
+    borderRadius: raio * abertura.value,
     opacity: interpolate(
       abertura.value,
       [0, 1],
@@ -182,7 +189,8 @@ export function useAtrasDaFolha({ desenho, abertura }: EstadoDaFolha) {
 export function Folha({
   folha: { desenho, aberta, abertura, esperando, aoFicarPronta },
   // No celular a folha cobre a janela inteira, recua o conteúdo das bordas e é um
-  // diálogo: nada atrás dela responde. No computador o menu continua ao lado.
+  // diálogo: nada atrás dela responde. No computador o menu continua ao lado, e os
+  // cantos são retos.
   naJanela,
 }: {
   folha: EstadoDaFolha;
@@ -208,7 +216,7 @@ export function Folha({
         ? { role: 'dialog', 'aria-modal': true, 'aria-label': desenho.nome }
         : {})}
       {...({ inert: !aberta } as object)}
-      style={[estilos.folha, estilo]}
+      style={[estilos.folha, naJanela && estilos.cantosDaFolha, estilo]}
     >
       <View
         // Fixo: na web o papel escolhe a tag, e trocá-la refaria a tela que desce.

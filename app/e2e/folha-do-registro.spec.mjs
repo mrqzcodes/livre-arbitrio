@@ -3,7 +3,8 @@
 // redesenho: a folha abre em 520 ms e fecha em 360 ms, com a tela encolhendo e
 // escurecendo atrás e a barra descendo; os passos deslizam a largura inteira em
 // 420 ms, na direção do avanço ou da volta; as partes e o prazo abrem no lugar em
-// 360 ms. Com "reduzir movimento", nada se desloca.
+// 360 ms. Com "reduzir movimento", nada se desloca. Os cantos da folha e da tela de
+// trás são arredondados no celular e retos no computador (Eli, 23/12/2026).
 import { expect, test } from './apoio.mjs';
 import {
   andaNaCurva,
@@ -19,6 +20,7 @@ const trocarDePasso = { duracao: 420, curva: curvas.folha };
 const abrirNoLugar = { duracao: 360, curva: curvas.saida };
 const escalaAtras = 0.9;
 const opacidadeAtras = 0.55;
+const raioDosCantos = 28;
 
 const botao = (pagina, nome) =>
   pagina.getByRole('button', { name: nome, exact: true });
@@ -28,6 +30,13 @@ const folha = (pagina) => pagina.getByTestId('folha');
 const medir = (pagina) =>
   pagina.evaluate(() => {
     const achar = (nome) => document.querySelector(`[data-testid="${nome}"]`);
+    // Os dois cantos de cima, em px.
+    const cantosDe = (elemento) => {
+      const estilo = getComputedStyle(elemento);
+      return [estilo.borderTopLeftRadius, estilo.borderTopRightRadius].map(
+        parseFloat,
+      );
+    };
     const deslocado = (elemento) => {
       if (!elemento) return null;
       const { transform, opacity } = getComputedStyle(elemento);
@@ -43,10 +52,14 @@ const medir = (pagina) =>
     const atras = achar('tela-da-area');
     let opacidadeDeTras = 1;
     let transformDeTras = false;
+    let cantosDeTras = [0, 0];
     for (let elemento = atras; elemento; elemento = elemento.parentElement) {
       const { opacity, transform } = getComputedStyle(elemento);
       opacidadeDeTras *= Number(opacity);
       transformDeTras ||= transform !== 'none';
+      cantosDeTras = cantosDe(elemento).map((canto, lado) =>
+        Math.max(canto, cantosDeTras[lado]),
+      );
     }
     return {
       folha: deslocado(achar('folha')),
@@ -56,6 +69,8 @@ const medir = (pagina) =>
       escalaDeTras: atras.getBoundingClientRect().width / atras.offsetWidth,
       opacidadeDeTras,
       transformDeTras,
+      cantosDaFolha: achar('folha') && cantosDe(achar('folha')),
+      cantosDeTras,
       aberto: achar('abre-no-lugar')?.offsetHeight ?? 0,
     };
   });
@@ -109,6 +124,8 @@ test.describe('com movimento', () => {
     expect(aberta.escalaDeTras).toBeCloseTo(escalaAtras, 2);
     expect(aberta.opacidadeDeTras).toBeCloseTo(opacidadeAtras, 2);
     expect(aberta.barra.y).toBeCloseTo(1, 2);
+    expect(aberta.cantosDaFolha).toEqual([raioDosCantos, raioDosCantos]);
+    expect(aberta.cantosDeTras).toEqual([raioDosCantos, raioDosCantos]);
 
     await botao(pagina, 'Fechar').click();
     const fechando = await gravar(pagina);
@@ -215,6 +232,38 @@ test.describe('com movimento', () => {
         ),
       ).toBe(true);
       await expect(pagina.getByTestId('abre-no-lugar')).toHaveCount(0);
+    }
+  });
+});
+
+test.describe('no computador', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('os cantos da folha e da tela de trás são retos na subida, parada e na descida; a tela encolhe e escurece', async ({
+    page: pagina,
+  }) => {
+    await preparar(pagina);
+    await botao(pagina, 'Novo registro').click();
+    await expect(folha(pagina)).toHaveCount(1);
+    const abrindo = await gravar(pagina);
+    expect(abrindo[0].folha.y).toBeCloseTo(1, 2);
+    expect(
+      andaNaCurva(abrindo, (doQuadro) => 1 - doQuadro.folha.y, abrirFolha),
+    ).toBe(true);
+    const aberta = abrindo.at(-1);
+    expect(aberta.folha.transform).toBe('none');
+    expect(aberta.escalaDeTras).toBeCloseTo(escalaAtras, 2);
+    expect(aberta.opacidadeDeTras).toBeCloseTo(opacidadeAtras, 2);
+
+    await botao(pagina, 'Fechar').click();
+    const fechando = await gravar(pagina);
+    expect(
+      andaNaCurva(fechando, (doQuadro) => doQuadro.folha?.y ?? 1, fecharFolha),
+    ).toBe(true);
+    expect(fechando.at(-1).folha).toBeNull();
+    for (const { cantosDaFolha, cantosDeTras } of [...abrindo, ...fechando]) {
+      expect(cantosDaFolha ?? [0, 0]).toEqual([0, 0]);
+      expect(cantosDeTras).toEqual([0, 0]);
     }
   });
 });

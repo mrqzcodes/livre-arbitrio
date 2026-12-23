@@ -54,7 +54,7 @@ const telaQueEncolhe = (noCliente: boolean) =>
 // responde (D-04, "Computador").
 function MenuLateral({ folha, children }: Props) {
   const estilos = useEstilos();
-  const atras = useAtrasDaFolha(folha);
+  const atras = useAtrasDaFolha(folha, false);
   const Tela = telaQueEncolhe(useNoCliente());
   return (
     <View style={[areaSegura, estilos.colunas]}>
@@ -90,7 +90,7 @@ function MenuLateral({ folha, children }: Props) {
 // barra: cada uma tem a própria saída.
 function Celular({ folha, children }: Props) {
   const estilos = useEstilos();
-  const atras = useAtrasDaFolha(folha);
+  const atras = useAtrasDaFolha(folha, true);
   const caminho = useCaminhoDaArea();
   // A barra pinta pelo tema ativo e anima: entra depois da hidratação, como o
   // Botao (nada de atributo style no HTML estático).

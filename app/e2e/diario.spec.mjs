@@ -351,6 +351,8 @@ test('o anel de foco aparece inteiro no primeiro registro e na seta do mês', as
   page: pagina,
   context: contexto,
 }) => {
+  // Sem a subida dos registros: a medida é a do lugar final.
+  await pagina.emulateMedia({ reducedMotion: 'reduce' });
   await fixarDataEHora(contexto, instante);
   await entrarPeloComecar(pagina);
   await importarFicticios(pagina);
@@ -422,10 +424,12 @@ for (const [largura, altura] of [
         await expect(pergunta(pagina)).toBeVisible();
         // A apresentação inteira cabe aqui: 1,4 s de nível e folga.
         await pagina.waitForTimeout(2000);
+        // O critério é 0,1, mas o pedido que chega depois soma só 0,03 a 0,1,
+        // conforme a tela; hoje não há salto nenhum.
         expect(
           await pagina.evaluate(() => window.__saltos),
           `CLS em ${rota}`,
-        ).toBeLessThan(0.1);
+        ).toBeLessThan(0.01);
       }
 
       // O primeiro registro inteiro, acima da barra do celular.

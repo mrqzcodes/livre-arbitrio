@@ -378,7 +378,7 @@ Pronto quando:
 #### MD-01 · Cartão principal e linha do tempo
 **Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** F0-07, F0-08, DA-01, R-04, D-01
 
-**Substituído em 18/12/2026 (V1, V2 e T1, RD-04):** as baterias abrem o diário e a vista "Linha do tempo" vira "Lista"; ver `desenhos/redesenho/LEIAME.md`. Cartão "Seu diário em duas baterias" com a ilustração do caderno e as duas baterias; linha do tempo agrupada por dia, do mais recente para o mais antigo, com descrição, horário, tipo, etiquetas e o ícone do primeiro pilar (p. 11 e 19).
+**Substituído em 18/12/2026 (V1, V2 e T1, RD-04):** as baterias abrem o diário e a vista "Linha do tempo" vira "Lista"; ver `desenhos/redesenho/LEIAME.md`. Cartão "Seu diário em duas baterias" com a ilustração do caderno e as duas baterias; linha do tempo agrupada por dia, do mais recente para o mais antigo, com descrição, horário, tipo, etiquetas e o ícone do primeiro pilar (p. 11 e 19). **Na Lista, desde 24/12/2026 (Eli, RD-04), os registros têm um título por dia acima deles; ver a RD-04.**
 
 Pronto quando:
 - [ ] Registro sem texto aparece como "Nenhuma anotação feita no registro".
@@ -434,6 +434,30 @@ Lista de escolhas com retorno pendente e feito, com a ligação entre escolha e 
 
 Pronto quando:
 - [ ] Segue o desenho D-04 aprovado.
+
+#### ER-04 · Continuar em novo registro a partir do retorno
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Depende de:** RD-06 (#282) · **Issue:** #297
+
+Decisão do Eli (23/12/2026): ao chegar ao limite de caracteres, o retorno também recomenda "Continuar em novo registro", e o novo registro leva os mesmos pilares, partes e emoções marcados do anterior.
+
+Já vale, pela RG-06: a pessoa pode mudar o que vem marcado, e os dois registros ficam ligados.
+
+Decisão do tech lead (23/12/2026): o novo registro é um registro comum, ligado ao retorno por `continuacao_de`; não é um segundo retorno da escolha. O retorno é guardado antes, pelos passos Marcar e Revisar, como no Novo registro.
+
+Decisão do Eli (24/12/2026): no retorno, ao chegar a 5.000 caracteres, "Continuar em novo registro" aparece sempre, mesmo com um Novo registro já começado. A continuação abre logo, e o rascunho antigo volta depois que ela for guardada ou descartada. Sem texto novo.
+
+Decisão do tech lead (24/12/2026, revisão do PR #303):
+- A troca do retorno para o Novo registro não desliza. Nenhum documento pede movimento ali.
+- No Novo registro, "Descartar" aparece sempre que há o que descartar: texto, marcação, "É uma escolha" ligada ou ligação a outro registro. O protótipo conta só texto, emoção e pilar, mas não prevê a continuação, e sem o botão esse rascunho não teria como sair. No retorno, segue o protótipo: só com texto.
+- O aviso do limite segue a p. 18 do guia, no retorno e no Novo registro. O texto sem serifa vem da V4 do redesenho.
+
+Pronto quando:
+- [ ] Em 5.000 caracteres, o retorno mostra o mesmo aviso do Novo registro, com os textos já aprovados e o botão "Continuar em novo registro".
+- [ ] O retorno é guardado e a escolha deixa de pedir retorno; depois abre o Novo registro, com o texto vazio e os mesmos pilares, partes e emoções marcados.
+- [ ] O registro novo é guardado com `continuacao_de` igual ao id do retorno, e o registro aberto mostra a ligação nos dois.
+- [ ] Um rascunho do Novo registro já começado não se perde: volta depois que a continuação for guardada ou descartada.
+- [ ] O rascunho fica só em memória, e o da continuação volta ao fechar e reabrir a folha.
+- [ ] Teclado, leitor de tela, dois temas, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 
 ### Pilares e modo vitrine
 
@@ -635,7 +659,15 @@ N3, V1, V2 e V5.
 Pronto quando:
 - [ ] As baterias abrem a tela e encolhem para o cabeçalho conforme a rolagem.
 - [ ] O pedido de retorno ocupa uma linha com a pergunta, o trecho e Responder.
-- [ ] A lista mostra o dia na margem, o texto em serifa e o filete com o peso.
+- [ ] A lista mostra o texto em serifa e o filete com o peso. **O dia na margem foi substituído em 24/12/2026 (Eli) pelo título por dia, abaixo.**
+- [ ] Cada dia tem um título acima dos registros, como nas decisões de 11/12 (#30): "Hoje, 20 de novembro", "Ontem, 19 de novembro", "18 de novembro" ou, em outro ano, "18 de novembro de 2025". O dia e o dia da semana saem da margem. Decisão do Eli de 24/12/2026.
+- [ ] Na Lista, o retorno mostra a ligação com a escolha, como pede a ER-02: "Retorno da escolha de 22 de novembro" (texto do D-04), com o ano quando for outro. Decisão do Eli de 24/12/2026.
+- [ ] O registro 100% de um lado mostra "100% Leve" ou "100% Pesado" junto das partes e emoções, para a cor do filete não ser a única pista visível; os demais ficam como estão. Decisão do Eli de 24/12/2026.
+- [ ] A anotação na Lista é cortada em 2 linhas, como no protótipo aprovado. Substitui as 3 linhas da #30. Decisão do tech lead de 23/12/2026.
+- [ ] O nome do registro na Lista e no dia do Calendário termina com "Leve X%, Pesado Y%", o formato que o Calendário já usa para o dia. Decisão do tech lead de 23/12/2026.
+- [ ] Apagar um registro não move a onda: ela se move ao abrir o diário e ao guardar, como diz a V5. Decisão do tech lead de 23/12/2026.
+- [ ] Título, margem e textos de apoio em carvão, como nas outras áreas do app e na identidade visual, e não nas medidas do protótipo. Decisão do tech lead de 23/12/2026.
+- [ ] "Agora não" marcado antes continua valendo, como no D-04. Decisão do tech lead de 23/12/2026.
 - [ ] Ao trocar Lista e Calendário, o conteúdo muda como na tabela de movimento do LEIAME.
 - [ ] Ao escolher um dia, os registros dele entram como na tabela de movimento do LEIAME.
 - [ ] A onda se move por cerca de 5 s ao abrir o diário e ao guardar, depois para.
@@ -643,7 +675,7 @@ Pronto quando:
 - [ ] Nenhuma animação por linha da lista; com 5.000 registros, a rolagem não piora em relação à `dev` (#260).
 - [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
-- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
+- [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova. **Exceção aceita pelo Eli em 24/12/2026:** a regra `label-content-name-mismatch` nos registros da Lista e do dia do Calendário, como na #270, por ser falso positivo; vale só para essa regra e esses registros, e outro teste confere que o texto visível está no nome lido.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
 - [ ] O conteúdo não salta ao carregar: com 200 registros e um retorno pendente, o índice de deslocamento (CLS) fica abaixo de 0,1 em 390 e 1280 px. Hoje chega a 0,56. Acrescentado em 18/12/2026, correções da auditoria autorizadas pelo Eli.
 

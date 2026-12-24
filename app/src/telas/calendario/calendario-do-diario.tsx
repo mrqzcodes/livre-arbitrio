@@ -42,7 +42,6 @@ import {
 import { rotuloDaEmocao } from '../registro/tela-revisar-registro';
 import { rotuloDoDia, diaPorExtenso } from '../diario/agrupar';
 import { RegistroNaLinha } from '../diario/registro-na-linha';
-import { useMovimentoTemporario } from '../diario/use-movimento-temporario';
 import {
   celulasDoMes,
   diasDaSemana,
@@ -502,9 +501,6 @@ function Detalhe({
   const estilos = useEstilos();
   const { cores } = useTema();
   const { marcador, emocao_predominante: predominante } = dados;
-  const emMovimento = useMovimentoTemporario(
-    marcador ? `${dados.dia}/${marcador.leve}/${marcador.pesado}` : null,
-  );
   return (
     <>
       <View style={estilos.cabecalhoDoDia}>
@@ -519,18 +515,19 @@ function Detalhe({
             <Text role="heading" aria-level={3} style={estilos.secao}>
               {textos.pesoDoDia}
             </Text>
+            {/* Paradas: a V5 só move a onda das baterias do topo. */}
             <View style={estilos.baterias}>
               <Bateria
                 tipo="leve"
                 percentual={marcador.leve}
                 tamanho="medio"
-                emMovimento={emMovimento}
+                emMovimento={false}
               />
               <Bateria
                 tipo="pesado"
                 percentual={marcador.pesado}
                 tamanho="medio"
-                emMovimento={emMovimento}
+                emMovimento={false}
               />
             </View>
           </View>

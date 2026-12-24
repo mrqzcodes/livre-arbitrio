@@ -19,6 +19,7 @@ import {
   fusoDosTestes,
   guardarRegistro,
   importarFicticios,
+  preencherRegistro,
 } from './passos.mjs';
 
 test.use({ ...fusoDosTestes, viewport: { width: 390, height: 844 } });
@@ -402,6 +403,41 @@ for (const [largura, altura] of [
       await expect(noTitulo).toHaveCSS('opacity', '0');
     });
   });
+
+test('guardar pela folha: a onda espera a pessoa voltar ao diário', async ({
+  page: pagina,
+}) => {
+  await pagina.clock.install({ time: new Date(instante) });
+  await entrarPeloComecar(pagina);
+  const registro = { pilar: 'Lazer', parte: 'Descanso', emocao: 'Calma' };
+  await guardarRegistro(pagina, registro);
+  const ondasDoTopo = async () => [
+    ...new Set(
+      await pagina
+        .getByTestId('baterias-do-topo')
+        .getByTestId('onda')
+        .evaluateAll((ondas) =>
+          ondas.map((onda) => getComputedStyle(onda).animationPlayState),
+        ),
+    ),
+  ];
+  await pagina.clock.fastForward(6000);
+  await expect.poll(ondasDoTopo).toEqual(['paused']);
+
+  await preencherRegistro(pagina, registro);
+  await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
+  await expect(
+    pagina.getByRole('heading', { name: 'Registro guardado', level: 1 }),
+  ).toBeVisible();
+  // A pessoa fica mais de 5 s em "Registro guardado": atrás, a onda não anda.
+  expect(await ondasDoTopo()).toEqual(['paused']);
+  await pagina.clock.fastForward(6000);
+  expect(await ondasDoTopo()).toEqual(['paused']);
+  await pagina.getByRole('button', { name: 'Voltar ao diário' }).click();
+  await expect.poll(ondasDoTopo).toEqual(['running']);
+  await pagina.clock.fastForward(6000);
+  await expect.poll(ondasDoTopo).toEqual(['paused']);
+});
 
 test.describe('no computador', () => {
   test.use({ viewport: { width: 1280, height: 800 } });

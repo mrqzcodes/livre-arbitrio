@@ -4,6 +4,10 @@ import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { movimentoDaBateria } from '../../../ui/tokens';
+import {
+  definirAvisoDeApagado,
+  limparAvisoDeApagado,
+} from '../aviso-de-apagado';
 import { TelaDoDiario } from '../tela-do-diario';
 import { registroEm } from './fixtures';
 
@@ -61,10 +65,16 @@ function fonteFalsa() {
   };
 }
 
-const tela = (fonte: FonteDeRegistros, coberto = false) => (
+const tela = (
+  fonte: FonteDeRegistros,
+  {
+    coberto = false,
+    vista = 'lista',
+  }: { coberto?: boolean; vista?: 'lista' | 'calendario' } = {},
+) => (
   <ProvedorDeTema>
     <TelaDoDiario
-      vista="lista"
+      vista={vista}
       origem="/meu-diario"
       fonte={fonte}
       coberto={coberto}
@@ -72,7 +82,7 @@ const tela = (fonte: FonteDeRegistros, coberto = false) => (
   </ProvedorDeTema>
 );
 
-const com = (peso: number, id = 'a') =>
+const registroComPeso = (peso: number, id = 'a') =>
   registroEm(2026, 11, 20, 10, 0, { id, peso_final: peso });
 const esperar = (tempo: number) =>
   act(async () => jest.advanceTimersByTime(tempo));
@@ -83,25 +93,26 @@ beforeEach(() => {
   jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
 });
 afterEach(() => {
+  limparAvisoDeApagado();
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
 describe('onda das baterias do diário (V5)', () => {
-  it('move por 5 s ao abrir e quando o valor muda, e então para', async () => {
+  it('move por 5 s ao abrir e ao guardar, e então para', async () => {
     const { fonte, emitir } = fonteFalsa();
     await render(tela(fonte));
-    await emitir([com(100)]);
+    await emitir([registroComPeso(100)]);
     expect(ultimas()).toEqual(movendo);
     await esperar(movimentoDaBateria.duracao - 1);
     expect(ultimas()).toEqual(movendo);
     await esperar(1);
     expect(ultimas()).toEqual(paradas);
     // O mesmo diário de novo não põe a onda para mexer.
-    await emitir([com(100)]);
+    await emitir([registroComPeso(100)]);
     expect(ultimas()).toEqual(paradas);
-    // Valor novo: mexe outra vez por 5 s.
-    await emitir([com(100), com(0, 'b')]);
+    // Registro guardado: mexe outra vez por 5 s.
+    await emitir([registroComPeso(100), registroComPeso(0, 'b')]);
     expect(ultimas()).toEqual(movendo);
     await esperar(movimentoDaBateria.duracao);
     expect(ultimas()).toEqual(paradas);
@@ -110,24 +121,56 @@ describe('onda das baterias do diário (V5)', () => {
   it('move ao guardar, mesmo quando o percentual não muda', async () => {
     const { fonte, emitir } = fonteFalsa();
     await render(tela(fonte));
-    await emitir([com(100)]);
+    await emitir([registroComPeso(100)]);
     await esperar(movimentoDaBateria.duracao);
-    await emitir([com(100), com(100, 'b')]);
+    await emitir([registroComPeso(100), registroComPeso(100, 'b')]);
+    expect(ultimas()).toEqual(movendo);
+  });
+
+  // Decisão da revisão do #300: a V5 só fala em abrir o diário e guardar.
+  it('não move ao apagar um registro, e volta a mover ao guardar outro', async () => {
+    const { fonte, emitir } = fonteFalsa();
+    await render(tela(fonte));
+    await emitir([registroComPeso(100), registroComPeso(0, 'b')]);
+    await esperar(movimentoDaBateria.duracao);
+    await emitir([registroComPeso(100)]);
+    expect(ultimas()).toEqual(paradas);
+    await emitir([registroComPeso(100), registroComPeso(0, 'c')]);
+    expect(ultimas()).toEqual(movendo);
+  });
+
+  it('não move na volta à lista depois de apagar', async () => {
+    definirAvisoDeApagado('Registro apagado.');
+    const { fonte, emitir } = fonteFalsa();
+    await render(tela(fonte));
+    await emitir([registroComPeso(100)]);
+    expect(ultimas()).toEqual(paradas);
+    await emitir([registroComPeso(100), registroComPeso(0, 'b')]);
     expect(ultimas()).toEqual(movendo);
   });
 
   it('com a folha do registro na frente, espera a pessoa voltar ao diário', async () => {
     const { fonte, emitir } = fonteFalsa();
     await render(tela(fonte));
-    await emitir([com(100)]);
+    await emitir([registroComPeso(100)]);
     await esperar(movimentoDaBateria.duracao);
-    await screen.rerender(tela(fonte, true));
-    await emitir([com(100), com(0, 'b')]);
+    await screen.rerender(tela(fonte, { coberto: true }));
+    await emitir([registroComPeso(100), registroComPeso(0, 'b')]);
     expect(ultimas()).toEqual(paradas);
     await screen.rerender(tela(fonte));
     expect(ultimas()).toEqual(movendo);
     await esperar(movimentoDaBateria.duracao);
     expect(ultimas()).toEqual(paradas);
+  });
+
+  it('as baterias do dia escolhido no Calendário ficam paradas', async () => {
+    const { fonte, emitir } = fonteFalsa();
+    await render(tela(fonte, { vista: 'calendario' }));
+    await emitir([registroComPeso(60)]);
+    const doDia = chamadas.filter((chamada) => chamada.tamanho === 'medio');
+    expect(doDia.length).toBeGreaterThanOrEqual(2);
+    for (const { emMovimento } of doDia) expect(emMovimento).toBe(false);
+    expect(ultimas()).toEqual(movendo);
   });
 });
 

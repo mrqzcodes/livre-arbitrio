@@ -58,7 +58,7 @@ import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { PedidoDoRetorno } from './pedido-do-retorno';
 import { guardarPosicaoDaLista, posicaoDaLista } from './posicao-da-lista';
 import { RegistroNaLinha } from './registro-na-linha';
-import { useMovimentoTemporario } from './use-movimento-temporario';
+import { useOndaDoDiario } from './use-onda-do-diario';
 import {
   usePedidoDoRetorno,
   type FonteDoPedido,
@@ -185,7 +185,7 @@ type Props = {
 export function TelaDoDiario({
   vista,
   origem,
-  coberto,
+  coberto = false,
   fonte,
   fonteDoPedido,
   hoje = new Date(),
@@ -215,9 +215,9 @@ export function TelaDoDiario({
     }
   }, [leitura, diaDeHoje]);
   const registros = leitura.estado === 'pronto' ? leitura.registros : undefined;
-  const emMovimento = useMovimentoTemporario(
-    valor ? JSON.stringify([valor, registros?.length]) : null,
-    coberto,
+  const emMovimento = useOndaDoDiario(
+    valor && registros ? registros.length : null,
+    { coberto, voltouDeApagar: comAviso },
   );
   const itens = useMemo(
     () => agruparPorDia(registros ?? [], diaDeHoje),

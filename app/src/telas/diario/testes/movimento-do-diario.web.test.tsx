@@ -192,6 +192,10 @@ describe('ao escolher um dia no Calendário', () => {
     await escolher(18);
     expect(opacidade()).toBeLessThan(1);
     await esperarAte(() => opacidade() === 1);
+    // De novo a cada dia escolhido, e não só no primeiro.
+    await escolher(17);
+    expect(opacidade()).toBeLessThan(1);
+    await esperarAte(() => opacidade() === 1);
   });
 
   it('com "reduzir movimento", aparecem na hora', async () => {

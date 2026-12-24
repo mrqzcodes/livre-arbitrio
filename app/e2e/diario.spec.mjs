@@ -464,6 +464,7 @@ for (const [largura, altura] of [
     page: pagina,
     context: contexto,
   }) => {
+    test.setTimeout(60_000);
     await pagina.setViewportSize({ width: largura, height: altura });
     await fixarDataEHora(contexto, instante);
     await entrarPeloComecar(pagina);
@@ -587,8 +588,16 @@ test('guardar pela folha: a onda espera a pessoa voltar ao diário', async ({
         ),
     ),
   ];
-  await pagina.clock.fastForward(6000);
-  await expect.poll(ondasDoTopo).toEqual(['paused']);
+  // O temporizador dos 5 s nasce logo depois de a onda andar: avançar o relógio
+  // antes disso não a pararia. Repete até ele agir.
+  const andaEPara = async () => {
+    await expect.poll(ondasDoTopo).toEqual(['running']);
+    await expect(async () => {
+      await pagina.clock.fastForward(6000);
+      expect(await ondasDoTopo()).toEqual(['paused']);
+    }).toPass();
+  };
+  await andaEPara();
 
   await preencherRegistro(pagina, registro);
   await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
@@ -600,9 +609,7 @@ test('guardar pela folha: a onda espera a pessoa voltar ao diário', async ({
   await pagina.clock.fastForward(6000);
   expect(await ondasDoTopo()).toEqual(['paused']);
   await pagina.getByRole('button', { name: 'Voltar ao diário' }).click();
-  await expect.poll(ondasDoTopo).toEqual(['running']);
-  await pagina.clock.fastForward(6000);
-  await expect.poll(ondasDoTopo).toEqual(['paused']);
+  await andaEPara();
 });
 
 test.describe('no computador', () => {

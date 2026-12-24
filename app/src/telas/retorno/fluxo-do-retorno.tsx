@@ -3,7 +3,7 @@ import {
   ordenarPilares,
   podeReceberRetorno,
 } from '@livre-arbitrio/dominio';
-import { useRouter, type Href } from 'expo-router';
+import { useNavigation, useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { diaLocalDe } from '../../dados/dia-local';
@@ -84,6 +84,7 @@ function rascunhoDaEscolha({
 // o rascunho fica: a escolha pode continuar guardada.
 export function FluxoDoRetorno({ id, repositorio }: Props) {
   const roteador = useRouter();
+  const navegacao = useNavigation();
   // Lido ao abrir o fluxo, antes da leitura da escolha.
   const diarioEsperado = useDiarioEsperado(repositorio);
   const leitura = useRegistroAberto(id, repositorio);
@@ -142,6 +143,12 @@ export function FluxoDoRetorno({ id, repositorio }: Props) {
             />
           </View>
         ),
+        // No lugar do retorno, que já está guardado: o voltar do navegador não o
+        // reabre. Quem saiu enquanto gravava fica onde está; a continuação espera
+        // no Novo registro.
+        abrirNovoRegistro: () => {
+          if (navegacao.isFocused()) roteador.replace('/novo-registro' as Href);
+        },
       }}
     />
   );

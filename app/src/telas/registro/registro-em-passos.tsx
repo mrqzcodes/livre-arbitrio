@@ -23,7 +23,9 @@ import { PassoEscrever } from './passo-escrever';
 import { PassoMarcar } from './passo-marcar';
 import {
   apagarRascunhos,
+  chaveDoNovoRegistro,
   guardarRascunho,
+  haNovoRegistroComecado,
   lerRascunho,
   retirarRascunho,
   type RascunhoDoRegistro,
@@ -74,14 +76,16 @@ type Props = {
   // X e Descartar: sai do fluxo para onde a pessoa estava.
   aoFechar: () => void;
   aoVoltarAoDiario: () => void;
-  // Só no retorno (ER-02): a escolha de origem, sem "É uma escolha", sem prazo e
-  // sem continuação.
+  // Só no retorno (ER-02): a escolha de origem, sem "É uma escolha" e sem prazo.
   retorno?: {
     rotuloDaAnotacao: string;
     topo: ReactNode;
     ajuda: string;
     subtituloDaRevisao: string;
     depoisDoPeso: (guardado: RegistroCompleto) => ReactNode;
+    // Retorno guardado por "Continuar em novo registro" (ER-04): a continuação é
+    // um registro comum e já está no rascunho do Novo registro.
+    abrirNovoRegistro: () => void;
   };
 };
 
@@ -174,16 +178,20 @@ export function RegistroEmPassos({
           ),
         });
         const proximo = { ...rascunhoInicial, ...copia };
-        definirRascunho(proximo);
-        definirContinuacaoDe(anterior);
-        definirContinuando(false);
-        definirOrdemDoRegistro((ordem) => ordem + 1);
-        if (!lerRascunho(chave))
-          guardarRascunho(chave, {
+        if (!haNovoRegistroComecado())
+          guardarRascunho(chaveDoNovoRegistro, {
             rascunho: proximo,
             continuacaoDe: anterior,
             diarioEsperado,
           });
+        if (retorno) {
+          retorno.abrirNovoRegistro();
+          return;
+        }
+        definirRascunho(proximo);
+        definirContinuacaoDe(anterior);
+        definirContinuando(false);
+        definirOrdemDoRegistro((ordem) => ordem + 1);
         ir('escrever');
         return;
       }
@@ -246,7 +254,13 @@ export function RegistroEmPassos({
         aoMudar={(texto) => mudar({ texto })}
         aoSeguir={() => seguirParaMarcar(false)}
         // Passa por Marcar e Revisar; só depois de guardar abre o novo registro.
-        aoContinuarEmOutro={retorno ? undefined : () => seguirParaMarcar(true)}
+        // Com um Novo registro já começado, o retorno segue como era: só o limite
+        // (ER-04, o que a pessoa vê nesse caso espera decisão).
+        aoContinuarEmOutro={
+          retorno && haNovoRegistroComecado()
+            ? undefined
+            : () => seguirParaMarcar(true)
+        }
         referencia={alvos.escrever}
       />
     ),

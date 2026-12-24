@@ -34,8 +34,8 @@ function LinhaDoAviso({ icone, texto }: { icone: NomeDoIcone; texto: string }) {
 }
 
 // Aparece ao chegar a 5.000 (guia, p. 18). A região fica sempre no lugar para
-// o leitor de tela anunciar quando o aviso entrar. Sem `aoContinuar` (o retorno,
-// que é um só), diz apenas que o texto chegou ao limite.
+// o leitor de tela anunciar quando o aviso entrar. Sem `aoContinuar` (o retorno
+// com um Novo registro já começado), diz apenas que o texto chegou ao limite.
 export function AvisoDoLimite({
   noLimite,
   aoContinuar,

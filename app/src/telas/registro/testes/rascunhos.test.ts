@@ -4,6 +4,7 @@ import {
   apagarTodosOsRascunhos,
   chaveDoNovoRegistro,
   guardarRascunho,
+  haNovoRegistroComecado,
   lerRascunho,
   retirarRascunho,
 } from '../rascunhos';
@@ -29,6 +30,34 @@ it('o Novo registro e cada escolha têm o seu rascunho', () => {
   apagarTodosOsRascunhos();
   expect(textoDe('escolha-b')).toBeUndefined();
   expect(textoDe(chaveDoNovoRegistro)).toBeUndefined();
+});
+
+describe('Novo registro começado', () => {
+  it.each([
+    ['com texto', { texto: 'a' }, null],
+    [
+      'com parte marcada',
+      { pilares: [{ pilar: 'lazer', parte: 'lazer.descanso' }] },
+      null,
+    ],
+    ['com emoção marcada', { emocoes: [{ emocao: 'calma' }] }, null],
+    ['com "É uma escolha"', { escolha: true }, null],
+    ['ligado a outro registro', {}, 'registro-a'],
+  ])('%s, conta', (_, mudanca, continuacaoDe) => {
+    guardarRascunho(chaveDoNovoRegistro, {
+      ...comTexto(''),
+      rascunho: { ...rascunhoVazio, ...mudanca },
+      continuacaoDe,
+    });
+    expect(haNovoRegistroComecado()).toBe(true);
+  });
+
+  it('sem rascunho, vazio ou só com rascunho de retorno, não conta', () => {
+    expect(haNovoRegistroComecado()).toBe(false);
+    guardarRascunho(chaveDoNovoRegistro, comTexto(''));
+    guardarRascunho('escolha-a', comTexto('a'));
+    expect(haNovoRegistroComecado()).toBe(false);
+  });
 });
 
 describe('retirado enquanto grava', () => {

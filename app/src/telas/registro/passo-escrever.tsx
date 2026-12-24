@@ -53,7 +53,8 @@ export function PassoEscrever({
   texto: string;
   aoMudar: (texto: string) => void;
   aoSeguir: () => void;
-  // "Continuar em novo registro", no limite. O retorno não tem.
+  // "Continuar em novo registro", no limite. O retorno não o oferece com um Novo
+  // registro já começado.
   aoContinuarEmOutro?: () => void;
   referencia: Ref<ComponentRef<typeof TextInput>>;
 }) {

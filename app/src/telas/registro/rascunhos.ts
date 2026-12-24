@@ -34,6 +34,20 @@ export function guardarRascunho(chave: string, rascunho: RascunhoEmMemoria) {
   rascunhos.set(chave, rascunho);
 }
 
+// A continuação de um retorno não toma o lugar de um Novo registro já começado.
+// Quem escreveu e apagou tudo não tem o que perder: não conta.
+export function haNovoRegistroComecado() {
+  const novo = rascunhos.get(chaveDoNovoRegistro);
+  if (!novo) return false;
+  const { texto, pilares, emocoes, escolha } = novo.rascunho;
+  return (
+    texto !== '' ||
+    pilares.length + emocoes.length > 0 ||
+    escolha ||
+    novo.continuacaoDe !== null
+  );
+}
+
 // Descartar, ou registro apagado: o retorno de uma escolha apagada não espera.
 export function apagarRascunhos(chaves: readonly string[]) {
   chaves.forEach((chave) => rascunhos.delete(chave));

@@ -36,6 +36,7 @@ const mockRoteador = { replace: jest.fn(), push: jest.fn(), back: jest.fn() };
 jest.mock('expo-router', () => ({
   // Mesmo objeto a cada chamada: os efeitos que dependem dele não repetem.
   useRouter: () => mockRoteador,
+  useNavigation: () => ({ isFocused: () => true }),
   useFocusEffect: (efeito: () => void) =>
     jest.requireActual('react').useEffect(efeito, []),
   Link: ({ children, href }: { children: never; href: unknown }) =>

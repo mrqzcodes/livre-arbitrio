@@ -65,10 +65,30 @@ async function abrirQuadroAQuadro(pagina) {
   await importarFicticios(pagina);
   await pausarORelogio(pagina);
   await pagina.goto('/evolucao');
-  await expect(async () => {
+  await esperarABarra(pagina);
+}
+
+const esperarABarra = (pagina) =>
+  expect(async () => {
     await pagina.clock.runFor(quadro);
     expect(await pagina.getByTestId('barra-do-periodo').count()).toBe(1);
   }).toPass({ intervals: [20] });
+
+const trocarPara = (pagina, nome) =>
+  pagina.getByRole('radio', { name: nome }).click();
+
+// Troca "reduzir movimento" no sistema e só volta depois de o app saber: quem
+// ouve por último é este teste.
+async function preferirMovimento(pagina, preferencia) {
+  await pagina.evaluate(() => {
+    window.__trocaOuvida = new Promise((avisar) =>
+      window
+        .matchMedia('(prefers-reduced-motion: reduce)')
+        .addEventListener('change', avisar, { once: true }),
+    ).then(() => true);
+  });
+  await pagina.emulateMedia({ reducedMotion: preferencia });
+  await pagina.evaluate(() => window.__trocaOuvida);
 }
 
 const atual = ({ barras }) => barras.at(-1);
@@ -136,7 +156,7 @@ test('ao abrir e ao trocar o período: barra e números em 1,1 s, textos com fad
 
   const [leveDaSemana] = atual(aoAbrir.at(-1)).lidos;
   const { lidas: contagensDaSemana } = aoAbrir.at(-1).contagens;
-  await pagina.getByRole('radio', { name: 'Mês' }).click();
+  await trocarPara(pagina, 'Mês');
   await expect(pagina.getByTestId('barra-do-periodo')).toHaveCount(2);
   const aoTrocar = await gravarQuadros(pagina, () => medir(pagina), 80);
   // A do mês anterior aparece pela primeira vez: parte do meio.
@@ -170,15 +190,64 @@ test('ao abrir e ao trocar o período: barra e números em 1,1 s, textos com fad
 
   // De novo no meio do caminho: a barra segue de onde está, direto ao novo valor.
   const [leveDoMes] = atual(aoTrocar.at(-1)).lidos;
-  await pagina.getByRole('radio', { name: 'Semana' }).click();
+  await trocarPara(pagina, 'Semana');
   const interrompida = await gravarQuadros(pagina, () => medir(pagina), 34);
   const noMeio = atual(interrompida.at(-1)).divisa;
   expect(noMeio).toBeGreaterThan(leveDoMes + 5);
   expect(noMeio).toBeLessThan(leveDaSemana - 5);
-  await pagina.getByRole('radio', { name: 'Mês' }).click();
+  await trocarPara(pagina, 'Mês');
   const deVolta = await gravarQuadros(pagina, () => medir(pagina), 80);
   conferirAndar(deVolta, atual, noMeio);
   conferirSempre(deVolta);
+});
+
+test('a cada entrada na área, tudo parte de novo do meio', async ({
+  page: pagina,
+}) => {
+  await abrirQuadroAQuadro(pagina);
+  await pagina.clock.runFor(1300);
+  await pagina.getByRole('link', { name: 'Escolhas' }).click();
+  await expect(async () => {
+    await pagina.clock.runFor(quadro);
+    expect(await pagina.getByTestId('barra-do-periodo').count()).toBe(0);
+  }).toPass({ intervals: [20] });
+  await pagina.getByRole('link', { name: 'Evolução' }).click();
+  await esperarABarra(pagina);
+  const quadros = await gravarQuadros(pagina, () => medir(pagina), 80);
+  conferirAndar(quadros, atual, 50);
+  conferirSempre(quadros);
+});
+
+test('ligar e desligar "reduzir movimento" com a tela aberta: a barra fica com os percentuais e volta a andar', async ({
+  page: pagina,
+}) => {
+  await abrirQuadroAQuadro(pagina);
+  await pagina.clock.runFor(1300);
+  await trocarPara(pagina, 'Mês');
+  await expect(pagina.getByTestId('barra-do-periodo')).toHaveCount(2);
+  await pagina.clock.runFor(34 * quadro);
+  const [leveDoMes] = atual(await medir(pagina)).lidos;
+  // Ligado no meio do caminho: a barra vai ao fim na hora.
+  expect(
+    Math.abs(atual(await medir(pagina)).divisa - leveDoMes),
+  ).toBeGreaterThan(5);
+  const conferirParada = (quadros) => {
+    conferirSempre(quadros);
+    for (const { barras } of quadros)
+      for (const { divisa, contados, lidos } of barras) {
+        expect(divisa).toBeCloseTo(lidos[0], 1);
+        expect(contados).toEqual(lidos);
+      }
+  };
+  for (const preferencia of ['reduce', 'no-preference']) {
+    await preferirMovimento(pagina, preferencia);
+    await pagina.clock.runFor(quadro);
+    conferirParada(await gravarQuadros(pagina, () => medir(pagina), 20));
+  }
+  await trocarPara(pagina, 'Semana');
+  const quadros = await gravarQuadros(pagina, () => medir(pagina), 80);
+  conferirAndar(quadros, atual, leveDoMes);
+  conferirSempre(quadros);
 });
 
 test.describe('com "reduzir movimento"', () => {
@@ -199,13 +268,13 @@ test.describe('com "reduzir movimento"', () => {
     };
     await abrirQuadroAQuadro(pagina);
     await parado();
-    await pagina.getByRole('radio', { name: 'Mês' }).click();
+    await trocarPara(pagina, 'Mês');
     await expect(pagina.getByTestId('barra-do-periodo')).toHaveCount(2);
     await parado();
   });
 });
 
-test('"Relacionamento" fica numa linha só, em qualquer largura', async ({
+test('estatísticas: palavra inteira em qualquer largura, linha inteira no celular e quatro iguais em 1280 px', async ({
   page: pagina,
   context: contexto,
 }) => {
@@ -234,5 +303,30 @@ test('"Relacionamento" fica numa linha só, em qualquer largura', async ({
       });
       expect(linhas, `${palavra} em ${largura} px`).toBe(1);
     }
+    const regiao = pagina.getByRole('region', { name: 'Estatísticas' });
+    const { cartoes, daRegiao } = await regiao.evaluate((elemento) => ({
+      daRegiao: Math.round(elemento.getBoundingClientRect().width),
+      cartoes: [
+        'Registros',
+        'Escolhas',
+        'Emoção mais presente',
+        'Pilar mais presente',
+      ].map((rotulo) => {
+        const texto = [...elemento.querySelectorAll('[dir="auto"]')].find(
+          (candidato) => candidato.textContent === rotulo,
+        );
+        const { top, width } =
+          texto.parentElement.parentElement.getBoundingClientRect();
+        return { topo: Math.round(top), largura: Math.round(width) };
+      }),
+    }));
+    const [registros, escolhas, emocao, pilar] = cartoes;
+    // As duas contagens dividem sempre a mesma linha.
+    expect(escolhas).toEqual(registros);
+    if (largura < 400) {
+      expect([emocao.largura, pilar.largura]).toEqual([daRegiao, daRegiao]);
+    }
+    if (largura === 1280)
+      expect(cartoes, 'quatro iguais').toEqual(Array(4).fill(registros));
   }
 });

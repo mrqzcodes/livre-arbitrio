@@ -9,7 +9,10 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
@@ -44,15 +47,16 @@ import * as textos from './textos';
 // "com fonte ampliada, a grade pode passar a uma coluna").
 export const escalaDeFonteDeUmaColuna = 1.3;
 
-// A primeira abertura sai do meio, para a barra nunca sugerir um valor que
-// cresceu do zero (tech lead, #281). As contagens saem do zero, como no protótipo.
+// Ao entrar na área, a barra sai do meio, para nunca sugerir um valor que cresceu
+// do zero (tech lead, #281). As contagens saem do zero, como no protótipo.
 const meioDaBarra = 50;
 const semContagem = 0;
 
 // Largura a partir da qual cada estatística divide a linha. A da palavra cabe
-// "Relacionamento", a maior do catálogo, sem quebrar no meio.
+// "Relacionamento", a maior do catálogo, sem quebrar no meio, e quatro dela cabem
+// na linha a partir de 1280 px de janela.
 const larguraDaContagem = 136;
-const larguraDaPalavra = 244;
+const larguraDaPalavra = 242;
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
@@ -129,13 +133,9 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       gap: espaco.p8,
     },
     grade: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 },
-    // Quando os quatro não cabem na linha, os pares vão um embaixo do outro.
-    parDeContagens: {
-      flexGrow: 1,
-      flexShrink: 1,
-      flexBasis: 2 * larguraDaContagem + espaco.p8,
-    },
-    parDePalavras: {
+    // Contagens num par, palavras no outro. Os quatro na mesma linha têm a mesma
+    // largura (guia, p. 13); quando não cabem, um par vai embaixo do outro.
+    par: {
       flexGrow: 1,
       flexShrink: 1,
       flexBasis: 2 * larguraDaPalavra + espaco.p8,
@@ -160,13 +160,14 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
     },
-    // Texto só para leitor de tela (o que conta e o traço são visuais).
+    // Escondido pelo tamanho, e não por opacidade zero, que o VoiceOver pode
+    // ignorar.
     soLido: {
       position: 'absolute',
       width: 1,
       height: 1,
       overflow: 'hidden',
-      opacity: 0,
+      color: paleta.texto,
     },
     valorDoItem: {
       color: paleta.texto,
@@ -178,7 +179,18 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-// O que conta é visual; o leitor de tela lê só o valor final.
+// Texto só para leitor de tela: o que conta e o traço são visuais. Uma linha só,
+// para as palavras não quebrarem na caixa de 1 px e serem lidas grudadas.
+function SoLido({ children }: { children: ReactNode }) {
+  const estilos = useEstilos();
+  return (
+    <Text numberOfLines={1} style={estilos.soLido}>
+      {children}
+    </Text>
+  );
+}
+
+// O leitor de tela lê só o valor final.
 function Contado({
   visivel,
   final,
@@ -188,15 +200,37 @@ function Contado({
   final: string | number;
   estilo: StyleProp<TextStyle>;
 }) {
-  const estilos = useEstilos();
   return (
     <>
       <Text aria-hidden style={estilo}>
         {visivel}
       </Text>
-      <Text style={estilos.soLido}>{final}</Text>
+      <SoLido>{final}</SoLido>
     </>
   );
+}
+
+// Um elemento para cada caso: a largura escrita à mão num estilo animado deixaria
+// a inicial no lugar quando "reduzir movimento" fosse desligado com o app aberto.
+function LadoLeve({
+  leve,
+  valor,
+}: {
+  leve: number;
+  valor: SharedValue<number>;
+}) {
+  const estilos = useEstilos();
+  return useMovimentoReduzido() ? (
+    <View style={[estilos.leve, { width: `${leve}%` }]} />
+  ) : (
+    <LadoLeveQueAnda valor={valor} />
+  );
+}
+
+function LadoLeveQueAnda({ valor }: { valor: SharedValue<number> }) {
+  const estilos = useEstilos();
+  const largura = useAnimatedStyle(() => ({ width: `${valor.value}%` }));
+  return <Animated.View style={[estilos.leve, largura]} />;
 }
 
 // A divisa e os dois percentuais leem o mesmo valor, e o Pesado é sempre o que
@@ -211,8 +245,6 @@ function Barra({
   contado: ValorQueConta;
 }) {
   const estilos = useEstilos();
-  const reduzido = useMovimentoReduzido();
-  const larguraDoLeve = useAnimatedStyle(() => ({ width: `${valor.value}%` }));
   return (
     <View>
       <TextoQueMuda texto={rotulo} estilo={estilos.rotuloDaBarra} />
@@ -222,14 +254,7 @@ function Barra({
       ) : (
         <>
           <View aria-hidden testID="barra-do-periodo" style={estilos.barra}>
-            <Animated.View
-              style={[
-                estilos.leve,
-                larguraDoLeve,
-                // Já no mesmo desenho: o estilo animado só chega no quadro seguinte.
-                reduzido && { width: `${leve}%` },
-              ]}
-            />
+            <LadoLeve leve={leve} valor={valor} />
             <View style={estilos.pesado} />
           </View>
           <View style={estilos.percentuais}>
@@ -288,9 +313,7 @@ function CartaoDoPeriodo({
             estilo={estilos.destaque}
           />
         </View>
-        <Text style={estilos.soLido}>
-          {textos.destaque(periodo, atual.percentual_leve)}
-        </Text>
+        <SoLido>{textos.destaque(periodo, atual.percentual_leve)}</SoLido>
       </View>
       <TextoQueMuda
         texto={
@@ -347,7 +370,7 @@ function Palavra({ palavra }: { palavra: string | null }) {
       <View aria-hidden>
         <TextoQueMuda texto={textos.traco} estilo={estilos.valorDoItem} />
       </View>
-      <Text style={estilos.soLido}>{textos.estatisticaSemValor}</Text>
+      <SoLido>{textos.estatisticaSemValor}</SoLido>
     </>
   ) : (
     <TextoQueMuda texto={palavra} estilo={estilos.valorDoItem} />
@@ -368,7 +391,7 @@ function Estatisticas({ visao }: { visao: VisaoDaEvolucao }) {
   return (
     <View role="region" aria-label={textos.tituloDasEstatisticas}>
       <View style={estilos.grade}>
-        <View style={[estilos.grade, estilos.parDeContagens, emUmaColuna]}>
+        <View style={[estilos.grade, estilos.par, emUmaColuna]}>
           <ItemDeEstatistica
             icone="calendario"
             rotulo={rotulos.registros}
@@ -392,7 +415,7 @@ function Estatisticas({ visao }: { visao: VisaoDaEvolucao }) {
             />
           </ItemDeEstatistica>
         </View>
-        <View style={[estilos.grade, estilos.parDePalavras, emUmaColuna]}>
+        <View style={[estilos.grade, estilos.par, emUmaColuna]}>
           <ItemDeEstatistica
             icone="coracao"
             rotulo={rotulos.emocao}

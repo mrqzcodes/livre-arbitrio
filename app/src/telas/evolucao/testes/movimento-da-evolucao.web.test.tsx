@@ -1,7 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { RegistroCompleto } from '../../../dados/repositorio';
-import { esquecerAberturas } from '../../../ui/abertura';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { registroEm } from '../../diario/testes/fixtures';
 import { TelaEvolucao } from '../tela-evolucao';
@@ -62,7 +61,6 @@ let raiz: Root;
 beforeEach(() => {
   jest.useFakeTimers();
   mockReduzido = false;
-  esquecerAberturas();
   recipiente = document.body.appendChild(document.createElement('div'));
   raiz = createRoot(recipiente);
 });
@@ -72,9 +70,12 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
+// Um registro guardado ou apagado com a tela aberta: a fonte emite de novo.
+let emitir: (recebidos: RegistroCompleto[]) => Promise<void>;
 const montar = (lidos: RegistroCompleto[] = registros) => {
   const fonte = {
     observarRegistros: (ouvinte: (recebidos: RegistroCompleto[]) => void) => {
+      emitir = (recebidos) => act(async () => ouvinte(recebidos));
       ouvinte(lidos);
       return () => {};
     },
@@ -86,6 +87,12 @@ const montar = (lidos: RegistroCompleto[] = registros) => {
       </ProvedorDeTema>,
     ),
   );
+};
+// Sai da área e entra de novo.
+const voltar = async (lidos?: RegistroCompleto[]) => {
+  await act(async () => raiz.unmount());
+  raiz = createRoot(recipiente);
+  await montar(lidos);
 };
 const avancar = (tempo: number) =>
   act(async () => {
@@ -106,6 +113,17 @@ const barras = () =>
   Array.from(
     document.querySelectorAll<HTMLElement>('[data-testid="barra-do-periodo"]'),
   );
+// O texto de cada filho do bloco que mostra `texto`. Uma barra seria um filho a
+// mais, vazio.
+const blocoDe = (texto: string) => {
+  const elemento = textosQueMudam().find(
+    (candidato) => candidato.textContent === texto,
+  )!;
+  const titulo = elemento.closest('h3') ?? elemento;
+  return Array.from(titulo.parentElement!.children).map(
+    (filho) => filho.textContent,
+  );
+};
 // Largura do verde em cada barra: a anterior e a atual.
 const divisas = () =>
   barras().map((barra) =>
@@ -172,7 +190,7 @@ const percurso = (passos: { numeros: number[] }[], qual: number) =>
 const emOrdem = (valores: number[]) =>
   [...valores].sort((antes, depois) => antes - depois);
 
-describe('na primeira abertura', () => {
+describe('ao entrar na área', () => {
   it('barras e percentuais partem do meio, e o leitor de tela só recebe o final', async () => {
     await montar();
     expect(numeros()).toEqual([50, 50, 50, 50, 50, 0, 0]);
@@ -190,13 +208,34 @@ describe('na primeira abertura', () => {
     expect(document.querySelector('[aria-live], [role="status"]')).toBeNull();
   });
 
-  it('acontece uma vez: ao voltar à área, tudo já está no lugar', async () => {
+  it('acontece a cada entrada, também com os mesmos valores', async () => {
     await montar();
-    await act(async () => raiz.unmount());
-    raiz = createRoot(recipiente);
-    await montar();
+    await avancar(1300);
+    await voltar();
+    expect(numeros()).toEqual([50, 50, 50, 50, 50, 0, 0]);
+    expect(divisas()).toEqual([50, 50]);
+    await acompanhar(lidoNaSemana);
     expect(numeros()).toEqual(semana);
-    expect(divisas()).toEqual([30, 80]);
+  });
+
+  it('depois de o diário ser apagado com a tela aberta, nenhum número antigo volta', async () => {
+    await montar();
+    await avancar(1300);
+    await emitir([]);
+    expect(barras()).toHaveLength(0);
+    for (const trecho of ['Leve', 'Pesado', 'Calma', 'Lazer'])
+      expect(lido()).not.toContain(trecho);
+
+    await voltar([registro(11, 18, 20), registro(11, 10, 60)]);
+    expect(numeros()).toEqual([50, 50, 50, 50, 50, 0, 0]);
+    const passos = await acompanhar([
+      'Leve 60%Pesado 40%',
+      'Leve 20%Pesado 80%',
+    ]);
+    expect(numeros()).toEqual([20, 60, 40, 20, 80, 1, 1]);
+    // Direto do meio aos valores novos: nunca passa por 80 e 30, os antigos.
+    expect(percurso(passos, 1)).toEqual(emOrdem(percurso(passos, 1)));
+    expect(percurso(passos, 3)).toEqual(emOrdem(percurso(passos, 3)).reverse());
   });
 });
 
@@ -241,6 +280,24 @@ describe('ao trocar o período ou o filtro', () => {
     ).toHaveLength(1);
   });
 
+  it('um registro guardado com a tela aberta leva do valor antigo ao novo', async () => {
+    await montar();
+    await avancar(1300);
+    await emitir([...registros, registro(11, 18, 20)]);
+    expect(numeros()).toEqual(semana);
+    const passos = await acompanhar([
+      '60% Leve nesta semana',
+      'Leve 30%Pesado 70%',
+      'Leve 60%Pesado 40%',
+      'Registros3',
+      'Escolhas2',
+    ]);
+    expect(numeros()).toEqual([60, 30, 70, 60, 40, 3, 2]);
+    expect(percurso(passos, 3)).toEqual(emOrdem(percurso(passos, 3)).reverse());
+    // A semana anterior não mudou: a barra dela fica parada.
+    expect(new Set(percurso(passos, 1))).toEqual(new Set([30]));
+  });
+
   it('sem mudança de valor, nada se move', async () => {
     await montar(registros.slice(1));
     await avancar(1300);
@@ -282,8 +339,9 @@ describe('período sem registros', () => {
   it('sem barra: a frase no atual e "Sem registros" no anterior', async () => {
     // Só a semana anterior e outubro.
     await montar([registro(11, 10, 30), registro(10, 20, 90)]);
-    expect(barras()).toHaveLength(0);
-    expect(lido()).toContain('Nenhum registro nesta semana.');
+    expect(blocoDe('Nenhum registro nesta semana.')).toEqual([
+      'Nenhum registro nesta semana.',
+    ]);
     await trocarPara('Mês');
     // Ainda não havia valor na tela: parte do meio.
     expect(divisas()).toEqual([50, 50]);
@@ -295,8 +353,7 @@ describe('período sem registros', () => {
     await montar(registros.slice(0, 4));
     await avancar(1300);
     await trocarPara('Mês');
-    expect(barras()).toHaveLength(1);
-    expect(lido()).toContain('Mês anteriorSem registros');
+    expect(blocoDe('Mês anterior')).toEqual(['Mês anterior', 'Sem registros']);
     await avancar(1300);
     await trocarPara('Semana');
     expect(divisas()).toEqual([30, 48]);

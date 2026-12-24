@@ -6,7 +6,6 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { useAbertura } from '../../ui/abertura';
 import {
   ritmo,
   useMovimentoReduzido,
@@ -26,18 +25,16 @@ export type ValorQueConta = {
 
 /**
  * Anda até `destino` a partir de onde estiver, também se ele mudar no meio do
- * caminho. Na primeira abertura, e quando ainda não houve valor, sai de `partida`.
- * `null`: sem registros; o valor espera onde está.
+ * caminho. Ao entrar na área, e enquanto não houve valor, sai de `partida`.
+ * `null`: sem registros, nada na tela; o valor termina de ir ao último destino e
+ * é de lá que o próximo sai.
  */
 export function useValorQueConta(
   destino: number | null,
   partida: number,
 ): ValorQueConta {
   const reduzido = useMovimentoReduzido();
-  const abrindo = useAbertura('evolucao', true);
-  const [inicial] = useState(
-    destino === null || (abrindo && !reduzido) ? partida : destino,
-  );
+  const [inicial] = useState(reduzido ? (destino ?? partida) : partida);
   const valor = useSharedValue(inicial);
   const visivel = useNumeroQueConta(valor, inicial);
   useEffect(() => {

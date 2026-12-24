@@ -1,8 +1,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { RegistroCompleto } from '../../../dados/repositorio';
-import { esquecerAberturas } from '../../../ui/abertura';
 import { ProvedorDeTema } from '../../../ui/tema';
+import { esquecerAbertura } from '../abertura';
 import { TelaDoDiario } from '../tela-do-diario';
 import { registroEm } from './fixtures';
 
@@ -41,7 +41,7 @@ let raiz: Root;
 
 beforeEach(() => {
   mockReduzido = false;
-  esquecerAberturas();
+  esquecerAbertura();
   recipiente = document.body.appendChild(document.createElement('div'));
   raiz = createRoot(recipiente);
 });

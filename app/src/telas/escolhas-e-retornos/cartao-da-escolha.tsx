@@ -31,13 +31,13 @@ import { hrefDoRegistro, hrefDoRetorno } from '../registro-aberto/rotas';
 import { prazoAte, retornoEm } from '../registro-aberto/textos-do-pedido';
 import { situacaoSemRetorno } from './textos';
 
-const alturaDoCartao = 56;
+export const alturaMinimaDoCartao = 56;
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     painel: { borderRadius: raio.media, backgroundColor: paleta.painel },
     link: {
-      minHeight: alturaDoCartao,
+      minHeight: alturaMinimaDoCartao,
       flexDirection: 'row',
       alignItems: 'center',
       gap: espaco.p12,

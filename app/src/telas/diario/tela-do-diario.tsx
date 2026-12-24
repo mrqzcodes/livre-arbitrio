@@ -2,14 +2,12 @@ import { useRouter, type Href } from 'expo-router';
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import {
-  Dimensions,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -59,7 +57,7 @@ import { BateriasDoTopo } from './baterias-do-topo';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { ligacoesDosRetornos } from './ligacoes-dos-retornos';
 import { PedidoDoRetorno } from './pedido-do-retorno';
-import { guardarPosicaoDaLista, posicaoDaLista } from './posicao-da-lista';
+import { useVoltaAPosicao } from './posicao-da-lista';
 import { RegistroNaLinha } from './registro-na-linha';
 import { useOndaDoDiario } from './use-onda-do-diario';
 import {
@@ -93,7 +91,6 @@ const listaVazia =
 // Nome da troca de vista no protótipo do redesenho.
 const nomeDaTroca = 'Ver registros por';
 
-const LINHAS_DE_INICIO = 12;
 const { registro: medidas } = diario;
 // Nenhuma linha é mais baixa: uma de texto, uma de apoio e os respiros.
 const alturaMinimaDaLinha =
@@ -343,37 +340,18 @@ export function TelaDoDiario({
     [topo, pronto, vista, registros, ligacoes, diaDeHoje, origem, trocou],
   );
 
-  const lista = useRef<FlatList<ItemDaLinha>>(null);
-  // Posição a reencontrar, se a pessoa volta de um registro. A lista só tem a
-  // altura das linhas já desenhadas: por isso nasce com as que levam até lá.
-  const [alvo] = useState(() =>
-    vista === 'lista' ? posicaoDaLista(origem) : 0,
-  );
-  const [alturaDaJanela] = useState(() => Dimensions.get('window').height);
-  const [linhas, definirLinhas] = useState(() =>
-    alvo === 0
-      ? LINHAS_DE_INICIO
-      : Math.ceil((alvo + alturaDaJanela) / alturaMinimaDaLinha),
-  );
-  const restaurada = useRef(alvo === 0);
-  const ultimaPosicao = useRef(0);
+  const { aoRolar: guardarPosicao, daLista } = useVoltaAPosicao({
+    rota: vista === 'lista' ? origem : null,
+    pronto,
+    quantosItens: itens.length,
+    alturaMinimaDaLinha,
+  });
   const recolhimento = useSharedValue(0);
   const recolhido = useRef(0);
   const aoRolar = useCallback(
     (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { y: posicao } = evento.nativeEvent.contentOffset;
-      // Ao reencontrar a posição, a lista só desce. Se subiu, foi a pessoa: o app
-      // para de insistir.
-      if (posicao < ultimaPosicao.current) restaurada.current = true;
-      if (restaurada.current) {
-        // Só guarda depois de reencontrar a posição: antes disso, apagaria a que
-        // estava guardada.
-        if (vista === 'lista') guardarPosicaoDaLista(origem, posicao);
-        // A pessoa rolou, e as alturas já são conhecidas: volta a ter só as
-        // linhas perto da janela.
-        if (posicao !== ultimaPosicao.current) definirLinhas(LINHAS_DE_INICIO);
-      }
-      ultimaPosicao.current = posicao;
+      guardarPosicao(posicao);
       const { comeca, percurso } = diario.bateriasNoTitulo;
       const novo = Math.min(1, Math.max(0, (posicao - comeca) / percurso));
       if (novo === recolhido.current) return;
@@ -383,23 +361,7 @@ export function TelaDoDiario({
         ritmo(duracao.toque, curva.saida, reduzido),
       );
     },
-    [origem, vista, recolhimento, reduzido],
-  );
-  const irAoAlvo = useCallback(() => {
-    if (pronto && !restaurada.current)
-      lista.current?.scrollToOffset({ offset: alvo, animated: false });
-  }, [pronto, alvo]);
-  // Antes de pintar: a pessoa não vê o alto da lista e depois um salto.
-  useLayoutEffect(irAoAlvo, [irAoAlvo]);
-  // A lista cresce conforme desenha: tenta a cada tamanho até caber a posição. Se
-  // já desenhou tudo (apagou perto do fim), a lista acabou antes: fica no fim.
-  const aoMudarOTamanho = useCallback(
-    (_largura: number, altura: number) => {
-      irAoAlvo();
-      if (pronto && (altura >= alvo + alturaDaJanela || linhas >= itens.length))
-        restaurada.current = true;
-    },
-    [irAoAlvo, pronto, alvo, alturaDaJanela, linhas, itens.length],
+    [guardarPosicao, recolhimento, reduzido],
   );
 
   return (
@@ -411,12 +373,10 @@ export function TelaDoDiario({
         focarTitulo={comAviso}
       />
       <FlatList
-        ref={lista}
+        {...daLista}
         testID="lista-do-diario"
         style={estilos.tela}
         onScroll={aoRolar}
-        scrollEventThrottle={100}
-        onContentSizeChange={aoMudarOTamanho}
         contentContainerStyle={estilos.conteudo}
         renderScrollComponent={rolar}
         data={itens}
@@ -431,9 +391,6 @@ export function TelaDoDiario({
             </Text>
           ) : undefined
         }
-        initialNumToRender={linhas}
-        maxToRenderPerBatch={LINHAS_DE_INICIO}
-        windowSize={7}
       />
     </View>
   );

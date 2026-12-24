@@ -76,8 +76,8 @@ async function montar(
   );
 }
 
-const cadeado = (nome: string) =>
-  screen.getByRole('button', { name: `Mostrar baterias de ${nome}` });
+const interruptor = (nome: string) =>
+  screen.getByRole('switch', { name: `Mostrar baterias de ${nome}` });
 
 async function pressionar(botao: ReturnType<typeof screen.getByRole>) {
   await fireEvent.press(botao);
@@ -93,76 +93,77 @@ afterEach(async () => {
 const comRegistroDeLazer = [registroEm(2026, 11, 20, 9, 0, { peso_final: 85 })];
 
 describe.each<NomeDoTema>(['claro', 'escuro'])('tema %s', (tema) => {
-  it('mostra os sete pilares, todos fechados por padrão, sem baterias', async () => {
+  it('mostra os sete pilares, todos desligados por padrão, sem baterias', async () => {
     const { fonte } = fonteControlavel();
     await montar(fonte, repositorioFalso().repositorio, tema);
     expect(screen.getByRole('heading', { name: 'Pilares' })).toBeTruthy();
     for (const nome of nomes) {
-      expect(cadeado(nome)).toHaveProp('aria-pressed', false);
+      expect(interruptor(nome)).not.toBeChecked();
     }
     expect(screen.queryByText(/Leve/)).toBeNull();
     expect(screen.queryByText('Nenhum registro neste pilar.')).toBeNull();
   });
 });
 
-describe('cadeado', () => {
-  it('abre e fecha, com nome fixo e aria-pressed', async () => {
+describe('interruptor', () => {
+  it('liga e desliga, com nome fixo e o estado anunciado', async () => {
     const { fonte, emitir } = fonteControlavel();
     const { repositorio, gravar } = repositorioFalso();
     await montar(fonte, repositorio);
     await emitir(comRegistroDeLazer);
-    await pressionar(cadeado('Lazer'));
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
+    await pressionar(interruptor('Lazer'));
+    expect(interruptor('Lazer')).toBeChecked();
     expect(screen.getByText('Leve 85%')).toBeTruthy();
     expect(screen.getByText('Pesado 15%')).toBeTruthy();
     expect(gravar).toHaveBeenLastCalledWith('pilares_visiveis', ['lazer']);
-    await pressionar(cadeado('Lazer'));
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', false);
+    await pressionar(interruptor('Lazer'));
+    expect(interruptor('Lazer')).not.toBeChecked();
     expect(screen.queryByText('Leve 85%')).toBeNull();
     expect(gravar).toHaveBeenLastCalledWith('pilares_visiveis', []);
   });
 
-  it('guarda os abertos na ordem do catálogo', async () => {
+  it('guarda os ligados na ordem do catálogo', async () => {
     const { fonte } = fonteControlavel();
     const { repositorio, gravar } = repositorioFalso();
     await montar(fonte, repositorio);
-    await pressionar(cadeado('Lazer'));
-    await pressionar(cadeado('Trabalho'));
+    await pressionar(interruptor('Lazer'));
+    await pressionar(interruptor('Trabalho'));
     expect(gravar).toHaveBeenLastCalledWith('pilares_visiveis', [
       'trabalho',
       'lazer',
     ]);
   });
 
-  it('o cadeado tem alvo de 44 px e responde ao acionamento', async () => {
+  it('tem alvo de 44 px, sem repetir na tela o nome que o leitor de tela ouve', async () => {
     const { fonte } = fonteControlavel();
     await montar(fonte, repositorioFalso().repositorio);
-    expect(cadeado('Lazer')).toHaveStyle({ width: 44, height: 44 });
+    expect(interruptor('Lazer')).toHaveStyle({ minHeight: 44 });
+    expect(screen.queryByText('Mostrar baterias de Lazer')).toBeNull();
     // O teclado (Enter e Espaço) é provado no teste web.
-    await pressionar(cadeado('Lazer'));
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
+    await pressionar(interruptor('Lazer'));
+    expect(interruptor('Lazer')).toBeChecked();
   });
 
   it('a escolha continua ao remontar a tela', async () => {
     const { fonte } = fonteControlavel();
     const { repositorio } = repositorioFalso();
     await montar(fonte, repositorio);
-    await pressionar(cadeado('Saúde'));
+    await pressionar(interruptor('Saúde'));
     await cleanup();
     await montar(fonte, repositorio);
     await act(async () => {});
-    expect(cadeado('Saúde')).toHaveProp('aria-pressed', true);
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', false);
+    expect(interruptor('Saúde')).toBeChecked();
+    expect(interruptor('Lazer')).not.toBeChecked();
   });
 
-  it('mostra aberto o que estava guardado', async () => {
+  it('mostra ligado o que estava guardado', async () => {
     const { fonte } = fonteControlavel();
     await montar(fonte, repositorioFalso(['lazer']).repositorio);
     await act(async () => {});
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
+    expect(interruptor('Lazer')).toBeChecked();
   });
 
-  it('leitura da preferência falha: todos fechados', async () => {
+  it('leitura da preferência falha: todos desligados', async () => {
     const { fonte } = fonteControlavel();
     const repositorio = {
       lerPreferencia: jest.fn().mockRejectedValue(new Error('x')),
@@ -170,7 +171,7 @@ describe('cadeado', () => {
     } as unknown as RepositorioDosPilares;
     await montar(fonte, repositorio);
     await act(async () => {});
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', false);
+    expect(interruptor('Lazer')).not.toBeChecked();
   });
 
   it('gravação falha: a escolha continua na tela', async () => {
@@ -180,8 +181,8 @@ describe('cadeado', () => {
       gravarPreferencia: jest.fn().mockRejectedValue(new Error('x')),
     } as unknown as RepositorioDosPilares;
     await montar(fonte, repositorio);
-    await pressionar(cadeado('Lazer'));
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
+    await pressionar(interruptor('Lazer'));
+    expect(interruptor('Lazer')).toBeChecked();
   });
 });
 
@@ -212,13 +213,13 @@ describe('toque antes de a leitura terminar', () => {
     const { fonte } = fonteControlavel();
     const leitura = repositorioComLeituraControlada();
     await montar(fonte, leitura.repositorio);
-    await pressionar(cadeado('Trabalho'));
-    expect(cadeado('Trabalho')).toHaveProp('aria-pressed', true);
+    await pressionar(interruptor('Trabalho'));
+    expect(interruptor('Trabalho')).toBeChecked();
     expect(leitura.gravar).not.toHaveBeenCalled();
     await leitura.concluir(['estudos', 'lazer']);
-    expect(cadeado('Estudos')).toHaveProp('aria-pressed', true);
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
-    expect(cadeado('Trabalho')).toHaveProp('aria-pressed', true);
+    expect(interruptor('Estudos')).toBeChecked();
+    expect(interruptor('Lazer')).toBeChecked();
+    expect(interruptor('Trabalho')).toBeChecked();
     expect(leitura.gravar).toHaveBeenCalledTimes(1);
     expect(leitura.gravar).toHaveBeenLastCalledWith('pilares_visiveis', [
       'trabalho',
@@ -231,25 +232,25 @@ describe('toque antes de a leitura terminar', () => {
     const { fonte } = fonteControlavel();
     const leitura = repositorioComLeituraControlada();
     await montar(fonte, leitura.repositorio);
-    await pressionar(cadeado('Lazer'));
-    await pressionar(cadeado('Lazer'));
+    await pressionar(interruptor('Lazer'));
+    await pressionar(interruptor('Lazer'));
     await leitura.concluir(['estudos', 'lazer']);
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
-    expect(cadeado('Estudos')).toHaveProp('aria-pressed', true);
+    expect(interruptor('Lazer')).toBeChecked();
+    expect(interruptor('Estudos')).toBeChecked();
     expect(leitura.gravar).toHaveBeenLastCalledWith('pilares_visiveis', [
       'estudos',
       'lazer',
     ]);
   });
 
-  it('leitura que falha depois do toque: parte de tudo fechado e o toque vale', async () => {
+  it('leitura que falha depois do toque: parte de tudo desligado e o toque vale', async () => {
     const { fonte } = fonteControlavel();
     const leitura = repositorioComLeituraControlada();
     await montar(fonte, leitura.repositorio);
-    await pressionar(cadeado('Saúde'));
+    await pressionar(interruptor('Saúde'));
     await leitura.falhar();
-    expect(cadeado('Saúde')).toHaveProp('aria-pressed', true);
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', false);
+    expect(interruptor('Saúde')).toBeChecked();
+    expect(interruptor('Lazer')).not.toBeChecked();
     expect(leitura.gravar).toHaveBeenLastCalledWith('pilares_visiveis', [
       'saude',
     ]);
@@ -261,12 +262,11 @@ describe('valor lido inválido', () => {
     ['texto', 'lazer'],
     ['objeto', { lazer: true }],
     ['nulo', null],
-  ])('ignora valor %s: tudo fechado', async (_descricao, valor) => {
+  ])('ignora valor %s: tudo desligado', async (_descricao, valor) => {
     const { fonte } = fonteControlavel();
     await montar(fonte, repositorioFalso(valor).repositorio);
     await act(async () => {});
-    for (const nome of nomes)
-      expect(cadeado(nome)).toHaveProp('aria-pressed', false);
+    for (const nome of nomes) expect(interruptor(nome)).not.toBeChecked();
   });
 
   it('ignora pilar desconhecido e mantém os do catálogo', async () => {
@@ -274,8 +274,8 @@ describe('valor lido inválido', () => {
     const { repositorio, gravar } = repositorioFalso(['inexistente', 'lazer']);
     await montar(fonte, repositorio);
     await act(async () => {});
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
-    await pressionar(cadeado('Trabalho'));
+    expect(interruptor('Lazer')).toBeChecked();
+    await pressionar(interruptor('Trabalho'));
     expect(gravar).toHaveBeenLastCalledWith('pilares_visiveis', [
       'trabalho',
       'lazer',
@@ -284,7 +284,7 @@ describe('valor lido inválido', () => {
 });
 
 describe('baterias do pilar', () => {
-  it('pilar aberto sem registros mostra a frase do D-08 e nenhuma pílula', async () => {
+  it('pilar ligado sem registros mostra a frase do D-08 e nenhuma pílula', async () => {
     const { fonte, emitir } = fonteControlavel();
     await montar(fonte, repositorioFalso(['estudos', 'lazer']).repositorio);
     await emitir(comRegistroDeLazer);
@@ -292,11 +292,11 @@ describe('baterias do pilar', () => {
     expect(screen.getAllByText(/^Leve /)).toHaveLength(1);
   });
 
-  it('carregando ou com falha, o pilar aberto não mostra baterias nem frase', async () => {
+  it('carregando ou com falha, o pilar ligado não mostra baterias nem frase', async () => {
     const { fonte, emitir, falhar } = fonteControlavel();
     await montar(fonte, repositorioFalso(['lazer']).repositorio);
     await act(async () => {});
-    expect(cadeado('Lazer')).toHaveProp('aria-pressed', true);
+    expect(interruptor('Lazer')).toBeChecked();
     expect(screen.queryByText(/Leve/)).toBeNull();
     expect(screen.queryByText('Nenhum registro neste pilar.')).toBeNull();
     await emitir(comRegistroDeLazer);
@@ -318,9 +318,9 @@ describe('baterias do pilar', () => {
 });
 
 describe.each<NomeDoTema>(['claro', 'escuro'])(
-  'pilar aberto sem registros, tema %s (D-08)',
+  'pilar ligado sem registros, tema %s (D-08)',
   (tema) => {
-    it('cadeado aberto, frase aprovada e nenhuma pílula no pilar vazio', async () => {
+    it('interruptor ligado, frase aprovada e nenhuma pílula no pilar vazio', async () => {
       const { fonte, emitir } = fonteControlavel();
       await montar(
         fonte,
@@ -328,7 +328,7 @@ describe.each<NomeDoTema>(['claro', 'escuro'])(
         tema,
       );
       await emitir(comRegistroDeLazer);
-      expect(cadeado('Estudos')).toHaveProp('aria-pressed', true);
+      expect(interruptor('Estudos')).toBeChecked();
       expect(screen.getByText('Nenhum registro neste pilar.')).toBeTruthy();
       expect(screen.getAllByText(/^Pesado /)).toHaveLength(1);
     });

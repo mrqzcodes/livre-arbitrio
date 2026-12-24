@@ -101,9 +101,15 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
   await expect(
     pagina.getByRole('heading', { name: 'Escolhas e retornos' }),
   ).toBeVisible();
-  await expect(
-    pagina.getByRole('heading', { name: 'Antes do prazo' }),
-  ).toBeVisible();
+  // A lista só tem o que está perto da tela: a segunda seção vem com a rolagem.
+  await expect(async () => {
+    await pagina.getByTestId('lista-de-escolhas').evaluate((elemento) => {
+      elemento.scrollTop += 600;
+    });
+    await expect(
+      pagina.getByRole('heading', { name: 'Antes do prazo' }),
+    ).toBeVisible({ timeout: 200 });
+  }).toPass();
 
   // Registro aberto de uma escolha antes do prazo: links de ação.
   const cartoes = pagina.getByRole('link', { name: /Retorno em/ });

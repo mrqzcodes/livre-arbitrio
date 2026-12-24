@@ -1,13 +1,14 @@
 import { usePathname } from 'expo-router';
 import { useState } from 'react';
-import { abreNaFolha } from './areas';
+import { abreNaFolha, cobreAJanela } from './areas';
 
-// Caminho da área na tela. Com a folha do registro aberta, é o da área que ficou
-// atrás dela: a aba, a marca da barra e os links não mudam enquanto ela encolhe.
+// Caminho da área na tela. Com a folha do registro ou o Modo vitrine aberto, é o
+// da área que ficou atrás: a aba, a marca da barra e os links não mudam enquanto
+// ela encolhe ou recua.
 export function useCaminhoDaArea() {
   const caminho = usePathname();
-  const naFolha = abreNaFolha(caminho);
+  const atras = abreNaFolha(caminho) || cobreAJanela(caminho);
   const [daArea, definirDaArea] = useState(caminho);
-  if (!naFolha && daArea !== caminho) definirDaArea(caminho);
-  return naFolha ? daArea : caminho;
+  if (!atras && daArea !== caminho) definirDaArea(caminho);
+  return atras ? daArea : caminho;
 }

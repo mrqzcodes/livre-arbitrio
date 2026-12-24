@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Navigator, Slot, usePathname } from 'expo-router';
-import { abreNaFolha } from '../../ui/areas';
+import { Navigator, usePathname } from 'expo-router';
+import { abreNaFolha, cobreAJanela } from '../../ui/areas';
 import { EstruturaDeNavegacao } from '../../ui/estrutura-de-navegacao';
 import { focarTituloSeFocoPerdido } from '../../ui/foco-ao-voltar';
 import { useFolha } from '../../ui/folha';
+import { Palco } from '../../ui/palco';
 import { TrocaDeArea } from '../../ui/troca-de-area';
 
 // Dentro do Navigator: a folha e a área de trás saem da mesma pilha de rotas.
@@ -13,6 +14,32 @@ function AreasComFolha() {
     <EstruturaDeNavegacao folha={folha}>
       <TrocaDeArea comFolha={folha.desenho !== null} />
     </EstruturaDeNavegacao>
+  );
+}
+
+const nomesDasCamadas = { atual: 'janela', saindo: 'janela-saindo' };
+
+// O Modo vitrine ocupa a janela, sem menu, barra nem faixa (PV-02): entra da
+// direita por cima das áreas, que recuam e só então saem (redesenho, tabela de
+// movimento).
+function AreasOuVitrine() {
+  const { state: estado, descriptors: descritores } = Navigator.useContext();
+  const rota = estado.routes[estado.index]!;
+  const descritor = descritores[rota.key]!;
+  return (
+    <Palco
+      cena={
+        cobreAJanela(`/${rota.name}`)
+          ? {
+              chave: rota.key,
+              posicao: 0,
+              porCima: true,
+              desenhar: () => descritor.render(),
+            }
+          : { chave: 'areas', posicao: 0, desenhar: () => <AreasComFolha /> }
+      }
+      nomes={nomesDasCamadas}
+    />
   );
 }
 
@@ -32,16 +59,11 @@ export default function LayoutDasAreas() {
     return comFolha ? undefined : focarTituloSeFocoPerdido();
   }, [caminho]);
   // O Navigator guarda a rota e fica sempre montado; a tela é desenhada pelo
-  // Slot, pela TrocaDeArea ou pela Folha. Sem ele, o Slot é o próprio navegador:
+  // Palco, pela TrocaDeArea ou pela Folha. Sem ele, o Slot é o próprio navegador:
   // ao sair da tela durante a leitura, perdia a rota escolhida (VF-22).
   return (
     <Navigator>
-      {caminho === '/modo-vitrine' ? (
-        // Modo vitrine: tela cheia do app, sem menu, barra nem faixa (PV-02).
-        <Slot />
-      ) : (
-        <AreasComFolha />
-      )}
+      <AreasOuVitrine />
     </Navigator>
   );
 }

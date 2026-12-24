@@ -99,7 +99,7 @@ async function violacoes(contexto: Element) {
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   beforeEach(() => simularEsquema(esquema));
 
-  it('área com as quatro seções: sem violações, h1, h2, ul e li', async () => {
+  it('área com as quatro seções: sem violações, h1, h2 e uma lista com o lugar na seção', async () => {
     const { raiz, desmontar } = await montar(
       <TelaEscolhasERetornos fonte={fonteDaArea(todas, [marcaSemRetorno])} />,
     );
@@ -112,8 +112,25 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
       'Com retorno',
       'Sem retorno',
     ]);
-    expect(raiz.querySelectorAll('ul')).toHaveLength(4);
-    expect(raiz.querySelectorAll('li').length).toBeGreaterThanOrEqual(6);
+    // A lista virtualizada é uma só: o lugar e o total de cada item são os da
+    // seção dele, e não os do que está desenhado.
+    expect(raiz.querySelectorAll('ul')).toHaveLength(1);
+    expect(
+      [...raiz.querySelectorAll('ul li')].map((item) =>
+        [
+          item.getAttribute('aria-posinset'),
+          item.getAttribute('aria-setsize'),
+        ].join(' de '),
+      ),
+    ).toEqual([
+      '1 de 2',
+      '2 de 2',
+      '1 de 2',
+      '2 de 2',
+      '1 de 2',
+      '2 de 2',
+      '1 de 1',
+    ]);
     expect(await violacoes(raiz)).toEqual([]);
     await desmontar();
   });

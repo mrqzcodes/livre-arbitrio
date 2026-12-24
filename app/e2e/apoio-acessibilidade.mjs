@@ -326,8 +326,8 @@ export const registroNaLista = (pagina) =>
     })
     .first();
 
-// No celular Pilares não tem a faixa e, com os pilares fechados (o padrão), a
-// tela carregada é igual à da leitura em curso: espera os cadeados.
+// No celular Pilares não tem a faixa e, com os pilares desligados (o padrão), a
+// tela carregada é igual à da leitura em curso: espera os interruptores.
 const pilaresNaTela = (bateria) => (pagina) =>
   pagina.viewportSize().width < 960
     ? expect(pagina.getByLabel(/^Mostrar baterias de /).first()).toBeVisible()
@@ -349,10 +349,9 @@ export const aguardar = {
         pagina.getByRole('region', { name: 'Estatísticas' }),
       ).toBeVisible(),
     '/pilares': pilaresNaTela(bateriaComValor),
+    // Só as seções perto da tela existem: espera a primeira que houver.
     '/escolhas-e-retornos': (pagina) =>
-      expect(
-        pagina.getByRole('heading', { name: 'Antes do prazo', level: 2 }),
-      ).toBeVisible(),
+      expect(pagina.getByRole('heading', { level: 2 }).first()).toBeVisible(),
   },
   vazio: {
     '/meu-diario': (pagina) =>

@@ -45,7 +45,7 @@ const repositorio = {
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   beforeEach(() => simularEsquema(esquema));
 
-  it('Pilares com abertos (com e sem registros) e fechados, sem violações', async () => {
+  it('Pilares com ligados (com e sem registros) e desligados, sem violações', async () => {
     const raiz = document.createElement('div');
     document.body.appendChild(raiz);
     const react = createRoot(raiz);
@@ -58,10 +58,10 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     });
     expect(raiz.textContent).toContain('Nenhum registro neste pilar.');
     expect(raiz.textContent).toContain('Leve 85%');
-    const botao = raiz.querySelector(
-      '[aria-label="Mostrar baterias de Lazer"]',
+    const interruptor = raiz.querySelector(
+      '[role="switch"][aria-label="Mostrar baterias de Lazer"]',
     );
-    expect(botao?.getAttribute('aria-pressed')).toBe('true');
+    expect(interruptor?.getAttribute('aria-checked')).toBe('true');
     // O contraste vem dos pares de tokens (contraste.test.ts).
     const resultado = await axe.run(raiz, {
       rules: {
@@ -74,16 +74,16 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
         (violacao) => `${violacao.id}: ${violacao.nodes.length}`,
       ),
     ).toEqual([]);
-    // Teclado: Enter no botão (nativo do react-native-web) fecha o pilar.
+    // Teclado: Enter e Espaço alternam (Enter, Espaço, Espaço: desligado).
     const usuario = userEvent.setup();
-    await act(async () => (botao as HTMLElement).focus());
+    await act(async () => (interruptor as HTMLElement).focus());
     await act(async () => usuario.keyboard('{Enter}'));
     await act(async () => usuario.keyboard(' '));
     await act(async () => usuario.keyboard(' '));
     expect(
       raiz
         .querySelector('[aria-label="Mostrar baterias de Lazer"]')
-        ?.getAttribute('aria-pressed'),
+        ?.getAttribute('aria-checked'),
     ).toBe('false');
     await act(async () => react.unmount());
     raiz.remove();

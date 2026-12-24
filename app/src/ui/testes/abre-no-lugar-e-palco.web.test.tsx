@@ -106,6 +106,43 @@ describe('Palco', () => {
     expect(porId('atual')?.textContent).toBe('evolucao');
   });
 
+  it('por cima, na mesma posição: a que abre fica em cima, com sombra, e a de trás recua; na volta, o contrário', async () => {
+    const pilares = { ...cena('pilares', 4), porCima: true };
+    const translacao = (id: string) =>
+      Number(/translateX\((-?[\d.]+)%\)/.exec(porId(id)!.style.transform)?.[1]);
+    const camada = (id: string) => getComputedStyle(porId(id)!);
+    await montar(palco(cena('mais', 4)));
+    await montar(palco(pilares));
+    expect(porId('atual')?.textContent).toBe('pilares');
+    expect(porId('saindo')?.textContent).toBe('mais');
+    expect(camada('atual').zIndex).toBe('1');
+    expect(camada('atual').boxShadow).not.toBe('');
+    expect(camada('saindo').zIndex).not.toBe('1');
+    expect(translacao('atual')).toBeGreaterThan(0);
+    await esperarAte(() => translacao('saindo') < 0);
+    // A de trás nunca passa dos 28% nem fica abaixo da metade da opacidade.
+    expect(translacao('saindo')).toBeGreaterThanOrEqual(-28);
+    expect(Number(porId('saindo')!.style.opacity)).toBeGreaterThanOrEqual(0.5);
+    await esperarAte(() => porId('saindo') === null);
+    expect(porId('atual')?.style.transform).toBe('');
+    // Assentada, nada sobra do movimento.
+    expect(camada('atual').zIndex).not.toBe('1');
+
+    await montar(palco(cena('mais', 4)));
+    expect(porId('atual')?.textContent).toBe('mais');
+    expect(camada('saindo').zIndex).toBe('1');
+    expect(translacao('atual')).toBeGreaterThanOrEqual(-28);
+    expect(translacao('atual')).toBeLessThan(0);
+    await esperarAte(() => porId('saindo') === null);
+    expect(porId('atual')?.style.transform).toBe('');
+    expect(porId('atual')?.style.opacity).toBe('1');
+
+    mockReduzido = true;
+    await montar(palco(pilares));
+    expect(porId('saindo')).toBeNull();
+    expect(porId('atual')?.style.transform).toBe('');
+  });
+
   it('dentro da página (Lista e Calendário): as duas cenas perdem opacidade, e o palco não ocupa a tela', async () => {
     const naPagina = (daVez: Cena) => (
       <Palco

@@ -10,6 +10,7 @@ import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
 import type { MarcaDaEscolha } from '../../../dados/repositorio';
+import { guardarPosicaoDaLista } from '../../diario/posicao-da-lista';
 import { cores, type NomeDoTema } from '../../../ui/tokens';
 import { registro } from '../../registro-aberto/testes/fixtures';
 import { nomeDoLink } from '../cartao-da-escolha';
@@ -376,5 +377,40 @@ describe('Marcas do pedido mudam com a área aberta', () => {
     expect(screen.getByText('Pedido de retorno apagado')).toBeTruthy();
     expect(screen.queryByText('Prazo: 17 de novembro')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Responder' })).toBeNull();
+  });
+});
+
+// RD-08 (#284): a posição e as linhas são as da Lista do diário (testadas lá);
+// aqui, que a área as usa com a rota dela.
+describe('lista virtualizada', () => {
+  const muitas = Array.from({ length: 300 }, (_, indice) =>
+    registro({
+      id: `escolha-${indice}`,
+      tipo: 'escolha',
+      texto: `Escolha fictícia ${indice}.`,
+      prazo_retorno: '7_dias',
+      quando: [2026, 11, 20, 9, indice % 60],
+    }),
+  );
+  let rolarPara: jest.SpyInstance;
+  beforeEach(() => {
+    rolarPara = jest
+      .spyOn(ReactNative.FlatList.prototype, 'scrollToOffset')
+      .mockImplementation(() => {});
+  });
+  afterEach(() => guardarPosicaoDaLista('/escolhas-e-retornos', 0));
+
+  it('com 300 escolhas, só as primeiras são desenhadas', async () => {
+    await abrir(fonteDaArea(muitas));
+    expect(screen.getAllByRole('link').length).toBeLessThanOrEqual(24);
+    expect(rolarPara).not.toHaveBeenCalled();
+  });
+
+  it('ao voltar, vai à posição em que a pessoa estava, com as linhas que levam até lá', async () => {
+    guardarPosicaoDaLista('/escolhas-e-retornos', 3000);
+    await abrir(fonteDaArea(muitas));
+    expect(rolarPara).toHaveBeenCalledWith({ offset: 3000, animated: false });
+    // Mesmo se todos os cartões tivessem a altura mínima, chegariam à posição.
+    expect(screen.getAllByRole('link').length).toBeGreaterThan(3000 / 100);
   });
 });

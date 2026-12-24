@@ -7,6 +7,7 @@ import { diaLocalDe } from '../../../dados/dia-local';
 import { ProvedorDeTema, TemaFixo } from '../../../ui/tema';
 import { TelaDoModoVitrine } from '../tela-do-modo-vitrine';
 import { desfazerTelaCheia, pedirTelaCheia } from '../../../ui/tela-cheia';
+import { movimentoDaBateria } from '../../../ui/tokens';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -139,6 +140,32 @@ describe('modo vitrine', () => {
       'Modo vitrine',
     );
     expect(document.querySelectorAll('a, nav')).toHaveLength(0);
+  });
+
+  // V5 no Modo vitrine (Eli, 18/12/2026).
+  it('a onda anda por cerca de 5 s ao abrir e depois para, também se o valor muda', async () => {
+    jest.useFakeTimers();
+    const ondas = () =>
+      Array.from(
+        document.querySelectorAll<SVGSVGElement>('[data-testid="onda"]'),
+      ).map((onda) => onda.style.animationPlayState);
+    try {
+      await montar();
+      await emitir([registro(100), registro(20)]);
+      expect(ondas()).toEqual(['running', 'running']);
+      await act(async () => {
+        jest.advanceTimersByTime(movimentoDaBateria.duracao - 1);
+      });
+      expect(ondas()).toEqual(['running', 'running']);
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(ondas()).toEqual(['paused', 'paused']);
+      await emitir([registro(100), registro(100), registro(20)]);
+      expect(ondas()).toEqual(['paused', 'paused']);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('sem registros mostra o estado vazio das baterias', async () => {

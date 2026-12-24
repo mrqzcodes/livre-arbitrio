@@ -88,9 +88,10 @@ export async function guardarRegistro(pagina, registro) {
   ).toBeVisible();
 }
 
-// Gera e importa 200 registros fictícios: semente 1, dia final 2026-12-15, com
-// escolhas que já pedem o retorno e outras antes do prazo.
-export async function importarFicticios(pagina) {
+// Gera e importa registros fictícios (200, se não pedir outra quantidade): semente
+// 1, dia final 2026-12-15, com escolhas que já pedem o retorno e outras antes do
+// prazo.
+export async function importarFicticios(pagina, quantidade = 200) {
   const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
   const pasta = mkdtempSync(join(tmpdir(), 'livre-arbitrio-'));
   try {
@@ -100,7 +101,7 @@ export async function importarFicticios(pagina) {
       [
         join(raiz, 'scripts', 'gerar-registros-ficticios.mjs'),
         arquivo,
-        '200',
+        String(quantidade),
         '1',
       ],
       { stdio: 'pipe' },

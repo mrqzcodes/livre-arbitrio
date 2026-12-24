@@ -61,7 +61,15 @@ describe.each(['claro', 'escuro'] as const)('tema %s', (tema) => {
         medidasDaBateria.raioDoLiquido,
       );
       expect(recorte.overflow).toBe('hidden');
-      expect(estilo('liquido').backgroundColor).toBe(coresDoTema.liquidoLeve);
+      expect(estilo('corpo-do-liquido').backgroundColor).toBe(
+        coresDoTema.liquidoLeve,
+      );
+      // A cor cheia começa no pé da onda, e não no topo do líquido.
+      expect(estilo('liquido').backgroundColor).toBeUndefined();
+      const onda = estilo('onda');
+      expect(estilo('corpo-do-liquido').top).toBe(
+        (onda.top as number) + (onda.height as number),
+      );
     },
   );
 
@@ -79,7 +87,9 @@ describe.each(['claro', 'escuro'] as const)('tema %s', (tema) => {
         expect(estiloDoNo.backgroundColor).toBe(coresDoTema.interiorDaBateria);
       }
       expect(estilo('corpo').borderWidth).toBe(medidasDaBateria.contorno);
-      expect(estilo('liquido').backgroundColor).toBe(coresDoTema.liquidoPesado);
+      expect(estilo('corpo-do-liquido').backgroundColor).toBe(
+        coresDoTema.liquidoPesado,
+      );
     },
   );
 

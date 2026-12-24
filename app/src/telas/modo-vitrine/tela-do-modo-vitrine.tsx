@@ -17,6 +17,7 @@ import {
   semAnelDoNavegador,
   useInteracao,
 } from '../../ui/interacao';
+import { useOndaQueDescansa } from '../../ui/onda-que-descansa';
 import { useTema } from '../../ui/tema';
 import { coresPorVariavel } from '../../ui/tema-inicial';
 import {
@@ -85,7 +86,8 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 // As duas baterias no tamanho `grande`, ampliadas na proporção do espaço livre
 // (a escala preserva as proporções do token). Em janela estreita ficam uma
-// sobre a outra e a página rola na vertical. Sem medida (testes), escala 1.
+// sobre a outra e a página rola na vertical. Sem medida (testes), escala 1. A onda
+// anda por cerca de 5 s ao abrir (V5).
 function Baterias({
   leve,
   pesado,
@@ -98,6 +100,7 @@ function Baterias({
   const [emLinha, definirEmLinha] = useState<Medida | null>(null);
   const [emColuna, definirEmColuna] = useState<Medida | null>(null);
   const { empilhado, escala } = calcularDisposicao(livre, emLinha, emColuna);
+  const emMovimento = useOndaQueDescansa(1);
   const natural = empilhado ? emColuna : emLinha;
   return (
     <ScrollView
@@ -126,8 +129,18 @@ function Baterias({
             else definirEmLinha(medida);
           }}
         >
-          <Bateria tipo="leve" percentual={leve} tamanho="grande" />
-          <Bateria tipo="pesado" percentual={pesado} tamanho="grande" />
+          <Bateria
+            tipo="leve"
+            percentual={leve}
+            tamanho="grande"
+            emMovimento={emMovimento}
+          />
+          <Bateria
+            tipo="pesado"
+            percentual={pesado}
+            tamanho="grande"
+            emMovimento={emMovimento}
+          />
         </View>
       </View>
     </ScrollView>

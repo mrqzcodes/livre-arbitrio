@@ -23,9 +23,20 @@ export function OndaDaBateria({
         bottom: 0,
         width: '100%',
         height: `${nivel}%`,
-        backgroundColor: cor,
       }}
     >
+      <View
+        testID="corpo-do-liquido"
+        style={{
+          position: 'absolute',
+          // No pé da onda, como na web: nada de cor acima da parte baixa dela.
+          top: topo + altura,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          backgroundColor: cor,
+        }}
+      />
       <View
         testID="onda"
         style={{
@@ -43,7 +54,7 @@ export function OndaDaBateria({
           preserveAspectRatio="none"
           style={{ overflow: 'visible' }}
         >
-          <Path d={`${caminhoDaCrista} V9 H0 Z`} fill={cor} />
+          <Path d={`${caminhoDaCrista} V16 H0 Z`} fill={cor} />
           <Path
             d={caminhoDaCrista}
             fill="none"

@@ -22,6 +22,9 @@ import {
 
 type Props = {
   rotulo: string;
+  // false: o rótulo é só o nome acessível; o que o interruptor liga está escrito ao
+  // lado dele (Pilares).
+  rotuloVisivel?: boolean;
   // Texto menor sob o rótulo; vira a descrição do interruptor (guia, p. 13).
   descricao?: string;
   ligado: boolean;
@@ -39,6 +42,7 @@ const percurso = larguraDaTrilha - botao - 2 * (bordaDaTrilha + folgaDoBotao);
 
 export function Interruptor({
   rotulo,
+  rotuloVisivel = true,
   descricao,
   ligado,
   aoAlternar,
@@ -124,30 +128,32 @@ export function Interruptor({
           ]}
         />
       </Animated.View>
-      <View style={{ flexShrink: 1 }}>
-        <Text
-          style={{
-            color: cores.texto,
-            fontFamily: familiaDeFonte.semSerifa,
-            fontSize: tamanhoDeTexto.texto.celular,
-            fontWeight: '600',
-          }}
-        >
-          {rotulo}
-        </Text>
-        {descricao ? (
+      {rotuloVisivel ? (
+        <View style={{ flexShrink: 1 }}>
           <Text
-            nativeID={idDaDescricao}
             style={{
-              color: cores.textoDeApoio,
+              color: cores.texto,
               fontFamily: familiaDeFonte.semSerifa,
-              fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+              fontSize: tamanhoDeTexto.texto.celular,
+              fontWeight: '600',
             }}
           >
-            {descricao}
+            {rotulo}
           </Text>
-        ) : null}
-      </View>
+          {descricao ? (
+            <Text
+              nativeID={idDaDescricao}
+              style={{
+                color: cores.textoDeApoio,
+                fontFamily: familiaDeFonte.semSerifa,
+                fontSize: tamanhoDeTexto.textoAuxiliar.celular,
+              }}
+            >
+              {descricao}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </Pressable>
   );
 }

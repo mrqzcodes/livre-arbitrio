@@ -58,6 +58,8 @@ const ondas = (raiz: Element) =>
   Array.from(raiz.querySelectorAll<SVGSVGElement>('[data-testid="onda"]'));
 const liquidos = (raiz: Element) =>
   Array.from(raiz.querySelectorAll<HTMLElement>('[data-testid="liquido"]'));
+const corpoDoLiquido = (raiz: Element) =>
+  raiz.querySelector<HTMLElement>('[data-testid="corpo-do-liquido"]')!;
 
 const tamanhos = ['grande', 'topo', 'medio', 'compacto'] as const;
 const caminhoDaCrista = 'M0 4 q6 -4 12 0 t12 0 t12 0 t12 0';
@@ -84,6 +86,31 @@ describe('estrutura da onda', () => {
         tamanho === 'compacto' ? `${1 - altura}px` : `${-altura / 2}px`,
       );
       expect(svg.style.overflow).toBe('visible');
+    },
+  );
+
+  // RD-08 (#284): acima da parte baixa da onda sobrava uma faixa reta de cor.
+  it.each(tamanhos)(
+    '%s: a cor cheia começa abaixo da parte baixa da onda, sem emenda com ela',
+    async (tamanho) => {
+      const { raiz } = await montar(
+        <Bateria tipo="leve" percentual={62} tamanho={tamanho} />,
+      );
+      expect(liquidos(raiz)[0]!.style.backgroundColor).toBe('');
+      const svg = ondas(raiz)[0]!;
+      const topoDaOnda = parseFloat(svg.style.top);
+      // O desenho tem 8 de altura: a parte baixa da crista chega a 6, e o
+      // preenchimento desce até o V do caminho.
+      const escala = parseFloat(svg.style.height) / 8;
+      const parteBaixa = topoDaOnda + 6 * escala;
+      const [, fundo] = /V(\d+)/.exec(
+        svg.querySelector('path')!.getAttribute('d')!,
+      )!;
+      const comecoDaCor = parseFloat(corpoDoLiquido(raiz).style.top);
+      expect(comecoDaCor).toBeGreaterThan(parteBaixa);
+      expect(topoDaOnda + Number(fundo) * escala).toBeGreaterThanOrEqual(
+        comecoDaCor + 1,
+      );
     },
   );
 
@@ -114,7 +141,7 @@ describe('estrutura da onda', () => {
       ] as const) {
         const [preenchimento, linha] = Array.from(svg.querySelectorAll('path'));
         expect(preenchimento!.getAttribute('d')).toBe(
-          `${caminhoDaCrista} V9 H0 Z`,
+          `${caminhoDaCrista} V16 H0 Z`,
         );
         expect(preenchimento!.getAttribute('fill')).toBe(liquido);
         expect(linha!.getAttribute('d')).toBe(caminhoDaCrista);
@@ -123,7 +150,7 @@ describe('estrutura da onda', () => {
         expect(linha!.getAttribute('stroke-width')).toBe('1.5');
         expect(linha!.getAttribute('vector-effect')).toBe('non-scaling-stroke');
       }
-      expect(liquidos(raiz)[0]!.style.backgroundColor).not.toBe('');
+      expect(corpoDoLiquido(raiz).style.backgroundColor).not.toBe('');
     },
   );
 

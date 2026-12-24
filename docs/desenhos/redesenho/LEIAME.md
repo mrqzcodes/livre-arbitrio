@@ -85,6 +85,7 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
 - **Retorno na Lista (Eli, 24/12/2026):** mostra a ligação com a escolha, "Retorno da escolha de 22 de novembro" (texto do D-04), com o ano quando for outro. Substitui o protótipo neste ponto.
 - **Registro 100% de um lado (Eli, 24/12/2026):** mostra "100% Leve" ou "100% Pesado" junto das partes e emoções; os demais ficam como estão. Substitui o protótipo neste ponto.
 - **Anotação na Lista (tech lead, 23/12/2026):** cortada em 2 linhas, como no protótipo. Substitui as 3 linhas da #30.
+- **"Descartar" (tech lead, 24/12/2026):** no Novo registro, aparece sempre que há o que descartar: texto, marcação, "É uma escolha" ligada ou ligação a outro registro. Diverge do protótipo, que conta só texto, emoção e pilar e não prevê a continuação; sem o botão, esse rascunho não teria como sair. No retorno, segue o protótipo: só com texto.
 
 ## Tarefas
 

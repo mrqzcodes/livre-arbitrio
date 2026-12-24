@@ -74,6 +74,7 @@ A linha do retorno fica depois das emoções, onde o D-03 já mostrava "Retorno 
   7. "Intensidade (opcional)".
   8. "Revisar retorno".
 - O retorno não tem "É uma escolha" nem prazo. Erros, como no D-02: ao menos uma parte e uma emoção.
+- O limite de 5.000 caracteres e a continuação em novo registro estão na ER-04 (#297), no `backlog-fase-1.md`.
 - **Revisar retorno:** o título, "Retorno da escolha de 22 de novembro", a anotação, as partes, as emoções e o texto da revisão: "Depois de guardar, o registro pode ser consultado ou apagado, mas não pode ser editado.". Os botões são "Guardar para sempre" e "Voltar ao retorno", que volta sem perder nada.
 - **Retorno guardado:** "Retorno guardado", "Salvo neste aparelho", a anotação, as partes, as emoções, o peso, "Escolha deste retorno" e "Voltar ao diário". A escolha passa para "Com retorno", e o cartão sai de Meu diário.
 

@@ -47,7 +47,8 @@ export function bateriaPrincipal(
     soma += peso * validarPeso(registro.peso_final);
     pesos += peso;
   }
-  return pesos === 0 ? null : soma / pesos;
+  // O arredondamento pode passar de 100 (100.00000000000001); abaixo de 0 não há como.
+  return pesos === 0 ? null : Math.min(100, soma / pesos);
 }
 
 /** Mesma conta da principal, só com os registros que marcam o pilar (código). */

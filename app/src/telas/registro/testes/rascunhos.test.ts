@@ -117,8 +117,7 @@ describe('Novo registro começado, à espera da continuação do retorno (ER-04)
   const descartar = () => apagarRascunhos([chaveDoNovoRegistro]);
   // Guarda o Novo registro com sucesso.
   const guardarComSucesso = () => {
-    retirarRascunho(chaveDoNovoRegistro);
-    encerrarGravacao(chaveDoNovoRegistro);
+    encerrarGravacao(retirarRascunho(chaveDoNovoRegistro));
   };
 
   it.each([
@@ -155,8 +154,36 @@ describe('Novo registro começado, à espera da continuação do retorno (ER-04)
     const devolver = retirarRascunho(chaveDoNovoRegistro);
     expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
     devolver();
-    encerrarGravacao(chaveDoNovoRegistro);
+    encerrarGravacao(devolver);
     expect(ligacaoDoNovo()).toBe('retorno-a');
+    descartar();
+    expect(textoDe(chaveDoNovoRegistro)).toBe('antigo');
+  });
+
+  it('enquanto ele mesmo é gravado, a continuação que chegou espera; se a gravação falha, os dois ficam', () => {
+    guardarRascunho(chaveDoNovoRegistro, antigo());
+    chegarContinuacao('retorno-a');
+    const devolver = retirarRascunho(chaveDoNovoRegistro);
+    expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+    devolver();
+    encerrarGravacao(devolver);
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    descartar();
+    expect(textoDe(chaveDoNovoRegistro)).toBe('antigo');
+  });
+
+  it('com duas gravações do Novo registro, o fim da primeira não o traz de volta: a segunda ainda pode falhar', () => {
+    guardarRascunho(chaveDoNovoRegistro, antigo());
+    chegarContinuacao('retorno-a');
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    const daContinuacao = retirarRascunho(chaveDoNovoRegistro);
+    guardarRascunho(chaveDoNovoRegistro, comTexto('segundo'));
+    const doSegundo = retirarRascunho(chaveDoNovoRegistro);
+    encerrarGravacao(daContinuacao);
+    expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+    doSegundo();
+    encerrarGravacao(doSegundo);
+    expect(textoDe(chaveDoNovoRegistro)).toBe('segundo');
     descartar();
     expect(textoDe(chaveDoNovoRegistro)).toBe('antigo');
   });

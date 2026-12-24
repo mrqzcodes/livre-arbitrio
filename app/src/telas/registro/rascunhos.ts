@@ -27,8 +27,9 @@ export const chaveDoNovoRegistro = 'novo';
 // sessionStorage, IndexedDB nem log (dado de saúde). Fechar o app apaga todos.
 const rascunhos = new Map<string, RascunhoEmMemoria>();
 let limpezas = 0;
-// Fluxos com uma gravação ainda sem resposta.
-const emGravacao = new Set<string>();
+// Gravações do Novo registro ainda sem resposta, cada uma pela função que devolve
+// o rascunho: pode haver mais de uma.
+const gravacoesDoNovoRegistro = new Set<() => void>();
 
 // Só do Novo registro (ER-04). As continuações de retornos já guardados, à espera
 // de que ele abra, e os rascunhos que elas encontraram lá, inteiros: volta primeiro
@@ -44,19 +45,16 @@ export function lerRascunho(chave: string) {
 }
 
 // A continuação do retorno abre logo, e o rascunho já começado volta depois que
-// ela for guardada ou descartada. Enquanto ela é gravada, ainda pode falhar: ele
-// espera.
+// ela for guardada ou descartada. O que está sendo gravado ainda pode falhar e
+// voltar: até lá, nada toma o lugar dele.
 function escolherONovoRegistro() {
+  if (gravacoesDoNovoRegistro.size > 0) return;
   for (const continuacao of continuacoesDoRetorno.splice(0)) {
     const novo = rascunhos.get(chaveDoNovoRegistro);
     if (novo && foiComecado(novo)) guardadosAParte.push(novo);
     rascunhos.set(chaveDoNovoRegistro, continuacao);
   }
-  while (
-    guardadosAParte.length > 0 &&
-    !haNovoRegistroComecado() &&
-    !emGravacao.has(chaveDoNovoRegistro)
-  )
+  while (guardadosAParte.length > 0 && !haNovoRegistroComecado())
     rascunhos.set(chaveDoNovoRegistro, guardadosAParte.pop()!);
 }
 
@@ -109,7 +107,7 @@ export function apagarTodosOsRascunhos() {
   rascunhos.clear();
   continuacoesDoRetorno.length = 0;
   guardadosAParte.length = 0;
-  emGravacao.clear();
+  gravacoesDoNovoRegistro.clear();
   limpezas += 1;
 }
 
@@ -120,14 +118,15 @@ export function apagarTodosOsRascunhos() {
 export function retirarRascunho(chave: string): () => void {
   const retirado = rascunhos.get(chave);
   rascunhos.delete(chave);
-  emGravacao.add(chave);
   const limpezasAntes = limpezas;
-  return () => {
+  const devolver = () => {
     if (retirado && limpezas === limpezasAntes && !rascunhos.has(chave))
       rascunhos.set(chave, retirado);
   };
+  if (chave === chaveDoNovoRegistro) gravacoesDoNovoRegistro.add(devolver);
+  return devolver;
 }
 
-export function encerrarGravacao(chave: string) {
-  emGravacao.delete(chave);
+export function encerrarGravacao(devolver: () => void) {
+  gravacoesDoNovoRegistro.delete(devolver);
 }

@@ -17,7 +17,10 @@ import {
 import { useNoCliente } from '../../ui/layout';
 import { Palco } from '../../ui/palco';
 import { TituloDaArea } from '../../ui/titulo-da-area';
-import { mostrarDiarioApagadoEmOutraAba } from '../boas-vindas/diario-apagado-em-outra-aba';
+import {
+  apagamentosDeOutraAbaVistos,
+  mostrarDiarioApagadoEmOutraAba,
+} from '../boas-vindas/diario-apagado-em-outra-aba';
 import { CabecalhoDosPassos } from './passo';
 import { PassoEscrever } from './passo-escrever';
 import { PassoMarcar } from './passo-marcar';
@@ -160,12 +163,16 @@ export function RegistroEmPassos({
     emAndamento.current = true;
     definirFalhou(false);
     const devolverRascunho = retirarRascunho(chave);
+    const apagamentosAntes = apagamentosDeOutraAbaVistos();
     try {
       const gravado = await repositorio.guardarRegistro(
         paraGravar(rascunho, continuacaoDe ?? undefined),
         await diarioEsperado(),
       );
       if (continuando) {
+        // Diário apagado em outra aba enquanto gravava: o registro saiu com ele, e
+        // as marcações não voltam à memória.
+        if (apagamentosDeOutraAbaVistos() !== apagamentosAntes) return;
         // Registro no limite gravado: abre o novo, ligado a ele, com a seleção
         // copiada e o texto vazio. Passa pelos mesmos passos. A trava fica até a
         // próxima revisão: um toque antes do desenho novo não grava de novo.
@@ -217,7 +224,7 @@ export function RegistroEmPassos({
       gravando.current = false;
     } finally {
       emAndamento.current = false;
-      encerrarGravacao(chave);
+      encerrarGravacao(devolverRascunho);
     }
   };
 

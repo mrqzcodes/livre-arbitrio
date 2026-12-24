@@ -4,7 +4,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { MarcaDaEscolha } from '../../../dados/repositorio';
 import { DiarioApagadoErro } from '../../../dados/repositorio';
-import { reiniciarDiarioApagadoEmOutraAba } from '../../boas-vindas/diario-apagado-em-outra-aba';
+import {
+  mostrarDiarioApagadoEmOutraAba,
+  reiniciarDiarioApagadoEmOutraAba,
+} from '../../boas-vindas/diario-apagado-em-outra-aba';
 import {
   haAvisoDeApagado,
   lerFase,
@@ -637,6 +640,17 @@ describe('continuar em novo registro (ER-04)', () => {
     );
     return () => act(async () => liberar());
   };
+  // Segura a próxima gravação e a faz falhar quando a função devolvida é chamada.
+  const segurarAFalha = () => {
+    let recusar!: () => void;
+    (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise((_resolver, rejeitar) => {
+          recusar = () => rejeitar(new Error('x'));
+        }),
+    );
+    return () => act(async () => recusar());
+  };
 
   it('passa por Marcar e Revisar sem gravar; guarda o retorno e abre o Novo registro no lugar dele', async () => {
     await montar();
@@ -904,19 +918,51 @@ describe('continuar em novo registro (ER-04)', () => {
       comecarNovoRegistro();
       await continuarDoRetorno();
       await escrever('Segue o relato.');
-      let recusar!: () => void;
-      (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
-        () =>
-          new Promise((_resolver, rejeitar) => {
-            recusar = () => rejeitar(new Error('x'));
-          }),
-      );
+      const falhar = segurarAFalha();
       await revisarEGuardar();
       await abrirNovoRegistro();
       expect(anotacao()).toBe('');
-      await act(async () => recusar());
+      await falhar();
       await abrirNovoRegistro();
       expect(anotacao()).toBe('Segue o relato.');
+      await revisarEGuardar();
+      expect(continuacaoGuardada()).toBe(idDoRetorno);
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Outro relato.');
+    });
+
+    it('descartar a continuação depois de uma gravação que falhou traz o rascunho de volta', async () => {
+      comecarNovoRegistro();
+      await continuarDoRetorno();
+      const falhar = segurarAFalha();
+      await revisarEGuardar();
+      await falhar();
+      expect(alertas()).toEqual([mensagemDeFalha]);
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('');
+      await tocar(botaoPorNome('Descartar'));
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Outro relato.');
+    });
+
+    it('com a continuação à espera, a gravação dele que falha não o perde, mesmo reabrindo no meio', async () => {
+      comecarNovoRegistro();
+      await montar();
+      await irParaRevisarContinuando();
+      const soltar = segurarAGravacao();
+      await guardar();
+      mockNaFrente.mockReturnValue(false);
+      await abrirNovoRegistro();
+      await soltar();
+      const falhar = segurarAFalha();
+      await revisarEGuardar();
+      // Reaberto no meio, abre vazio, como em qualquer gravação.
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('');
+      expect(botaoPorNome('Descartar')).toBeUndefined();
+      await falhar();
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('');
       await revisarEGuardar();
       expect(continuacaoGuardada()).toBe(idDoRetorno);
       await abrirNovoRegistro();
@@ -992,6 +1038,34 @@ describe('continuar em novo registro (ER-04)', () => {
       reiniciarBoasVindas();
       reiniciarDiarioApagadoEmOutraAba();
     });
+
+    it.each([
+      ['do retorno', () => montar().then(irParaRevisarContinuando)],
+      [
+        'da continuação que também chega ao limite (RG-06)',
+        async () => {
+          await continuarDoRetorno();
+          await escrever(noLimite);
+          await tocar(botaoPorNome('Continuar em novo registro'));
+          await tocar(botaoPorNome('Revisar registro'));
+        },
+      ],
+    ])(
+      'diário apagado em outra aba durante a gravação %s, que dá certo: nada volta à memória',
+      async (_caso, irAteARevisao) => {
+        comecarNovoRegistro();
+        await irAteARevisao();
+        mockReplace.mockClear();
+        const soltar = segurarAGravacao();
+        await guardar();
+        await act(async () => mostrarDiarioApagadoEmOutraAba(repo));
+        await soltar();
+        expect(lerRascunho(chaveDoNovo)).toBeUndefined();
+        expect(mockReplace).not.toHaveBeenCalled();
+        reiniciarBoasVindas();
+        reiniciarDiarioApagadoEmOutraAba();
+      },
+    );
   });
 
   it.each(['light', 'dark'] as const)(

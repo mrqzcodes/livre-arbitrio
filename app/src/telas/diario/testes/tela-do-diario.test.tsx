@@ -191,8 +191,8 @@ describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
         .getAllByRole('link')
         .map((link) => link.props.accessibilityLabel as string),
     ).toEqual([
-      'Vivência · 09h20. Fiz uma pausa para caminhar. Descanso · Calma.',
-      'Escolha · 18h45. Combinei de estudar com uma amiga. Amizades, Amigos · Esperança.',
+      'Vivência · 09h20. Fiz uma pausa para caminhar. Descanso · Calma. Leve 80%, Pesado 20%',
+      'Escolha · 18h45. Combinei de estudar com uma amiga. Amizades, Amigos · Esperança. Leve 80%, Pesado 20%',
     ]);
     expect(screen.getByText('Fiz uma pausa para caminhar.')).toBeTruthy();
     expect(screen.getByText('Descanso · Calma')).toBeTruthy();
@@ -286,19 +286,19 @@ describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
     await montar(fonte, tema);
     const longa = 'Anotação muito longa. '.repeat(200).trim();
     await emitir([registroEm(2026, 11, 20, 10, 0, { texto: longa })]);
-    const no = screen.getByText(/^Anotação muito longa/);
-    expect(no.props.numberOfLines).toBe(2);
-    const trecho = no.props.children as string;
+    const textoDoTrecho = screen.getByText(/^Anotação muito longa/);
+    expect(textoDoTrecho.props.numberOfLines).toBe(2);
+    const trecho = textoDoTrecho.props.children as string;
     expect(trecho).toMatch(/ (Anotação|muito|longa\.)…$/);
     expect(longa.startsWith(trecho.slice(0, -1))).toBe(true);
     expect(
       screen.getByRole('link', {
-        name: `Vivência · 10h00. ${longa} Descanso · Calma.`,
+        name: `Vivência · 10h00. ${longa} Descanso · Calma. Leve 80%, Pesado 20%`,
       }),
     ).toBeTruthy();
   });
 
-  it('sem registros: baterias sem valor, "Nenhum registro guardado ainda." e o texto da linha do tempo vazia (D-08)', async () => {
+  it('sem registros: baterias sem valor, "Nenhum registro guardado ainda." e o texto da Lista vazia (D-08)', async () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte, tema);
     await emitir([]);

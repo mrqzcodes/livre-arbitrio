@@ -2,6 +2,7 @@ import {
   ordenarEmocoes,
   ordenarPilares,
   percentuaisExibidos,
+  type PercentuaisExibidos,
   type TipoRegistro,
 } from '@livre-arbitrio/dominio';
 import { Link } from 'expo-router';
@@ -34,7 +35,7 @@ import {
   rotuloDaEmocao,
   textoSemAnotacao,
 } from '../registro/tela-revisar-registro';
-import { emFrases } from '../registro-aberto/formatar';
+import { emFrases, nomeDoPeso } from '../registro-aberto/formatar';
 import { hrefDoRegistro } from '../registro-aberto/rotas';
 import { diaNaMargem, horario } from './agrupar';
 
@@ -117,12 +118,11 @@ export function trechoDoRegistro(texto: string): string {
   return `${(ultimoEspaco > 0 ? comeco.slice(0, ultimoEspaco) : comeco).trimEnd()}…`;
 }
 
-// O peso do registro, Leve em cima e Pesado embaixo. Só imagem, como no
-// protótipo: o peso é lido no registro aberto.
-function Filete({ pesoFinal }: { pesoFinal: number | null | undefined }) {
+// O peso do registro, Leve em cima e Pesado embaixo. Só imagem: o leitor de tela
+// o recebe no fim do nome do link.
+function Filete({ peso }: { peso: PercentuaisExibidos | null }) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const peso = percentuaisExibidos(pesoFinal ?? null);
   return (
     <View aria-hidden testID="filete-do-peso" style={estilos.filete}>
       {peso?.leve ? (
@@ -162,18 +162,21 @@ function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
   const apoio = [partes.join(', '), emocoes.join(', ')]
     .filter(Boolean)
     .join(' · ');
+  const peso = percentuaisExibidos(registro.peso_final ?? null);
+  const conteudo = emFrases(
+    [
+      `${nomesDoTipo[registro.tipo]} · ${horario(registro.criado_em)}`,
+      texto === '' ? textoSemAnotacao : texto,
+      apoio,
+    ].filter(Boolean),
+  );
   return (
     <Pressable
       role="link"
-      // O nome começa por "Tipo · hora", que só o leitor de tela recebe, e segue
-      // com o conteúdo visível na ordem da tela, a anotação inteira (WCAG 2.5.3).
-      accessibilityLabel={emFrases(
-        [
-          `${nomesDoTipo[registro.tipo]} · ${horario(registro.criado_em)}`,
-          texto === '' ? textoSemAnotacao : texto,
-          apoio,
-        ].filter(Boolean),
-      )}
+      // O nome começa por "Tipo · hora", que só o leitor de tela recebe, segue
+      // com o conteúdo visível na ordem da tela, a anotação inteira (WCAG 2.5.3),
+      // e termina com o peso, que na tela é o filete.
+      accessibilityLabel={peso ? `${conteudo} ${nomeDoPeso(peso)}` : conteudo}
       {...resto}
       {...eventos}
       style={[
@@ -182,7 +185,7 @@ function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
         estiloDeFoco(cores, focado),
       ]}
     >
-      <Filete pesoFinal={registro.peso_final} />
+      <Filete peso={peso} />
       <View style={estilos.corpo}>
         <Text
           numberOfLines={medidas.linhas}

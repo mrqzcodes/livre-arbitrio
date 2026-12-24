@@ -39,12 +39,12 @@ const excecoes = [
   },
   {
     regra: 'label-content-name-mismatch',
-    alvo: / <a href="\/registro\?id=/,
+    alvo: /<a [^>]*aria-label="(Vivência|Escolha|Retorno) · /,
     telas: ['lista', 'Meu diário com registros', 'calendário com dia aberto'],
     larguras: [320, 1280],
     issue: '#280',
     defeito:
-      'Registro na Lista e no dia do Calendário: o mesmo falso positivo da #270. O nome do link é o conteúdo com a pontuação do sistema e a anotação inteira; o axe junta os blocos visíveis sem separador. Já acontecia antes do redesenho, com a lista abaixo da primeira tela, onde o axe não a vê.',
+      'Registro na Lista e no dia do Calendário: o nome do link é "Tipo · hora", a anotação inteira, as partes e as emoções, com a pontuação do sistema, e o peso. O axe junta os blocos visíveis sem separador, como na #270. Na anotação que o app corta, o trecho visível seguido das partes também não é contínuo no nome, que tem a anotação inteira. `conferirNomesDosRegistros` confere que os dois estão no nome, na ordem da tela. Já acontecia antes do redesenho, com a lista abaixo da primeira tela, onde o axe não a vê.',
   },
   {
     regra: 'alvo-44px',
@@ -131,6 +131,33 @@ for (const configuracao of configuracoes) {
         await esperar();
         await conferir(tela);
       };
+      // O que a exceção do axe deixa de conferir nos registros: o trecho visível,
+      // sem as reticências, e a linha de partes e emoções estão no nome do link,
+      // nessa ordem (WCAG 2.5.3).
+      const conferirNomesDosRegistros = async () => {
+        const registros = await pagina
+          .locator('a[href^="/registro?"]')
+          .evaluateAll((links) =>
+            links.map((link) => ({
+              nome: link.getAttribute('aria-label'),
+              visiveis: [...link.querySelectorAll('*')]
+                .filter((texto) => !texto.children.length && texto.textContent)
+                .map((texto) => texto.textContent),
+            })),
+          );
+        expect(registros.length).toBeGreaterThan(0);
+        for (const { nome, visiveis } of registros) {
+          expect(visiveis).toHaveLength(2);
+          const [trecho, partesEEmocoes] = visiveis;
+          const inicio = nome.indexOf(trecho.replace(/…$/, ''));
+          expect(inicio, nome).toBeGreaterThan(0);
+          expect(
+            nome.indexOf(partesEEmocoes, inicio + trecho.length - 1),
+            nome,
+          ).toBeGreaterThan(0);
+        }
+        return registros;
+      };
       const botao = (nome) =>
         pagina.getByRole('button', {
           name: nome,
@@ -209,6 +236,10 @@ for (const configuracao of configuracoes) {
 
       // Telas com registros.
       await abrirComRegistros('/meu-diario/linha-do-tempo', 'lista');
+      const daLista = await conferirNomesDosRegistros();
+      expect(daLista.some(({ visiveis }) => visiveis[0].endsWith('…'))).toBe(
+        true,
+      );
       await abrirComRegistros('/meu-diario', 'Meu diário com registros');
       await abrirComRegistros('/meu-diario/calendario', 'calendário');
       const dia = pagina.getByRole('button', { name: /: Leve \d+%/ }).first();
@@ -218,6 +249,7 @@ for (const configuracao of configuracoes) {
         pagina.getByRole('heading', { name: 'Peso do dia' }),
       ).toBeVisible();
       await conferir('calendário com dia aberto');
+      await conferirNomesDosRegistros();
       await abrirComRegistros('/evolucao', 'evolução');
       await abrirComRegistros('/pilares', 'pilares com registros');
       await abrirComRegistros('/escolhas-e-retornos', 'escolhas e retornos');

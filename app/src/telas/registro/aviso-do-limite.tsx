@@ -52,14 +52,13 @@ function LinhaDoAviso({
 }
 
 // Aparece ao chegar a 5.000 (guia, p. 18). A região fica sempre no lugar para
-// o leitor de tela anunciar quando o aviso entrar. Sem `aoContinuar` (o retorno
-// com um Novo registro já começado), diz apenas que o texto chegou ao limite.
+// o leitor de tela anunciar quando o aviso entrar.
 export function AvisoDoLimite({
   noLimite,
   aoContinuar,
 }: {
   noLimite: boolean;
-  aoContinuar?: () => void;
+  aoContinuar: () => void;
 }) {
   return (
     <View role="status" style={aviso}>
@@ -69,17 +68,13 @@ export function AvisoDoLimite({
             <Text style={{ fontWeight: '700' }}>{limite}</Text>
             {` / ${limite} caracteres`}
           </LinhaDoAviso>
-          {aoContinuar ? (
-            <>
-              <LinhaDoAviso icone="camadas">
-                Os pilares e as emoções já vão marcados no próximo registro.
-              </LinhaDoAviso>
-              <Botao
-                rotulo="Continuar em novo registro"
-                aoPressionar={aoContinuar}
-              />
-            </>
-          ) : null}
+          <LinhaDoAviso icone="camadas">
+            Os pilares e as emoções já vão marcados no próximo registro.
+          </LinhaDoAviso>
+          <Botao
+            rotulo="Continuar em novo registro"
+            aoPressionar={aoContinuar}
+          />
         </>
       ) : null}
     </View>

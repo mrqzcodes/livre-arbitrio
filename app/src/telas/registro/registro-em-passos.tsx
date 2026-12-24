@@ -23,11 +23,12 @@ import { PassoEscrever } from './passo-escrever';
 import { PassoMarcar } from './passo-marcar';
 import {
   apagarRascunhos,
-  chaveDoNovoRegistro,
+  encerrarGravacao,
   foiComecado,
   guardarRascunho,
   haNovoRegistroComecado,
   lerRascunho,
+  receberContinuacaoDoRetorno,
   retirarRascunho,
   type RascunhoDoRegistro,
 } from './rascunhos';
@@ -85,7 +86,7 @@ type Props = {
     subtituloDaRevisao: string;
     depoisDoPeso: (guardado: RegistroCompleto) => ReactNode;
     // Retorno guardado por "Continuar em novo registro" (ER-04): a continuação é
-    // um registro comum e já está no rascunho do Novo registro.
+    // um registro comum e já espera no Novo registro.
     abrirNovoRegistro: () => void;
   };
 };
@@ -179,16 +180,17 @@ export function RegistroEmPassos({
           ),
         });
         const proximo = { ...rascunhoInicial, ...copia };
-        if (!haNovoRegistroComecado())
-          guardarRascunho(chaveDoNovoRegistro, {
-            rascunho: proximo,
-            continuacaoDe: anterior,
-            diarioEsperado,
-          });
+        const continuacao = {
+          rascunho: proximo,
+          continuacaoDe: anterior,
+          diarioEsperado,
+        };
         if (retorno) {
+          receberContinuacaoDoRetorno(continuacao);
           retorno.abrirNovoRegistro();
           return;
         }
+        if (!haNovoRegistroComecado()) guardarRascunho(chave, continuacao);
         definirRascunho(proximo);
         definirContinuacaoDe(anterior);
         definirContinuando(false);
@@ -215,6 +217,7 @@ export function RegistroEmPassos({
       gravando.current = false;
     } finally {
       emAndamento.current = false;
+      encerrarGravacao(chave);
     }
   };
 
@@ -255,13 +258,7 @@ export function RegistroEmPassos({
         aoMudar={(texto) => mudar({ texto })}
         aoSeguir={() => seguirParaMarcar(false)}
         // Passa por Marcar e Revisar; só depois de guardar abre o novo registro.
-        // Com um Novo registro já começado, o retorno segue como era: só o limite
-        // (ER-04, o que a pessoa vê nesse caso espera decisão).
-        aoContinuarEmOutro={
-          retorno && haNovoRegistroComecado()
-            ? undefined
-            : () => seguirParaMarcar(true)
-        }
+        aoContinuarEmOutro={() => seguirParaMarcar(true)}
         referencia={alvos.escrever}
       />
     ),

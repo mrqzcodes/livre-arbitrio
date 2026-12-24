@@ -606,15 +606,10 @@ describe('continuar em novo registro (ER-04)', () => {
     await tocar(botaoPorNome('Revisar retorno'));
   };
   const guardar = () => tocar(botaoPorNome('Guardar para sempre'));
-  const comecarNovoRegistro = (texto: string) =>
-    guardarRascunho(chaveDoNovo, {
-      rascunho: { ...rascunhoVazio, texto },
-      continuacaoDe: null,
-      diarioEsperado: async () => null,
-    });
-  // A rota que o retorno abre: a tela do retorno sai e a do Novo registro entra.
-  const abrirNovoRegistro = () =>
-    act(async () => {
+  // A tela que estava aberta sai, e a rota do Novo registro abre.
+  const abrirNovoRegistro = async () => {
+    await act(async () => react.render(null));
+    await act(async () => {
       react.render(
         <ProvedorDeTema>
           <FluxoDoRegistro
@@ -625,6 +620,7 @@ describe('continuar em novo registro (ER-04)', () => {
         </ProvedorDeTema>,
       );
     });
+  };
   // Segura a próxima gravação até a função devolvida soltá-la.
   const segurarAGravacao = () => {
     const original = (
@@ -830,32 +826,171 @@ describe('continuar em novo registro (ER-04)', () => {
   });
 
   describe('com um Novo registro já começado', () => {
-    it('o retorno mostra só o limite, como antes, e o rascunho fica', async () => {
-      comecarNovoRegistro('Outro relato.');
-      await montar();
-      await escrever(noLimite);
-      expect(document.querySelector('[role="status"]')!.textContent).toBe(
-        '5.000 / 5.000 caracteres',
-      );
-      expect(botaoPorNome('Continuar em novo registro')).toBeUndefined();
-      await tocar(botaoPorNome('Continuar'));
-      await tocar(botaoPorNome('Revisar retorno'));
+    // Tudo o que um rascunho leva, com a ligação e o diário dele.
+    const comecarNovoRegistro = () =>
+      guardarRascunho(chaveDoNovo, {
+        rascunho: {
+          texto: 'Outro relato.',
+          pilares: [{ pilar: 'corpo', parte: 'corpo.sono' }],
+          emocoes: [{ emocao: 'gratidao', intensidade: 'alta' }],
+          escolha: true,
+          prazo_retorno: '30_dias',
+        },
+        continuacaoDe: 'registro-anterior',
+        diarioEsperado: async () => 'diario-a',
+      });
+    const anotacao = () => document.querySelector('textarea')!.value;
+    const continuarDoRetorno = async (id = idDaEscolha) => {
+      await act(async () => react.render(null));
+      await montar(id);
+      await irParaRevisarContinuando();
       await guardar();
-      expect(titulo()?.textContent).toBe('Retorno guardado');
-      expect(lerRascunho(chaveDoNovo)?.rascunho.texto).toBe('Outro relato.');
+      await abrirNovoRegistro();
+    };
+    const revisarEGuardar = async () => {
+      await tocar(botaoPorNome('Continuar'));
+      await tocar(botaoPorNome('Revisar registro'));
+      await guardar();
+    };
+    const continuacaoGuardada = () =>
+      (memoria.guardarRegistro as jest.Mock).mock.lastCall[0].continuacao_de;
+
+    it.each([
+      ['guardada', revisarEGuardar],
+      ['descartada', () => tocar(botaoPorNome('Descartar'))],
+    ])(
+      'o botão aparece e a continuação abre, também ao reabrir; %s, o rascunho volta inteiro e só no diário dele',
+      async (_caso, terminar) => {
+        comecarNovoRegistro();
+        await montar();
+        await escrever(noLimite);
+        expect(document.querySelector('[role="status"]')!.textContent).toBe(
+          '5.000 / 5.000 caracteres' +
+            'Os pilares e as emoções já vão marcados no próximo registro.' +
+            'Continuar em novo registro',
+        );
+        await tocar(botaoPorNome('Continuar em novo registro'));
+        await tocar(botaoPorNome('Revisar retorno'));
+        await guardar();
+        expect(mockReplace.mock.calls).toEqual([['/novo-registro']]);
+        await abrirNovoRegistro();
+        expect(anotacao()).toBe('');
+        await escrever('Segue o relato.');
+        await abrirNovoRegistro();
+        expect(anotacao()).toBe('Segue o relato.');
+        await terminar();
+
+        await abrirNovoRegistro();
+        expect(anotacao()).toBe('Outro relato.');
+        await revisarEGuardar();
+        expect(memoria.guardarRegistro).toHaveBeenLastCalledWith(
+          {
+            tipo: 'escolha',
+            texto: 'Outro relato.',
+            pilares: [{ pilar: 'corpo', parte: 'corpo.sono' }],
+            emocoes: [{ emocao: 'gratidao', intensidade: 'alta' }],
+            prazo_retorno: '30_dias',
+            continuacao_de: 'registro-anterior',
+          },
+          'diario-a',
+        );
+        await abrirNovoRegistro();
+        expect(anotacao()).toBe('');
+        expect(botaoPorNome('Descartar')).toBeUndefined();
+      },
+    );
+
+    it('se a gravação da continuação falha, ela continua lá, mesmo com a folha fechada e reaberta no meio', async () => {
+      comecarNovoRegistro();
+      await continuarDoRetorno();
+      await escrever('Segue o relato.');
+      let recusar!: () => void;
+      (memoria.guardarRegistro as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise((_resolver, rejeitar) => {
+            recusar = () => rejeitar(new Error('x'));
+          }),
+      );
+      await revisarEGuardar();
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('');
+      await act(async () => recusar());
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Segue o relato.');
+      await revisarEGuardar();
+      expect(continuacaoGuardada()).toBe(idDoRetorno);
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Outro relato.');
     });
 
-    it('começado enquanto o retorno era gravado, também não se perde', async () => {
+    it('quem sai enquanto o retorno é gravado e volta a escrever nele não perde nada: a continuação abre na próxima vez', async () => {
+      comecarNovoRegistro();
       await montar();
       await irParaRevisarContinuando();
       const soltar = segurarAGravacao();
       await guardar();
-      comecarNovoRegistro('Outro relato.');
+      mockNaFrente.mockReturnValue(false);
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Outro relato.');
       await soltar();
-      expect(lerRascunho(chaveDoNovo)).toMatchObject({
-        rascunho: { texto: 'Outro relato.' },
-        continuacaoDe: null,
-      });
+      await escrever('Outro relato, e mais.');
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('');
+      await revisarEGuardar();
+      expect(continuacaoGuardada()).toBe(idDoRetorno);
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Outro relato, e mais.');
+      await tocar(botaoPorNome('Descartar'));
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('');
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('a continuação que também chega ao limite continua em outra (RG-06), e só depois dela o rascunho volta', async () => {
+      comecarNovoRegistro();
+      await continuarDoRetorno();
+      await escrever(noLimite);
+      await tocar(botaoPorNome('Continuar em novo registro'));
+      await tocar(botaoPorNome('Revisar registro'));
+      await guardar();
+      expect(anotacao()).toBe('');
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('');
+      await revisarEGuardar();
+      expect(continuacaoGuardada()).toBe('registro-2');
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Outro relato.');
+    });
+
+    it('dois retornos no limite: a segunda continuação, a primeira e o rascunho, nesta ordem', async () => {
+      const idDaOutraEscolha = '0192f3a4-7b1c-7d2e-8f3a-5b6c7d8e9f02';
+      repo = montarRepo([novaEscolha(), novaEscolha({ id: idDaOutraEscolha })]);
+      comecarNovoRegistro();
+      await continuarDoRetorno();
+      await escrever('Primeira continuação.');
+      await continuarDoRetorno(idDaOutraEscolha);
+      expect(anotacao()).toBe('');
+      await revisarEGuardar();
+      expect(continuacaoGuardada()).toBe('registro-2');
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Primeira continuação.');
+      await revisarEGuardar();
+      expect(continuacaoGuardada()).toBe(idDoRetorno);
+      await abrirNovoRegistro();
+      expect(anotacao()).toBe('Outro relato.');
+    });
+
+    it('diário apagado em outra aba: nem a continuação nem o rascunho guardado à parte voltam', async () => {
+      comecarNovoRegistro();
+      await continuarDoRetorno();
+      (memoria.guardarRegistro as jest.Mock).mockRejectedValueOnce(
+        new DiarioApagadoErro(),
+      );
+      await revisarEGuardar();
+      expect(lerFase()).toBe('mostrar');
+      expect(lerRascunho(chaveDoNovo)).toBeUndefined();
+      reiniciarBoasVindas();
+      reiniciarDiarioApagadoEmOutraAba();
     });
   });
 

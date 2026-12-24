@@ -3,9 +3,12 @@ import {
   apagarRascunhos,
   apagarTodosOsRascunhos,
   chaveDoNovoRegistro,
+  desligarContinuacao,
+  encerrarGravacao,
   guardarRascunho,
   haNovoRegistroComecado,
   lerRascunho,
+  receberContinuacaoDoRetorno,
   retirarRascunho,
 } from '../rascunhos';
 
@@ -88,5 +91,150 @@ describe('retirado enquanto grava', () => {
     guardarRascunho('novo', comTexto('outro'));
     devolver();
     expect(textoDe('novo')).toBe('outro');
+  });
+});
+
+describe('Novo registro começado, à espera da continuação do retorno (ER-04)', () => {
+  const doisRetornos = ['retorno-a', 'retorno-b'];
+  const antigo = () => ({
+    rascunho: {
+      texto: 'antigo',
+      pilares: [{ pilar: 'lazer' as const, parte: 'lazer.descanso' }],
+      emocoes: [{ emocao: 'calma', intensidade: 'media' as const }],
+      escolha: true,
+      prazo_retorno: '30_dias',
+    },
+    continuacaoDe: 'registro-a',
+    diarioEsperado: async () => 'diario-a',
+  });
+  // Sem texto nem marcação: só a ligação ao retorno.
+  const chegarContinuacao = (idDoRetorno: string) =>
+    receberContinuacaoDoRetorno({
+      ...comTexto(''),
+      continuacaoDe: idDoRetorno,
+    });
+  const ligacaoDoNovo = () => lerRascunho(chaveDoNovoRegistro)?.continuacaoDe;
+  const descartar = () => apagarRascunhos([chaveDoNovoRegistro]);
+  // Guarda o Novo registro com sucesso.
+  const guardarComSucesso = () => {
+    retirarRascunho(chaveDoNovoRegistro);
+    encerrarGravacao(chaveDoNovoRegistro);
+  };
+
+  it.each([
+    ['descartada', descartar],
+    ['guardada', guardarComSucesso],
+  ])(
+    'a continuação abre, também ao reabrir; %s, ele volta inteiro',
+    async (_caso, terminar) => {
+      const comecado = antigo();
+      guardarRascunho(chaveDoNovoRegistro, comecado);
+      chegarContinuacao('retorno-a');
+      expect(ligacaoDoNovo()).toBe('retorno-a');
+      guardarRascunho(chaveDoNovoRegistro, {
+        ...comTexto('segue'),
+        continuacaoDe: 'retorno-a',
+      });
+      expect(textoDe(chaveDoNovoRegistro)).toBe('segue');
+      terminar();
+      const deVolta = lerRascunho(chaveDoNovoRegistro)!;
+      expect(deVolta).toEqual({
+        ...antigo(),
+        diarioEsperado: expect.any(Function),
+      });
+      expect(await deVolta.diarioEsperado()).toBe('diario-a');
+      descartar();
+      expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+    },
+  );
+
+  it('enquanto a continuação é gravada, ele não volta; se a gravação falha, ela continua lá', () => {
+    guardarRascunho(chaveDoNovoRegistro, antigo());
+    chegarContinuacao('retorno-a');
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    const devolver = retirarRascunho(chaveDoNovoRegistro);
+    expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+    devolver();
+    encerrarGravacao(chaveDoNovoRegistro);
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    descartar();
+    expect(textoDe(chaveDoNovoRegistro)).toBe('antigo');
+  });
+
+  it.each([
+    ['abertas uma a uma', true],
+    ['que chegaram antes de abrir', false],
+  ])(
+    'duas continuações %s: nenhuma se perde, e a última volta primeiro',
+    (_caso, abreEntreAsDuas) => {
+      guardarRascunho(chaveDoNovoRegistro, antigo());
+      for (const idDoRetorno of doisRetornos) {
+        chegarContinuacao(idDoRetorno);
+        if (abreEntreAsDuas) expect(ligacaoDoNovo()).toBe(idDoRetorno);
+      }
+      expect(ligacaoDoNovo()).toBe('retorno-b');
+      guardarComSucesso();
+      expect(ligacaoDoNovo()).toBe('retorno-a');
+      guardarComSucesso();
+      expect(textoDe(chaveDoNovoRegistro)).toBe('antigo');
+    },
+  );
+
+  it('com a folha dele aberta, o que a pessoa ainda escreve não cobre a continuação nem se repete', () => {
+    guardarRascunho(chaveDoNovoRegistro, comTexto('antigo'));
+    chegarContinuacao('retorno-a');
+    guardarRascunho(chaveDoNovoRegistro, comTexto('antigo, e mais'));
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    descartar();
+    expect(textoDe(chaveDoNovoRegistro)).toBe('antigo, e mais');
+    descartar();
+    expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+  });
+
+  it('vazio, não é guardado à parte', () => {
+    guardarRascunho(chaveDoNovoRegistro, comTexto(''));
+    chegarContinuacao('retorno-a');
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    descartar();
+    expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+  });
+
+  it('diário apagado: nem ele nem a continuação ainda não aberta ficam', () => {
+    guardarRascunho(chaveDoNovoRegistro, antigo());
+    chegarContinuacao('retorno-a');
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    chegarContinuacao('retorno-b');
+    apagarTodosOsRascunhos();
+    expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+  });
+
+  it('registro apagado: a ligação sai dele, da continuação aberta e da que ainda não abriu', () => {
+    guardarRascunho(chaveDoNovoRegistro, antigo());
+    receberContinuacaoDoRetorno({
+      ...comTexto('segue a'),
+      continuacaoDe: 'retorno-a',
+    });
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    receberContinuacaoDoRetorno({
+      ...comTexto('segue b'),
+      continuacaoDe: 'retorno-b',
+    });
+    desligarContinuacao(['registro-a', ...doisRetornos]);
+    for (const texto of ['segue b', 'segue a', 'antigo']) {
+      expect(lerRascunho(chaveDoNovoRegistro)).toMatchObject({
+        rascunho: { texto },
+        continuacaoDe: null,
+      });
+      descartar();
+    }
+    expect(lerRascunho(chaveDoNovoRegistro)).toBeUndefined();
+  });
+
+  it('a continuação que perde a ligação e fica vazia dá lugar a ele', () => {
+    guardarRascunho(chaveDoNovoRegistro, comTexto('antigo'));
+    chegarContinuacao('retorno-a');
+    expect(ligacaoDoNovo()).toBe('retorno-a');
+    desligarContinuacao(['retorno-a']);
+    expect(textoDe(chaveDoNovoRegistro)).toBe('antigo');
   });
 });

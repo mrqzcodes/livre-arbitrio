@@ -1,5 +1,5 @@
 import { diaDoCalendario } from '@livre-arbitrio/dominio';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
 import {
@@ -82,13 +82,18 @@ describe('registro na lista', () => {
     ).toBeTruthy();
   });
 
+  // O percentual exibido decide: 99,6 aparece como 100, e 99,4 como 99.
   it.each([
-    [0, 'Leve 0%, Pesado 100%'],
-    [60, 'Leve 60%, Pesado 40%'],
-    [100, 'Leve 100%, Pesado 0%'],
+    [0, 'Leve 0%, Pesado 100%', '100% Pesado'],
+    [0.4, 'Leve 0%, Pesado 100%', '100% Pesado'],
+    [0.5, 'Leve 1%, Pesado 99%', null],
+    [60, 'Leve 60%, Pesado 40%', null],
+    [99.4, 'Leve 99%, Pesado 1%', null],
+    [99.6, 'Leve 100%, Pesado 0%', '100% Leve'],
+    [100, 'Leve 100%, Pesado 0%', '100% Leve'],
   ])(
-    'com peso %s, o nome termina com "%s", como o do dia no Calendário',
-    async (pesoFinal, pesoLido) => {
+    'com peso %s, o nome termina com "%s", como o do dia no Calendário, e a tela mostra %s',
+    async (pesoFinal, pesoLido, umLadoSo) => {
       const dados = registroEm(2026, 11, 20, 9, 20, { peso_final: pesoFinal });
       await render(
         <ProvedorDeTema>
@@ -96,7 +101,8 @@ describe('registro na lista', () => {
         </ProvedorDeTema>,
       );
       const nome = screen.getByRole('link').props.accessibilityLabel as string;
-      expect(nome.endsWith(` Descanso · Calma. ${pesoLido}`)).toBe(true);
+      const apoio = ['Descanso', 'Calma', umLadoSo].filter(Boolean).join(' · ');
+      expect(nome.endsWith(` ${apoio}. ${pesoLido}`)).toBe(true);
       const { nome_acessivel: nomeDoDia } = diaDoCalendario(
         [
           {
@@ -109,10 +115,40 @@ describe('registro na lista', () => {
         '2026-11-20',
       );
       expect(nomeDoDia).toBe(`20 de novembro: ${pesoLido}`);
-      // Na tela, o peso é só o filete.
-      expect(screen.queryByText(/Leve/)).toBeNull();
+      // Na tela, o peso é o filete e, com um lado só, também o texto (Eli, #280).
+      expect(screen.getByText(apoio)).toBeTruthy();
+      expect(screen.queryAllByText(/Leve|Pesado/)).toHaveLength(
+        umLadoSo ? 1 : 0,
+      );
     },
   );
+
+  it('retorno: a ligação aparece antes da anotação e abre o nome, no lugar do tipo', async () => {
+    const ligacao = 'Retorno da escolha de 22 de novembro';
+    await render(
+      <ProvedorDeTema>
+        <RegistroNaLinha
+          dados={registroEm(2026, 11, 29, 18, 10, {
+            tipo: 'retorno',
+            texto: 'Deu certo.',
+            peso_final: 100,
+          })}
+          ligacao={ligacao}
+          origem="/meu-diario"
+        />
+      </ProvedorDeTema>,
+    );
+    // Texto dentro do link do registro: não há um segundo link.
+    const link = screen.getByRole('link');
+    expect(link.props.accessibilityLabel).toBe(
+      `${ligacao} · 18h10. Deu certo. Descanso · Calma · 100% Leve. Leve 100%, Pesado 0%`,
+    );
+    expect(
+      within(link)
+        .getAllByText(/./)
+        .map((texto) => texto.props.children),
+    ).toEqual([ligacao, 'Deu certo.', 'Descanso · Calma · 100% Leve']);
+  });
 
   it('registro sem peso: o nome para nas emoções', async () => {
     await render(

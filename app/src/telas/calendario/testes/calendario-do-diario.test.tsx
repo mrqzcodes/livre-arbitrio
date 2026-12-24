@@ -203,6 +203,25 @@ describe('detalhe do dia', () => {
     });
   });
 
+  // Decisões do Eli de 24/12/2026 (#280): valem na linha do registro, aqui também.
+  it('o registro 100% de um lado e a ligação do retorno aparecem, e o título do dia não se repete', async () => {
+    await montar([
+      registroEm(2026, 11, 2, 9, 0, { id: 'e', tipo: 'escolha' }),
+      registroEm(2026, 11, 20, 18, 10, {
+        id: 'r',
+        tipo: 'retorno',
+        escolha_id: 'e',
+        texto: 'Deu certo.',
+        peso_final: 0,
+      }),
+    ]);
+    expect(
+      screen.getByText('Retorno da escolha de 2 de novembro'),
+    ).toBeTruthy();
+    expect(screen.getByText('Descanso · Calma · 100% Pesado')).toBeTruthy();
+    expect(screen.getAllByText('Hoje, 20 de novembro')).toHaveLength(1);
+  });
+
   it('tocar noutro dia troca o detalhe; dia sem registros mostra o texto do D-08, sem peso', async () => {
     await montar(registrosDoDia20);
     await fireEvent.press(

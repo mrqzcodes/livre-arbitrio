@@ -564,7 +564,8 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
         </ProvedorDeTema>,
       );
     });
-    // O tipo saiu do desenho da linha (redesenho, V2) e segue no nome do link.
+    // Sem a ligação, o tipo fica só no nome do link, como na Lista quando a
+    // escolha não está no aparelho.
     expect(
       outra.querySelector('[role="link"]')?.getAttribute('aria-label'),
     ).toMatch(/^Retorno · /);

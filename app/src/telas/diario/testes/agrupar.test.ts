@@ -1,7 +1,6 @@
 import {
   agruparPorDia,
   dataCompleta,
-  diaNaMargem,
   diaPorExtenso,
   horario,
   rotuloDoDia,
@@ -49,12 +48,6 @@ describe('rótulos de dia', () => {
     expect(dataCompleta(new Date(2026, 10, 20))).toBe(
       'Sexta-feira, 20 de novembro de 2026',
     );
-  });
-
-  it('na margem da lista: o número e o dia da semana abreviado', () => {
-    expect(diaNaMargem('2026-11-20')).toEqual({ numero: 20, semana: 'sex' });
-    expect(diaNaMargem('2026-11-01')).toEqual({ numero: 1, semana: 'dom' });
-    expect(diaNaMargem('2026-11-07')).toEqual({ numero: 7, semana: 'sáb' });
   });
 
   it('escreve o horário com dois dígitos', () => {

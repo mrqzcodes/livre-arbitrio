@@ -77,6 +77,19 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
   await pagina.getByRole('link', { name: 'Meu diário' }).first().click();
   await expect(linkDaEscolha).toBeVisible();
   await expect(pedido).toHaveCount(0);
+  // Na Lista, o retorno mostra a ligação, num título de outro dia (#280).
+  await expect(
+    pagina.getByRole('link', {
+      name: 'Retorno da escolha de 10 de dezembro · 09h00. Caminhei quase todos os dias.',
+    }),
+  ).toBeVisible();
+  await expect(
+    pagina.getByText('Retorno da escolha de 10 de dezembro', { exact: true }),
+  ).toBeVisible();
+  for (const dia of ['Hoje, 17 de dezembro', '10 de dezembro'])
+    await expect(
+      pagina.getByRole('heading', { name: dia, level: 2, exact: true }),
+    ).toBeVisible();
 
   // A escolha aparece com o retorno ligado.
   await pagina.getByRole('link', { name: 'Escolhas e retornos' }).click();

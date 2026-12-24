@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { registroNaLista } from './apoio-acessibilidade.mjs';
 import { expect, test } from './apoio.mjs';
 import { entrarPeloComecar, fixarDataEHora, fusoDosTestes } from './passos.mjs';
 
@@ -76,11 +77,7 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
   };
   await pagina.goto('/meu-diario/linha-do-tempo');
   await conferirPedido();
-  await expect(
-    pagina
-      .getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / })
-      .first(),
-  ).toBeVisible();
+  await expect(registroNaLista(pagina)).toBeVisible();
 
   await pagina.getByRole('radio', { name: 'Calendário' }).click();
   await expect(pagina).toHaveURL(/\/meu-diario\/calendario$/);

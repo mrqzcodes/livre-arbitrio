@@ -610,10 +610,7 @@ export const diario = {
   },
   pedido: { entreColunas: 12, entreLinhas: 4 },
   registro: {
-    larguraDoDia: 40,
     entreColunas: 14,
-    dia: 25,
-    respiroDoDia: 15,
     filete: 5,
     raioDoFilete: 3,
     respiroDoFilete: 3,
@@ -625,8 +622,8 @@ export const diario = {
     apoio: 15,
     respiroDeCima: 14,
     respiroDeBaixo: 16,
-    // Letras do trecho. Cabem em duas linhas de 660 px, a coluna mais estreita
-    // do computador: o corte é nosso, entre palavras, e não o do navegador.
+    // Letras do trecho. Cabem em duas linhas de 717 px, a coluna mais estreita da
+    // Lista no computador: o corte é nosso, entre palavras, e não o do navegador.
     letrasDoTrecho: 150,
   },
   diaDoCalendario: {

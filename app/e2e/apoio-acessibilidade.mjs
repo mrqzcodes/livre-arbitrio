@@ -320,7 +320,11 @@ export const bateriaComValor = (pagina) =>
 const bateriaSemValor = (pagina) =>
   pagina.getByRole('img', { name: 'Leve: sem registros' }).first();
 export const registroNaLista = (pagina) =>
-  pagina.getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / }).first();
+  pagina
+    .getByRole('link', {
+      name: /^(Vivência|Escolha|Retorno( da escolha de [^·]+)?) · /,
+    })
+    .first();
 
 // No celular Pilares não tem a faixa e, com os pilares fechados (o padrão), a
 // tela carregada é igual à da leitura em curso: espera os cadeados.

@@ -110,6 +110,12 @@ afterEach(() => {
   mockNavegar.mockClear();
 });
 
+const titulosDosDias = () =>
+  screen
+    .getAllByRole('heading')
+    .filter((titulo) => titulo.props['aria-level'] === 2)
+    .map((titulo) => titulo.props.children as string);
+
 describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
   // Redesenho (V1): saíram o cartão, a frase e o caderno.
   it('abre com as baterias, sem o cartão "Seu diário em duas baterias"', async () => {
@@ -135,7 +141,7 @@ describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
   });
 
   // Redesenho (V2): sem etiquetas nem ícones; hora e tipo só no nome do link.
-  it('mostra o dia na margem, o texto, as partes e as emoções, do mais recente ao mais antigo', async () => {
+  it('mostra o título do dia, o texto, as partes e as emoções, do mais recente ao mais antigo', async () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte, tema);
     const hoje = AGORA;
@@ -175,17 +181,12 @@ describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
         },
       ),
     ]);
-    const titulos = screen
-      .getAllByRole('heading')
-      .map((titulo) => titulo.props['aria-label'] as string | undefined);
-    expect(titulos.filter(Boolean)).toEqual([
+    expect(titulosDosDias()).toEqual([
       'Hoje, 20 de novembro',
       'Ontem, 19 de novembro',
     ]);
-    expect(screen.getByText('20')).toBeTruthy();
-    expect(screen.getByText('sex')).toBeTruthy();
-    expect(screen.getByText('19')).toBeTruthy();
-    expect(screen.getByText('qui')).toBeTruthy();
+    // O dia e o dia da semana saíram da margem (Eli, 24/12/2026, #280).
+    expect(screen.queryByText(/^(20|19|sex|qui)$/)).toBeNull();
     expect(
       screen
         .getAllByRole('link')
@@ -200,6 +201,64 @@ describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
     expect(screen.getByText('Amizades, Amigos · Esperança')).toBeTruthy();
     expect(screen.queryByText('Lazer · Descanso')).toBeNull();
     expect(screen.queryByText('09h20 · Vivência')).toBeNull();
+  });
+
+  it('cada dia tem um só título, de nível 2; em outro ano, com o ano', async () => {
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte, tema);
+    await emitir([
+      registroEm(2026, 11, 20, 9, 0, { id: 'hoje-cedo' }),
+      registroEm(2026, 11, 20, 18, 0, { id: 'hoje-tarde' }),
+      registroEm(2026, 11, 19, 9, 0, { id: 'ontem' }),
+      registroEm(2026, 11, 18, 9, 0, { id: 'antes' }),
+      registroEm(2025, 11, 18, 9, 0, { id: 'outro-ano' }),
+    ]);
+    expect(titulosDosDias()).toEqual([
+      'Hoje, 20 de novembro',
+      'Ontem, 19 de novembro',
+      '18 de novembro',
+      '18 de novembro de 2025',
+    ]);
+    expect(
+      ReactNative.StyleSheet.flatten(
+        screen.getByText('18 de novembro').props.style,
+      ).color,
+    ).toBe(cores[tema].texto);
+  });
+
+  // ER-02: o retorno aparece ligado à escolha.
+  it('o retorno mostra "Retorno da escolha de ...", com o ano quando for outro; sem a escolha, nada', async () => {
+    const { fonte, emitir } = fonteFalsa();
+    await montar(fonte, tema);
+    const retorno = (hora: number, escolha: string) =>
+      registroEm(2026, 11, 20, hora, 0, {
+        id: `retorno-${hora}`,
+        tipo: 'retorno',
+        escolha_id: escolha,
+        texto: `Deu certo ${hora}.`,
+      });
+    await emitir([
+      registroEm(2026, 11, 2, 9, 0, { id: 'deste-ano', tipo: 'escolha' }),
+      registroEm(2025, 12, 9, 9, 0, { id: 'do-outro', tipo: 'escolha' }),
+      retorno(12, 'deste-ano'),
+      retorno(11, 'do-outro'),
+      retorno(10, 'que-nao-existe'),
+    ]);
+    expect(
+      screen
+        .getAllByText(/^Retorno da escolha de /)
+        .map((ligacao) => ligacao.props.children),
+    ).toEqual([
+      'Retorno da escolha de 2 de novembro',
+      'Retorno da escolha de 9 de dezembro de 2025',
+    ]);
+    const nomes = screen
+      .getAllByRole('link')
+      .map((link) => link.props.accessibilityLabel as string);
+    expect(nomes[0]).toMatch(
+      /^Retorno da escolha de 2 de novembro · 12h00\. Deu certo 12\./,
+    );
+    expect(nomes[2]).toMatch(/^Retorno · 10h00\. Deu certo 10\./);
   });
 
   it('o filete divide Leve e Pesado na proporção do peso', async () => {
@@ -458,13 +517,8 @@ describe('volume: 5.000 registros', () => {
     await emitir(muitosRegistros(5000));
     const linhas = screen
       .getAllByRole(/^(heading|link)$/)
-      .map(
-        (no) =>
-          (no.props['aria-label'] ??
-            no.props.accessibilityLabel ??
-            '') as string,
-      )
-      .filter((nome) => nome !== '')
+      .map((no) => (no.props.accessibilityLabel ?? no.props.children) as string)
+      .filter((nome) => nome !== 'Meu diário')
       .map((nome) =>
         nome.replace(/^Vivência · \d\dh\d\d\. (Registro \d+)\..*$/, '$1'),
       );

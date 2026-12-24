@@ -8,7 +8,7 @@ import type { RegistroCompleto } from '../../dados/repositorio';
 export type ItemDaLinha = {
   chave: string;
   dados: RegistroCompleto;
-  // Só no primeiro registro de cada dia: o título do dia para o leitor de tela.
+  // Só no primeiro registro de cada dia: o título do dia.
   rotuloDoDia?: string;
 };
 
@@ -36,18 +36,6 @@ const diasDaSemana = [
   'Sexta-feira',
   'Sábado',
 ];
-
-// Dia na margem da lista (redesenho, V2).
-const diasNaMargem = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-
-/** Dia do mês e dia da semana abreviado, a partir de AAAA-MM-DD. */
-export function diaNaMargem(dia: string): { numero: number; semana: string } {
-  const [ano, mes, diaDoMes] = lerDia(dia);
-  return {
-    numero: diaDoMes,
-    semana: diasNaMargem[new Date(ano, mes - 1, diaDoMes).getDay()]!,
-  };
-}
 
 /** "20 de novembro", a partir de AAAA-MM-DD. */
 export function diaPorExtenso(dia: string): string {

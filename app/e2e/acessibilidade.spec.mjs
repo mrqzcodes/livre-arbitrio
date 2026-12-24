@@ -39,12 +39,15 @@ const excecoes = [
   },
   {
     regra: 'label-content-name-mismatch',
-    alvo: /<a [^>]*aria-label="(Vivência|Escolha|Retorno) · /,
+    // O axe corta o nome em 20 letras: a ligação do retorno chega até o "d".
+    alvo: /<a [^>]*aria-label="((Vivência|Escolha|Retorno) · |Retorno da escolha d)/,
     telas: ['lista', 'Meu diário com registros', 'calendário com dia aberto'],
-    larguras: [320, 1280],
+    // Em 320 px, os registros que a regra acusa ficam abaixo da primeira tela,
+    // onde o axe não os vê; `conferirNomesDosRegistros` vale nas duas larguras.
+    larguras: [1280],
     issue: '#280',
     defeito:
-      'Registro na Lista e no dia do Calendário: o nome do link é "Tipo · hora", a anotação inteira, as partes e as emoções, com a pontuação do sistema, e o peso. O axe junta os blocos visíveis sem separador, como na #270. Na anotação que o app corta, o trecho visível seguido das partes também não é contínuo no nome, que tem a anotação inteira. `conferirNomesDosRegistros` confere que os dois estão no nome, na ordem da tela. Já acontecia antes do redesenho, com a lista abaixo da primeira tela, onde o axe não a vê.',
+      'Registro na Lista e no dia do Calendário: o nome do link é "Tipo · hora" (no retorno, a ligação com a escolha no lugar do tipo), a anotação inteira, as partes, as emoções e o "100%" de um lado só, com a pontuação do sistema, e o peso. O axe junta os blocos visíveis sem separador, como na #270. Na anotação que o app corta, o trecho visível seguido das partes também não é contínuo no nome, que tem a anotação inteira. Falso positivo aceito pelo Eli em 24/12/2026, registrado na #280, só para esta regra e estes registros; `conferirNomesDosRegistros` confere que todo texto visível está no nome, na ordem da tela.',
   },
   {
     regra: 'alvo-44px',
@@ -131,9 +134,9 @@ for (const configuracao of configuracoes) {
         await esperar();
         await conferir(tela);
       };
-      // O que a exceção do axe deixa de conferir nos registros: o trecho visível,
-      // sem as reticências, e a linha de partes e emoções estão no nome do link,
-      // nessa ordem (WCAG 2.5.3).
+      // O que a exceção do axe deixa de conferir nos registros: a ligação do
+      // retorno, o trecho visível, sem as reticências, e a linha de partes,
+      // emoções e "100%" estão no nome do link, nessa ordem (WCAG 2.5.3).
       const conferirNomesDosRegistros = async () => {
         const registros = await pagina
           .locator('a[href^="/registro?"]')
@@ -147,14 +150,22 @@ for (const configuracao of configuracoes) {
           );
         expect(registros.length).toBeGreaterThan(0);
         for (const { nome, visiveis } of registros) {
-          expect(visiveis).toHaveLength(2);
-          const [trecho, partesEEmocoes] = visiveis;
-          const inicio = nome.indexOf(trecho.replace(/…$/, ''));
-          expect(inicio, nome).toBeGreaterThan(0);
-          expect(
-            nome.indexOf(partesEEmocoes, inicio + trecho.length - 1),
-            nome,
-          ).toBeGreaterThan(0);
+          expect(visiveis, nome).toHaveLength(
+            nome.startsWith('Retorno da escolha de ') ? 3 : 2,
+          );
+          let fimDoAnterior = 0;
+          for (const visivel of visiveis) {
+            const trecho = visivel.replace(/…$/, '');
+            const inicio = nome.indexOf(trecho, fimDoAnterior);
+            expect(inicio, `"${trecho}" em ${nome}`).toBeGreaterThanOrEqual(0);
+            fimDoAnterior = inicio + trecho.length;
+          }
+          // Só com um lado em 100% a tela diz qual é, além da cor do filete.
+          const [, leve] = /\. Leve (\d+)%, Pesado \d+%$/.exec(nome);
+          const doLado = { 0: '100% Pesado', 100: '100% Leve' }[leve];
+          expect(/100% (Leve|Pesado)$/.exec(visiveis.at(-1))?.[0], nome).toBe(
+            doLado,
+          );
         }
         return registros;
       };
@@ -237,9 +248,19 @@ for (const configuracao of configuracoes) {
       // Telas com registros.
       await abrirComRegistros('/meu-diario/linha-do-tempo', 'lista');
       const daLista = await conferirNomesDosRegistros();
-      expect(daLista.some(({ visiveis }) => visiveis[0].endsWith('…'))).toBe(
-        true,
-      );
+      // Os casos que a exceção cobre estão mesmo na tela.
+      for (const caso of [
+        /…$/,
+        /^Retorno da escolha de /,
+        / · 100% Leve$/,
+        / · 100% Pesado$/,
+      ])
+        expect(
+          daLista.some(({ visiveis }) =>
+            visiveis.some((visivel) => caso.test(visivel)),
+          ),
+          String(caso),
+        ).toBe(true);
       await abrirComRegistros('/meu-diario', 'Meu diário com registros');
       await abrirComRegistros('/meu-diario/calendario', 'calendário');
       const dia = pagina.getByRole('button', { name: /: Leve \d+%/ }).first();

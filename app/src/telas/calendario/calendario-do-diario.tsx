@@ -490,11 +490,13 @@ function Aparece({ children }: { children: ReactNode }) {
 function Detalhe({
   dados,
   registros,
+  ligacoes,
   rotulo,
   origem,
 }: {
   dados: DiaDoCalendario;
   registros: RegistroCompleto[];
+  ligacoes: ReadonlyMap<string, string>;
   rotulo: string;
   origem: string;
 }) {
@@ -553,6 +555,7 @@ function Detalhe({
         <RegistroNaLinha
           key={registroCompleto.registro.id}
           dados={registroCompleto}
+          ligacao={ligacoes.get(registroCompleto.registro.id)}
           origem={origem}
         />
       ))}
@@ -585,6 +588,8 @@ function paraOCalendario(
 
 type Props = {
   registros: readonly RegistroCompleto[];
+  // A ligação de cada retorno com a escolha, pelo id do retorno.
+  ligacoes: ReadonlyMap<string, string>;
   diaDeHoje: string;
   origem: string;
   // As marcas dos dias se abrem em sequência (o Calendário entrou pela troca).
@@ -596,6 +601,7 @@ type Props = {
 // celular o detalhe vem depois da grade; no computador ficam lado a lado.
 export function CalendarioDoDiario({
   registros,
+  ligacoes,
   diaDeHoje,
   origem,
   abreAsMarcas,
@@ -644,6 +650,7 @@ export function CalendarioDoDiario({
     <Detalhe
       dados={diaAberto}
       registros={registrosDoDia}
+      ligacoes={ligacoes}
       rotulo={rotuloDoDia(diaAberto.dia, diaDeHoje)}
       origem={origem}
     />

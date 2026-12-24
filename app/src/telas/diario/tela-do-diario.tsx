@@ -57,6 +57,7 @@ import {
 } from './aviso-de-apagado';
 import { BateriasDoTopo } from './baterias-do-topo';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
+import { ligacoesDosRetornos } from './ligacoes-dos-retornos';
 import { PedidoDoRetorno } from './pedido-do-retorno';
 import { guardarPosicaoDaLista, posicaoDaLista } from './posicao-da-lista';
 import { RegistroNaLinha } from './registro-na-linha';
@@ -234,6 +235,10 @@ export function TelaDoDiario({
     () => agruparPorDia(registros ?? [], diaDeHoje),
     [registros, diaDeHoje],
   );
+  const ligacoes = useMemo(
+    () => ligacoesDosRetornos(registros ?? [], diaDeHoje),
+    [registros, diaDeHoje],
+  );
 
   // As marcas dos dias se abrem quando o Calendário entra pela troca, e não
   // quando a pessoa chega direto nele.
@@ -301,6 +306,7 @@ export function TelaDoDiario({
         <RegistroNaLinha
           dados={item.dados}
           rotuloDoDia={item.rotuloDoDia}
+          ligacao={ligacoes.get(item.dados.registro.id)}
           origem={origem}
         />
       );
@@ -312,7 +318,7 @@ export function TelaDoDiario({
         linha
       );
     },
-    [origem, abrindo],
+    [origem, abrindo, ligacoes],
   );
 
   const rolar = useCallback(
@@ -325,6 +331,7 @@ export function TelaDoDiario({
           registros ? (
             <CalendarioDoDiario
               registros={registros}
+              ligacoes={ligacoes}
               diaDeHoje={diaDeHoje}
               origem={origem}
               abreAsMarcas={trocou}
@@ -333,7 +340,7 @@ export function TelaDoDiario({
         }
       />
     ),
-    [topo, pronto, vista, registros, diaDeHoje, origem, trocou],
+    [topo, pronto, vista, registros, ligacoes, diaDeHoje, origem, trocou],
   );
 
   const lista = useRef<FlatList<ItemDaLinha>>(null);

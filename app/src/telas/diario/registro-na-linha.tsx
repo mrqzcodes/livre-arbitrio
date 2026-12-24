@@ -27,7 +27,6 @@ import {
   espaco,
   estadoDeInteracao,
   familiaDeFonte,
-  tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
 import {
@@ -35,9 +34,10 @@ import {
   rotuloDaEmocao,
   textoSemAnotacao,
 } from '../registro/tela-revisar-registro';
+import { TituloDeSecao } from '../registro-aberto/blocos';
 import { emFrases, nomeDoPeso } from '../registro-aberto/formatar';
 import { hrefDoRegistro } from '../registro-aberto/rotas';
-import { diaNaMargem, horario } from './agrupar';
+import { horario } from './agrupar';
 
 const nomesDoTipo: Record<TipoRegistro, string> = {
   vivencia: 'Vivência',
@@ -50,32 +50,8 @@ const medidas = diario.registro;
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     linha: { paddingHorizontal: espaco.p16 },
-    dia: {
-      position: 'absolute',
-      top: medidas.respiroDoDia,
-      left: espaco.p16,
-      width: medidas.larguraDoDia,
-      alignItems: 'center',
-    },
-    numeroDoDia: {
-      color: paleta.texto,
-      fontFamily: familiaDeFonte.serifada,
-      fontSize: medidas.dia,
-      lineHeight: medidas.dia,
-      fontWeight: '600',
-    },
-    diaDaSemana: {
-      color: paleta.textoDeApoio,
-      fontFamily: familiaDeFonte.semSerifa,
-      fontSize: tamanhoDeTexto.textoAuxiliar.celular,
-      lineHeight: tamanhoDeTexto.textoAuxiliar.celular,
-    },
-    link: {
-      flexDirection: 'row',
-      columnGap: medidas.entreColunas,
-      // A margem do dia fica dentro da área de toque.
-      paddingLeft: medidas.larguraDoDia + medidas.entreColunas,
-    },
+    dia: { paddingTop: espaco.p16, paddingBottom: espaco.p8 },
+    link: { flexDirection: 'row', columnGap: medidas.entreColunas },
     filete: {
       width: medidas.filete,
       rowGap: medidas.vaoDoFilete,
@@ -145,9 +121,18 @@ function Filete({ peso }: { peso: PercentuaisExibidos | null }) {
   );
 }
 
-type PropsDoLink = PressableProps & { dados: RegistroCompleto };
+// Nos 100%, a cor do filete não pode ser a única pista de qual lado é.
+function umLadoSo(peso: PercentuaisExibidos | null): string {
+  if (peso?.leve === 100) return '100% Leve';
+  return peso?.pesado === 100 ? '100% Pesado' : '';
+}
 
-function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
+type PropsDoLink = PressableProps & {
+  dados: RegistroCompleto;
+  ligacao?: string;
+};
+
+function CorpoDoLink({ dados, ligacao, ...resto }: PropsDoLink) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const { focado, pressionado, sobre, eventos } = useInteracao();
@@ -159,13 +144,13 @@ function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
   const emocoes = ordenarEmocoes(dados.emocoes).map(({ emocao }) =>
     rotuloDaEmocao(emocao),
   );
-  const apoio = [partes.join(', '), emocoes.join(', ')]
+  const peso = percentuaisExibidos(registro.peso_final ?? null);
+  const apoio = [partes.join(', '), emocoes.join(', '), umLadoSo(peso)]
     .filter(Boolean)
     .join(' · ');
-  const peso = percentuaisExibidos(registro.peso_final ?? null);
   const conteudo = emFrases(
     [
-      `${nomesDoTipo[registro.tipo]} · ${horario(registro.criado_em)}`,
+      `${ligacao ?? nomesDoTipo[registro.tipo]} · ${horario(registro.criado_em)}`,
       texto === '' ? textoSemAnotacao : texto,
       apoio,
     ].filter(Boolean),
@@ -175,7 +160,8 @@ function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
       role="link"
       // O nome começa por "Tipo · hora", que só o leitor de tela recebe, segue
       // com o conteúdo visível na ordem da tela, a anotação inteira (WCAG 2.5.3),
-      // e termina com o peso, que na tela é o filete.
+      // e termina com o peso, que na tela é o filete. Na ligação do retorno o
+      // tipo já está escrito: ela entra no lugar dele.
       accessibilityLabel={peso ? `${conteudo} ${nomeDoPeso(peso)}` : conteudo}
       {...resto}
       {...eventos}
@@ -187,6 +173,7 @@ function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
     >
       <Filete peso={peso} />
       <View style={estilos.corpo}>
+        {ligacao ? <Text style={estilos.apoio}>{ligacao}</Text> : null}
         <Text
           numberOfLines={medidas.linhas}
           style={[
@@ -206,34 +193,27 @@ function CorpoDoLink({ dados, ...resto }: PropsDoLink) {
 type Props = {
   dados: RegistroCompleto;
   origem: string;
-  // Título do dia para o leitor de tela, no primeiro registro de cada dia da
-  // lista. Nos outros, o dia da margem é só repetição visual.
+  // Título do dia, no primeiro registro de cada dia da Lista. O dia do
+  // Calendário já tem o dele.
   rotuloDoDia?: string;
+  // "Retorno da escolha de 22 de novembro", quando a escolha está no aparelho.
+  ligacao?: string;
 };
 
-// Um registro na lista (redesenho, V2): o dia na margem, o filete com o peso, o
-// texto em serifa e, embaixo, as partes e as emoções. Só mostra: não há edição.
-function RegistroNaLinhaBruto({ dados, origem, rotuloDoDia }: Props) {
+// Um registro na lista (redesenho, V2, com as decisões de 24/12/2026): o filete
+// com o peso, a ligação do retorno, o texto em serifa e, embaixo, as partes e as
+// emoções. Só mostra: não há edição.
+function RegistroNaLinhaBruto({ dados, origem, rotuloDoDia, ligacao }: Props) {
   const estilos = useEstilos();
-  const { numero, semana } = diaNaMargem(dados.registro.dia_local);
   return (
     <View style={estilos.linha}>
-      <View
-        {...(rotuloDoDia
-          ? {
-              accessible: true,
-              role: 'heading' as const,
-              'aria-level': 2,
-              'aria-label': rotuloDoDia,
-            }
-          : { 'aria-hidden': true })}
-        style={estilos.dia}
-      >
-        <Text style={estilos.numeroDoDia}>{numero}</Text>
-        <Text style={estilos.diaDaSemana}>{semana}</Text>
-      </View>
+      {rotuloDoDia ? (
+        <View style={estilos.dia}>
+          <TituloDeSecao texto={rotuloDoDia} />
+        </View>
+      ) : null}
       <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} asChild>
-        <CorpoDoLink dados={dados} />
+        <CorpoDoLink dados={dados} ligacao={ligacao} />
       </Link>
     </View>
   );

@@ -101,15 +101,19 @@ export const cobreABarra = (caminho: string) =>
 
 // Abas de Meu diário (redesenho, N2 e T1). A Lista é a página inicial; o endereço
 // dela continua o da linha do tempo.
-export type Aba = { chave: string; nome: string; href: string };
+export type Aba = {
+  chave: 'lista' | 'calendario';
+  nome: string;
+  href: string;
+};
 
 export const abasDoDiario: readonly Aba[] = [
-  { chave: 'linha-do-tempo', nome: 'Lista', href: '/meu-diario' },
+  { chave: 'lista', nome: 'Lista', href: '/meu-diario' },
   { chave: 'calendario', nome: 'Calendário', href: '/meu-diario/calendario' },
 ];
 
 export function abaEstaAtiva(aba: Aba, caminho: string) {
-  if (aba.chave === 'linha-do-tempo') {
+  if (aba.chave === 'lista') {
     return (
       caminho === '/meu-diario' || caminho === '/meu-diario/linha-do-tempo'
     );

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -34,6 +34,7 @@ import {
   opcaoDeSelecao,
   raio,
   tamanhoDeTexto,
+  trilho,
 } from './tokens';
 
 export type Opcao<T extends string> = {
@@ -49,6 +50,8 @@ type OpcaoVisualProps = {
   desabilitada: boolean;
   papel: 'radio' | 'checkbox' | 'botao';
   larguraIgual?: boolean;
+  // Quem pinta a marcada é o indicador do trilho, atrás das opções.
+  noTrilho?: boolean;
   // Emoção pesada: marcada em terracota, não em verde (V3).
   pesada?: boolean;
   // Pulsa ao ser marcada (emoções).
@@ -72,6 +75,7 @@ function OpcaoVisual({
   desabilitada,
   papel,
   larguraIgual = false,
+  noTrilho = false,
   pesada = false,
   pulsa = false,
   aoPressionar,
@@ -83,12 +87,23 @@ function OpcaoVisual({
   const { cores } = useTema();
   const { focado, pressionado, sobre, eventos } = useInteracao(demonstracao);
   const reduzido = useMovimentoReduzido();
-  const marcacao = useProgresso(selecionada, duracao.corDaOpcao, curva.cor);
+  // No trilho, o rótulo clareia junto com o indicador que chega.
+  const marcacao = useProgresso(
+    selecionada,
+    noTrilho ? duracao.vista : duracao.corDaOpcao,
+    noTrilho ? curva.folha : curva.cor,
+  );
   const toque = useToque(pressionado && !desabilitada);
   const pulso = useSharedValue(1);
-  const fundoDaMarcada = pesada ? cores.selecionadaPesada : cores.selecionada;
-  const { fundo, texto, textoSobreSelecionada } = cores;
-  const corDaBorda = sobre && !desabilitada ? texto : cores.bordaDaOpcao;
+  const fundoDaMarcada = noTrilho
+    ? 'transparent'
+    : pesada
+      ? cores.selecionadaPesada
+      : cores.selecionada;
+  const fundo = noTrilho ? 'transparent' : cores.fundo;
+  const { texto, textoSobreSelecionada } = cores;
+  const bordaParada = noTrilho ? 'transparent' : cores.bordaDaOpcao;
+  const corDaBorda = sobre && !desabilitada ? texto : bordaParada;
   const bordaDaMarcada = sobre && !desabilitada ? texto : fundoDaMarcada;
   const estiloAnimado = useAnimatedStyle(() => ({
     borderColor: corEntre(marcacao.value, corDaBorda, bordaDaMarcada),
@@ -172,7 +187,9 @@ function OpcaoVisual({
           {
             fontFamily: familiaDeFonte.semSerifa,
             fontSize: tamanhoDeTexto.texto.celular,
-            fontWeight: opcaoDeSelecao.pesoDoRotulo,
+            fontWeight: noTrilho
+              ? trilho.pesoDoRotulo
+              : opcaoDeSelecao.pesoDoRotulo,
           },
           estiloDoRotulo,
         ]}
@@ -180,6 +197,55 @@ function OpcaoVisual({
         {rotulo}
       </Animated.Text>
     </PressionavelAnimado>
+  );
+}
+
+// O indicador do trilho corre até a opção marcada (redesenho, Lista e
+// Calendário). Alto contraste: o navegador apaga este fundo, e a marcada recebe
+// o par de seleção do sistema (tema-inicial.ts).
+function IndicadorDoTrilho({
+  indice,
+  quantas,
+}: {
+  indice: number;
+  quantas: number;
+}) {
+  const { cores } = useTema();
+  const reduzido = useMovimentoReduzido();
+  const posicao = useSharedValue(indice);
+  useEffect(() => {
+    posicao.value = withTiming(
+      indice,
+      ritmo(duracao.vista, curva.folha, reduzido),
+    );
+  }, [posicao, indice, reduzido]);
+  const estilo = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${posicao.value * 100}%` }],
+  }));
+  return (
+    <View
+      aria-hidden
+      style={{
+        position: 'absolute',
+        top: trilho.respiro,
+        right: trilho.respiro,
+        bottom: trilho.respiro,
+        left: trilho.respiro,
+      }}
+    >
+      <Animated.View
+        testID="indicador-do-trilho"
+        style={[
+          {
+            width: `${100 / quantas}%`,
+            height: '100%',
+            borderRadius: raio.pilula,
+            backgroundColor: cores.selecionada,
+          },
+          estilo,
+        ]}
+      />
+    </View>
   );
 }
 
@@ -193,6 +259,9 @@ type PropsDoGrupoUnico<T extends string> = {
   descritoPor?: string;
   // As opções dividem a largura por igual (D-02).
   larguraIgual?: boolean;
+  // Troca de vista (redesenho): as opções ficam num trilho, e a marca da
+  // escolhida corre de uma à outra.
+  noTrilho?: boolean;
 };
 
 // Grupo de opções únicas, no padrão radiogroup do WAI-ARIA: uma parada de Tab
@@ -205,7 +274,9 @@ export function GrupoDeOpcoesUnicas<T extends string>({
   aoMudar,
   descritoPor,
   larguraIgual,
+  noTrilho = false,
 }: PropsDoGrupoUnico<T>) {
+  const { cores } = useTema();
   const elementos = useRef<Record<string, { focus?: () => void } | null>>({});
   const habilitadas = opcoes.filter((opcao) => !opcao.desabilitada);
   const paradaDoTab =
@@ -232,8 +303,23 @@ export function GrupoDeOpcoesUnicas<T extends string>({
       role="radiogroup"
       aria-label={nome}
       {...(descritoPor ? { 'aria-describedby': descritoPor } : {})}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }}
+      style={
+        noTrilho
+          ? {
+              flexDirection: 'row',
+              padding: trilho.respiro,
+              borderRadius: raio.pilula,
+              backgroundColor: cores.painel,
+            }
+          : { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p8 }
+      }
     >
+      {noTrilho ? (
+        <IndicadorDoTrilho
+          indice={opcoes.findIndex((opcao) => opcao.valor === valor)}
+          quantas={opcoes.length}
+        />
+      ) : null}
       {opcoes.map((opcao) => (
         <OpcaoVisual
           key={opcao.valor}
@@ -241,7 +327,8 @@ export function GrupoDeOpcoesUnicas<T extends string>({
           selecionada={opcao.valor === valor}
           desabilitada={opcao.desabilitada ?? false}
           papel="radio"
-          larguraIgual={larguraIgual}
+          larguraIgual={larguraIgual || noTrilho}
+          noTrilho={noTrilho}
           foco={opcao === paradaDoTab ? 'tab' : 'so-por-codigo'}
           aoPressionar={() => aoMudar(opcao.valor)}
           aoTeclar={(tecla) => mover(opcao, tecla)}

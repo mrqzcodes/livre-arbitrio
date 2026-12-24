@@ -4,11 +4,10 @@ import { createRoot } from 'react-dom/client';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
-import { TelaCalendario } from '../../calendario/tela-calendario';
 import { TelaEvolucao } from '../../evolucao/tela-evolucao';
 import { TelaPilares } from '../../pilares/tela-pilares';
 import type { RepositorioDosPilares } from '../../pilares/use-pilares-visiveis';
-import { TelaLinhaDoTempo } from '../tela-linha-do-tempo';
+import { TelaDoDiario } from '../tela-do-diario';
 import { registroEm } from './fixtures';
 
 (
@@ -54,7 +53,12 @@ function simularEsquema(esquema: 'light' | 'dark') {
 
 const telas = {
   Calendário: (fonte: FonteDeRegistros) => (
-    <TelaCalendario fonte={fonte} hoje={dataDeHoje} />
+    <TelaDoDiario
+      vista="calendario"
+      origem="/meu-diario/calendario"
+      fonte={fonte}
+      hoje={dataDeHoje}
+    />
   ),
   Evolução: (fonte: FonteDeRegistros) => (
     <TelaEvolucao fonte={fonte} hoje={dataDeHoje} />
@@ -62,8 +66,13 @@ const telas = {
   Pilares: (fonte: FonteDeRegistros) => (
     <TelaPilares fonte={fonte} repositorio={repositorioDosPilares} />
   ),
-  'Linha do tempo': (fonte: FonteDeRegistros) => (
-    <TelaLinhaDoTempo fonte={fonte} />
+  Lista: (fonte: FonteDeRegistros) => (
+    <TelaDoDiario
+      vista="lista"
+      origem="/meu-diario"
+      fonte={fonte}
+      hoje={dataDeHoje}
+    />
   ),
 };
 type NomeDaTela = keyof typeof telas;
@@ -137,14 +146,16 @@ async function violacoes(contexto: Element) {
   );
 }
 
-const tresTelas = ['Calendário', 'Evolução', 'Pilares'] as const;
+// O diário abre com as baterias grandes nas duas vistas (redesenho, V1): a faixa
+// saiu do Calendário.
+const telasComFaixa = ['Evolução', 'Pilares'] as const;
 
 describe.each(['light', 'dark'] as const)(
   'baterias no computador, tema %s',
   (esquema) => {
     beforeEach(() => simularEsquema(esquema));
 
-    it.each(tresTelas)(
+    it.each(telasComFaixa)(
       '%s: uma faixa parada, cada bateria lida uma vez, sem violação do axe',
       async (nomeDaTela) => {
         const { raiz, desmontar } = await montar(
@@ -160,7 +171,7 @@ describe.each(['light', 'dark'] as const)(
           ]),
         );
         expect(nomesDasImagens(faixa)).toHaveLength(2);
-        // Pilares tem painel e divisória (p. 14); o cabeçalho do diário não.
+        // Pilares tem painel e divisória (p. 14); o cabeçalho da Evolução não.
         expect(divisorias(raiz)).toHaveLength(nomeDaTela === 'Pilares' ? 1 : 0);
         const ondas = faixa.querySelectorAll<HTMLElement>(
           '[data-testid="onda"]',
@@ -174,7 +185,7 @@ describe.each(['light', 'dark'] as const)(
       },
     );
 
-    it.each(tresTelas)(
+    it.each(telasComFaixa)(
       '%s: sem registros, estado sem valor com "sem registros"',
       async (nomeDaTela) => {
         const { raiz, desmontar } = await montar(
@@ -192,7 +203,7 @@ describe.each(['light', 'dark'] as const)(
       },
     );
 
-    it.each(tresTelas)(
+    it.each(telasComFaixa)(
       '%s: carregando e falha, a faixa não aparece',
       async (nomeDaTela) => {
         for (const emissao of ['carregando', 'falha'] as const) {
@@ -212,17 +223,7 @@ describe.each(['light', 'dark'] as const)(
 describe('onde as baterias do cabeçalho aparecem', () => {
   beforeEach(() => simularEsquema('light'));
 
-  it('Linha do tempo no computador: só o cartão grande, sem faixa', async () => {
-    const { raiz, desmontar } = await montar(
-      'Linha do tempo',
-      larguraDoComputador,
-    );
-    expect(raiz.textContent).toContain('Seu diário em duas baterias');
-    expect(faixas(raiz)).toHaveLength(0);
-    await desmontar();
-  });
-
-  it.each(['Calendário', 'Evolução', 'Pilares', 'Linha do tempo'] as const)(
+  it.each(['Calendário', 'Evolução', 'Pilares', 'Lista'] as const)(
     // No celular nenhuma área tem a faixa (decisão de 18/12/2026).
     '%s no celular: a tela não desenha a faixa',
     async (nomeDaTela) => {
@@ -232,36 +233,47 @@ describe('onde as baterias do cabeçalho aparecem', () => {
     },
   );
 
-  // O cabeçalho é o bloco das abas; o detalhe do dia do Calendário tem as
-  // baterias do peso do dia, que são outra coisa.
+  // O detalhe do dia do Calendário tem as baterias do peso do dia, que são outra
+  // coisa: aqui só as do topo.
   const leitoras = (raiz: Element, prefixo: 'Leve' | 'Pesado') =>
     nomesDasImagens(
-      raiz.querySelector('[role="navigation"]')!.parentElement!,
+      raiz.querySelector('[data-testid="baterias-do-topo"]')!,
     ).filter((nome) => nome?.startsWith(prefixo));
-  const abasDoDiario = ['Calendário', 'Linha do tempo'] as const;
+  const larguras = [
+    ['no celular', larguraDoCelular],
+    ['no computador', larguraDoComputador],
+  ] as const;
 
   describe.each(['com-registros', 'sem-registros'] as const)(
     'cada aba, %s',
     (emissao) => {
-      it.each(abasDoDiario)(
-        '%s no computador: Leve e Pesado uma vez só na tela, e o cartão só na Linha do tempo',
-        async (nomeDaTela) => {
+      it.each(
+        (['Calendário', 'Lista'] as const).flatMap((nomeDaTela) =>
+          larguras.map(
+            ([onde, largura]) => [nomeDaTela, onde, largura] as const,
+          ),
+        ),
+      )(
+        '%s %s: as baterias abrem a tela, lidas uma vez, e a cópia do título fica fora do leitor de tela',
+        async (nomeDaTela, _onde, largura) => {
           const { raiz, desmontar } = await montar(
             nomeDaTela,
-            larguraDoComputador,
+            largura,
             emissao,
           );
           expect(leitoras(raiz, 'Leve')).toHaveLength(1);
           expect(leitoras(raiz, 'Pesado')).toHaveLength(1);
-          const comCartao = raiz.textContent!.includes(
-            'Seu diário em duas baterias',
-          );
-          expect(comCartao).toBe(nomeDaTela === 'Linha do tempo');
+          expect(faixas(raiz)).toHaveLength(0);
+          const noTitulo = raiz.querySelector(
+            '[data-testid="baterias-no-titulo"]',
+          )!;
+          expect(noTitulo.getAttribute('aria-hidden')).toBe('true');
+          expect(nomesDasImagens(noTitulo)).toEqual([]);
           await desmontar();
         },
       );
 
-      // Evolução é área própria (N2): sem as abas nem o cartão do diário.
+      // Evolução é área própria (N2): sem as baterias do topo nem a troca de vista.
       it('Evolução no computador: Leve e Pesado uma vez só, na faixa do cabeçalho', async () => {
         const { raiz, desmontar } = await montar(
           'Evolução',
@@ -275,11 +287,10 @@ describe('onde as baterias do cabeçalho aparecem', () => {
         expect(nomes.filter((nome) => nome?.startsWith('Pesado'))).toHaveLength(
           1,
         );
-        expect(raiz.textContent).not.toContain('Seu diário em duas baterias');
         await desmontar();
       });
 
-      it('Evolução no celular: nem faixa nem cartão', async () => {
+      it('Evolução no celular: sem baterias', async () => {
         const { raiz, desmontar } = await montar(
           'Evolução',
           larguraDoCelular,
@@ -290,25 +301,8 @@ describe('onde as baterias do cabeçalho aparecem', () => {
             /^(Leve|Pesado)/.test(nome ?? ''),
           ),
         ).toHaveLength(0);
-        expect(raiz.textContent).not.toContain('Seu diário em duas baterias');
         await desmontar();
       });
-
-      it.each(abasDoDiario)(
-        '%s no celular: só o cartão, uma bateria de cada',
-        async (nomeDaTela) => {
-          const { raiz, desmontar } = await montar(
-            nomeDaTela,
-            larguraDoCelular,
-            emissao,
-          );
-          expect(raiz.textContent).toContain('Seu diário em duas baterias');
-          expect(leitoras(raiz, 'Leve')).toHaveLength(1);
-          expect(leitoras(raiz, 'Pesado')).toHaveLength(1);
-          expect(faixas(raiz)).toHaveLength(0);
-          await desmontar();
-        },
-      );
     },
   );
 
@@ -344,33 +338,29 @@ describe('onde as baterias do cabeçalho aparecem', () => {
     expect(diaEscolhidoAntes).toMatch(/^15 de outubro/);
     expect(mesAntes).toMatch(/outubro/i);
     await redesenhar(larguraDoCelular);
-    expect(raiz.textContent).toContain('Seu diário em duas baterias');
     expect(mesVisivel()).toBe(mesAntes);
     expect(diaEscolhido()).toBe(diaEscolhidoAntes);
     await redesenhar(larguraDoComputador);
-    expect(raiz.textContent).not.toContain('Seu diário em duas baterias');
     expect(mesVisivel()).toBe(mesAntes);
     expect(diaEscolhido()).toBe(diaEscolhidoAntes);
     await desmontar();
   });
 
-  it.each([
-    ['no computador', larguraDoComputador, '2'],
-    ['no celular', larguraDoCelular, '3'],
-  ] as const)(
-    'Calendário %s: título do mês e do dia em h%s',
-    async (_largura, largura, nivelEsperado) => {
+  // Sem o cartão (h2) acima deles, os títulos do Calendário vêm logo abaixo do h1.
+  it.each(larguras)(
+    'Calendário %s: título do mês e do dia em h2',
+    async (_onde, largura) => {
       const { raiz, desmontar } = await montar('Calendário', largura);
       const nivelDoMes = raiz
         .querySelector('[aria-label^="Mês anterior"]')!
         .parentElement!.querySelector('[role="heading"]')!;
-      expect(nivelDoMes.getAttribute('aria-level')).toBe(nivelEsperado);
+      expect(nivelDoMes.getAttribute('aria-level')).toBe('2');
       const titulosDoDia = Array.from(
         raiz.querySelectorAll('[role="heading"]'),
       ).filter((titulo) => titulo.textContent?.includes('20 de novembro'));
       expect(titulosDoDia.length).toBeGreaterThan(0);
       for (const titulo of titulosDoDia) {
-        expect(titulo.getAttribute('aria-level')).toBe(nivelEsperado);
+        expect(titulo.getAttribute('aria-level')).toBe('2');
       }
       await desmontar();
     },
@@ -394,17 +384,19 @@ describe('onde as baterias do cabeçalho aparecem', () => {
     await desmontar();
   });
 
-  it('Meu diário: título, baterias e abas, nessa ordem', async () => {
+  it('Meu diário: título, baterias e troca de vista, nessa ordem', async () => {
     const { raiz, desmontar } = await montar('Calendário', larguraDoComputador);
     const titulo = raiz.querySelector('[role="heading"]')!;
     expect(titulo.textContent).toBe('Meu diário');
-    const faixa = faixas(raiz)[0]!;
-    const abas = raiz.querySelector('[role="navigation"]')!;
+    const baterias = raiz.querySelector('[data-testid="baterias-do-topo"]')!;
+    const troca = raiz.querySelector('[role="radiogroup"]')!;
     const mascaraDeDepois = Node.DOCUMENT_POSITION_FOLLOWING;
     expect(
-      titulo.compareDocumentPosition(faixa) & mascaraDeDepois,
+      titulo.compareDocumentPosition(baterias) & mascaraDeDepois,
     ).toBeTruthy();
-    expect(faixa.compareDocumentPosition(abas) & mascaraDeDepois).toBeTruthy();
+    expect(
+      baterias.compareDocumentPosition(troca) & mascaraDeDepois,
+    ).toBeTruthy();
     await desmontar();
   });
 

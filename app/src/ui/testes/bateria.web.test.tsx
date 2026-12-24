@@ -59,7 +59,7 @@ const ondas = (raiz: Element) =>
 const liquidos = (raiz: Element) =>
   Array.from(raiz.querySelectorAll<HTMLElement>('[data-testid="liquido"]'));
 
-const tamanhos = ['grande', 'cartao', 'medio', 'compacto'] as const;
+const tamanhos = ['grande', 'topo', 'medio', 'compacto'] as const;
 const caminhoDaCrista = 'M0 4 q6 -4 12 0 t12 0 t12 0 t12 0';
 
 describe('estrutura da onda', () => {
@@ -90,7 +90,7 @@ describe('estrutura da onda', () => {
   it('alturas da onda: 13 px na grande, 5 na média e 4 na compacta', () => {
     expect(movimentoDaBateria.alturaDaOnda).toEqual({
       grande: 13,
-      cartao: 10,
+      topo: 7,
       medio: 5,
       compacto: 2,
     });
@@ -164,7 +164,7 @@ describe('estrutura da onda', () => {
 });
 
 describe('média da onda no web', () => {
-  const casos = (['grande', 'cartao', 'medio'] as const).flatMap(
+  const casos = (['grande', 'topo', 'medio'] as const).flatMap(
     (tamanhoDaBateriaAtual) =>
       [1, 50, 100].map(
         (percentual) => [tamanhoDaBateriaAtual, percentual] as const,
@@ -347,7 +347,7 @@ describe('acessibilidade', () => {
     expect(resultado.violations).toEqual([]);
   });
 
-  it.each(['grande', 'cartao', 'medio'] as const)(
+  it.each(['grande', 'topo', 'medio'] as const)(
     '%s: os tamanhos do corpo da bateria seguem os tokens',
     async (tamanho) => {
       const { raiz } = await montar(

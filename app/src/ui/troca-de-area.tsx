@@ -10,7 +10,7 @@ const estilos = StyleSheet.create({ tela: { flex: 1 } });
 
 const nomesDasCamadas = { atual: 'tela-da-area', saindo: 'tela-saindo' };
 
-// Quem tem lista virtualizada rola por conta própria (a Linha do tempo, MD-01):
+// Quem tem lista virtualizada rola por conta própria (Meu diário, MD-01):
 // a página só reserva a altura, senão a lista perderia a virtualização dentro
 // do ScrollView.
 function Rolagem({
@@ -28,7 +28,7 @@ function Rolagem({
 }
 
 const temRolagemPropria = (caminho: string) =>
-  caminho === '/meu-diario' || caminho === '/meu-diario/linha-do-tempo';
+  caminho.startsWith('/meu-diario');
 
 // Troca de área na barra (redesenho, tabela de movimento): a tela inteira
 // desliza na ordem da barra, a antiga sai e a nova entra, e a barra fica

@@ -35,7 +35,7 @@ const estilo = (id: string) =>
     screen.getByTestId(id, { hidden: true }).props.style,
   ) as Estilo;
 
-const recuados = ['grande', 'cartao', 'medio'] as const;
+const recuados = ['grande', 'topo', 'medio'] as const;
 
 describe.each(['claro', 'escuro'] as const)('tema %s', (tema) => {
   const coresDoTema = cores[tema];
@@ -154,13 +154,9 @@ describe('raio, terminal e rótulo', () => {
     '%s: raio de 12% da largura e terminal de 9% da altura (±1 px)',
     async (tamanho) => {
       const medidasDaBateria = tamanhoDaBateria[tamanho];
-      // Médio e grande: 12% da largura. O cartão usa o raio medido na D-08
-      // (14,5), conferido no teste seguinte.
-      if (tamanho !== 'cartao') {
-        expect(
-          Math.abs(medidasDaBateria.raio - 0.12 * medidasDaBateria.largura),
-        ).toBeLessThanOrEqual(1);
-      }
+      expect(
+        Math.abs(medidasDaBateria.raio - 0.12 * medidasDaBateria.largura),
+      ).toBeLessThanOrEqual(1);
       expect(
         Math.abs(
           medidasDaBateria.terminalAltura - 0.09 * medidasDaBateria.altura,
@@ -180,38 +176,35 @@ describe('raio, terminal e rótulo', () => {
     },
   );
 
-  it('cartão confere com a D-08: 90 por 114, contorno 2, raio e terminal', () => {
-    const medidasDaBateria = tamanhoDaBateria.cartao;
+  // Redesenho (V1): o tamanho do topo do diário substitui o do cartão da D-08.
+  it('topo do diário confere com o protótipo: 62 por 84, contorno 2, terminal 22 por 7', () => {
+    const medidasDaBateria = tamanhoDaBateria.topo;
     expect([
       medidasDaBateria.largura,
       medidasDaBateria.altura,
       medidasDaBateria.contorno,
       medidasDaBateria.terminal,
-    ]).toEqual([90, 114, 2, 32]);
-    // Medido por pixel na prancha 2x, claro e escuro: raio 14,5 e terminal
-    // visível acima do corpo 11.
-    expect(Math.abs(medidasDaBateria.raio - 14.5)).toBeLessThanOrEqual(1);
-    expect(Math.abs(medidasDaBateria.terminalAltura - 11)).toBeLessThanOrEqual(
-      1,
-    );
+      medidasDaBateria.terminalAltura,
+      medidasDaBateria.raio,
+    ]).toEqual([62, 84, 2, 22, 7, 8]);
   });
 
   it('cada tamanho tem o seu token de rótulo', async () => {
     expect(tamanhoDoRotulo).toEqual({
       grande: 22,
-      cartao: 19,
+      topo: 16,
       medio: 16,
       compacto: 16,
     });
     await aparecer(
       'claro',
-      <Bateria tipo="leve" percentual={62} tamanho="cartao" />,
+      <Bateria tipo="leve" percentual={62} tamanho="topo" />,
     );
     expect(
       StyleSheet.flatten(
         screen.getByText('Leve 62%', { hidden: true }).props.style,
       ).fontSize,
-    ).toBe(19);
+    ).toBe(16);
   });
 
   it('a compacta não mudou: 16 por 19, terminal 7 (4 acima), contorno 1, sem faixa', () => {
@@ -247,16 +240,19 @@ describe('compacta como no #148', () => {
 });
 
 describe('movimento', () => {
-  it('"reduzir movimento" para a onda no CSS e nada é animado por JavaScript', () => {
-    const css = readFileSync(
-      join(__dirname, '..', 'onda-da-bateria.web.css'),
-      'utf8',
-    );
+  it('"reduzir movimento" para a onda no CSS, e ela nunca é animada por JavaScript', () => {
+    const ler = (arquivo: string) =>
+      readFileSync(join(__dirname, '..', arquivo), 'utf8');
+    const css = ler('onda-da-bateria.web.css');
     const reduzido = css.slice(css.indexOf('prefers-reduced-motion'));
     expect(reduzido).toMatch(/animation:\s*none/);
-    for (const arquivo of ['bateria.tsx', 'onda-da-bateria.web.tsx']) {
-      const codigo = readFileSync(join(__dirname, '..', arquivo), 'utf8');
-      expect(codigo).not.toMatch(/requestAnimationFrame|setInterval|Animated/);
-    }
+    expect(ler('onda-da-bateria.web.tsx')).not.toMatch(
+      /requestAnimationFrame|setInterval|Animated/,
+    );
+    // Redesenho (V1): a bateria só acompanha o `enchimento` que recebe; quem o
+    // move, e respeita "reduzir movimento", é a tela.
+    expect(ler('bateria.tsx')).not.toMatch(
+      /requestAnimationFrame|setInterval|withTiming|useEffect/,
+    );
   });
 });

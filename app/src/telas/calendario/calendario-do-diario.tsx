@@ -3,35 +3,45 @@ import {
   type DiaDoCalendario,
   type RegistroDoCalendario,
 } from '@livre-arbitrio/dominio';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { FonteDeRegistros } from '../../dados/bateria-principal';
-import { diaLocalDe } from '../../dados/dia-local';
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import type { RegistroCompleto } from '../../dados/repositorio';
 import { Bateria } from '../../ui/bateria';
-import { useCaminhoDaArea } from '../../ui/caminho-da-area';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone, type NomeDoIcone } from '../../ui/icone';
 import { estiloDeFoco, useInteracao } from '../../ui/interacao';
 import { useLayoutDeCelular } from '../../ui/layout';
+import { ritmo, useMovimentoReduzido } from '../../ui/movimento';
 import { useTema } from '../../ui/tema';
 import {
   alvoMinimo,
+  curva,
+  diario,
+  duracao,
   espaco,
+  estadoDeInteracao,
   familiaDeFonte,
   raio,
   tamanhoDeTexto,
-  estadoDeInteracao,
   type Cores,
 } from '../../ui/tokens';
 import { rotuloDaEmocao } from '../registro/tela-revisar-registro';
 import { rotuloDoDia, diaPorExtenso } from '../diario/agrupar';
-import { AvisoDeApagado, useAvisoDeApagado } from '../diario/aviso-de-apagado';
-import { CabecalhoDoDiario } from '../diario/cabecalho-do-diario';
-import { useMovimentoTemporario } from '../diario/cartao-do-diario';
 import { RegistroNaLinha } from '../diario/registro-na-linha';
-import { useRegistrosDoDiario } from '../diario/use-registros-do-diario';
-import { lerOrigem } from '../registro-aberto/rotas';
 import {
   celulasDoMes,
   diasDaSemana,
@@ -43,26 +53,17 @@ import {
 import { useSeletorDeData } from './escolher-data';
 import { textos } from './textos';
 
+const { diaDoCalendario } = diario;
+
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
-    pagina: { paddingHorizontal: espaco.p16, paddingBottom: espaco.p24 },
-    paginaNoComputador: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: espaco.p24,
-    },
-    colunaDaGrade: { gap: espaco.p8 },
-    colunaDaGradeNoComputador: { flex: 1, minWidth: 0 },
-    detalhe: { gap: espaco.p12 },
-    marcadorDaLegenda: {
-      flexDirection: 'row',
-      width: espaco.p24,
-      height: espaco.p4,
-      borderRadius: raio.pilula,
-      overflow: 'hidden',
-    },
-    colunaDoDetalhe: { gap: espaco.p12, paddingTop: espaco.p16 },
-    colunaDoDetalheNoComputador: { flex: 1, minWidth: 0, paddingTop: 0 },
+    paginaNoComputador: { flexDirection: 'row', alignItems: 'flex-start' },
+    colunaNoComputador: { flex: 1, minWidth: 0 },
+    // Mais estreita que a dos registros: sobra largura para os sete dias.
+    colunaDaGrade: { paddingHorizontal: espaco.p12 },
+    colunaDoDetalhe: { paddingTop: espaco.p16 },
+    colunaDoDetalheNoComputador: { paddingTop: 0 },
+    cabecalhoDoDia: { gap: espaco.p12, paddingHorizontal: espaco.p16 },
     painel: {
       padding: espaco.p8,
       gap: espaco.p8,
@@ -103,42 +104,50 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       justifyContent: 'center',
     },
     letra: {
-      color: paleta.texto,
+      flex: 1,
+      minWidth: 0,
+      paddingVertical: espaco.p8,
+      textAlign: 'center',
+      color: paleta.textoDeApoio,
       fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.textoAuxiliar.celular,
-      fontWeight: '700',
     },
     dia: {
-      width: alvoMinimo - espaco.p8,
-      height: alvoMinimo - espaco.p8,
+      alignSelf: 'stretch',
+      height: diaDoCalendario.altura,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: raio.pilula,
+      rowGap: diaDoCalendario.entreNumeroEMarca,
+      borderRadius: raio.grande,
       borderWidth: 2,
       borderColor: 'transparent',
     },
-    diaSelecionado: { borderColor: paleta.anelDoDiaSelecionado },
+    // O fundo é o do protótipo; o contorno (guia, p. 12) dá o 3:1 da seleção.
+    diaSelecionado: {
+      borderColor: paleta.anelDoDiaSelecionado,
+      backgroundColor: paleta.navegacaoAtual,
+    },
     numero: {
       color: paleta.texto,
       fontFamily: familiaDeFonte.semSerifa,
       fontSize: tamanhoDeTexto.texto.celular,
+      lineHeight: tamanhoDeTexto.texto.celular,
+      fontVariant: ['tabular-nums'],
     },
-    marcador: {
-      position: 'absolute',
-      bottom: espaco.p4,
+    numeroSelecionado: { fontWeight: '600' },
+    marca: {
       flexDirection: 'row',
-      width: espaco.p24,
-      height: espaco.p4,
-      borderRadius: raio.pilula,
-      overflow: 'hidden',
+      columnGap: diaDoCalendario.marca.vao,
+      width: diaDoCalendario.marca.largura,
+      height: diaDoCalendario.marca.altura,
     },
+    trechoDaMarca: { flexBasis: 0, borderRadius: diaDoCalendario.marca.raio },
     legenda: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: espaco.p8,
       paddingTop: espaco.p8,
-      borderTopWidth: 1,
-      borderTopColor: paleta.linha,
+      paddingHorizontal: espaco.p4,
     },
     textoDaLegenda: {
       color: paleta.texto,
@@ -256,9 +265,68 @@ function BotaoDoMes({
   );
 }
 
+// Leve e Pesado do dia, na proporção do peso. `ordem` é a do dia entre os que têm
+// marca: ao trocar para o Calendário elas se abrem em sequência; sem ordem, a
+// marca já nasce aberta.
+function Marca({
+  leve,
+  pesado,
+  ordem,
+}: {
+  leve: number;
+  pesado: number;
+  ordem?: number;
+}) {
+  const estilos = useEstilos();
+  const { cores } = useTema();
+  const reduzido = useMovimentoReduzido();
+  const [espera] = useState(
+    ordem === undefined || reduzido
+      ? null
+      : duracao.esperaDasMarcas + ordem * duracao.intervaloDasMarcas,
+  );
+  const abertura = useSharedValue(espera === null ? 1 : 0);
+  useEffect(() => {
+    if (espera !== null)
+      abertura.value = withDelay(
+        espera,
+        withTiming(1, ritmo(duracao.marcaDoDia, curva.folha, false)),
+        ReduceMotion.Never,
+      );
+  }, [abertura, espera]);
+  const estilo = useAnimatedStyle(() => ({
+    transform: [{ scaleX: abertura.value }],
+  }));
+  return (
+    <Animated.View
+      aria-hidden
+      testID="marca-do-dia"
+      style={[estilos.marca, estilo]}
+    >
+      {leve > 0 ? (
+        <View
+          style={[
+            estilos.trechoDaMarca,
+            { flexGrow: leve, backgroundColor: cores.liquidoLeve },
+          ]}
+        />
+      ) : null}
+      {pesado > 0 ? (
+        <View
+          style={[
+            estilos.trechoDaMarca,
+            { flexGrow: pesado, backgroundColor: cores.liquidoPesado },
+          ]}
+        />
+      ) : null}
+    </Animated.View>
+  );
+}
+
 type PropsDoDia = {
   numero: number;
   dados: DiaDoCalendario;
+  ordemDaMarca?: number;
   selecionado: boolean;
   diaDeHoje: string;
   aoSelecionar: (dia: string) => void;
@@ -267,13 +335,14 @@ type PropsDoDia = {
 function DiaDaGrade({
   numero,
   dados,
+  ordemDaMarca,
   selecionado,
   diaDeHoje,
   aoSelecionar,
 }: PropsDoDia) {
   const estilos = useEstilos();
   const { cores } = useTema();
-  const { focado, sobre, eventos } = useInteracao();
+  const { focado, pressionado, sobre, eventos } = useInteracao();
   const { marcador, nome_acessivel: nome } = dados;
   // Datas futuras não se selecionam (decisão do Eli, 15/12/2026).
   const futuro = dados.dia > diaDeHoje;
@@ -295,37 +364,21 @@ function DiaDaGrade({
       <View
         style={[
           estilos.dia,
-          sobre && !futuro && { backgroundColor: cores.fundo },
+          sobre && !futuro && { backgroundColor: cores.painel },
           selecionado && estilos.diaSelecionado,
+          pressionado && { opacity: estadoDeInteracao.opacidadePressionado },
           estiloDeFoco(cores, focado),
         ]}
       >
-        <Text style={estilos.numero}>{numero}</Text>
-        {marcador ? (
-          <View aria-hidden style={estilos.marcador}>
-            <View
-              style={{
-                flex: marcador.leve,
-                backgroundColor: cores.liquidoLeve,
-              }}
-            />
-            <View
-              style={{
-                flex: marcador.pesado,
-                backgroundColor: cores.liquidoPesado,
-              }}
-            />
-          </View>
-        ) : null}
+        <Text
+          style={[estilos.numero, selecionado && estilos.numeroSelecionado]}
+        >
+          {numero}
+        </Text>
+        {marcador ? <Marca {...marcador} ordem={ordemDaMarca} /> : null}
       </View>
     </Pressable>
   );
-}
-
-// Sem o cartão (h2) no cabeçalho do computador, os títulos do Calendário sobem
-// um nível para não pular de h1 para h3 (F0-08d).
-function nivelDosTitulos(celular: boolean) {
-  return celular ? 3 : 2;
 }
 
 function Grade({
@@ -333,23 +386,20 @@ function Grade({
   dias,
   selecionado,
   diaDeHoje,
-  aoSelecionar,
   aoMudarDeMes,
   aoEscolherDia,
-  celular,
+  abreAsMarcas,
 }: {
-  celular: boolean;
+  abreAsMarcas: boolean;
   mes: MesVisivel;
   dias: DiaDoCalendario[];
   selecionado: string | null;
   diaDeHoje: string;
-  aoSelecionar: (dia: string) => void;
   aoMudarDeMes: (passo: 1 | -1) => void;
   aoEscolherDia: (dia: string) => void;
 }) {
   const estilos = useEstilos();
-  const { cores } = useTema();
-  const nivelDoMes = nivelDosTitulos(celular);
+  const comMarca = dias.filter((dia) => dia.marcador);
   const celulas = celulasDoMes(mes);
   const semanas: (number | null)[][] = [];
   for (let inicio = 0; inicio < celulas.length; inicio += 7) {
@@ -358,14 +408,14 @@ function Grade({
     semanas.push(semana);
   }
   return (
-    <View style={estilos.painel}>
+    <View>
       <View style={estilos.navegacaoDoMes}>
         <Seta
           icone="setaParaEsquerda"
           rotulo={textos.mesAnterior}
           aoPressionar={() => aoMudarDeMes(-1)}
         />
-        <View role="heading" aria-level={nivelDoMes}>
+        <View role="heading" aria-level={2}>
           <BotaoDoMes
             mes={mes}
             diaAberto={selecionado}
@@ -385,9 +435,9 @@ function Grade({
       </View>
       <View aria-hidden style={estilos.semana}>
         {diasDaSemana.map((diaDaSemana, posicao) => (
-          <View key={posicao} style={estilos.celula}>
-            <Text style={estilos.letra}>{diaDaSemana.letra}</Text>
-          </View>
+          <Text key={posicao} style={estilos.letra}>
+            {diaDaSemana.letra}
+          </Text>
         ))}
       </View>
       {semanas.map((semana, indiceDaSemana) => (
@@ -400,110 +450,116 @@ function Grade({
                 key={coluna}
                 numero={numero}
                 dados={dias[numero - 1]!}
+                ordemDaMarca={
+                  abreAsMarcas ? comMarca.indexOf(dias[numero - 1]!) : undefined
+                }
                 selecionado={dias[numero - 1]!.dia === selecionado}
                 diaDeHoje={diaDeHoje}
-                aoSelecionar={aoSelecionar}
+                aoSelecionar={aoEscolherDia}
               />
             ),
           )}
         </View>
       ))}
       <View style={estilos.legenda}>
-        <View aria-hidden style={estilos.marcadorDaLegenda}>
-          <View style={{ flex: 1, backgroundColor: cores.liquidoLeve }} />
-          <View style={{ flex: 1, backgroundColor: cores.liquidoPesado }} />
-        </View>
+        <Marca leve={1} pesado={1} />
         <Text style={estilos.textoDaLegenda}>{textos.legenda}</Text>
       </View>
     </View>
   );
 }
 
+// Os registros do dia escolhido entram só com opacidade.
+function Aparece({ children }: { children: ReactNode }) {
+  const reduzido = useMovimentoReduzido();
+  const presenca = useSharedValue(reduzido ? 1 : 0);
+  useEffect(() => {
+    presenca.value = withTiming(
+      1,
+      ritmo(duracao.registrosDoDia, curva.cor, reduzido),
+    );
+  }, [presenca, reduzido]);
+  const estilo = useAnimatedStyle(() => ({ opacity: presenca.value }));
+  return (
+    <Animated.View testID="registros-do-dia" style={estilo}>
+      {children}
+    </Animated.View>
+  );
+}
+
 function Detalhe({
   dados,
   registros,
+  ligacoes,
   rotulo,
-  celular,
   origem,
 }: {
   dados: DiaDoCalendario;
   registros: RegistroCompleto[];
+  ligacoes: ReadonlyMap<string, string>;
   rotulo: string;
-  celular: boolean;
   origem: string;
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const { marcador, emocao_predominante: predominante } = dados;
-  const nivelDoDia = nivelDosTitulos(celular);
-  const emMovimento = useMovimentoTemporario(
-    marcador ? `${dados.dia}/${marcador.leve}/${marcador.pesado}` : null,
-  );
   return (
-    <View style={estilos.detalhe}>
-      <Text role="heading" aria-level={nivelDoDia} style={estilos.tituloDoDia}>
-        {rotulo}
-      </Text>
-      {registros.length === 0 ? (
-        <Text style={estilos.vazio}>{textos.diaSemRegistros}</Text>
-      ) : (
-        <>
-          {marcador ? (
-            <View style={estilos.painel}>
-              <Text
-                role="heading"
-                aria-level={nivelDoDia + 1}
-                style={estilos.secao}
-              >
-                {textos.pesoDoDia}
+    <>
+      <View style={estilos.cabecalhoDoDia}>
+        <Text role="heading" aria-level={2} style={estilos.tituloDoDia}>
+          {rotulo}
+        </Text>
+        {registros.length === 0 ? (
+          <Text style={estilos.vazio}>{textos.diaSemRegistros}</Text>
+        ) : null}
+        {marcador ? (
+          <View style={estilos.painel}>
+            <Text role="heading" aria-level={3} style={estilos.secao}>
+              {textos.pesoDoDia}
+            </Text>
+            {/* Paradas: a V5 só move a onda das baterias do topo. */}
+            <View style={estilos.baterias}>
+              <Bateria
+                tipo="leve"
+                percentual={marcador.leve}
+                tamanho="medio"
+                emMovimento={false}
+              />
+              <Bateria
+                tipo="pesado"
+                percentual={marcador.pesado}
+                tamanho="medio"
+                emMovimento={false}
+              />
+            </View>
+          </View>
+        ) : null}
+        {predominante ? (
+          <View style={estilos.emocao}>
+            <Icone nome="lotus" cor={cores.texto} tamanho={24} />
+            <View style={estilos.textoDaEmocao}>
+              <Text role="heading" aria-level={3} style={estilos.secao}>
+                {textos.emocaoPredominante}
               </Text>
-              <View style={estilos.baterias}>
-                <Bateria
-                  tipo="leve"
-                  percentual={marcador.leve}
-                  tamanho="medio"
-                  emMovimento={emMovimento}
-                />
-                <Bateria
-                  tipo="pesado"
-                  percentual={marcador.pesado}
-                  tamanho="medio"
-                  emMovimento={emMovimento}
-                />
-              </View>
+              <Text style={estilos.detalheDaEmocao}>
+                {rotuloDaEmocao(
+                  predominante.emocao,
+                  predominante.intensidade ?? undefined,
+                )}
+              </Text>
             </View>
-          ) : null}
-          {predominante ? (
-            <View style={estilos.emocao}>
-              <Icone nome="lotus" cor={cores.texto} tamanho={24} />
-              <View style={estilos.textoDaEmocao}>
-                <Text
-                  role="heading"
-                  aria-level={nivelDoDia + 1}
-                  style={estilos.secao}
-                >
-                  {textos.emocaoPredominante}
-                </Text>
-                <Text style={estilos.detalheDaEmocao}>
-                  {rotuloDaEmocao(
-                    predominante.emocao,
-                    predominante.intensidade ?? undefined,
-                  )}
-                </Text>
-              </View>
-            </View>
-          ) : null}
-          {registros.map((registroCompleto) => (
-            <RegistroNaLinha
-              key={registroCompleto.registro.id}
-              dados={registroCompleto}
-              celular={celular}
-              origem={origem}
-            />
-          ))}
-        </>
-      )}
-    </View>
+          </View>
+        ) : null}
+      </View>
+      {registros.map((registroCompleto) => (
+        <RegistroNaLinha
+          key={registroCompleto.registro.id}
+          dados={registroCompleto}
+          ligacao={ligacoes.get(registroCompleto.registro.id)}
+          origem={origem}
+        />
+      ))}
+    </>
   );
 }
 
@@ -530,31 +586,39 @@ function paraOCalendario(
   );
 }
 
-type Props = { fonte?: FonteDeRegistros; hoje?: Date };
+type Props = {
+  registros: readonly RegistroCompleto[];
+  // A ligação de cada retorno com a escolha, pelo id do retorno.
+  ligacoes: ReadonlyMap<string, string>;
+  diaDeHoje: string;
+  origem: string;
+  // As marcas dos dias se abrem em sequência (o Calendário entrou pela troca).
+  abreAsMarcas: boolean;
+};
 
-// Aba Calendário (MD-03; guia, p. 12 e 20): grade do mês de domingo a sábado,
-// setas, marcador proporcional e detalhe do dia. No celular o detalhe vem
-// depois da grade; no computador ficam lado a lado.
-export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
+// O Calendário de Meu diário (MD-03; guia, p. 12 e 20; dia do redesenho): grade
+// do mês de domingo a sábado, setas, marca proporcional e detalhe do dia. No
+// celular o detalhe vem depois da grade; no computador ficam lado a lado.
+export function CalendarioDoDiario({
+  registros,
+  ligacoes,
+  diaDeHoje,
+  origem,
+  abreAsMarcas,
+}: Props) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
-  const leitura = useRegistrosDoDiario(fonte);
-  const origem = lerOrigem(useCaminhoDaArea());
-  const comAviso = useAvisoDeApagado() !== null;
-  const diaDeHoje = diaLocalDe(dataDeHoje ?? new Date());
   const [mes, definirMes] = useState<MesVisivel>(() => mesDoDia(diaDeHoje));
   const [selecionado, definirSelecionado] = useState<string | null>(diaDeHoje);
-  const registros = useMemo(
-    () => (leitura.estado === 'pronto' ? leitura.registros : []),
-    [leitura],
-  );
+  // A pessoa já mexeu no Calendário: outro mês mostra as marcas abertas, e o dia
+  // escolhido entra com opacidade.
+  const [mexeu, definirMexeu] = useState(false);
   const dias = useMemo(
     () => mesDoCalendario(paraOCalendario(registros), mes.ano, mes.mes),
     [registros, mes],
   );
-  // Registros do dia, do mais recente para o mais antigo (como a linha do
-  // tempo). O peso e a emoção do dia vêm do domínio; aqui só se escolhem as
-  // linhas a mostrar.
+  // Registros do dia, do mais recente para o mais antigo (como a Lista). O peso e
+  // a emoção do dia vêm do domínio; aqui só se escolhem as linhas a mostrar.
   const registrosDoDia = useMemo(
     () =>
       registros
@@ -570,64 +634,56 @@ export function TelaCalendario({ fonte, hoje: dataDeHoje }: Props) {
   // Ao trocar de mês nenhum dia fica selecionado (decisão do Eli): o app espera
   // a pessoa escolher o dia.
   const mudarDeMes = (passo: 1 | -1) => {
+    definirMexeu(true);
     definirMes(mesVizinho(mes, passo));
     definirSelecionado(null);
   };
   const escolherDia = (dia: string) => {
-    definirMes(mesDoDia(dia));
+    definirMexeu(true);
+    const novo = mesDoDia(dia);
+    if (novo.ano !== mes.ano || novo.mes !== mes.mes) definirMes(novo);
     definirSelecionado(dia);
   };
   const diaAberto =
     dias.find((diaDoMesAtual) => diaDoMesAtual.dia === selecionado) ?? null;
+  const detalhe = diaAberto ? (
+    <Detalhe
+      dados={diaAberto}
+      registros={registrosDoDia}
+      ligacoes={ligacoes}
+      rotulo={rotuloDoDia(diaAberto.dia, diaDeHoje)}
+      origem={origem}
+    />
+  ) : null;
   return (
-    <View>
-      <CabecalhoDoDiario
-        fonte={fonte}
-        hoje={dataDeHoje}
-        focarTitulo={comAviso}
-        comBaterias
-      />
-      <AvisoDeApagado />
-      {leitura.estado === 'pronto' ? (
-        <View
-          testID="pagina-do-calendario"
-          style={[estilos.pagina, !celular && estilos.paginaNoComputador]}
-        >
-          <View
-            style={[
-              estilos.colunaDaGrade,
-              !celular && estilos.colunaDaGradeNoComputador,
-            ]}
-          >
-            <Grade
-              mes={mes}
-              dias={dias}
-              selecionado={diaAberto?.dia ?? null}
-              diaDeHoje={diaDeHoje}
-              aoSelecionar={definirSelecionado}
-              aoMudarDeMes={mudarDeMes}
-              aoEscolherDia={escolherDia}
-              celular={celular}
-            />
-          </View>
-          <View
-            style={[
-              estilos.colunaDoDetalhe,
-              !celular && estilos.colunaDoDetalheNoComputador,
-            ]}
-          >
-            {diaAberto ? (
-              <Detalhe
-                dados={diaAberto}
-                registros={registrosDoDia}
-                rotulo={rotuloDoDia(diaAberto.dia, diaDeHoje)}
-                celular={celular}
-                origem={origem}
-              />
-            ) : null}
-          </View>
-        </View>
-      ) : null}
+    <View
+      testID="pagina-do-calendario"
+      style={!celular && estilos.paginaNoComputador}
+    >
+      <View
+        style={[estilos.colunaDaGrade, !celular && estilos.colunaNoComputador]}
+      >
+        <Grade
+          mes={mes}
+          dias={dias}
+          selecionado={diaAberto?.dia ?? null}
+          diaDeHoje={diaDeHoje}
+          aoMudarDeMes={mudarDeMes}
+          aoEscolherDia={escolherDia}
+          abreAsMarcas={abreAsMarcas && !mexeu}
+        />
+      </View>
+      <View
+        style={[
+          estilos.colunaDoDetalhe,
+          !celular && [
+            estilos.colunaNoComputador,
+            estilos.colunaDoDetalheNoComputador,
+          ],
+        ]}
+      >
+        {mexeu ? <Aparece key={selecionado}>{detalhe}</Aparece> : detalhe}
+      </View>
     </View>
   );
 }

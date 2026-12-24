@@ -2,12 +2,15 @@ import { lerDia } from '@livre-arbitrio/dominio';
 import { diaLocalDe } from '../../dados/dia-local';
 import type { RegistroCompleto } from '../../dados/repositorio';
 
-// Só apresentação da linha do tempo: agrupar por dia e escrever o rótulo.
-// Nenhuma regra do domínio é refeita aqui.
+// Só apresentação da lista: ordenar por dia e escrever o rótulo. Nenhuma regra
+// do domínio é refeita aqui.
 
-export type ItemDaLinha =
-  | { tipo: 'dia'; chave: string; rotulo: string }
-  | { tipo: 'registro'; chave: string; dados: RegistroCompleto };
+export type ItemDaLinha = {
+  chave: string;
+  dados: RegistroCompleto;
+  // Só no primeiro registro de cada dia: o título do dia.
+  rotuloDoDia?: string;
+};
 
 const meses = [
   'janeiro',
@@ -71,8 +74,8 @@ export function horario(criadoEm: string): string {
 }
 
 /**
- * Lista plana para a lista virtualizada: um cabeçalho por dia, seguido dos
- * registros daquele dia. Do mais recente para o mais antigo.
+ * Lista plana para a lista virtualizada, do mais recente para o mais antigo. O
+ * primeiro registro de cada dia leva o título do dia.
  */
 export function agruparPorDia(
   registros: readonly RegistroCompleto[],
@@ -89,23 +92,13 @@ export function agruparPorDia(
       ) ||
       registroSeguinte.registro.id.localeCompare(registroAnterior.registro.id),
   );
-  const itens: ItemDaLinha[] = [];
-  let diaAtual: string | undefined;
-  for (const dados of ordenados) {
+  return ordenados.map((dados, posicao) => {
     const dia = dados.registro.dia_local;
-    if (dia !== diaAtual) {
-      diaAtual = dia;
-      itens.push({
-        tipo: 'dia',
-        chave: `dia-${dia}`,
-        rotulo: rotuloDoDia(dia, hoje),
-      });
-    }
-    itens.push({
-      tipo: 'registro',
+    const abreODia = dia !== ordenados[posicao - 1]?.registro.dia_local;
+    return {
       chave: `registro-${dados.registro.id}`,
       dados,
-    });
-  }
-  return itens;
+      ...(abreODia ? { rotuloDoDia: rotuloDoDia(dia, hoje) } : {}),
+    };
+  });
 }

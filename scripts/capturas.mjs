@@ -116,7 +116,7 @@ const abrirRetorno = async (pagina) => {
   ).toBeVisible();
 };
 
-// Primeiro cartão da linha do tempo que é vivência, sem escolha.
+// Primeiro registro da lista que é vivência, sem escolha.
 async function abrirRegistroSemEscolha(pagina) {
   await pagina.goto('/meu-diario/linha-do-tempo');
   await aguardar.comRegistros['/meu-diario/linha-do-tempo'](pagina);
@@ -133,7 +133,7 @@ const telas = [
   { nome: 'boas-vindas', estados: ['vazio'] }, // tratada à parte: antes de entrar
   { nome: 'meu-diario', abrir: rotaDoDiario('/meu-diario') },
   {
-    nome: 'linha-do-tempo',
+    nome: 'lista',
     abrir: rotaDoDiario('/meu-diario/linha-do-tempo'),
   },
   { nome: 'calendario', abrir: rotaDoDiario('/meu-diario/calendario') },

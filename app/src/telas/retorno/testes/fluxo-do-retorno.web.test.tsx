@@ -529,7 +529,7 @@ describe('voltar com a gravação pendente e o alerta de falha', () => {
 });
 
 describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
-  it('a escolha vira com_retorno, o registro aberto liga os dois e a linha do tempo mostra o retorno', async () => {
+  it('a escolha vira com_retorno, o registro aberto liga os dois e a Lista mostra o retorno', async () => {
     await montar();
     await irParaRevisar();
     await tocar(botaoPorNome('Guardar para sempre'));
@@ -564,7 +564,7 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
       ),
     ).toBe(true);
 
-    // Linha do tempo: o retorno guardado entra na lista e abre pelo id.
+    // Lista do diário: o retorno guardado entra nela e abre pelo id.
     const outra = document.createElement('div');
     document.body.appendChild(outra);
     const segunda = createRoot(outra);
@@ -573,13 +573,16 @@ describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
         <ProvedorDeTema>
           <RegistroNaLinha
             dados={ligado.dados}
-            celular
             origem="/meu-diario/linha-do-tempo"
           />
         </ProvedorDeTema>,
       );
     });
-    expect(outra.textContent).toContain('Retorno');
+    // Sem a ligação, o tipo fica só no nome do link, como na Lista quando a
+    // escolha não está no aparelho.
+    expect(
+      outra.querySelector('[role="link"]')?.getAttribute('aria-label'),
+    ).toMatch(/^Retorno · /);
     expect(outra.textContent).toContain('Deu certo.');
     await act(async () => segunda.unmount());
     outra.remove();

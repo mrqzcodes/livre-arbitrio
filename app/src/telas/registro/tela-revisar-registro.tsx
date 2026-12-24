@@ -49,15 +49,16 @@ export function diaPorExtenso(dia: string): string {
 const maiuscula = (texto: string) =>
   texto.charAt(0).toUpperCase() + texto.slice(1);
 
-export function rotuloDaParte(pilar: string, parte: string) {
-  const pilarDoCatalogo = CATALOGO.pilares.find(
-    (pilarNoCatalogo) => pilarNoCatalogo.codigo === pilar,
-  );
-  const parteDoCatalogo = pilarDoCatalogo?.partes.find(
+const pilarDoCatalogo = (pilar: string) =>
+  CATALOGO.pilares.find((pilarNoCatalogo) => pilarNoCatalogo.codigo === pilar);
+
+export const nomeDaParte = (pilar: string, parte: string) =>
+  pilarDoCatalogo(pilar)?.partes.find(
     (parteNoCatalogo) => parteNoCatalogo.codigo === parte,
-  );
-  return `${pilarDoCatalogo?.nome ?? pilar} · ${parteDoCatalogo?.nome ?? parte}`;
-}
+  )?.nome ?? parte;
+
+export const rotuloDaParte = (pilar: string, parte: string) =>
+  `${pilarDoCatalogo(pilar)?.nome ?? pilar} · ${nomeDaParte(pilar, parte)}`;
 
 const nomeDaEmocao = (emocao: string) =>
   maiuscula(

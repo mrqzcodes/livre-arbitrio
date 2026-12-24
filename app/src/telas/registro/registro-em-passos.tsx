@@ -334,7 +334,7 @@ export function RegistroEmPassos({
               posicao: ordemDoRegistro * etapas.length + etapas.indexOf(etapa),
             }}
             nomes={nomesDasCamadas}
-            esmaece
+            esmaece="so-a-que-sai"
           />
         </>
       ) : null}

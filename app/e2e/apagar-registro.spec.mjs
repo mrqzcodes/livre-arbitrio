@@ -9,7 +9,7 @@ import {
 
 test.use(fusoDosTestes);
 
-test('apagar um registro: some da linha do tempo e as baterias acompanham', async ({
+test('apagar um registro: some da lista e as baterias acompanham', async ({
   page: pagina,
   context: contexto,
 }) => {

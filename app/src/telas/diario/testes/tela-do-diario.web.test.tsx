@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
-import { TelaLinhaDoTempo } from '../tela-linha-do-tempo';
+import { TelaDoDiario } from '../tela-do-diario';
 import { muitosRegistros, registroEm } from './fixtures';
 
 (
@@ -13,7 +13,6 @@ import { muitosRegistros, registroEm } from './fixtures';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => {} }),
-  usePathname: () => '/meu-diario',
   Link: ({ children }: { children: unknown }) => children,
 }));
 jest.mock('../../../dados/repositorio-do-app', () => ({
@@ -48,7 +47,7 @@ async function montar(registros: RegistroCompleto[]) {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <TelaLinhaDoTempo fonte={fonte} />
+        <TelaDoDiario vista="lista" origem="/meu-diario" fonte={fonte} />
       </ProvedorDeTema>,
     );
   });
@@ -78,7 +77,7 @@ async function violacoes(contexto: Element) {
 describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
   beforeEach(() => simularEsquema(esquema));
 
-  it('Linha do tempo com registros, com e sem anotação, sem violações', async () => {
+  it('Lista com registros, com e sem anotação, sem violações', async () => {
     const hoje = new Date();
     const { raiz, desmontar } = await montar([
       registroEm(
@@ -113,9 +112,8 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
     await desmontar();
   });
 
-  it('sem registros (cartão com baterias sem valor) sem violações', async () => {
+  it('sem registros (baterias sem valor) sem violações', async () => {
     const { raiz, desmontar } = await montar([]);
-    expect(raiz.textContent).toContain('Seu diário em duas baterias');
     expect(raiz.textContent).toContain('Nenhum registro guardado ainda.');
     expect(raiz.textContent).toContain(
       'Os registros aparecem aqui, do mais recente para o mais antigo.',
@@ -126,24 +124,11 @@ describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {
 
   it('com 5.000 registros só uma janela entra no DOM', async () => {
     const { raiz, desmontar } = await montar(muitosRegistros(5000));
-    const linhas = raiz.querySelectorAll('[role="heading"]').length;
+    const linhas = raiz.querySelectorAll('[role="link"]').length;
     expect(linhas).toBeGreaterThan(2);
     expect(linhas).toBeLessThan(100);
     expect(raiz.textContent).not.toContain('Registro 4999');
     expect(await violacoes(raiz)).toEqual([]);
-    await desmontar();
-  });
-});
-
-describe('caderno do cartão', () => {
-  it('as duas versões são decorativas: alt vazio', async () => {
-    const { raiz, desmontar } = await montar([]);
-    const imagens = raiz.querySelectorAll('img');
-    expect(imagens).toHaveLength(2);
-    imagens.forEach((img) => expect(img.getAttribute('alt')).toBe(''));
-    expect(
-      Array.from(imagens).map((imagem) => imagem.getAttribute('src')),
-    ).toEqual(['/caderno/caderno-claro.svg', '/caderno/caderno-escuro.svg']);
     await desmontar();
   });
 });

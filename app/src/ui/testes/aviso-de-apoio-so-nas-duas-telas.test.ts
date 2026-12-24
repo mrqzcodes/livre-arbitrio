@@ -10,7 +10,7 @@ function arquivos(pasta: string): string[] {
 }
 
 // D-09: o aviso só aparece em "Registro guardado" e no registro aberto; não na
-// revisão, na linha do tempo, no calendário nem na Evolução.
+// revisão, na Lista, no Calendário nem na Evolução.
 it('só as duas telas do D-09 usam o aviso de apoio', () => {
   const raiz = join(__dirname, '..', '..');
   const usam = arquivos(raiz)

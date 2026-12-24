@@ -5,6 +5,7 @@ type Extras = {
   id?: string;
   texto?: string | null;
   tipo?: 'vivencia' | 'escolha' | 'retorno';
+  escolha_id?: string;
   peso_final?: number | null;
   pilares?: { pilar: string; parte: string }[];
   emocoes?: string[];
@@ -27,6 +28,7 @@ export function registroEm(
       criado_em: data.toISOString(),
       dia_local: diaLocalDe(data),
       tipo: extras.tipo ?? 'vivencia',
+      escolha_id: extras.escolha_id ?? null,
       texto: extras.texto === undefined ? `Texto ${id}` : extras.texto,
       peso_final: extras.peso_final === undefined ? 80 : extras.peso_final,
     },

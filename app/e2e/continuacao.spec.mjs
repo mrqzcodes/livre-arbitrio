@@ -51,7 +51,7 @@ test('registro no limite de 5.000 caracteres continua em novo registro, e os doi
   await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
   await pagina.getByRole('button', { name: 'Voltar ao diário' }).click();
 
-  // Na linha do tempo, a continuação aponta para o registro de origem.
+  // Na Lista, a continuação aponta para o registro de origem.
   await pagina
     .getByRole('link', { name: `Vivência · 15h00. ${textoDaContinuacao}` })
     .click();

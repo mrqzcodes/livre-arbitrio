@@ -319,8 +319,12 @@ export const bateriaComValor = (pagina) =>
   pagina.getByRole('img', { name: /^Leve \d+%/ }).first();
 const bateriaSemValor = (pagina) =>
   pagina.getByRole('img', { name: 'Leve: sem registros' }).first();
-export const cartaoDoDiario = (pagina) =>
-  pagina.getByRole('link', { name: /^(Vivência|Escolha|Retorno) · / }).first();
+export const registroNaLista = (pagina) =>
+  pagina
+    .getByRole('link', {
+      name: /^(Vivência|Escolha|Retorno( da escolha de [^·]+)?) · /,
+    })
+    .first();
 
 // No celular Pilares não tem a faixa e, com os pilares fechados (o padrão), a
 // tela carregada é igual à da leitura em curso: espera os cadeados.
@@ -331,9 +335,9 @@ const pilaresNaTela = (bateria) => (pagina) =>
 
 export const aguardar = {
   comRegistros: {
-    '/meu-diario': (pagina) => expect(cartaoDoDiario(pagina)).toBeVisible(),
+    '/meu-diario': (pagina) => expect(registroNaLista(pagina)).toBeVisible(),
     '/meu-diario/linha-do-tempo': (pagina) =>
-      expect(cartaoDoDiario(pagina)).toBeVisible(),
+      expect(registroNaLista(pagina)).toBeVisible(),
     '/meu-diario/calendario': (pagina) =>
       expect(
         pagina.getByRole('button', { name: /: Leve \d+%/ }).first(),

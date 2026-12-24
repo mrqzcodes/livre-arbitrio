@@ -29,7 +29,7 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { textoSemAnotacao } from '../registro/tela-revisar-registro';
-import { tipoDiaEHora } from './formatar';
+import { nomeDoPeso, tipoDiaEHora } from './formatar';
 
 // Peças do registro aberto e da confirmação (D-03). Só mostram: nenhuma delas
 // edita nada.
@@ -249,7 +249,7 @@ export function PesoDoRegistro({
       <View
         accessible
         role="img"
-        aria-label={`Leve ${peso.leve}%, Pesado ${peso.pesado}%`}
+        aria-label={nomeDoPeso(peso)}
         style={estilos.barra}
       >
         <View style={{ flex: peso.leve, backgroundColor: cores.liquidoLeve }} />

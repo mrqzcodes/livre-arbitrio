@@ -1,4 +1,7 @@
-import type { TipoRegistro } from '@livre-arbitrio/dominio';
+import type {
+  PercentuaisExibidos,
+  TipoRegistro,
+} from '@livre-arbitrio/dominio';
 import type { Registro } from '../../dados/repositorio';
 import { dataCompleta, diaPorExtenso, horario } from '../diario/agrupar';
 
@@ -22,3 +25,17 @@ export function diaEHoraCurtos(registro: Registro): string {
 export function tipoDiaEHora(registro: Registro): string {
   return `${nomesDoTipo[registro.tipo]} · ${diaEHoraCurtos(registro)}`;
 }
+
+/** "Leve 85%, Pesado 15%", o formato do nome do dia no Calendário (domínio). */
+export const nomeDoPeso = ({ leve, pesado }: PercentuaisExibidos) =>
+  `Leve ${leve}%, Pesado ${pesado}%`;
+
+/**
+ * Junta o que se vê num nome para o leitor de tela, com a pontuação do sistema
+ * (VF-21): o texto da pessoa não precisa terminar em ponto para haver pausa, e o
+ * que já termina em pontuação não ganha outro ponto.
+ */
+export const emFrases = (blocos: string[]) =>
+  blocos
+    .map((bloco) => (/[.!?…]$/.test(bloco) ? bloco : `${bloco}.`))
+    .join(' ');

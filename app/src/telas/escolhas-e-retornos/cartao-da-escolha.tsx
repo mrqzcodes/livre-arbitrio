@@ -26,7 +26,7 @@ import {
 } from '../../ui/tokens';
 import { textoSemAnotacao } from '../registro/tela-revisar-registro';
 import { iconeDoRegistro } from '../registro-aberto/blocos';
-import { tipoDiaEHora } from '../registro-aberto/formatar';
+import { emFrases, tipoDiaEHora } from '../registro-aberto/formatar';
 import { hrefDoRegistro, hrefDoRetorno } from '../registro-aberto/rotas';
 import { prazoAte, retornoEm } from '../registro-aberto/textos-do-pedido';
 import { situacaoSemRetorno } from './textos';
@@ -94,11 +94,7 @@ function situacaoDaLinha(
   return undefined;
 }
 
-/**
- * Nome do link na ordem da tela, com a pontuação do sistema (VF-21): o texto
- * da pessoa não precisa terminar em ponto para o leitor de tela fazer pausa.
- * O trecho que já termina em pontuação não ganha outro ponto.
- */
+/** Nome do link na ordem da tela, com a pontuação do sistema (VF-21). */
 export function nomeDoLink(
   registro: Registro,
   linha: { texto: string } | undefined,
@@ -109,9 +105,7 @@ export function nomeDoLink(
     texto === '' ? textoSemAnotacao : texto,
   ];
   if (linha) partes.push(linha.texto);
-  return partes
-    .map((parte) => (/[.!?…]$/.test(parte) ? parte : `${parte}.`))
-    .join(' ');
+  return emFrases(partes);
 }
 
 type Props = {

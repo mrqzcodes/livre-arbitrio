@@ -47,7 +47,7 @@ describe.each(['claro', 'escuro'] as const)(
       ).toBeTruthy();
     });
 
-    it.each(['grande', 'cartao', 'medio', 'compacto'] as const)(
+    it.each(['grande', 'topo', 'medio', 'compacto'] as const)(
       'tamanho %s: traço visual, sem líquido nem onda, contorno do tema',
       async (tamanho) => {
         await aparecer(

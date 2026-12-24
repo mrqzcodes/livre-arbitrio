@@ -5,7 +5,7 @@ import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { registroEm } from '../../diario/testes/fixtures';
-import { TelaCalendario } from '../tela-calendario';
+import { TelaDoDiario } from '../../diario/tela-do-diario';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -13,7 +13,6 @@ import { TelaCalendario } from '../tela-calendario';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => {} }),
-  usePathname: () => '/meu-diario/calendario',
   Link: ({ children }: { children: unknown }) => children,
 }));
 jest.mock('../../../dados/repositorio-do-app', () => ({
@@ -50,7 +49,12 @@ async function montar(registros: RegistroCompleto[]) {
   await act(async () => {
     react.render(
       <ProvedorDeTema>
-        <TelaCalendario fonte={fonte} hoje={dataDeHoje} />
+        <TelaDoDiario
+          vista="calendario"
+          origem="/meu-diario/calendario"
+          fonte={fonte}
+          hoje={dataDeHoje}
+        />
       </ProvedorDeTema>,
     );
   });
@@ -323,7 +327,7 @@ describe('seletor de data do navegador', () => {
       expect(botao.getAttribute('tabindex')).not.toBe('-1');
       expect(
         botao.closest('[role="heading"]')?.getAttribute('aria-level'),
-      ).toBe('3');
+      ).toBe('2');
       await act(async () => botao.click());
       expect(await violacoes(raiz)).toEqual([]);
       expect(await violacoes(document.body)).toEqual([]);

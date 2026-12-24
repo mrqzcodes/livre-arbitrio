@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { diaDoCalendario } from '@livre-arbitrio/dominio';
+import { act, render, screen, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
 import {
@@ -6,7 +7,7 @@ import {
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../aviso-de-apagado';
-import { RegistroNaLinha } from '../registro-na-linha';
+import { RegistroNaLinha, trechoDoRegistro } from '../registro-na-linha';
 import { guardarPosicaoDaLista, posicaoDaLista } from '../posicao-da-lista';
 import { registroEm } from './fixtures';
 
@@ -29,7 +30,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('linha da linha do tempo', () => {
+describe('registro na lista', () => {
   it('é um link para o registro, só com o id e a origem na rota', async () => {
     const dados = registroEm(2026, 11, 20, 9, 20, {
       id: 'abc',
@@ -37,11 +38,7 @@ describe('linha da linha do tempo', () => {
     });
     await render(
       <ProvedorDeTema>
-        <RegistroNaLinha
-          dados={dados}
-          celular
-          origem="/meu-diario/linha-do-tempo"
-        />
+        <RegistroNaLinha dados={dados} origem="/meu-diario/linha-do-tempo" />
       </ProvedorDeTema>,
     );
     const link = screen.getByRole('link');
@@ -53,7 +50,7 @@ describe('linha da linha do tempo', () => {
     expect(screen.getByText('Texto sigiloso do registro.')).toBeTruthy();
   });
 
-  it('o nome acessível começa por "Tipo · hora" e segue com a anotação', async () => {
+  it('o nome acessível começa por "Tipo · hora", segue com a anotação e termina com o peso', async () => {
     const dados = registroEm(2026, 11, 20, 9, 20, {
       id: 'abc',
       tipo: 'escolha',
@@ -61,11 +58,13 @@ describe('linha da linha do tempo', () => {
     });
     await render(
       <ProvedorDeTema>
-        <RegistroNaLinha dados={dados} celular origem="/meu-diario" />
+        <RegistroNaLinha dados={dados} origem="/meu-diario" />
       </ProvedorDeTema>,
     );
     expect(
-      screen.getByRole('link', { name: 'Escolha · 09h20. Decidi caminhar.' }),
+      screen.getByRole('link', {
+        name: 'Escolha · 09h20. Decidi caminhar. Descanso · Calma. Leve 80%, Pesado 20%',
+      }),
     ).toBeTruthy();
   });
 
@@ -73,14 +72,96 @@ describe('linha da linha do tempo', () => {
     const dados = registroEm(2026, 11, 20, 9, 20, { id: 'abc', texto: '' });
     await render(
       <ProvedorDeTema>
-        <RegistroNaLinha dados={dados} celular origem="/meu-diario" />
+        <RegistroNaLinha dados={dados} origem="/meu-diario" />
       </ProvedorDeTema>,
     );
     expect(
       screen.getByRole('link', {
-        name: 'Vivência · 09h20. Nenhuma anotação feita no registro',
+        name: 'Vivência · 09h20. Nenhuma anotação feita no registro. Descanso · Calma. Leve 80%, Pesado 20%',
       }),
     ).toBeTruthy();
+  });
+
+  // O percentual exibido decide: 99,6 aparece como 100, e 99,4 como 99.
+  it.each([
+    [0, 'Leve 0%, Pesado 100%', '100% Pesado'],
+    [0.4, 'Leve 0%, Pesado 100%', '100% Pesado'],
+    [0.5, 'Leve 1%, Pesado 99%', null],
+    [60, 'Leve 60%, Pesado 40%', null],
+    [99.4, 'Leve 99%, Pesado 1%', null],
+    [99.6, 'Leve 100%, Pesado 0%', '100% Leve'],
+    [100, 'Leve 100%, Pesado 0%', '100% Leve'],
+  ])(
+    'com peso %s, o nome termina com "%s", como o do dia no Calendário, e a tela mostra %s',
+    async (pesoFinal, pesoLido, umLadoSo) => {
+      const dados = registroEm(2026, 11, 20, 9, 20, { peso_final: pesoFinal });
+      await render(
+        <ProvedorDeTema>
+          <RegistroNaLinha dados={dados} origem="/meu-diario" />
+        </ProvedorDeTema>,
+      );
+      const nome = screen.getByRole('link').props.accessibilityLabel as string;
+      const apoio = ['Descanso', 'Calma', umLadoSo].filter(Boolean).join(' · ');
+      expect(nome.endsWith(` ${apoio}. ${pesoLido}`)).toBe(true);
+      const { nome_acessivel: nomeDoDia } = diaDoCalendario(
+        [
+          {
+            ...dados.registro,
+            peso_final: pesoFinal,
+            pilares: [],
+            emocoes: [],
+          },
+        ],
+        '2026-11-20',
+      );
+      expect(nomeDoDia).toBe(`20 de novembro: ${pesoLido}`);
+      // Na tela, o peso é o filete e, com um lado só, também o texto (Eli, #280).
+      expect(screen.getByText(apoio)).toBeTruthy();
+      expect(screen.queryAllByText(/Leve|Pesado/)).toHaveLength(
+        umLadoSo ? 1 : 0,
+      );
+    },
+  );
+
+  it('retorno: a ligação aparece antes da anotação e abre o nome, no lugar do tipo', async () => {
+    const ligacao = 'Retorno da escolha de 22 de novembro';
+    await render(
+      <ProvedorDeTema>
+        <RegistroNaLinha
+          dados={registroEm(2026, 11, 29, 18, 10, {
+            tipo: 'retorno',
+            texto: 'Deu certo.',
+            peso_final: 100,
+          })}
+          ligacao={ligacao}
+          origem="/meu-diario"
+        />
+      </ProvedorDeTema>,
+    );
+    // Texto dentro do link do registro: não há um segundo link.
+    const link = screen.getByRole('link');
+    expect(link.props.accessibilityLabel).toBe(
+      `${ligacao} · 18h10. Deu certo. Descanso · Calma · 100% Leve. Leve 100%, Pesado 0%`,
+    );
+    expect(
+      within(link)
+        .getAllByText(/./)
+        .map((texto) => texto.props.children),
+    ).toEqual([ligacao, 'Deu certo.', 'Descanso · Calma · 100% Leve']);
+  });
+
+  it('registro sem peso: o nome para nas emoções', async () => {
+    await render(
+      <ProvedorDeTema>
+        <RegistroNaLinha
+          dados={registroEm(2026, 11, 20, 9, 20, { peso_final: null })}
+          origem="/meu-diario"
+        />
+      </ProvedorDeTema>,
+    );
+    expect(screen.getByRole('link').props.accessibilityLabel).toMatch(
+      /Descanso · Calma\.$/,
+    );
   });
 });
 
@@ -110,5 +191,23 @@ describe('posição da lista', () => {
     expect(posicaoDaLista('/meu-diario/calendario')).toBe(0);
     guardarPosicaoDaLista('/meu-diario/calendario', 420);
     expect(posicaoDaLista('/meu-diario/calendario')).toBe(420);
+  });
+});
+
+describe('trecho do registro', () => {
+  const palavras = 'Uma tarde de caminhada longa. '.repeat(10);
+
+  it('texto que cabe fica inteiro; o que passa é cortado entre palavras', () => {
+    expect(trechoDoRegistro('Texto curto.')).toBe('Texto curto.');
+    const noLimite = palavras.slice(0, 150);
+    expect(trechoDoRegistro(noLimite)).toBe(noLimite);
+    const trecho = trechoDoRegistro(palavras);
+    expect(trecho.length).toBeLessThanOrEqual(151);
+    expect(trecho).toMatch(/\S…$/);
+    expect(palavras.startsWith(`${trecho.slice(0, -1)} `)).toBe(true);
+  });
+
+  it('uma palavra só, maior que o limite, é cortada nela mesma', () => {
+    expect(trechoDoRegistro('a'.repeat(400))).toBe(`${'a'.repeat(151)}…`);
   });
 });

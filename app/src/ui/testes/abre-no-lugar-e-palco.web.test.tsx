@@ -105,4 +105,21 @@ describe('Palco', () => {
     expect(porId('saindo')).toBeNull();
     expect(porId('atual')?.textContent).toBe('evolucao');
   });
+
+  it('dentro da página (Lista e Calendário): as duas cenas perdem opacidade, e o palco não ocupa a tela', async () => {
+    const naPagina = (daVez: Cena) => (
+      <Palco
+        cena={daVez}
+        nomes={{ atual: 'atual', saindo: 'saindo' }}
+        esmaece="as-duas"
+        noFluxo
+      />
+    );
+    await montar(naPagina(cena('lista', 0)));
+    expect(getComputedStyle(porId('atual')!).flexGrow).not.toBe('1');
+    await montar(naPagina(cena('calendario', 1)));
+    expect(Number(porId('atual')!.style.opacity)).toBeLessThan(1);
+    await esperarAte(() => porId('saindo') === null);
+    expect(porId('atual')?.style.opacity).toBe('1');
+  });
 });

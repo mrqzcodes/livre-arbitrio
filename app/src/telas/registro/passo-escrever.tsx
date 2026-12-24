@@ -53,8 +53,8 @@ export function PassoEscrever({
   texto: string;
   aoMudar: (texto: string) => void;
   aoSeguir: () => void;
-  // "Continuar em novo registro", no limite. O retorno não tem.
-  aoContinuarEmOutro?: () => void;
+  // "Continuar em novo registro", no limite.
+  aoContinuarEmOutro: () => void;
   referencia: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const { cores } = useTema();

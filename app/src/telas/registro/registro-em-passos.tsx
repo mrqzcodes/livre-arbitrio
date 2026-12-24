@@ -17,14 +17,21 @@ import {
 import { useNoCliente } from '../../ui/layout';
 import { Palco } from '../../ui/palco';
 import { TituloDaArea } from '../../ui/titulo-da-area';
-import { mostrarDiarioApagadoEmOutraAba } from '../boas-vindas/diario-apagado-em-outra-aba';
+import {
+  apagamentosDeOutraAbaVistos,
+  mostrarDiarioApagadoEmOutraAba,
+} from '../boas-vindas/diario-apagado-em-outra-aba';
 import { CabecalhoDosPassos } from './passo';
 import { PassoEscrever } from './passo-escrever';
 import { PassoMarcar } from './passo-marcar';
 import {
   apagarRascunhos,
+  encerrarGravacao,
+  foiComecado,
   guardarRascunho,
+  haNovoRegistroComecado,
   lerRascunho,
+  receberContinuacaoDoRetorno,
   retirarRascunho,
   type RascunhoDoRegistro,
 } from './rascunhos';
@@ -74,14 +81,16 @@ type Props = {
   // X e Descartar: sai do fluxo para onde a pessoa estava.
   aoFechar: () => void;
   aoVoltarAoDiario: () => void;
-  // Só no retorno (ER-02): a escolha de origem, sem "É uma escolha", sem prazo e
-  // sem continuação.
+  // Só no retorno (ER-02): a escolha de origem, sem "É uma escolha" e sem prazo.
   retorno?: {
     rotuloDaAnotacao: string;
     topo: ReactNode;
     ajuda: string;
     subtituloDaRevisao: string;
     depoisDoPeso: (guardado: RegistroCompleto) => ReactNode;
+    // Retorno guardado por "Continuar em novo registro" (ER-04): a continuação é
+    // um registro comum e já espera no Novo registro.
+    abrirNovoRegistro: () => void;
   };
 };
 
@@ -154,12 +163,16 @@ export function RegistroEmPassos({
     emAndamento.current = true;
     definirFalhou(false);
     const devolverRascunho = retirarRascunho(chave);
+    const apagamentosAntes = apagamentosDeOutraAbaVistos();
     try {
       const gravado = await repositorio.guardarRegistro(
         paraGravar(rascunho, continuacaoDe ?? undefined),
         await diarioEsperado(),
       );
       if (continuando) {
+        // Diário apagado em outra aba enquanto gravava: o registro saiu com ele, e
+        // as marcações não voltam à memória.
+        if (apagamentosDeOutraAbaVistos() !== apagamentosAntes) return;
         // Registro no limite gravado: abre o novo, ligado a ele, com a seleção
         // copiada e o texto vazio. Passa pelos mesmos passos. A trava fica até a
         // próxima revisão: um toque antes do desenho novo não grava de novo.
@@ -174,16 +187,21 @@ export function RegistroEmPassos({
           ),
         });
         const proximo = { ...rascunhoInicial, ...copia };
+        const continuacao = {
+          rascunho: proximo,
+          continuacaoDe: anterior,
+          diarioEsperado,
+        };
+        if (retorno) {
+          receberContinuacaoDoRetorno(continuacao);
+          retorno.abrirNovoRegistro();
+          return;
+        }
+        if (!haNovoRegistroComecado()) guardarRascunho(chave, continuacao);
         definirRascunho(proximo);
         definirContinuacaoDe(anterior);
         definirContinuando(false);
         definirOrdemDoRegistro((ordem) => ordem + 1);
-        if (!lerRascunho(chave))
-          guardarRascunho(chave, {
-            rascunho: proximo,
-            continuacaoDe: anterior,
-            diarioEsperado,
-          });
         ir('escrever');
         return;
       }
@@ -206,6 +224,7 @@ export function RegistroEmPassos({
       gravando.current = false;
     } finally {
       emAndamento.current = false;
+      encerrarGravacao(devolverRascunho);
     }
   };
 
@@ -246,7 +265,7 @@ export function RegistroEmPassos({
         aoMudar={(texto) => mudar({ texto })}
         aoSeguir={() => seguirParaMarcar(false)}
         // Passa por Marcar e Revisar; só depois de guardar abre o novo registro.
-        aoContinuarEmOutro={retorno ? undefined : () => seguirParaMarcar(true)}
+        aoContinuarEmOutro={() => seguirParaMarcar(true)}
         referencia={alvos.escrever}
       />
     ),
@@ -287,9 +306,9 @@ export function RegistroEmPassos({
   };
 
   // No retorno, as marcações vêm da escolha: só o texto é da pessoa.
-  const temRascunho =
-    rascunho.texto !== '' ||
-    (!retorno && rascunho.pilares.length + rascunho.emocoes.length > 0);
+  const temRascunho = retorno
+    ? rascunho.texto !== ''
+    : foiComecado({ rascunho, continuacaoDe });
 
   return (
     <View ref={fluxo} style={estilos.fluxo}>

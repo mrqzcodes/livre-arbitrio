@@ -187,3 +187,38 @@ describe('percentuaisExibidos', () => {
     expect(percentuaisExibidos(null)).toBeNull();
   });
 });
+
+// Issue #301: com todos em 100, soma / pesos chegava a 100.00000000000001.
+describe.each([100, 0])('dias seguidos com peso %i', (pesoFinal) => {
+  const registros = Array.from({ length: 60 }, (_ignorado, idade) =>
+    registroDaBateria(
+      new Date(Date.parse(HOJE) - idade * 86_400_000)
+        .toISOString()
+        .slice(0, 10),
+      pesoFinal,
+      'trabalho',
+    ),
+  );
+  const duracoes = registros.map((_ignorado, idade) => idade + 1);
+
+  it.each([
+    [
+      'principal',
+      (lista: RegistroDaBateria[]) => bateriaPrincipal(lista, HOJE),
+    ],
+    [
+      'do pilar',
+      (lista: RegistroDaBateria[]) => bateriaDoPilar(lista, 'trabalho', HOJE),
+    ],
+  ])('bateria %s, de 1 a 60 dias', (_nome, calcular) => {
+    for (const duracao of duracoes) {
+      const leve = calcular(registros.slice(0, duracao));
+      expect(leve).toBeGreaterThanOrEqual(0);
+      expect(leve).toBeLessThanOrEqual(100);
+      expect(percentuaisExibidos(leve)).toEqual({
+        leve: pesoFinal,
+        pesado: 100 - pesoFinal,
+      });
+    }
+  });
+});

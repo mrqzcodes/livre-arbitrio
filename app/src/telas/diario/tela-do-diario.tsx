@@ -31,6 +31,7 @@ import {
   type FonteDeRegistros,
 } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
+import { useAbertura } from '../../ui/abertura';
 import { abasDoDiario, guardarAba, type Aba } from '../../ui/areas';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular } from '../../ui/layout';
@@ -48,7 +49,6 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { CalendarioDoDiario } from '../calendario/calendario-do-diario';
-import { useAberturaDoDiario } from './abertura';
 import { agruparPorDia, type ItemDaLinha } from './agrupar';
 import {
   AvisoDeApagado,
@@ -212,7 +212,7 @@ export function TelaDoDiario({
   // O topo e os registros entram juntos: um pedido que chegasse depois
   // empurraria a lista.
   const pronto = leitura.estado !== 'carregando' && pedido !== undefined;
-  const abrindo = useAberturaDoDiario(pronto);
+  const abrindo = useAbertura('diario', pronto);
   const comAviso = useAvisoDeApagado() !== null;
   useEffect(() => guardarAba(origem), [origem]);
 

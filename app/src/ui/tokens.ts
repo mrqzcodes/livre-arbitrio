@@ -406,6 +406,8 @@ export const duracao = {
   intervaloDaSequencia: 60,
   // Números que contam e barras que andam.
   valor: 1100,
+  // Texto que muda junto com esses números (só opacidade).
+  textoQueMuda: 200,
   // Nível das baterias.
   nivel: 1400,
   // Marca de cada dia do Calendário, que se abre depois da troca de vista: a

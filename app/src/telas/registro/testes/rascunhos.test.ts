@@ -43,7 +43,7 @@ describe('Novo registro começado', () => {
     ['com emoção marcada', { emocoes: [{ emocao: 'calma' }] }, null],
     ['com "É uma escolha"', { escolha: true }, null],
     ['ligado a outro registro', {}, 'registro-a'],
-  ])('%s, conta', (_, mudanca, continuacaoDe) => {
+  ])('%s, conta', (_caso, mudanca, continuacaoDe) => {
     guardarRascunho(chaveDoNovoRegistro, {
       ...comTexto(''),
       rascunho: { ...rascunhoVazio, ...mudanca },

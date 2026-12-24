@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
 import {
   SEM_VALOR,
   type BateriaPrincipal,
 } from '../../dados/bateria-principal';
 import { Bateria, type TipoDeBateria } from '../../ui/bateria';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import { ritmo, useMovimentoReduzido } from '../../ui/movimento';
+import {
+  ritmo,
+  useMovimentoReduzido,
+  useNumeroQueConta,
+} from '../../ui/movimento';
 import {
   curva,
   deslocamento,
@@ -121,13 +123,7 @@ function Numero({
   enchimento: SharedValue<number>;
 }) {
   const estilos = useEstilos();
-  const [visivel, definirVisivel] = useState(doZero ? 0 : nivel);
-  useAnimatedReaction(
-    () => Math.round(nivel * enchimento.value),
-    (atual, anterior) => {
-      if (atual !== anterior) scheduleOnRN(definirVisivel, atual);
-    },
-  );
+  const visivel = useNumeroQueConta(enchimento, doZero ? 0 : nivel, nivel);
   return <Text style={estilos.numero}>{comPorcento(visivel)}</Text>;
 }
 

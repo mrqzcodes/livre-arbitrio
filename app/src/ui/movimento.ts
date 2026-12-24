@@ -1,14 +1,17 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, Pressable } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
   interpolateColor,
   ReduceMotion,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { curva, deslocamento, duracao } from './tokens';
 
 // Base do movimento (RD-02). Quem anima usa `useAnimatedStyle` com `ritmo`; nada
@@ -88,6 +91,23 @@ export function useProgresso(
     desenhado.current = true;
   }, [progresso, ligado, duracaoEmMs, curvaDeBezier, reduzido]);
   return progresso;
+}
+
+// Inteiro escrito de um valor que anda: o número conta junto com o desenho que lê
+// o mesmo valor. `escala` leva o valor à unidade escrita.
+export function useNumeroQueConta(
+  valor: SharedValue<number>,
+  inicial: number,
+  escala = 1,
+): number {
+  const [visivel, definirVisivel] = useState(inicial);
+  useAnimatedReaction(
+    () => Math.round(escala * valor.value),
+    (atual, anterior) => {
+      if (atual !== anterior) scheduleOnRN(definirVisivel, atual);
+    },
+  );
+  return visivel;
 }
 
 // Cor entre duas, para useAnimatedStyle. Nas pontas devolve a cor como veio:

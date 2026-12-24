@@ -40,14 +40,14 @@ export const rotuloDoPeriodoAtual: Record<PeriodoDaEvolucao, string> = {
 export const rotuloLeve = (percentual: number) => `Leve ${percentual}%`;
 export const rotuloPesado = (percentual: number) => `Pesado ${percentual}%`;
 
-export function destaque(
-  periodo: PeriodoDaEvolucao,
-  percentualLeve: number,
-): string {
-  return periodo === 'semana'
-    ? `${percentualLeve}% Leve nesta semana`
-    : `${percentualLeve}% Leve neste mês`;
-}
+// O percentual conta e o resto da frase entra com fade: ficam separados.
+export const percentual = (numero: number) => `${numero}%`;
+export const complementoDoDestaque: Record<PeriodoDaEvolucao, string> = {
+  semana: 'Leve nesta semana',
+  mes: 'Leve neste mês',
+};
+export const destaque = (periodo: PeriodoDaEvolucao, percentualLeve: number) =>
+  `${percentual(percentualLeve)} ${complementoDoDestaque[periodo]}`;
 
 export function diferenca(periodo: PeriodoDaEvolucao, pontos: number): string {
   const anterior =

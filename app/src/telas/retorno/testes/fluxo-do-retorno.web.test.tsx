@@ -515,7 +515,7 @@ describe('voltar com a gravação pendente e o alerta de falha', () => {
 });
 
 describe('o retorno guardado fica ligado à escolha (critério 1)', () => {
-  it('a escolha vira com_retorno, o registro aberto liga os dois e a linha do tempo mostra o retorno', async () => {
+  it('a escolha vira com_retorno, o registro aberto liga os dois e a Lista mostra o retorno', async () => {
     await montar();
     await irParaRevisar();
     await tocar(botaoPorNome('Guardar para sempre'));

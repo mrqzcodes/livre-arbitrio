@@ -15,7 +15,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAvisarQuandoTiverConteudo } from './esperar-conteudo';
 import { ritmo, useMovimentoReduzido } from './movimento';
-import { curva, deslocamento, duracao } from './tokens';
+import { curva, deslocamento, duracao, espaco } from './tokens';
 
 const estilos = StyleSheet.create({
   // `clip` na web: o foco numa cena ainda fora do lugar não rola o palco.
@@ -24,6 +24,9 @@ const estilos = StyleSheet.create({
   },
   cheio: { flex: 1 },
   noFluxo: { flexGrow: 1 },
+  // Folga para o anel de foco da primeira e da última linha: o palco corta o que
+  // passa dele.
+  comFolga: { paddingVertical: espaco.p8 },
   saindo: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
 });
 
@@ -106,7 +109,11 @@ function Camada({
       aria-hidden={saindo}
       // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
       {...({ inert: saindo } as object)}
-      style={[!noFluxo && estilos.cheio, saindo && estilos.saindo, estilo]}
+      style={[
+        noFluxo ? estilos.comFolga : estilos.cheio,
+        saindo && estilos.saindo,
+        estilo,
+      ]}
     >
       {cena.desenhar()}
     </Animated.View>

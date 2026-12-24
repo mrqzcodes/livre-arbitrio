@@ -2,7 +2,7 @@
 // QA-03: medições com 5.000 registros fictícios, em Chromium real e com a CSP
 // de produção (usa o servidor-de-producao.mjs, que lê o vercel.json).
 // Mede: importar o arquivo, abrir Meu diário, calcular as baterias, rolar a
-// linha do tempo e exportar. Só tempos e contagens saem; nada do conteúdo.
+// Lista e exportar. Só tempos e contagens saem; nada do conteúdo.
 // Não reprova por lentidão: só falha se o roteiro não cumprir os passos
 // (registros não entraram, lista não rolou com troca de conteúdo, etc.).
 // Fora do CI normal: roda no workflow medicao-5000.yml ou à mão (na raiz):

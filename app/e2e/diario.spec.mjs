@@ -20,6 +20,7 @@ import {
   guardarRegistro,
   importarFicticios,
   preencherRegistro,
+  segurarALeitura,
 } from './passos.mjs';
 
 test.use({ ...fusoDosTestes, viewport: { width: 390, height: 844 } });
@@ -346,6 +347,44 @@ test('as setas do teclado trocam Lista e Calendário, com o foco na escolhida', 
   await expect(pagina.getByTestId('pagina-do-calendario')).toHaveCount(0);
 });
 
+test('o anel de foco aparece inteiro no primeiro registro e na seta do mês', async ({
+  page: pagina,
+  context: contexto,
+}) => {
+  await fixarDataEHora(contexto, instante);
+  await entrarPeloComecar(pagina);
+  await importarFicticios(pagina);
+  for (const [rota, nome, alvo] of [
+    [lista, 'Lista', registroNaLista(pagina)],
+    [
+      calendario,
+      'Calendário',
+      pagina.getByRole('button', { name: 'Mês anterior' }),
+    ],
+  ]) {
+    await pagina.goto(rota);
+    await expect(alvo).toBeVisible();
+    await vista(pagina, nome).focus();
+    await pagina.keyboard.press('Tab');
+    await expect(alvo).toBeFocused();
+    await expect(alvo).toHaveCSS('outline-style', 'solid');
+    const folga = await alvo.evaluate((elemento) => {
+      const estilo = getComputedStyle(elemento);
+      const palco = document.querySelector(
+        '[data-testid="vista"]',
+      ).parentElement;
+      return (
+        elemento.getBoundingClientRect().top -
+        Number.parseFloat(estilo.outlineOffset) -
+        Number.parseFloat(estilo.outlineWidth) -
+        palco.getBoundingClientRect().top
+      );
+    });
+    // O palco do deslize corta o que passa dele.
+    expect(folga, rota).toBeGreaterThanOrEqual(0);
+  }
+});
+
 for (const [largura, altura] of [
   [320, 700],
   [390, 844],
@@ -368,9 +407,17 @@ for (const [largura, altura] of [
       });
       await entrarPeloComecar(pagina);
       await importarFicticios(pagina);
+      // O pedido depende das marcas: com a leitura delas atrasada, quem não
+      // esperasse por ele mostraria a lista antes e a empurraria depois.
+      const soltar = await segurarALeitura(pagina, 'pedido_retorno');
 
       for (const rota of [calendario, lista]) {
         await pagina.goto(rota);
+        await expect(
+          pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
+        ).toBeVisible();
+        await pagina.waitForTimeout(700);
+        await soltar();
         await expect(baterias(pagina).leve).toHaveAccessibleName(/^Leve \d+%$/);
         await expect(pergunta(pagina)).toBeVisible();
         // A apresentação inteira cabe aqui: 1,4 s de nível e folga.
@@ -402,6 +449,121 @@ for (const [largura, altura] of [
       await pagina.mouse.wheel(0, -2000);
       await expect(noTitulo).toHaveCSS('opacity', '0');
     });
+  });
+
+// D-03: "Voltar" e "Apagar registro" devolvem a lista à mesma posição.
+for (const [largura, altura] of [
+  [390, 844],
+  [1280, 800],
+])
+  test(`${largura} px: ao voltar de um registro e ao apagá-lo, a lista está onde estava, sem salto`, async ({
+    page: pagina,
+    context: contexto,
+  }) => {
+    await pagina.setViewportSize({ width: largura, height: altura });
+    await fixarDataEHora(contexto, instante);
+    await entrarPeloComecar(pagina);
+    await importarFicticios(pagina);
+    await pagina.goto(lista);
+    await expect(registroNaLista(pagina)).toBeVisible();
+    const rolador = pagina.getByTestId('lista-do-diario');
+    // A lista cresce conforme desenha: a pessoa chega lá em mais de uma rolagem.
+    await expect(async () => {
+      await rolador.evaluate((elemento) => {
+        elemento.scrollTop = 6000;
+      });
+      expect(
+        await rolador.evaluate((elemento) => elemento.scrollTop),
+      ).toBeCloseTo(6000, -1);
+    }).toPass({ intervals: [100] });
+    // A posição é guardada no fim da rolagem, e a janela termina de desenhar.
+    await pagina.waitForTimeout(500);
+
+    // Primeira vivência inteira na tela, abaixo do cabeçalho.
+    const naTela = () =>
+      rolador.evaluate((elemento) => {
+        const { top: alto } = elemento.getBoundingClientRect();
+        const link = [
+          ...elemento.querySelectorAll('a[href^="/registro?"]'),
+        ].find(
+          (registro) =>
+            registro.getBoundingClientRect().top > alto + 8 &&
+            registro.ariaLabel.startsWith('Vivência'),
+        );
+        return {
+          endereco: link.getAttribute('href'),
+          y: link.getBoundingClientRect().top,
+          rolagem: elemento.scrollTop,
+        };
+      });
+    // Rolagem da lista em cada quadro pintado com registros, e saltos de layout.
+    const gravar = () =>
+      pagina.evaluate(() => {
+        window.__quadros = [];
+        window.__saltos = 0;
+        const cadaQuadro = () => {
+          const elemento = document.querySelector(
+            '[data-testid="lista-do-diario"]',
+          );
+          if (elemento?.querySelector('a[href^="/registro?"]'))
+            window.__quadros.push(Math.round(elemento.scrollTop));
+          requestAnimationFrame(cadaQuadro);
+        };
+        requestAnimationFrame(cadaQuadro);
+        new PerformanceObserver((saltos) => {
+          for (const salto of saltos.getEntries())
+            if (!salto.hadRecentInput) window.__saltos += salto.value;
+        }).observe({ type: 'layout-shift' });
+      });
+    const conferirPosicao = async (esperada) => {
+      await expect(
+        pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
+      ).toBeVisible();
+      await expect(rolador.getByRole('link').first()).toBeAttached();
+      // As linhas de fora da janela já deram lugar ao espaço vazio.
+      await pagina.waitForTimeout(700);
+      const { quadros, saltos } = await pagina.evaluate(() => ({
+        quadros: [...new Set(window.__quadros)],
+        saltos: window.__saltos,
+      }));
+      expect(quadros, 'nenhum quadro em outra posição').toEqual([esperada]);
+      expect(saltos).toBeLessThan(0.1);
+    };
+
+    const antes = await naTela();
+    const abrir = async () => {
+      await pagina.locator(`a[href="${antes.endereco}"]`).click();
+      await expect(
+        pagina.getByRole('heading', { name: 'Vivência', level: 1 }),
+      ).toBeVisible();
+      await gravar();
+    };
+    await abrir();
+    await pagina.getByRole('button', { name: 'Voltar' }).click();
+    await conferirPosicao(Math.round(antes.rolagem));
+    expect((await naTela()).endereco).toBe(antes.endereco);
+    expect((await naTela()).y).toBeCloseTo(antes.y, 0);
+
+    // Continua podendo rolar, com as linhas da vez na tela.
+    await rolador.hover();
+    await pagina.mouse.wheel(0, -300);
+    await expect
+      .poll(() => rolador.evaluate((elemento) => elemento.scrollTop))
+      .toBeCloseTo(antes.rolagem - 300, 0);
+    await pagina.mouse.wheel(0, 300);
+    await expect
+      .poll(() => rolador.evaluate((elemento) => elemento.scrollTop))
+      .toBeCloseTo(antes.rolagem, 0);
+    await pagina.waitForTimeout(500);
+
+    await abrir();
+    await pagina.getByRole('button', { name: 'Apagar registro' }).click();
+    await expect(
+      pagina.getByRole('heading', { name: 'Apagar este registro?', level: 1 }),
+    ).toBeVisible();
+    await pagina.getByRole('button', { name: 'Apagar registro' }).click();
+    await conferirPosicao(Math.round(antes.rolagem));
+    await expect(pagina.locator(`a[href="${antes.endereco}"]`)).toHaveCount(0);
   });
 
 test('guardar pela folha: a onda espera a pessoa voltar ao diário', async ({

@@ -29,21 +29,22 @@ export async function entrarPeloComecar(pagina) {
 // Segura a leitura dos registros, em toda página aberta daqui em diante, até a
 // função devolvida soltá-la: uma transação de escrita fica aberta na tabela
 // `registro`, e a leitura da faixa espera por ela. A leitura das boas-vindas
-// (tabela `preferencia`) não espera.
-export async function segurarALeitura(pagina) {
-  await pagina.addInitScript(() => {
+// (tabela `preferencia`) não espera. Outra tabela: `pedido_retorno`, das marcas
+// de que o pedido de retorno depende.
+export async function segurarALeitura(pagina, tabelaPresa = 'registro') {
+  await pagina.addInitScript((nomeDaTabela) => {
     window.__soltar = false;
     const abrir = indexedDB.open('livre-arbitrio');
     abrir.onsuccess = () => {
       const tabela = abrir.result
-        .transaction('registro', 'readwrite')
-        .objectStore('registro');
+        .transaction(nomeDaTabela, 'readwrite')
+        .objectStore(nomeDaTabela);
       const manter = () => {
         if (!window.__soltar) tabela.get('inexistente').onsuccess = manter;
       };
       manter();
     };
-  });
+  }, tabelaPresa);
   return () =>
     pagina.evaluate(() => {
       window.__soltar = true;

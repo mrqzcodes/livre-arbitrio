@@ -273,7 +273,7 @@ describe('onde as baterias do cabeçalho aparecem', () => {
         },
       );
 
-      // Evolução é área própria (N2): sem as abas nem o cartão do diário.
+      // Evolução é área própria (N2): sem as baterias do topo nem a troca de vista.
       it('Evolução no computador: Leve e Pesado uma vez só, na faixa do cabeçalho', async () => {
         const { raiz, desmontar } = await montar(
           'Evolução',

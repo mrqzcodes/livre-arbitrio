@@ -2,12 +2,14 @@ import { useRouter, type Href } from 'expo-router';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import {
+  Dimensions,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -68,10 +70,9 @@ import { useRegistrosDoDiario } from './use-registros-do-diario';
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     tela: { flex: 1 },
-    conteudo: { flexGrow: 1, paddingBottom: espaco.p24 },
+    conteudo: { flexGrow: 1, paddingBottom: espaco.p16 },
     troca: {
       paddingTop: espaco.p16,
-      paddingBottom: espaco.p8,
       paddingHorizontal: espaco.p16,
     },
     vazia: {
@@ -90,6 +91,16 @@ const listaVazia =
   'Os registros aparecem aqui, do mais recente para o mais antigo.';
 // Nome da troca de vista no protótipo do redesenho.
 const nomeDaTroca = 'Ver registros por';
+
+const LINHAS_DE_INICIO = 12;
+const { registro: medidas } = diario;
+// Nenhuma linha é mais baixa: uma de texto, uma de apoio e os respiros.
+const alturaMinimaDaLinha =
+  medidas.respiroDeCima +
+  medidas.semAnotacao +
+  espaco.p4 +
+  medidas.apoio +
+  medidas.respiroDeBaixo;
 
 type Vista = Aba['chave'];
 const opcoes = abasDoDiario.map(({ chave, nome }) => ({
@@ -326,16 +337,36 @@ export function TelaDoDiario({
   );
 
   const lista = useRef<FlatList<ItemDaLinha>>(null);
-  const restaurada = useRef(false);
+  // Posição a reencontrar, se a pessoa volta de um registro. A lista só tem a
+  // altura das linhas já desenhadas: por isso nasce com as que levam até lá.
+  const [alvo] = useState(() =>
+    vista === 'lista' ? posicaoDaLista(origem) : 0,
+  );
+  const [alturaDaJanela] = useState(() => Dimensions.get('window').height);
+  const [linhas, definirLinhas] = useState(() =>
+    alvo === 0
+      ? LINHAS_DE_INICIO
+      : Math.ceil((alvo + alturaDaJanela) / alturaMinimaDaLinha),
+  );
+  const restaurada = useRef(alvo === 0);
+  const ultimaPosicao = useRef(0);
   const recolhimento = useSharedValue(0);
   const recolhido = useRef(0);
   const aoRolar = useCallback(
     (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { y: posicao } = evento.nativeEvent.contentOffset;
-      // Só guarda depois de reencontrar a posição: o primeiro desenho, no topo,
-      // não apaga a que estava guardada.
-      if (restaurada.current && vista === 'lista')
-        guardarPosicaoDaLista(origem, posicao);
+      // Ao reencontrar a posição, a lista só desce. Se subiu, foi a pessoa: o app
+      // para de insistir.
+      if (posicao < ultimaPosicao.current) restaurada.current = true;
+      if (restaurada.current) {
+        // Só guarda depois de reencontrar a posição: antes disso, apagaria a que
+        // estava guardada.
+        if (vista === 'lista') guardarPosicaoDaLista(origem, posicao);
+        // A pessoa rolou, e as alturas já são conhecidas: volta a ter só as
+        // linhas perto da janela.
+        if (posicao !== ultimaPosicao.current) definirLinhas(LINHAS_DE_INICIO);
+      }
+      ultimaPosicao.current = posicao;
       const { comeca, percurso } = diario.bateriasNoTitulo;
       const novo = Math.min(1, Math.max(0, (posicao - comeca) / percurso));
       if (novo === recolhido.current) return;
@@ -347,15 +378,22 @@ export function TelaDoDiario({
     },
     [origem, vista, recolhimento, reduzido],
   );
-  // Volta à posição de antes assim que os registros aparecem. Se a lista ficou
-  // menor que a posição (apagou perto do fim), vai ao fim.
-  const aoMudarOTamanho = useCallback(() => {
-    if (restaurada.current || !pronto) return;
-    restaurada.current = true;
-    const alvo = vista === 'lista' ? posicaoDaLista(origem) : 0;
-    if (alvo > 0)
+  const irAoAlvo = useCallback(() => {
+    if (pronto && !restaurada.current)
       lista.current?.scrollToOffset({ offset: alvo, animated: false });
-  }, [origem, vista, pronto]);
+  }, [pronto, alvo]);
+  // Antes de pintar: a pessoa não vê o alto da lista e depois um salto.
+  useLayoutEffect(irAoAlvo, [irAoAlvo]);
+  // A lista cresce conforme desenha: tenta a cada tamanho até caber a posição. Se
+  // já desenhou tudo (apagou perto do fim), a lista acabou antes: fica no fim.
+  const aoMudarOTamanho = useCallback(
+    (_largura: number, altura: number) => {
+      irAoAlvo();
+      if (pronto && (altura >= alvo + alturaDaJanela || linhas >= itens.length))
+        restaurada.current = true;
+    },
+    [irAoAlvo, pronto, alvo, alturaDaJanela, linhas, itens.length],
+  );
 
   return (
     <View style={estilos.tela}>
@@ -386,8 +424,8 @@ export function TelaDoDiario({
             </Text>
           ) : undefined
         }
-        initialNumToRender={12}
-        maxToRenderPerBatch={12}
+        initialNumToRender={linhas}
+        maxToRenderPerBatch={LINHAS_DE_INICIO}
         windowSize={7}
       />
     </View>

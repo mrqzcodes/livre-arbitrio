@@ -24,10 +24,10 @@ async function lerOndas(pagina) {
     const tela = new OffscreenCanvas(bitmap.width, bitmap.height);
     const pincel = tela.getContext('2d', { willReadFrequently: true });
     pincel.drawImage(bitmap, 0, 0);
-    const cor = (x, y) => [
+    const cor = (coluna, linha) => [
       ...pincel.getImageData(
-        Math.round(x * devicePixelRatio),
-        Math.round(y * devicePixelRatio),
+        Math.round(coluna * devicePixelRatio),
+        Math.round(linha * devicePixelRatio),
         1,
         1,
       ).data,

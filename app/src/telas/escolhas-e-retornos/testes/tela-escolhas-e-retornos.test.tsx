@@ -383,7 +383,7 @@ describe('Marcas do pedido mudam com a área aberta', () => {
 // RD-08 (#284): a posição e as linhas são as da Lista do diário (testadas lá);
 // aqui, que a área as usa com a rota dela.
 describe('lista virtualizada', () => {
-  const muitas = Array.from({ length: 300 }, (_, indice) =>
+  const muitas = Array.from({ length: 300 }, (_vazio, indice) =>
     registro({
       id: `escolha-${indice}`,
       tipo: 'escolha',

@@ -119,10 +119,6 @@ describe('Palco', () => {
     expect(camada('atual').boxShadow).not.toBe('');
     expect(camada('saindo').zIndex).not.toBe('1');
     expect(translacao('atual')).toBeGreaterThan(0);
-    await esperarAte(() => translacao('saindo') < 0);
-    // A de trás nunca passa dos 28% nem fica abaixo da metade da opacidade.
-    expect(translacao('saindo')).toBeGreaterThanOrEqual(-28);
-    expect(Number(porId('saindo')!.style.opacity)).toBeGreaterThanOrEqual(0.5);
     await esperarAte(() => porId('saindo') === null);
     expect(porId('atual')?.style.transform).toBe('');
     // Assentada, nada sobra do movimento.
@@ -131,7 +127,8 @@ describe('Palco', () => {
     await montar(palco(cena('mais', 4)));
     expect(porId('atual')?.textContent).toBe('mais');
     expect(camada('saindo').zIndex).toBe('1');
-    expect(translacao('atual')).toBeGreaterThanOrEqual(-28);
+    // A de trás só recua 28%; os quadros são medidos no abre-por-cima.spec.mjs.
+    expect(translacao('atual')).toBeGreaterThan(-28.1);
     expect(translacao('atual')).toBeLessThan(0);
     await esperarAte(() => porId('saindo') === null);
     expect(porId('atual')?.style.transform).toBe('');

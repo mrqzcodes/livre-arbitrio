@@ -85,6 +85,15 @@ describe('focarTituloSeFocoPerdido', () => {
     expect(document.activeElement?.id).toBe('aviso');
   });
 
+  it('com o foco na tela que está saindo, a tela nova recebe o foco no título', () => {
+    document.body.innerHTML =
+      '<main role="main" inert><h1>Mais</h1><a href="/pilares" id="item">Pilares</a></main><main role="main"><h1 id="novo">Pilares</h1></main>';
+    document.getElementById('item')?.focus();
+    focarTituloSeFocoPerdido();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('novo');
+  });
+
   it('com o foco na barra inferior, a área nova recebe o foco no título', () => {
     document.body.innerHTML =
       '<div role="main"></div><div role="navigation" aria-label="Áreas"><a href="/evolucao" id="item">Evolução</a></div>';

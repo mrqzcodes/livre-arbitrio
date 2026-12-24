@@ -742,6 +742,24 @@ describe('continuar em novo registro (ER-04)', () => {
     expect(continuacao).not.toHaveProperty('escolha_id');
   });
 
+  it('a continuação só vale no diário em que o retorno começou, mesmo que ele troque antes de guardá-la', async () => {
+    const lerIdentificador = memoria.lerIdentificadorDoDiario as jest.Mock;
+    lerIdentificador.mockResolvedValue('diario-a');
+    await montar();
+    await irParaRevisarContinuando();
+    await guardar();
+    lerIdentificador.mockResolvedValue('diario-b');
+    await abrirNovoRegistro();
+    await tocar(botaoPorNome('Continuar'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await guardar();
+    expect(memoria.guardarRegistro).toHaveBeenCalledTimes(2);
+    expect(memoria.guardarRegistro).toHaveBeenLastCalledWith(
+      expect.objectContaining({ continuacao_de: idDoRetorno }),
+      'diario-a',
+    );
+  });
+
   it('"Continuar", no limite, segue para "Retorno guardado" e não abre outro registro', async () => {
     await montar();
     await irParaRevisar(noLimite);

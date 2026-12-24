@@ -167,6 +167,35 @@ describe('Escrever', () => {
     expect(continuarEmOutro()).toBeUndefined();
   });
 
+  it('o aviso do limite segue a p. 18: "5.000" em negrito, traço e filetes, que o leitor de tela não recebe', async () => {
+    await montar(<Escrever inicial={'a'.repeat(5000)} />);
+    const aviso = document.querySelector('[role="status"]')!;
+    expect(aviso.textContent).toBe(
+      '5.000 / 5.000 caracteres' +
+        'Os pilares e as emoções já vão marcados no próximo registro.' +
+        'Continuar em novo registro',
+    );
+    const emNegrito = Array.from(aviso.querySelectorAll('*')).filter(
+      (elemento) =>
+        elemento.children.length === 0 &&
+        !elemento.closest('[role="button"]') &&
+        getComputedStyle(elemento).fontWeight === '700',
+    );
+    expect(emNegrito.map((elemento) => elemento.textContent)).toEqual([
+      '5.000',
+    ]);
+    // As duas linhas: filete em cima, ícone, traço e texto.
+    const linhasDoAviso = Array.from(aviso.children).slice(0, 2);
+    for (const linhaDoAviso of linhasDoAviso) {
+      expect(getComputedStyle(linhaDoAviso).borderTopWidth).toBe('1px');
+      const [icone, traco, texto] = Array.from(linhaDoAviso.children);
+      expect(icone!.getAttribute('aria-hidden')).toBe('true');
+      expect(traco!.getAttribute('aria-hidden')).toBe('true');
+      expect(getComputedStyle(traco!).width).toBe('1px');
+      expect(texto!.closest('[aria-hidden]')).toBeNull();
+    }
+  });
+
   it('o anel de foco aparece para quem chega pelo Tab, não para quem toca', async () => {
     await montar(<Escrever />);
     const caixa = () => area().parentElement!;

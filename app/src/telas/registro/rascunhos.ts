@@ -34,18 +34,22 @@ export function guardarRascunho(chave: string, rascunho: RascunhoEmMemoria) {
   rascunhos.set(chave, rascunho);
 }
 
-// A continuação de um retorno não toma o lugar de um Novo registro já começado.
-// Quem escreveu e apagou tudo não tem o que perder: não conta.
+// Novo registro começado: tem texto, marcação, "É uma escolha" ligada ou ligação
+// a outro registro. É quando há o que descartar.
+export const foiComecado = ({
+  rascunho: { texto, pilares, emocoes, escolha },
+  continuacaoDe,
+}: Pick<RascunhoEmMemoria, 'rascunho' | 'continuacaoDe'>) =>
+  texto !== '' ||
+  pilares.length + emocoes.length > 0 ||
+  escolha ||
+  continuacaoDe !== null;
+
+// A continuação, de um registro comum (RG-06) ou de um retorno (ER-04), não toma o
+// lugar de um Novo registro já começado. Um rascunho vazio dá lugar a ela.
 export function haNovoRegistroComecado() {
   const novo = rascunhos.get(chaveDoNovoRegistro);
-  if (!novo) return false;
-  const { texto, pilares, emocoes, escolha } = novo.rascunho;
-  return (
-    texto !== '' ||
-    pilares.length + emocoes.length > 0 ||
-    escolha ||
-    novo.continuacaoDe !== null
-  );
+  return novo !== undefined && foiComecado(novo);
 }
 
 // Descartar, ou registro apagado: o retorno de uma escolha apagada não espera.

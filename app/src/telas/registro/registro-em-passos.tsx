@@ -24,6 +24,7 @@ import { PassoMarcar } from './passo-marcar';
 import {
   apagarRascunhos,
   chaveDoNovoRegistro,
+  foiComecado,
   guardarRascunho,
   haNovoRegistroComecado,
   lerRascunho,
@@ -301,9 +302,9 @@ export function RegistroEmPassos({
   };
 
   // No retorno, as marcações vêm da escolha: só o texto é da pessoa.
-  const temRascunho =
-    rascunho.texto !== '' ||
-    (!retorno && rascunho.pilares.length + rascunho.emocoes.length > 0);
+  const temRascunho = retorno
+    ? rascunho.texto !== ''
+    : foiComecado({ rascunho, continuacaoDe });
 
   return (
     <View ref={fluxo} style={estilos.fluxo}>

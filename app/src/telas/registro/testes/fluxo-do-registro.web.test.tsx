@@ -17,8 +17,13 @@ import {
 import { diaLocalDe } from '../../../dados/dia-local';
 import { diaPorExtenso } from '../tela-revisar-registro';
 import { useBateriaPrincipal } from '../../../dados/use-bateria-principal';
-import { FluxoDoRegistro } from '../fluxo-do-registro';
-import { apagarTodosOsRascunhos } from '../rascunhos';
+import { FluxoDoRegistro, rascunhoVazio } from '../fluxo-do-registro';
+import {
+  apagarTodosOsRascunhos,
+  guardarRascunho,
+  haNovoRegistroComecado,
+  lerRascunho,
+} from '../rascunhos';
 import { repositorioEmMemoria } from './repositorio-em-memoria';
 import { ProvedorDeTema } from '../../../ui/tema';
 
@@ -768,6 +773,59 @@ describe('Continuar em novo registro (RG-06)', () => {
     expect(await repo.listarRegistros()).toHaveLength(1);
     await reabrir();
     expect(document.querySelector('textarea')!.value).toBe('Outro relato.');
+  });
+
+  it('um rascunho vazio, de quem escreveu e apagou enquanto o anterior era gravado, dá lugar à continuação', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    let liberar!: () => void;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (novoRegistro: unknown) => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return original(novoRegistro);
+      },
+    );
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await reabrir();
+    await escrever('x');
+    await escrever('');
+    expect(lerRascunho('novo')).toMatchObject({
+      rascunho: { texto: '' },
+      continuacaoDe: null,
+    });
+    await act(async () => liberar());
+    const [primeiro] = await repo.listarRegistros();
+    expect(lerRascunho('novo')?.continuacaoDe).toBe(primeiro!.registro.id);
+    await reabrir();
+    await tocar(botaoPorNome('Continuar'));
+    conferirMarcados();
+  });
+
+  it.each([
+    [
+      'continua outro registro, sem texto nem marcações',
+      { rascunho: rascunhoVazio, continuacaoDe: 'registro-a' },
+    ],
+    [
+      'só tem "É uma escolha" ligada',
+      { rascunho: { ...rascunhoVazio, escolha: true }, continuacaoDe: null },
+    ],
+  ])('"Descartar" aparece no rascunho que %s', async (_caso, emMemoria) => {
+    guardarRascunho('novo', { ...emMemoria, diarioEsperado: async () => null });
+    expect(haNovoRegistroComecado()).toBe(true);
+    await montar();
+    await tocar(botaoPorNome('Descartar'));
+    expect(haNovoRegistroComecado()).toBe(false);
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+    await reabrir();
+    expect(botaoPorNome('Descartar')).toBeUndefined();
   });
 
   it('a pessoa pode mudar o que veio marcado', async () => {

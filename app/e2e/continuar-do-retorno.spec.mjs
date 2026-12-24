@@ -12,6 +12,9 @@ import {
 const textoDaEscolha = 'Decidi caminhar todo dia.';
 const textoDoRetorno = 'r'.repeat(5000);
 const textoDaContinuacao = 'Segue o mesmo assunto.';
+// O que não pode sair da memória. Só letras ASCII minúsculas, sem espaço: numa
+// URL, espaço e acento mudam de forma, e a busca passaria mesmo com vazamento.
+const marcas = ['caminhar', 'rrrrrrrrrr', 'assunto', 'lazer', 'calma'];
 
 const botao = (pagina, nome) =>
   pagina.getByRole('button', { name: nome, exact: true });
@@ -61,6 +64,7 @@ test.describe('no celular', () => {
     page: pagina,
     context: contexto,
   }) => {
+    test.slow();
     await encherORetorno(pagina, contexto);
     await expect(pagina.getByRole('status')).toContainText(
       '5.000 / 5.000 caracteres',
@@ -126,9 +130,26 @@ test.describe('no celular', () => {
     page: pagina,
     context: contexto,
   }) => {
-    const noConsole = [];
-    pagina.on('console', (mensagem) => noConsole.push(mensagem.text()));
+    test.slow();
+    // Tudo o que passou pelo endereço e pelo console, do começo ao fim.
+    const passou = [];
+    pagina.on('console', (mensagem) => passou.push(mensagem.text()));
+    pagina.on('framenavigated', (quadro) => passou.push(quadro.url()));
+    const guardarOQueEstaAberto = async () =>
+      passou.push(
+        await pagina.evaluate(() =>
+          JSON.stringify([
+            location.href,
+            document.title,
+            history.state,
+            { ...localStorage },
+            { ...sessionStorage },
+            document.cookie,
+          ]),
+        ),
+      );
     await encherORetorno(pagina, contexto);
+    await guardarOQueEstaAberto();
     await guardarORetornoContinuando(pagina);
     await anotacao(pagina).fill(textoDaContinuacao);
 
@@ -140,7 +161,13 @@ test.describe('no celular', () => {
     await expect(pagina).toHaveURL(/\/novo-registro$/);
     await expect(anotacao(pagina)).toHaveValue(textoDaContinuacao);
 
-    const foraDaMemoria = await pagina.evaluate(async () => {
+    await guardarOQueEstaAberto();
+    const tudoOQuePassou = passou.join('\n').toLowerCase();
+    // Controle: os endereços do caminho foram vistos.
+    expect(tudoOQuePassou).toContain('/registro/retorno?id=');
+    for (const marca of marcas) expect(tudoOQuePassou).not.toContain(marca);
+
+    const noBanco = await pagina.evaluate(async () => {
       const pedido = (requisicao) =>
         new Promise((resolver, recusar) => {
           requisicao.onsuccess = () => resolver(requisicao.result);
@@ -153,31 +180,11 @@ test.describe('no celular', () => {
           banco.transaction(tabela).objectStore(tabela).getAll(),
         );
       banco.close();
-      return {
-        aberto: JSON.stringify([
-          location.href,
-          document.title,
-          history.state,
-          { ...localStorage },
-          { ...sessionStorage },
-          document.cookie,
-        ]),
-        banco: JSON.stringify(tabelas),
-      };
+      return JSON.stringify(tabelas);
     });
     // Controle: o retorno já guardado está no banco; a continuação, não.
-    expect(foraDaMemoria.banco).toContain(textoDoRetorno);
-    expect(foraDaMemoria.banco).not.toContain(textoDaContinuacao);
-    for (const texto of [
-      textoDaEscolha,
-      textoDoRetorno.slice(0, 50),
-      textoDaContinuacao,
-      'lazer',
-      'calma',
-    ]) {
-      expect(foraDaMemoria.aberto).not.toContain(texto);
-      expect(noConsole.join('\n')).not.toContain(texto);
-    }
+    expect(noBanco).toContain(textoDoRetorno);
+    expect(noBanco).not.toContain(textoDaContinuacao);
   });
 });
 

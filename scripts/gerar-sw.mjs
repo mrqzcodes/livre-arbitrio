@@ -2,16 +2,25 @@
 // O service worker guarda só os arquivos estáticos do build, para o app abrir
 // sem internet depois da primeira visita. Só responde por caminhos da lista
 // gerada aqui: nada dinâmico entra no cache.
-// Atualização: o worker novo espera (sem skipWaiting) e assume na próxima
-// abertura do app; ao ativar, apaga os caches de versões antigas.
+// Atualização (F0-09c): o worker novo assume assim que termina de instalar
+// (skipWaiting) e passa a controlar as abas abertas (clients.claim), sem
+// recarregar nenhuma. A recarga que descobre a publicação ainda mostra a versão
+// antiga; a nova entra na abertura ou recarga depois que ela foi baixada. Isso
+// vale também sobre o worker anterior à F0-09c.
+// Aba aberta segue com o código antigo até recarregar e pede arquivos que a
+// publicação nova já não tem; por isso o cache anterior fica, e só é apagado
+// numa abertura sem nenhuma janela do app aberta. A aba da primeira visita,
+// ainda sem worker, precisa do clients.claim() para chegar a esse cache.
 //
 // Correção urgente de um sw.js com defeito (o navegador pode servir o worker
 // antigo até a próxima abertura). Publique um sw.js de emergência, sempre com
 // Cache-Control: no-cache, numa destas duas formas:
-// 1. skipWaiting() no install + clients.claim() no activate: o worker novo
-//    assume já;
-// 2. no activate, apagar os caches la-* (caches.keys + caches.delete) e chamar
-//    self.registration.unregister(): o app volta a funcionar só pela rede.
+// 1. o sw.js corrigido, que assume sozinho as abas abertas (skipWaiting e
+//    clients.claim). A aba aberta segue com o código antigo até recarregar,
+//    mesmo numa correção urgente;
+// 2. skipWaiting() no install e, no activate, apagar os caches la-*
+//    (caches.keys + caches.delete) e chamar self.registration.unregister(): o
+//    app volta a funcionar só pela rede.
 // NUNCA use o cabeçalho Clear-Site-Data: "storage": ele apaga o IndexedDB, ou
 // seja, o diário da pessoa. Também não há aviso de "versão nova" na interface.
 // Uso: node scripts/gerar-sw.mjs
@@ -99,50 +108,65 @@ const GUARDADOS = new Set(ARQUIVOS);
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) =>
-        Promise.all(
-          ARQUIVOS.map((caminho) => {
-            const pedir = (modo) => fetch(new Request(caminho, { cache: modo }));
-            const serve = (resposta) => resposta.ok && !resposta.redirected;
-            // As fontes são immutable no vercel.json: a que a página acabou de
-            // baixar serve, sem baixar de novo. Se a cópia do navegador não
-            // serve (um erro guardado por até um ano), pede de novo à rede.
-            const resposta = /^\\/fontes\\//.test(caminho)
-              ? pedir('default').then((daCopia) =>
-                  serve(daCopia) ? daCopia : pedir('reload'),
-                )
-              : pedir('reload');
-            return resposta.then((recebida) => {
-              if (!serve(recebida)) throw new Error('falha');
-              return cache.put(caminho, recebida);
-            });
+    // O cache pode já existir (mesmo conteúdo com sw.js novo, ou volta a uma
+    // versão anterior): uma falha só apaga o que esta instalação criou.
+    caches.has(CACHE).then((jaExistia) =>
+      caches
+        .open(CACHE)
+        .then((cache) =>
+          Promise.all(
+            ARQUIVOS.map((caminho) => {
+              const pedir = (modo) => fetch(new Request(caminho, { cache: modo }));
+              const serve = (resposta) => resposta.ok && !resposta.redirected;
+              // As fontes são immutable no vercel.json: a que a página acabou de
+              // baixar serve, sem baixar de novo. Se a cópia do navegador não
+              // serve (um erro guardado por até um ano), pede de novo à rede.
+              const resposta = /^\\/fontes\\//.test(caminho)
+                ? pedir('default').then((daCopia) =>
+                    serve(daCopia) ? daCopia : pedir('reload'),
+                  )
+                : pedir('reload');
+              return resposta.then((recebida) => {
+                if (!serve(recebida)) throw new Error('falha');
+                return cache.put(caminho, recebida);
+              });
+            }),
+          ),
+        )
+        .then(() => self.skipWaiting())
+        .catch((erro) =>
+          // Nenhum cache novo fica pela metade.
+          (jaExistia ? Promise.resolve() : caches.delete(CACHE)).then(() => {
+            throw erro;
           }),
         ),
-      )
-      .catch((erro) =>
-        // Nenhum cache fica pela metade.
-        caches.delete(CACHE).then(() => {
-          throw erro;
-        }),
-      ),
+    ),
   );
 });
 
 self.addEventListener('activate', (evento) => {
-  evento.waitUntil(
-    caches
-      .keys()
-      .then((nomes) =>
+  evento.waitUntil(self.clients.claim());
+});
+
+// Só sem nenhuma janela aberta é certo que ninguém mais usa uma versão anterior.
+// Apaga só os caches criados antes deste: um mais novo está sendo instalado.
+// shortcut: quem só recarrega a mesma aba acumula um cache por publicação até a
+// próxima abertura; se pesar, a página precisa informar a versão que roda.
+function limparAntigos() {
+  return self.clients
+    .matchAll({ type: 'window', includeUncontrolled: true })
+    .then((janelas) => {
+      if (janelas.length > 0) return undefined;
+      return caches.keys().then((nomes) =>
         Promise.all(
           nomes
-            .filter((nome) => nome.startsWith(PREFIXO) && nome !== CACHE)
+            .slice(0, Math.max(nomes.indexOf(CACHE), 0))
+            .filter((nome) => nome.startsWith(PREFIXO))
             .map((nome) => caches.delete(nome)),
         ),
-      ),
-  );
-});
+      );
+    });
+}
 
 function caminhoDe(url) {
   const caminho = url.pathname;
@@ -159,6 +183,7 @@ self.addEventListener('fetch', (evento) => {
   const caminho = caminhoDe(url);
   if (caminho.split('/')[1] === 'api') return;
   const doCache = (chave) => caches.open(CACHE).then((cache) => cache.match(chave));
+  if (pedido.mode === 'navigate') evento.waitUntil(limparAntigos());
   if (GUARDADOS.has(caminho)) {
     evento.respondWith(
       doCache(caminho).then((achado) => achado || fetch(pedido)),
@@ -169,6 +194,12 @@ self.addEventListener('fetch', (evento) => {
       fetch(pedido).catch(() =>
         doCache('/').then((achado) => achado || Response.error()),
       ),
+    );
+  } else if (/^\\/(_expo|assets)\\//.test(caminho)) {
+    // Arquivo com hash de uma versão anterior, pedido por uma aba aberta antes
+    // da troca: está no cache antigo e já não existe no servidor.
+    evento.respondWith(
+      caches.match(caminho).then((achado) => achado || fetch(pedido)),
     );
   }
 });

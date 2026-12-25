@@ -140,7 +140,7 @@ for (const [largura, altura] of [
         );
         return {
           endereco: cartao.getAttribute('href'),
-          y: Math.round(cartao.getBoundingClientRect().top),
+          topoNaTela: Math.round(cartao.getBoundingClientRect().top),
           rolagem: Math.round(elemento.scrollTop),
         };
       }, seletorDoCartao);
@@ -199,6 +199,77 @@ for (const [largura, altura] of [
     await expect(pagina.locator(`a[href="${antes.endereco}"]`)).toHaveCount(0);
     await expect(pagina.getByRole('status')).toContainText(/apagad/);
   });
+
+test('Tab passa do que estava desenhado ao abrir, sem pular cartão nem perder o foco, e Shift+Tab refaz o caminho', async ({
+  page: pagina,
+  context: contexto,
+}) => {
+  test.setTimeout(90_000);
+  await abrirArea(pagina, contexto, {
+    largura: 390,
+    altura: 844,
+    tema: 'light',
+    quantidade: 200,
+  });
+  const cartoes = pagina.locator(seletorDoCartao);
+  const quantosAPercorrer = (await cartoes.count()) * 3;
+  // O cartão com o foco. Nulo no "Responder", que fica fora do link.
+  const cartaoFocado = () =>
+    pagina.evaluate((seletor) => {
+      const cartao = document.activeElement.closest(seletor);
+      if (!cartao) return null;
+      const lista = document.querySelector('[data-testid="lista-de-escolhas"]');
+      const caixaDaLista = lista.getBoundingClientRect();
+      const caixaDoCartao = cartao.getBoundingClientRect();
+      const item = cartao.closest('[role="listitem"]');
+      return {
+        endereco: cartao.getAttribute('href'),
+        lugar: Number(item.getAttribute('aria-posinset')),
+        total: Number(item.getAttribute('aria-setsize')),
+        inteiroNaTela:
+          caixaDoCartao.top >= caixaDaLista.top - 1 &&
+          caixaDoCartao.bottom <= caixaDaLista.bottom + 1,
+      };
+    }, seletorDoCartao);
+  const percorrer = async (tecla) => {
+    const vistos = [await cartaoFocado()];
+    // Entre dois cartões há no máximo um "Responder".
+    for (
+      let toque = 0;
+      vistos.length < quantosAPercorrer && toque < quantosAPercorrer * 2;
+      toque += 1
+    ) {
+      await pagina.keyboard.press(tecla);
+      // Como quem segura a tecla: cerca de 30 toques por segundo.
+      await pagina.waitForTimeout(33);
+      const cartao = await cartaoFocado();
+      if (cartao) vistos.push(cartao);
+    }
+    return vistos;
+  };
+
+  await cartoes.first().focus();
+  const naIda = await percorrer('Tab');
+  expect(naIda).toHaveLength(quantosAPercorrer);
+  for (const [indice, cartao] of naIda.entries()) {
+    expect(cartao.inteiroNaTela, `cartão ${indice}`).toBe(true);
+    if (indice === 0) continue;
+    const anterior = naIda[indice - 1];
+    // O retorno fica no mesmo item da escolha; depois da última, outra seção.
+    const lugaresPossiveis =
+      anterior.lugar === anterior.total
+        ? [anterior.lugar, 1]
+        : [anterior.lugar, anterior.lugar + 1];
+    expect(lugaresPossiveis, `cartão ${indice}`).toContain(cartao.lugar);
+    expect(cartao.endereco).not.toBe(anterior.endereco);
+  }
+  const naVolta = await percorrer('Shift+Tab');
+  expect(naVolta.map(({ endereco }) => endereco)).toEqual(
+    naIda.map(({ endereco }) => endereco).reverse(),
+  );
+  for (const [indice, { inteiroNaTela }] of naVolta.entries())
+    expect(inteiroNaTela, `volta, cartão ${indice}`).toBe(true);
+});
 
 for (const tema of ['light', 'dark'])
   for (const largura of [320, 390, 1280])

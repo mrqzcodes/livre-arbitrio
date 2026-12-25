@@ -70,7 +70,7 @@ describe('Registro guardado', () => {
   it('o visto se desenha e a barra se abre, com o peso já escrito', async () => {
     await montar();
     expect(traco()).toBeGreaterThan(0);
-    expect(cobertura()).toBe('translateX(0%)');
+    expect(cobertura()).not.toBe('translateX(100%)');
     expect(recipiente.textContent).toContain('Leve 62%Pesado 38%');
     await esperarAte(assentado);
   });

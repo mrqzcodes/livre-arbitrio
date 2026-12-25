@@ -74,6 +74,17 @@ const esperarAte = async (pronto: () => boolean) => {
     });
   expect(pronto()).toBe(true);
 };
+// O que esteve na tela, mudança a mudança: numa máquina lenta, um movimento curto
+// pode acabar antes de o teste olhar.
+const gravarMudancas = <Lido,>(ler: () => Lido) => {
+  const lidos: Lido[] = [];
+  new MutationObserver(() => lidos.push(ler())).observe(recipiente, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+  });
+  return lidos;
+};
 const medidas = () =>
   Array.from(
     porId('baterias-do-topo')!.querySelectorAll<HTMLElement>('[role="img"]'),
@@ -149,18 +160,33 @@ describe('entre Lista e Calendário', () => {
   it('a vista antiga sai inerte, o topo fica e as marcas se abrem uma a uma', async () => {
     await montar('lista');
     const topo = porId('baterias-do-topo');
+    const momentos = gravarMudancas(() => ({
+      inerte: porId('vista-saindo')?.hasAttribute('inert'),
+      oculta: porId('vista-saindo')?.getAttribute('aria-hidden'),
+      marcas: marcas(),
+    }));
     await montar('calendario');
-    expect(porId('vista-saindo')?.hasAttribute('inert')).toBe(true);
-    expect(porId('vista-saindo')?.getAttribute('aria-hidden')).toBe('true');
     expect(porId('vista')?.contains(porId('pagina-do-calendario')!)).toBe(true);
     expect(porId('baterias-do-topo')).toBe(topo);
-    expect(marcas()).toEqual(Array(9).fill('scaleX(0)'));
-    // Em sequência: em algum momento há marca aberta e marca ainda fechada.
     await esperarAte(
-      () => marcas()[0] !== 'scaleX(0)' && marcas()[8] === 'scaleX(0)',
+      () =>
+        !porId('vista-saindo') &&
+        marcas().every((marca) => marca === 'scaleX(1)'),
     );
-    await esperarAte(() => marcas().every((marca) => marca === 'scaleX(1)'));
-    expect(porId('vista-saindo')).toBeUndefined();
+    const comAntiga = momentos.filter(({ inerte }) => inerte !== undefined);
+    expect(comAntiga.length).toBeGreaterThan(0);
+    expect(
+      comAntiga.every(({ inerte, oculta }) => inerte && oculta === 'true'),
+    ).toBe(true);
+    // Todas fechadas e, em sequência, a primeira aberta com a última ainda fechada.
+    const momentoDasMarcas = momentos.map((momento) => momento.marcas);
+    expect(momentoDasMarcas).toContainEqual(Array(9).fill('scaleX(0)'));
+    expect(
+      momentoDasMarcas.some(
+        ([primeira, ...outras]) =>
+          primeira !== 'scaleX(0)' && outras[7] === 'scaleX(0)',
+      ),
+    ).toBe(true);
   });
 
   it('com "reduzir movimento", troca na hora e com as marcas abertas', async () => {
@@ -188,16 +214,19 @@ describe('ao escolher um dia no Calendário', () => {
   // Antes da primeira escolha os registros já nascem no lugar, sem a camada.
   const opacidade = () => Number(porId('registros-do-dia')?.style.opacity ?? 1);
 
+  const menorOpacidadeAoEscolher = async (numero: number) => {
+    const opacidadesGravadas = gravarMudancas(opacidade);
+    await escolher(numero);
+    await esperarAte(() => opacidade() === 1);
+    return Math.min(...opacidadesGravadas);
+  };
+
   it('os registros dele aparecem aos poucos, e só então', async () => {
     await montar('calendario');
     expect(opacidade()).toBe(1);
-    await escolher(18);
-    expect(opacidade()).toBeLessThan(1);
-    await esperarAte(() => opacidade() === 1);
+    expect(await menorOpacidadeAoEscolher(18)).toBeLessThan(1);
     // De novo a cada dia escolhido, e não só no primeiro.
-    await escolher(17);
-    expect(opacidade()).toBeLessThan(1);
-    await esperarAte(() => opacidade() === 1);
+    expect(await menorOpacidadeAoEscolher(17)).toBeLessThan(1);
   });
 
   it('com "reduzir movimento", aparecem na hora', async () => {

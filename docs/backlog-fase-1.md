@@ -407,7 +407,7 @@ Semana e Mês, "Só escolhas" (com os retornos), "62% Leve nesta semana" com a d
 
 Pronto quando:
 - [ ] As estatísticas passam de duas colunas para uma com a fonte ampliada.
-- [ ] O estado sem período anterior segue D-08.
+- [ ] O estado sem período anterior segue D-08. **Substituído em parte em 24/12/2026 (tech lead): sem a barra tracejada; ver a RD-05.**
 
 ### Escolhas e retornos
 
@@ -660,9 +660,9 @@ Pronto quando:
 - [ ] As baterias abrem a tela e encolhem para o cabeçalho conforme a rolagem.
 - [ ] O pedido de retorno ocupa uma linha com a pergunta, o trecho e Responder.
 - [ ] A lista mostra o texto em serifa e o filete com o peso. **O dia na margem foi substituído em 24/12/2026 (Eli) pelo título por dia, abaixo.**
-- [ ] Cada dia tem um título acima dos registros, como nas decisões de 11/12 (#30): "Hoje, 20 de novembro", "Ontem, 19 de novembro", "18 de novembro" ou, em outro ano, "18 de novembro de 2025". O dia e o dia da semana saem da margem. Decisão do Eli de 24/12/2026.
-- [ ] Na Lista, o retorno mostra a ligação com a escolha, como pede a ER-02: "Retorno da escolha de 22 de novembro" (texto do D-04), com o ano quando for outro. Decisão do Eli de 24/12/2026.
-- [ ] O registro 100% de um lado mostra "100% Leve" ou "100% Pesado" junto das partes e emoções, para a cor do filete não ser a única pista visível; os demais ficam como estão. Decisão do Eli de 24/12/2026.
+- [ ] Cada dia tem um título acima dos registros, como nas decisões de 11/12 (#30): "Hoje, 20 de novembro", "Ontem, 19 de novembro", "18 de novembro" ou, em outro ano, "18 de novembro de 2025". O dia e o dia da semana saem da margem. Decisão do Eli de 24/12/2026. O título usa o componente do Calendário, sem a linha embaixo (tech lead, 24/12/2026).
+- [ ] Na Lista, o retorno mostra a ligação com a escolha, como pede a ER-02: "Retorno da escolha de 22 de novembro" (texto do D-04), com o ano quando for outro. Decisão do Eli de 24/12/2026. Também no dia do Calendário, acima da anotação (tech lead, 24/12/2026).
+- [ ] O registro 100% de um lado mostra "100% Leve" ou "100% Pesado" junto das partes e emoções, para a cor do filete não ser a única pista visível; os demais ficam como estão. Decisão do Eli de 24/12/2026. Também no dia do Calendário (tech lead, 24/12/2026).
 - [ ] A anotação na Lista é cortada em 2 linhas, como no protótipo aprovado. Substitui as 3 linhas da #30. Decisão do tech lead de 23/12/2026.
 - [ ] O nome do registro na Lista e no dia do Calendário termina com "Leve X%, Pesado Y%", o formato que o Calendário já usa para o dia. Decisão do tech lead de 23/12/2026.
 - [ ] Apagar um registro não move a onda: ela se move ao abrir o diário e ao guardar, como diz a V5. Decisão do tech lead de 23/12/2026.
@@ -686,11 +686,11 @@ Pedido do Eli em 18/12/2026.
 
 Pronto quando:
 - [ ] Ao trocar Semana, Mês ou Só escolhas, os percentuais e as contagens vão do valor antigo ao novo, e a divisa da barra anda para o verde ou para o vermelho, juntos, como na tabela de movimento do LEIAME.
-- [ ] Na primeira abertura, a barra e os percentuais partem do meio.
+- [ ] Na primeira abertura, a barra e os percentuais partem do meio. **Desde 24/12/2026 (tech lead): a cada entrada na Evolução, e as contagens partem de 0.**
 - [ ] Sem mudança de valor, nada se move.
 - [ ] Os textos que mudam entram como na tabela de movimento do LEIAME.
 - [ ] O leitor de tela lê só o valor final.
-- [ ] Período sem registros mostra o texto de hoje, sem barra.
+- [ ] Período sem registros mostra o texto de hoje, sem barra. Vale também para o período anterior, sem a barra tracejada do D-08 (tech lead, 24/12/2026). As demais decisões dessa data sobre a Evolução estão no `desenhos/redesenho/LEIAME.md`.
 - [ ] "Relacionamento" não quebra no meio a 320 px.
 - [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
@@ -735,7 +735,7 @@ Pronto quando:
 P1 e as telas restantes do protótipo.
 
 Pronto quando:
-- [ ] Pilares: interruptor no lugar do cadeado; ligado, mostra Leve e Pesado na linha. Continua desligado por padrão.
+- [ ] Pilares: interruptor no lugar do cadeado; ligado, mostra Leve e Pesado na linha. Continua desligado por padrão. Só o interruptor alterna; ver `desenhos/redesenho/LEIAME.md` (tech lead, 24/12/2026).
 - [ ] Escolhas e retornos: escolha e retorno ligados por uma linha, com as seções e os textos de hoje.
 - [ ] Modo vitrine: as duas baterias cabem inteiras a 320 px.
 - [ ] A onda se move por cerca de 5 s ao abrir o Modo vitrine, depois para.
@@ -743,7 +743,7 @@ Pronto quando:
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.
 - [ ] `npm run check` e e2e verdes; a CSP continua conferida por `scripts/verificar-dist.mjs`.
-- [ ] Escolhas e retornos só desenha o que está perto da tela, como a Linha do tempo. Com 5.000 registros, hoje são 31.586 elementos na página. Acrescentado em 18/12/2026, correções da auditoria autorizadas pelo Eli.
+- [ ] Escolhas e retornos só desenha o que está perto da tela, como a Linha do tempo. Com 5.000 registros, hoje são 31.586 elementos na página. Acrescentado em 18/12/2026, correções da auditoria autorizadas pelo Eli. Com uma lista só (tech lead, 24/12/2026); ver `desenhos/D-04/LEIAME.md`.
 
 #### RD-09 · Computador: lista e registro lado a lado
 **Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-04 (#280) · **Issue:** #285

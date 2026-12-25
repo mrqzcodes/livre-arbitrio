@@ -91,7 +91,10 @@ for (const { largura, rota } of casos) {
     const soltar = await segurarALeitura(pagina);
 
     await pagina.goto(rota);
-    const controle = pagina.getByRole('main').locator('a, button').first();
+    const controle = pagina
+      .getByRole('main')
+      .locator('a, button, [role="switch"]')
+      .first();
     const faixa = pagina.getByRole('img', { name: /^Leve \d+%/ });
 
     try {

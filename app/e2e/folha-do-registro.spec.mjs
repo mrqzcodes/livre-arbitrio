@@ -314,6 +314,25 @@ test.describe('com "reduzir movimento"', () => {
     await botao(pagina, 'Voltar').click();
     conferir(await gravar(pagina, 10));
     await botao(pagina, 'Fechar').click();
-    expect(conferir(await gravar(pagina, 10)).folha).toBeNull();
+    const fechada = conferir(await gravar(pagina, 10));
+    expect(fechada.folha).toBeNull();
+    // A tela e a barra voltam ao lugar: nada do que as escondia fica nelas.
+    expect(fechada.transformDeTras).toBe(false);
+    expect(fechada.opacidadeDeTras).toBe(1);
+    expect(fechada.barra.transform).toBe('none');
+  });
+
+  test('no computador, a tela também volta ao tamanho e à cor dela ao fechar', async ({
+    page: pagina,
+  }) => {
+    await pagina.setViewportSize({ width: 1280, height: 800 });
+    await preparar(pagina);
+    await botao(pagina, 'Novo registro').click();
+    await gravar(pagina, 10);
+    await botao(pagina, 'Fechar').click();
+    const fechada = (await gravar(pagina, 10)).at(-1);
+    expect(fechada.folha).toBeNull();
+    expect(fechada.transformDeTras).toBe(false);
+    expect(fechada.opacidadeDeTras).toBe(1);
   });
 });

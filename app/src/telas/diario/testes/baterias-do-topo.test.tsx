@@ -33,10 +33,14 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
 }));
 
 const doTopo = () => chamadas.filter((chamada) => chamada.tamanho === 'topo');
+// Cada bateria é desenhada de novo a cada número que conta: vale a última de cada.
 const ultimas = () =>
-  doTopo()
-    .slice(-2)
-    .map((chamada) => [chamada.tipo, chamada.emMovimento]);
+  ['leve', 'pesado'].map((tipo) => [
+    tipo,
+    doTopo()
+      .filter((chamada) => chamada.tipo === tipo)
+      .at(-1)?.emMovimento,
+  ]);
 const movendo = [
   ['leve', true],
   ['pesado', true],

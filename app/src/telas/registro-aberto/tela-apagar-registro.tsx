@@ -8,6 +8,7 @@ import { MensagemDeErro } from '../../ui/mensagem-de-erro';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { espaco } from '../../ui/tokens';
 import { definirAvisoDeApagado } from '../diario/aviso-de-apagado';
+import { avisarRegistroApagado } from '../diario/volta-ao-diario';
 import { apagarRascunhos, desligarContinuacao } from '../registro/rascunhos';
 import { ResumoDoRegistro, Texto, TituloDaPagina } from './blocos';
 import {
@@ -93,8 +94,10 @@ export function TelaApagarRegistro({
     // O retorno que a pessoa começou a responder sai com a escolha.
     apagarRascunhos([id, ...apagados]);
     desligarContinuacao([id, ...apagados]);
-    if (apagados.length > 0)
+    if (apagados.length > 0) {
       definirAvisoDeApagado(textoDoApagado(tipo, apagados.length));
+      avisarRegistroApagado(apagados);
+    }
     // Se o registro de onde a pessoa veio também foi apagado, a lista de
     // origem não faz mais sentido: vai a Meu diário.
     const destino = via && apagados.includes(via) ? origemPadrao : origem;

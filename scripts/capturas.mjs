@@ -14,12 +14,17 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
-import { aguardar, bateriaComValor } from '../app/e2e/apoio-acessibilidade.mjs';
+import {
+  aguardar,
+  bateriaComValor,
+  registroNaLista,
+} from '../app/e2e/apoio-acessibilidade.mjs';
 import {
   entrarPeloComecar,
   fixarDataEHora,
   fusoDosTestes,
   guardarRegistro,
+  guardarSemVoltar,
   preencherRegistro,
   rolarEscolhasAte,
 } from '../app/e2e/passos.mjs';
@@ -129,6 +134,14 @@ async function abrirRegistroSemEscolha(pagina) {
     pagina.getByRole('button', { name: 'Apagar registro' }),
   ).toBeVisible();
 }
+
+const registroDaCaptura = {
+  texto: 'Conversei com calma sobre as contas.',
+  pilar: 'Lazer',
+  parte: 'Descanso',
+  emocao: 'Calma',
+  prazo: '7 dias',
+};
 
 const telas = [
   { nome: 'boas-vindas', estados: ['vazio'] }, // tratada à parte: antes de entrar
@@ -290,6 +303,22 @@ const telas = [
       ).toBeVisible();
       await expect(pagina.getByText('Pesado 0%').last()).toBeVisible();
       await pagina.mouse.move(0, 0); // senão Estudos sai com a borda de hover
+    },
+  },
+  // Por último: cada uma guarda um registro.
+  {
+    nome: 'registro-guardado',
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
+      await guardarSemVoltar(pagina, registroDaCaptura);
+    },
+  },
+  {
+    nome: 'meu-diario-depois-de-guardar',
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
+      await guardarRegistro(pagina, registroDaCaptura);
+      await expect(registroNaLista(pagina)).toBeVisible();
     },
   },
 ];

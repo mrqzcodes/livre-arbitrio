@@ -7,6 +7,7 @@ import {
   andaNaCurva,
   curvas,
   gravarQuadros,
+  medirBaterias,
   pausarORelogio,
   quadro,
   seguemACurva,
@@ -33,8 +34,9 @@ const pergunta = (pagina) =>
   pagina.getByRole('heading', { name: /^Como foi sua escolha de / });
 
 // O diário na tela, em cada quadro. Progresso de 0 (começo) a 1 (no lugar).
-const medir = (pagina) =>
-  pagina.evaluate(() => {
+const medir = async (pagina) => ({
+  baterias: await medirBaterias(pagina),
+  ...(await pagina.evaluate(() => {
     const todos = (nome) => [
       ...document.querySelectorAll(`[data-testid="${nome}"]`),
     ];
@@ -50,20 +52,9 @@ const medir = (pagina) =>
           }
         : null;
     };
-    const medidas = [
-      ...(todos('baterias-do-topo')[0]?.querySelectorAll('[role="img"]') ?? []),
-    ];
     const [indicador] = todos('indicador-do-trilho');
     const [doDia] = todos('registros-do-dia');
     return {
-      baterias: medidas.map((medida) => {
-        const enchimento = medida.querySelector('[data-testid="enchimento"]');
-        return {
-          lido: medida.getAttribute('aria-label'),
-          contado: Number.parseInt(medida.textContent, 10),
-          descida: matriz(enchimento).f / enchimento.offsetHeight,
-        };
-      }),
       registros: todos('registro-que-sobe').map((registro) => ({
         opacidade: Number(getComputedStyle(registro).opacity),
         descida: matriz(registro).f,
@@ -81,7 +72,8 @@ const medir = (pagina) =>
         (onda) => getComputedStyle(onda).animationPlayState,
       ),
     };
-  });
+  })),
+});
 
 // Carrega o diário com o relógio parado e avança até os registros existirem.
 async function abrirQuadroAQuadro(pagina, rota = lista) {
@@ -116,11 +108,11 @@ test.describe('movimento', () => {
     const fim = quadros.at(-1);
 
     // Baterias: o nível na curva da tabela, e o número junto com ele.
-    fim.baterias.forEach(({ contado: valor, lido, descida }, qual) => {
-      expect(lido).toMatch(new RegExp(` ${valor}%$`));
-      expect(descida).toBeCloseTo(0, 3);
-      const cheio = ({ baterias: doQuadro }) =>
-        1 - doQuadro[qual].descida / (valor / 100);
+    fim.baterias.forEach(({ escrito, lido, nivel }, qual) => {
+      expect(lido).toMatch(new RegExp(` ${escrito}$`));
+      const valor = Number.parseInt(escrito, 10);
+      expect(nivel).toBeCloseTo(valor, 1);
+      const cheio = ({ baterias: doQuadro }) => doQuadro[qual].nivel / valor;
       expect(cheio(quadros[0])).toBeLessThan(0.01);
       expect(
         // A curva começa tão devagar que o último quadro parado não diz quando
@@ -141,7 +133,10 @@ test.describe('movimento', () => {
       ).toBe(true);
       for (const doQuadro of quadros) {
         expect(
-          Math.abs(doQuadro.baterias[qual].contado - valor * cheio(doQuadro)),
+          Math.abs(
+            Number.parseInt(doQuadro.baterias[qual].escrito, 10) -
+              doQuadro.baterias[qual].nivel,
+          ),
           'o número acompanha o nível',
         ).toBeLessThanOrEqual(3);
         // O leitor de tela nunca recebe a contagem.
@@ -298,10 +293,13 @@ test.describe('com "reduzir movimento"', () => {
     const aoAbrir = await gravarQuadros(pagina, () => medir(pagina), 20);
     const nomes = aoAbrir[0].baterias.map(({ lido }) => lido);
     for (const { baterias: doQuadro, registros } of aoAbrir) {
-      expect(doQuadro.map(({ contado, lido }) => [lido, contado])).toEqual(
-        nomes.map((nome) => [nome, Number.parseInt(nome.split(' ')[1], 10)]),
-      );
-      expect(doQuadro.map(({ descida }) => descida)).toEqual([0, 0]);
+      doQuadro.forEach(({ escrito, lido, nivel }, qual) => {
+        expect([lido, escrito]).toEqual([
+          nomes[qual],
+          nomes[qual].split(' ')[1],
+        ]);
+        expect(nivel).toBeCloseTo(Number.parseInt(escrito, 10), 1);
+      });
       for (const { opacidade, transform } of registros)
         expect([opacidade, transform]).toEqual([1, 'none']);
     }

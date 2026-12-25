@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { observarDiarioApagado } from '../../dados/aviso-entre-abas';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
+import { esquecerAVolta } from '../diario/volta-ao-diario';
 import { apagarTodosOsRascunhos } from '../registro/rascunhos';
 import { definirAvisoDeDiarioApagado, lerFase } from './estado';
 
@@ -49,6 +50,7 @@ export function mostrarDiarioApagadoEmOutraAba(
 ) {
   apagamentosVistos += 1;
   apagarTodosOsRascunhos();
+  esquecerAVolta();
   if (lerFase() !== 'mostrar') definirAvisoDeDiarioApagado();
   void adotarIdentificadorAtual(repositorio);
 }

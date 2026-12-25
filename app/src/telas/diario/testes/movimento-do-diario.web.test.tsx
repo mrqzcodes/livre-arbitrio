@@ -131,8 +131,10 @@ describe('ao abrir o diário', () => {
     await montar();
     expect(vistas()).toEqual(['62%Leve', '38%Pesado']);
     expect(opacidades()).toEqual([1, 1, 1, 1, 1, 1, 1]);
-    expect(porId('enchimento')!.style.transform).toMatch(
-      /^(|translateY\(0%\))$/,
+    // O líquido parado no nível, sem nada que o desloque.
+    expect(porId('enchimento')).toBeUndefined();
+    expect(todos('liquido').map((liquido) => liquido.style.height)).toEqual(
+      expect.arrayContaining(['62%', '38%']),
     );
   });
 });

@@ -23,17 +23,19 @@ const naPagina = (pagina, texto) =>
     texto,
   );
 
-// Em outra aba, abre pela lista o registro que tem o texto e o apaga.
+// Em outra aba, apaga o registro que tem o texto na lista. Vai direto à confirmação
+// dele: no computador, a coluna ao lado pode mostrar outro registro, ligado a ele.
 async function apagarEmOutraAba(contexto, texto) {
   const outraAba = await contexto.newPage();
   await outraAba.goto('/meu-diario');
-  await outraAba.getByRole('link', { name: new RegExp(texto) }).click();
-  const apagar = outraAba.getByRole('button', {
-    name: /^Apagar (registro|escolha)$/,
-  });
-  await apagar.click();
-  await expect(botao(outraAba, 'Cancelar')).toBeVisible();
-  await apagar.click();
+  const endereco = await outraAba
+    .getByTestId('lista-do-diario')
+    .getByRole('link', { name: new RegExp(texto) })
+    .getAttribute('href');
+  await outraAba.goto(endereco.replace('/registro?', '/registro/apagar?'));
+  await outraAba
+    .getByRole('button', { name: /^Apagar (registro|escolha)$/ })
+    .click();
   await expect(outraAba.getByRole('status')).toContainText(/apagad[oa]s?\.$/);
   await outraAba.close();
 }

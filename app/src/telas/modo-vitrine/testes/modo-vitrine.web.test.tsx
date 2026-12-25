@@ -84,6 +84,13 @@ function simularTelaCheia() {
   return { pedir, sair };
 }
 
+// Como no navegador: a tela cheia muda e o aviso sobe do documento para a janela.
+const mudarATelaCheia = (mudar: () => void) =>
+  act(async () => {
+    mudar();
+    document.dispatchEvent(new Event('fullscreenchange', { bubbles: true }));
+  });
+
 function limparTelaCheia() {
   delete (document as { exitFullscreen?: unknown }).exitFullscreen;
   delete (document.documentElement as { requestFullscreen?: unknown })
@@ -104,7 +111,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => react.unmount());
   raiz.remove();
-  limparTelaCheia();
+  await mudarATelaCheia(limparTelaCheia);
 });
 
 describe('modo vitrine', () => {
@@ -248,6 +255,36 @@ describe('modo vitrine', () => {
     await teclar('Escape');
     expect(mockVoltar).toHaveBeenCalledTimes(2);
   });
+
+  // O navegador demora a sair da tela cheia: o aviso pode chegar depois da volta.
+  it.each(['na mesma tela', 'numa tela nova'])(
+    'o fim da tela cheia que a saída desfez, com a pessoa de volta %s, não sai',
+    async (volta) => {
+      simularTelaCheia();
+      const sairNaHora = document.exitFullscreen;
+      let terminarASaida = () => {};
+      document.exitFullscreen = () =>
+        new Promise((terminou) => {
+          terminarASaida = () => terminou(sairNaHora());
+        });
+      await act(async () => pedirTelaCheia());
+      await montar();
+      mockCaminho = '/mais';
+      await montar();
+      if (volta === 'numa tela nova') {
+        await act(async () => react.unmount());
+        react = createRoot(raiz);
+      }
+      mockCaminho = '/modo-vitrine';
+      await montar();
+      await mudarATelaCheia(() => terminarASaida());
+      expect(mockVoltar).not.toHaveBeenCalled();
+      // Só aquele aviso: o próximo fim da tela cheia é da pessoa, e sai.
+      await mudarATelaCheia(pedirTelaCheia);
+      await mudarATelaCheia(() => void sairNaHora());
+      expect(mockVoltar).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('sem histórico, sair leva a /meu-diario', async () => {
     mockPodeVoltar = false;

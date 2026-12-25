@@ -1,8 +1,14 @@
-import { desfazerTelaCheia, pedirTelaCheia } from '../tela-cheia';
+import {
+  desfazerTelaCheia,
+  esperandoASaidaPedida,
+  pedirTelaCheia,
+} from '../tela-cheia';
 
 afterEach(() => {
   delete (document.documentElement as { requestFullscreen?: unknown })
     .requestFullscreen;
+  delete (document as { fullscreenElement?: unknown }).fullscreenElement;
+  delete (document as { exitFullscreen?: unknown }).exitFullscreen;
 });
 
 describe('pedirTelaCheia', () => {
@@ -35,5 +41,42 @@ describe('pedirTelaCheia', () => {
   it('sem a API, nada acontece', () => {
     expect(() => pedirTelaCheia()).not.toThrow();
     expect(() => desfazerTelaCheia()).not.toThrow();
+  });
+});
+
+describe('desfazerTelaCheia', () => {
+  beforeEach(() => {
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => document.documentElement,
+    });
+  });
+
+  // Reaberta logo depois de sair: os avisos da saída e da entrada chegam juntos.
+  it('o aviso que chega com a tela cheia já de volta também encerra a espera', () => {
+    document.exitFullscreen = async () => {};
+    desfazerTelaCheia();
+    expect(esperandoASaidaPedida()).toBe(true);
+    document.dispatchEvent(new Event('fullscreenchange', { bubbles: true }));
+    expect(esperandoASaidaPedida()).toBe(false);
+  });
+
+  it('saída recusada pelo navegador: não fica à espera do aviso', async () => {
+    document.exitFullscreen = () => Promise.reject(new Error('recusada'));
+    desfazerTelaCheia();
+    expect(esperandoASaidaPedida()).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(esperandoASaidaPedida()).toBe(false);
+  });
+
+  it('saída que lança de forma síncrona é engolida, e não fica à espera do aviso', () => {
+    const sair = jest.fn(() => {
+      throw new Error('proibida');
+    });
+    document.exitFullscreen = sair;
+    expect(() => desfazerTelaCheia()).not.toThrow();
+    expect(sair).toHaveBeenCalledTimes(1);
+    expect(esperandoASaidaPedida()).toBe(false);
   });
 });

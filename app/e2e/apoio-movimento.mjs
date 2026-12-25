@@ -1,6 +1,8 @@
 // Medida do movimento com o relógio simulado do Playwright: o teste avança um
 // quadro de cada vez e confere se as amostras seguem a curva e a duração. As
 // curvas são as de src/ui/tokens.ts (o arquivo é .mjs e não importa o TS).
+import { expect } from './apoio.mjs';
+
 export const curvas = {
   folha: [0.32, 0.72, 0, 1],
   saida: [0.22, 1, 0.36, 1],
@@ -99,4 +101,14 @@ export async function gravarQuadros(pagina, medir, vezes) {
 export async function pausarORelogio(pagina) {
   const agora = await pagina.evaluate(() => Date.now());
   await pagina.clock.pauseAt(agora + 1000);
+}
+
+// Com o relógio parado, o app só anda quando o teste o anda, e uma navegação ou uma
+// tecla pode chegar à tela depois do comando: avança `passo` ms de cada vez até
+// `conferir` passar.
+export async function andarAte(pagina, conferir, passo = quadro) {
+  await expect(async () => {
+    await pagina.clock.runFor(passo);
+    await conferir();
+  }).toPass({ intervals: [20], timeout: 5000 });
 }

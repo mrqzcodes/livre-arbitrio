@@ -157,7 +157,7 @@ const marcas = () =>
     .map((marca) => marca.style.transform);
 
 describe('entre Lista e Calendário', () => {
-  it('a vista antiga sai inerte, o topo fica e as marcas se abrem uma a uma', async () => {
+  it('a vista antiga sai inerte, o topo fica e as marcas se abrem', async () => {
     await montar('lista');
     const topo = porId('baterias-do-topo');
     const momentos = gravarMudancas(() => ({
@@ -178,15 +178,10 @@ describe('entre Lista e Calendário', () => {
     expect(
       comAntiga.every(({ inerte, oculta }) => inerte && oculta === 'true'),
     ).toBe(true);
-    // Todas fechadas e, em sequência, a primeira aberta com a última ainda fechada.
-    const momentoDasMarcas = momentos.map((momento) => momento.marcas);
-    expect(momentoDasMarcas).toContainEqual(Array(9).fill('scaleX(0)'));
-    expect(
-      momentoDasMarcas.some(
-        ([primeira, ...outras]) =>
-          primeira !== 'scaleX(0)' && outras[7] === 'scaleX(0)',
-      ),
-    ).toBe(true);
+    // Nascem fechadas. A sequência é medida no navegador, com o relógio simulado.
+    expect(momentos.map((momento) => momento.marcas)).toContainEqual(
+      Array(9).fill('scaleX(0)'),
+    );
   });
 
   it('com "reduzir movimento", troca na hora e com as marcas abertas', async () => {

@@ -54,11 +54,11 @@ test('lista sem sw.js nem .map, e a versão muda com o conteúdo', () => {
   assert.notEqual(listaDoDist(dist).versao, antes.versao);
 });
 
-test('sw.js gerado não cita /api/ nem URL externa e não toma abas nem toca no IndexedDB', () => {
+test('sw.js gerado não cita /api/ nem URL externa e não toca no IndexedDB', () => {
   const sw = gerar(criarDist());
   assert.ok(!sw.includes('/api/'));
   assert.ok(!/https?:\/\//.test(sw));
-  assert.ok(!/clients\.claim|indexedDB|Clear-Site-Data/.test(sw));
+  assert.ok(!/indexedDB|Clear-Site-Data/.test(sw));
 });
 
 // Roda o sw.js num sandbox com cache falso e confere o comportamento.
@@ -75,6 +75,7 @@ function rodar(sw, origem = 'https://app.test') {
       };
     },
     keys: async () => [...caches.keys()],
+    has: async (nome) => caches.has(nome),
     match: async (chave) =>
       [...caches.values()].find((cache) => cache.has(chave))?.get(chave),
     delete: async (nome) => caches.delete(nome),
@@ -86,7 +87,14 @@ function rodar(sw, origem = 'https://app.test') {
   const contexto = {
     self: {
       skipWaiting: async () => trocas.push('skipWaiting'),
-      clients: { matchAll: async () => janelas },
+      clients: {
+        // Como no navegador: sem includeUncontrolled, a janela sem worker some.
+        matchAll: async (opcoes) =>
+          janelas.filter(
+            (janela) => opcoes?.includeUncontrolled || !janela.semWorker,
+          ),
+        claim: async () => trocas.push('claim'),
+      },
       location: { origin: origem },
       addEventListener: (tipo, ouvinte) => (ouvintes[tipo] = ouvinte),
     },
@@ -185,10 +193,14 @@ async function comVersaoAnterior() {
 
 // O `disparar` devolve o que o ouvinte passou por último a waitUntil ou
 // respondWith; aqui interessa só o waitUntil da limpeza.
-async function abrirJanela(ambiente) {
+async function abrirJanela(ambiente, rota = '/') {
   let limpeza;
   await ambiente.disparar('fetch', {
-    request: { url: 'https://app.test/', method: 'GET', mode: 'navigate' },
+    request: {
+      url: `https://app.test${rota}`,
+      method: 'GET',
+      mode: 'navigate',
+    },
     waitUntil: (promessa) => (limpeza = promessa),
     respondWith: () => {},
   });
@@ -229,6 +241,67 @@ test('abertura sem janela apaga só os caches do app anteriores a este', async (
   assert.ok(ambiente.caches.has('la-instalando'));
   assert.ok(ambiente.caches.has('outro'));
   assert.equal(ambiente.caches.size, 3);
+});
+
+test('ao ativar, passa a controlar as abas abertas', async () => {
+  const ambiente = rodar(gerar(criarDist()));
+  await ambiente.disparar('activate');
+  assert.deepEqual(ambiente.trocas, ['claim']);
+});
+
+test('instalação que falha não apaga o cache de mesmo nome que já existia', async () => {
+  const ambiente = rodar(gerar(criarDist()));
+  await ambiente.disparar('install');
+  const [nome] = ambiente.caches.keys();
+  ambiente.contexto.fetch = async () => ({ ok: false });
+  await assert.rejects(ambiente.disparar('install'));
+  assert.equal(ambiente.caches.get(nome)?.size, 4);
+});
+
+test('a aba ainda sem worker também segura o cache anterior', async () => {
+  const ambiente = await comVersaoAnterior();
+  ambiente.janelas.push({ semWorker: true });
+  await abrirJanela(ambiente);
+  assert.ok(ambiente.caches.has('la-anterior'));
+});
+
+test('sem o próprio cache na lista, a limpeza não apaga nada', async () => {
+  const ambiente = await comVersaoAnterior();
+  const [proprio] = [...ambiente.caches.keys()].slice(-1);
+  ambiente.caches.delete(proprio);
+  // Rota fora da lista: a resposta não reabre o cache.
+  await abrirJanela(ambiente, '/rota-nova');
+  assert.deepEqual([...ambiente.caches.keys()], ['la-anterior', 'outro']);
+});
+
+test('só navegação limpa os caches anteriores', async () => {
+  const ambiente = await comVersaoAnterior();
+  let esperou = false;
+  await ambiente.disparar('fetch', {
+    request: {
+      url: 'https://app.test/_expo/static/js/a.js',
+      method: 'GET',
+      mode: 'no-cors',
+    },
+    waitUntil: () => (esperou = true),
+    respondWith: () => {},
+  });
+  assert.equal(esperou, false);
+  assert.ok(ambiente.caches.has('la-anterior'));
+});
+
+test('o arquivo de /assets/ de uma versão anterior vem do cache dela', async () => {
+  const ambiente = await comVersaoAnterior();
+  const anterior = await ambiente.contexto.caches.open('la-anterior');
+  await anterior.put('/assets/velho.png', { corpo: 'imagem velha' });
+  const { resposta } = await responde(ambiente, {
+    request: {
+      url: 'https://app.test/assets/velho.png',
+      method: 'GET',
+      mode: 'no-cors',
+    },
+  });
+  assert.equal(resposta.corpo, 'imagem velha');
 });
 
 const navegar = (url) => ({

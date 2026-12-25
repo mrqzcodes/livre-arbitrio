@@ -19,7 +19,9 @@ import {
   entrarPeloComecar,
   fixarDataEHora,
   fusoDosTestes,
+  guardarRegistro,
   preencherRegistro,
+  rolarEscolhasAte,
 } from '../app/e2e/passos.mjs';
 import { portaEmUso } from './porta-em-uso.mjs';
 
@@ -99,10 +101,9 @@ const vitrineAssentada = (pagina) =>
 const abrirRegistroDeUmaEscolha = async (pagina) => {
   await pagina.goto('/escolhas-e-retornos');
   await aguardar.comRegistros['/escolhas-e-retornos'](pagina);
-  await pagina
-    .getByRole('link', { name: /Retorno em/ })
-    .first()
-    .click();
+  const escolha = pagina.getByRole('link', { name: /Retorno em/ }).first();
+  await rolarEscolhasAte(pagina, escolha);
+  await escolha.click();
   await expect(
     pagina.getByRole('link', { name: 'Responder antes do prazo' }),
   ).toBeVisible();
@@ -264,6 +265,31 @@ const telas = [
       await expect(
         pagina.getByRole('heading', { name: 'Revisar retorno', level: 1 }),
       ).toBeVisible();
+    },
+  },
+  // Um pilar ligado com registros e outro sem. No estado vazio, porque os 200
+  // fictícios cobrem os sete pilares; por último, porque guarda um registro.
+  {
+    nome: 'pilares-ligados',
+    estados: ['vazio'],
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
+      await guardarRegistro(pagina, {
+        texto: 'Caminhei no intervalo.',
+        pilar: 'Relacionamento',
+        parte: 'Família',
+        emocao: 'Calma',
+      });
+      await pagina.goto('/pilares');
+      for (const pilar of ['Relacionamento', 'Estudos'])
+        await pagina
+          .getByRole('switch', { name: `Mostrar baterias de ${pilar}` })
+          .click();
+      await expect(
+        pagina.getByText('Nenhum registro neste pilar.'),
+      ).toBeVisible();
+      await expect(pagina.getByText('Pesado 0%').last()).toBeVisible();
+      await pagina.mouse.move(0, 0); // senão Estudos sai com a borda de hover
     },
   },
 ];

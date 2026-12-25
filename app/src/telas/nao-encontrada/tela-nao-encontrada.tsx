@@ -70,7 +70,8 @@ export function TelaNaoEncontrada() {
               textAlign: 'center',
             }}
           >
-            Este endereço não existe no Livre Arbítrio.
+            {/* Espaço inseparável: o nome do app não quebra entre linhas. */}
+            {'Este endereço não existe no Livre\u00a0Arbítrio.'}
           </Text>
           <Botao
             rotulo="Ir para Meu diário"

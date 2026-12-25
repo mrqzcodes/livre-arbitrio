@@ -80,6 +80,7 @@ export function listaDoDist(dist) {
         // Secundários: a instalação não pode travar por eles (a página 404 e
         // o mapa de rotas do Expo não são necessários para abrir offline).
         caminhoRelativo !== '+not-found.html' &&
+        caminhoRelativo !== '404.html' &&
         basename(caminhoRelativo) !== '.routes.json' &&
         !caminhoRelativo.startsWith(
           '(',

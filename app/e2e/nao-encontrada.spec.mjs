@@ -1,6 +1,5 @@
-// PU-04: endereço que não existe, no build de produção. Quem responde o
-// +not-found.html com 404 é o servidor dos testes; a Vercel só faz isso com um
-// 404.html na raiz do site.
+// PU-04: endereço que não existe, no build de produção. O servidor dos testes
+// responde o 404.html do build com status 404, como a Vercel.
 import { criarAuditor, prepararAxe } from './apoio-acessibilidade.mjs';
 import { expect, test } from './apoio.mjs';
 import { entrarPeloComecar } from './passos.mjs';
@@ -10,8 +9,8 @@ const enderecoErrado = '/endereco-que-nao-existe/outro';
 const titulo = (pagina, nome) =>
   pagina.getByRole('heading', { name: nome, level: 1 });
 
-async function abrirEnderecoErrado(pagina) {
-  const resposta = await pagina.goto(enderecoErrado);
+async function abrirEnderecoErrado(pagina, endereco = enderecoErrado) {
+  const resposta = await pagina.goto(endereco);
   expect(resposta.status()).toBe(404);
   await expect(titulo(pagina, 'Página não encontrada')).toBeFocused();
 }
@@ -37,7 +36,7 @@ test('o botão leva a Meu diário, e o voltar não cai no endereço errado', asy
     (await pagina.locator('body').innerText()).split('\n').filter(Boolean),
   ).toEqual([
     'Página não encontrada',
-    'Este endereço não existe no Livre Arbítrio.',
+    'Este endereço não existe no Livre\u00a0Arbítrio.',
     'Ir para Meu diário',
   ]);
   await expect(pagina.getByRole('navigation')).toHaveCount(0);
@@ -63,6 +62,26 @@ test('na primeira visita, a página aparece e o botão passa pelas boas-vindas',
   await pagina.getByRole('button', { name: 'Começar' }).click();
   await expect(titulo(pagina, 'Meu diário')).toBeVisible();
   await expect(pagina).toHaveURL('/meu-diario');
+});
+
+test('o mapa de rotas do Expo Router está desligado: /_sitemap não existe', async ({
+  page: pagina,
+}) => {
+  await abrirEnderecoErrado(pagina, '/_sitemap');
+});
+
+test('sem internet, depois da primeira visita, a página aparece', async ({
+  page: pagina,
+  context: contexto,
+}) => {
+  await abrirEnderecoErrado(pagina);
+  await pagina.waitForFunction(() =>
+    Boolean(navigator.serviceWorker.controller),
+  );
+  await contexto.setOffline(true);
+  const resposta = await pagina.reload();
+  expect(resposta.fromServiceWorker()).toBe(true);
+  await expect(titulo(pagina, 'Página não encontrada')).toBeFocused();
 });
 
 for (const tema of ['light', 'dark'])

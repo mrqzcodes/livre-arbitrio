@@ -53,11 +53,13 @@ export function erroDeBundle(html) {
 
 // O HTML estático de cada rota precisa trazer o conteúdo da tela: o #root não
 // pode sair vazio (BUG-01).
-// Páginas que, por decisão, saem sem conteúdo estático: 404 padrão do Expo
-// Router (404 próprio fica para outra tarefa), mapa interno do Expo Router e a
+// Páginas que, por decisão, saem sem conteúdo estático: a de endereço que não
+// existe, desenhada só no cliente (PU-04), e a cópia dela que a Vercel serve com
+// status 404 (script build de app/package.json); mapa interno do Expo Router; e a
 // rota do catálogo, que em produção só redireciona (F0-06).
 export const paginasSemConteudoEstatico = [
   '+not-found.html',
+  '404.html',
   '_sitemap.html',
   'catalogo.html',
   // Registro aberto e confirmação de apagar (MD-02): o conteúdo vem do

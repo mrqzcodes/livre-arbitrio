@@ -57,6 +57,8 @@ class Banco extends Dexie {
     super(nome);
     // Migrações: nunca altere uma versão já publicada. Para mudar o esquema,
     // acrescente this.version(N + 1).stores({...}).upgrade(...).
+    // Desde a F0-09c, uma aba com o código antigo e outra com o novo convivem
+    // no mesmo banco: a próxima versão do esquema precisa tratar isso.
     this.version(1).stores({
       registro: 'id, criado_em, dia_local, tipo, escolha_id',
       registro_pilar: '[registro_id+pilar+parte], registro_id, pilar',

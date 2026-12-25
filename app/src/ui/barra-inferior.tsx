@@ -199,9 +199,11 @@ function Marca({ posicao, largura }: { posicao: number; largura: number }) {
 
 // Barra inferior do celular (redesenho, N1): Diário, Evolução, Escolhas e Mais,
 // com Novo registro no meio. Fica parada enquanto o conteúdo troca de área.
-export function BarraInferior() {
+// `caminhoMarcado`: o da área que ela marca, quando não é o da tela de agora.
+export function BarraInferior({ caminhoMarcado }: { caminhoMarcado?: string }) {
   const estilos = useEstilos();
-  const caminho = useCaminhoDaArea();
+  const daArea = useCaminhoDaArea();
+  const caminho = caminhoMarcado ?? daArea;
   const posicao = posicaoNaBarra(caminho);
   const [largura, definirLargura] = useState(0);
   const medir = (evento: LayoutChangeEvent) =>

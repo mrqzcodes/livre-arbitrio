@@ -27,6 +27,11 @@ const estilos = StyleSheet.create({
   },
   cheio: { flex: 1 },
   noFluxo: { flexGrow: 1 },
+  // A cena que cobre o rodapé passa do fim do palco.
+  comRodape: {
+    overflowX: 'clip',
+    overflowY: 'visible',
+  } as unknown as { overflow: 'visible' },
   // Folga para o anel de foco da primeira e da última linha: o palco corta o que
   // passa dele.
   comFolga: { paddingVertical: espaco.p8 },
@@ -49,9 +54,12 @@ export type Cena = {
   // Lugar na ordem (da barra ou dos passos): diz de que lado a cena entra. -1:
   // fora da ordem, troca na hora.
   posicao: number;
-  // Abre por cima da cena da mesma posição (Pilares e Modo vitrine): entra da
-  // direita enquanto a anterior recua, e na volta sai por onde entrou.
-  porCima?: boolean;
+  // Abre por cima da cena da mesma posição (registro, Pilares e Modo vitrine):
+  // entra da direita enquanto a anterior recua, e na volta sai por onde entrou. O
+  // número é a altura na pilha: um registro aberto a partir de outro fica acima.
+  porCima?: number;
+  // Cobre também o que estiver embaixo do palco (a barra inferior).
+  cobreORodape?: boolean;
 };
 
 // Nomes das duas camadas, para os e2e do movimento as acharem.
@@ -73,6 +81,7 @@ function Camada({
   porCima,
   esmaece,
   noFluxo,
+  rodape,
   nomes,
   aoFicarPronta,
   aoSair,
@@ -84,6 +93,7 @@ function Camada({
   andando: boolean;
   esmaece?: Esmaece;
   noFluxo: boolean;
+  rodape: number;
   nomes: NomesDasCamadas;
   aoFicarPronta: () => void;
   aoSair: () => void;
@@ -142,6 +152,8 @@ function Camada({
       style={[
         noFluxo ? estilos.comFolga : estilos.cheio,
         saindo && estilos.saindo,
+        cena.cobreORodape &&
+          rodape > 0 && { [saindo ? 'bottom' : 'marginBottom']: -rodape },
         porCima && estilosPorCima.tela,
         emCima && estilosPorCima.emCima,
         estilo,
@@ -154,23 +166,30 @@ function Camada({
 
 // Troca de cena lado a lado (redesenho, tabela de movimento: troca de área,
 // passos do registro, Lista e Calendário): largura inteira, na ordem das
-// posições. Na mesma posição, a cena `porCima` abre sobre a outra (Pilares e Modo
-// vitrine). As duas ficam montadas durante a troca, e a antiga continua a mesma
-// instância. Com "reduzir movimento", ou sem `desliza`, troca na hora.
+// posições. Na mesma posição, a cena `porCima` abre sobre a outra (registro,
+// Pilares e Modo vitrine). As duas ficam montadas durante a troca, e a antiga
+// continua a mesma instância. Com "reduzir movimento", ou sem `desliza`, troca na
+// hora.
 export function Palco({
   cena,
   nomes,
   desliza = true,
   esmaece,
   noFluxo = false,
+  rodape = 0,
+  aoAssentar,
 }: {
   cena: Cena | null;
   nomes: NomesDasCamadas;
-  desliza?: boolean;
+  desliza?: boolean | 'so-por-cima';
   esmaece?: Esmaece;
   // Dentro de uma página que rola: o palco tem a altura da cena da vez, e não a
   // da tela.
   noFluxo?: boolean;
+  // Altura do que está embaixo do palco agora, para as cenas que o cobrem.
+  rodape?: number;
+  // A cena da vez está no lugar, sem outra na tela.
+  aoAssentar?: () => void;
 }) {
   const reduzido = useMovimentoReduzido();
   const estilosPorCima = useEstilosPorCima();
@@ -190,9 +209,10 @@ export function Palco({
   if (cena && cena.chave !== chaveVista) {
     const antiga = desenhada.current;
     const aoLado = antiga ? cena.posicao - antiga.posicao : 0;
-    const acima = Number(!!cena.porCima) - Number(!!antiga?.porCima);
+    const acima = (cena.porCima ?? 0) - (antiga?.porCima ?? 0);
     const comDeslize =
-      desliza &&
+      desliza !== false &&
+      (desliza === true || aoLado === 0) &&
       !reduzido &&
       antiga !== null &&
       antiga.posicao >= 0 &&
@@ -208,6 +228,10 @@ export function Palco({
   }
   const aoSair = useCallback(() => definirSaida(null), []);
   const aoFicarPronta = useCallback(() => definirAndando(true), []);
+  const assentada = saida === null ? cena?.chave : undefined;
+  useLayoutEffect(() => {
+    if (assentada !== undefined) aoAssentar?.();
+  }, [assentada, aoAssentar]);
 
   if (!cena) return null;
   const porCima = saida?.porCima ?? false;
@@ -216,6 +240,7 @@ export function Palco({
       style={[
         estilos.palco,
         noFluxo ? estilos.noFluxo : estilos.cheio,
+        rodape > 0 && estilos.comRodape,
         porCima && estilosPorCima.palco,
       ]}
     >
@@ -228,6 +253,7 @@ export function Palco({
         andando={andando}
         esmaece={esmaece}
         noFluxo={noFluxo}
+        rodape={rodape}
         nomes={nomes}
         aoFicarPronta={aoFicarPronta}
         aoSair={aoSair}
@@ -242,6 +268,7 @@ export function Palco({
           andando={andando}
           esmaece={esmaece}
           noFluxo={noFluxo}
+          rodape={rodape}
           nomes={nomes}
           aoFicarPronta={aoFicarPronta}
           aoSair={aoSair}

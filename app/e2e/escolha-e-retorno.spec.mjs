@@ -8,6 +8,13 @@ import {
 
 test.use(fusoDosTestes);
 
+// O do pedido, no topo da lista: a escolha ao lado dela também tem "Responder".
+const responderPeloPedido = (pagina) =>
+  pagina
+    .getByTestId('lista-do-diario')
+    .getByRole('button', { name: 'Responder' })
+    .click();
+
 test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Escolhas e retornos', async ({
   page: pagina,
   context: contexto,
@@ -50,7 +57,7 @@ test('escolha com prazo: pedido de retorno depois do prazo, resposta e área Esc
   await fixarDataEHora(contexto, '2026-12-17T09:00:00-03:00');
   await pagina.goto('/meu-diario');
   await expect(pedido).toBeVisible();
-  await pagina.getByRole('button', { name: 'Responder' }).click();
+  await responderPeloPedido(pagina);
 
   await expect(
     pagina.getByRole('heading', { name: 'Retorno', level: 1 }),
@@ -128,7 +135,7 @@ test('apagar escolha com retorno na área Escolhas e retornos: aviso no topo e o
   });
   await fixarDataEHora(contexto, '2026-12-17T09:00:00-03:00');
   await pagina.goto('/meu-diario');
-  await pagina.getByRole('button', { name: 'Responder' }).click();
+  await responderPeloPedido(pagina);
   await pagina.getByRole('textbox').fill('Caminhei quase todos os dias.');
   await pagina.getByRole('button', { name: 'Continuar', exact: true }).click();
   await pagina.getByRole('button', { name: 'Revisar retorno' }).click();

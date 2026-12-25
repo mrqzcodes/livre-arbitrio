@@ -51,12 +51,12 @@ test('registro no limite de 5.000 caracteres continua em novo registro, e os doi
   await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
   await pagina.getByRole('button', { name: 'Voltar ao diário' }).click();
 
-  // Na Lista, a continuação aponta para o registro de origem.
+  // Na Lista, com o registro ao lado, a continuação aponta para o de origem.
   await pagina
     .getByRole('link', { name: `Vivência · 15h00. ${textoDaContinuacao}` })
     .click();
   await expect(
-    pagina.getByRole('heading', { name: 'Continuação de', level: 2 }),
+    pagina.getByRole('heading', { name: 'Continuação de', level: 3 }),
   ).toBeVisible();
   await pagina
     .getByRole('link')
@@ -64,7 +64,7 @@ test('registro no limite de 5.000 caracteres continua em novo registro, e os doi
     .click();
   await expect(pagina.getByText(textoDoLimite)).toBeVisible();
   await expect(
-    pagina.getByRole('heading', { name: 'Continua em', level: 2 }),
+    pagina.getByRole('heading', { name: 'Continua em', level: 3 }),
   ).toBeVisible();
   await expect(
     pagina.getByRole('link', {

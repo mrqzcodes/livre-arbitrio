@@ -219,6 +219,26 @@ describe('usePedidoDoRetorno', () => {
     for (const espiao of espioes) expect(espiao).not.toHaveBeenCalled();
   });
 
+  it('a escolha apagada em outra aba sai na hora, com as marcas ainda por ler', async () => {
+    let lidas = 0;
+    const fonte: FonteDoPedido = {
+      listarMarcas: () =>
+        lidas++ === 0 ? Promise.resolve([]) : new Promise(() => {}),
+    };
+    const primeira = escolha(ID_PRIMEIRA_ESCOLHA, 2026, 11, 18);
+    const segunda = escolha(ID_SEGUNDA_ESCOLHA, 2026, 11, 22);
+    const { result: resultado, rerender: redesenhar } = await usar(
+      pronto(primeira, segunda),
+      fonte,
+    );
+    await waitFor(() => expect(resultado.current).toBe(ID_PRIMEIRA_ESCOLHA));
+    // Outra mudança não tira o pedido da tela enquanto as marcas são lidas.
+    await redesenhar({ leitura: pronto(primeira) });
+    expect(resultado.current).toBe(ID_PRIMEIRA_ESCOLHA);
+    await redesenhar({ leitura: pronto(segunda) });
+    expect(resultado.current).toBeNull();
+  });
+
   it('só a leitura mais recente vale, mesmo resolvida fora de ordem', async () => {
     const respostas: (() => void)[] = [];
     const fonte: FonteDoPedido = {

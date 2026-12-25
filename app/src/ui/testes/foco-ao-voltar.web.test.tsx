@@ -47,6 +47,23 @@ describe('focarTituloSeFocoPerdido', () => {
     expect(document.activeElement?.id).toBe('aviso');
   });
 
+  it('com o título de uma parte da tela, espera por ele; se não vier, vai ao h1', () => {
+    document.body.innerHTML = '<main role="main"><h1>Meu diário</h1></main>';
+    focarTituloSeFocoPerdido('#ao-lado');
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement).toBe(document.body);
+    document
+      .querySelector('main')!
+      .insertAdjacentHTML('beforeend', '<h2 id="ao-lado">Escolha</h2>');
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('ao-lado');
+
+    document.body.innerHTML = '<main role="main"><h1>Meu diário</h1></main>';
+    focarTituloSeFocoPerdido('#ao-lado');
+    jest.advanceTimersByTime(2000);
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
   it('sem h1 depois de ~1 s, foca a área principal', () => {
     document.body.innerHTML = '<main role="main"></main>';
     focarTituloSeFocoPerdido();

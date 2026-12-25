@@ -1,3 +1,4 @@
+import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type {
   MarcaDaEscolha,
   RepositorioDoDiario,
@@ -57,17 +58,28 @@ export function repositorioFalso(
   apagados: (id: string) => string[] = (id) => [id],
 ) {
   return {
+    observarRegistros: jest.fn(
+      (ouvinte: (lidos: RegistroCompleto[]) => void) => {
+        let ativo = true;
+        void Promise.resolve().then(() => ativo && ouvinte(registros));
+        return () => {
+          ativo = false;
+        };
+      },
+    ),
     listarRegistros: jest.fn(async () => registros),
-    listarMarcas: jest.fn(async () => marcas),
+    // Cada leitura é uma cópia, como no aparelho.
+    listarMarcas: jest.fn(async () => [...marcas]),
     apagarRegistro: jest.fn(async (id: string) => apagados(id)),
     apagarPedidoDeRetorno: jest.fn(
       async (id: string): Promise<void> => void id,
     ),
-  } satisfies Pick<
-    RepositorioDoDiario,
-    | 'listarRegistros'
-    | 'listarMarcas'
-    | 'apagarRegistro'
-    | 'apagarPedidoDeRetorno'
-  >;
+  } satisfies FonteDeRegistros &
+    Pick<
+      RepositorioDoDiario,
+      | 'listarRegistros'
+      | 'listarMarcas'
+      | 'apagarRegistro'
+      | 'apagarPedidoDeRetorno'
+    >;
 }

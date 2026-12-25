@@ -2,9 +2,11 @@ import { useRouter, type Href } from 'expo-router';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from 'react';
 import {
@@ -31,9 +33,11 @@ import {
 } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
 import type { RegistroCompleto } from '../../dados/repositorio';
+import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import { abasDoDiario, guardarAba, type Aba } from '../../ui/areas';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import { useLayoutDeCelular } from '../../ui/layout';
+import { focarTituloDaTela } from '../../ui/foco-ao-voltar';
+import { useLayoutDeCelular, useTresColunas } from '../../ui/layout';
 import { ritmo, useMovimentoReduzido } from '../../ui/movimento';
 import { Palco } from '../../ui/palco';
 import { GrupoDeOpcoesUnicas } from '../../ui/selecao';
@@ -48,6 +52,7 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { CalendarioDoDiario } from '../calendario/calendario-do-diario';
+import { idDoTituloAoLado } from '../registro-aberto/blocos';
 import { useAberturaDoDiario } from './abertura';
 import { agruparPorDia, type ItemDaLinha } from './agrupar';
 import {
@@ -60,7 +65,10 @@ import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { ligacoesDosRetornos } from './ligacoes-dos-retornos';
 import { PedidoDoRetorno } from './pedido-do-retorno';
 import { useVoltaAPosicao } from './posicao-da-lista';
+import { RegistroAoLado } from './registro-ao-lado';
 import { RegistroNaLinha, type Chegada } from './registro-na-linha';
+import type { DiarioNaTela } from './rotas-do-diario';
+import { levarOTab } from './tab-entre-lista-e-registro';
 import { useOndaDoDiario } from './use-onda-do-diario';
 import {
   usePedidoDoRetorno,
@@ -80,6 +88,12 @@ import {
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     tela: { flex: 1 },
+    ladoALado: { flex: 1, flexDirection: 'row' },
+    colunaDaLista: {
+      width: diario.ladoALado.larguraDaLista,
+      borderRightWidth: 1,
+      borderRightColor: paleta.linha,
+    },
     conteudo: { flexGrow: 1, paddingBottom: espaco.p16 },
     troca: {
       paddingTop: espaco.p16,
@@ -218,11 +232,7 @@ function Rolador({
   );
 }
 
-type Props = {
-  vista: Vista;
-  // Rota desta vista: vai na rota do registro aberto, para "voltar" e "apagar"
-  // reencontrarem a lista (e a posição) de onde a pessoa saiu.
-  origem: string;
+type Props = DiarioNaTela & {
   // A folha do registro está na frente do diário.
   coberto?: boolean;
   fonte?: FonteDeRegistros;
@@ -232,13 +242,16 @@ type Props = {
 
 // Meu diário (MD-01 e MD-03; redesenho, N3, V1, V2 e V5): baterias, pedido de
 // retorno e, embaixo, a Lista ou o Calendário. A lista é virtualizada: só as
-// linhas perto da janela existem, então 5.000 registros rolam como 50.
+// linhas perto da janela existem, então 5.000 registros rolam como 50. A partir de
+// três colunas, a Lista tem ao lado o registro escolhido ou, sem escolha, o
+// primeiro dela (redesenho, C1).
 export function TelaDoDiario({
   vista,
   origem,
+  aoLado,
   coberto = false,
   fonte,
-  fonteDoPedido,
+  fonteDoPedido = repositorioDoApp,
   hoje = new Date(),
 }: Props) {
   const estilos = useEstilos();
@@ -308,6 +321,23 @@ export function TelaDoDiario({
     () => agruparPorDia(registros ?? [], diaDeHoje),
     [registros, diaDeHoje],
   );
+
+  const ladoALado = useTresColunas() && vista === 'lista';
+  const pedidoNoEndereco = aoLado?.id;
+  const escolhido = registros?.find(
+    ({ registro }) => registro.id === pedidoNoEndereco,
+  );
+  // Um registro que não existe, ou que foi apagado, também em outra aba: o primeiro
+  // entra no lugar na hora, e o endereço vira o da lista. Atrás da folha, o endereço
+  // é o dela: espera.
+  const enderecoVazio = !!aoLado && !!registros && !escolhido;
+  useEffect(() => {
+    if (enderecoVazio && !coberto) roteador.replace(origem as Href);
+  }, [enderecoVazio, coberto, roteador, origem]);
+  const idAoLado = !ladoALado
+    ? undefined
+    : (escolhido ?? itens[0]?.dados)?.registro.id;
+
   const ligacoes = useMemo(
     () => ligacoesDosRetornos(registros ?? [], diaDeHoje),
     [registros, diaDeHoje],
@@ -336,6 +366,7 @@ export function TelaDoDiario({
             baterias={baterias}
             semRegistros={pronto && registros?.length === 0}
             emMovimento={emMovimento}
+            reto={ladoALado}
           />
         )}
         {pronto ? (
@@ -363,6 +394,7 @@ export function TelaDoDiario({
       baterias,
       registros,
       emMovimento,
+      ladoALado,
       pedido,
       diaDeHoje,
       estilos,
@@ -384,6 +416,10 @@ export function TelaDoDiario({
               ? chegadaDe(item, registros ?? [], novos)
               : undefined
           }
+          atual={item.dados.registro.id === idAoLado}
+          letrasDoTrecho={
+            ladoALado ? diario.ladoALado.letrasDoTrecho : undefined
+          }
         />
       );
       return ordem < deslocamento.itensDaSequencia ? (
@@ -394,7 +430,7 @@ export function TelaDoDiario({
         linha
       );
     },
-    [origem, abrindo, ligacoes, novos, registros],
+    [origem, abrindo, ligacoes, novos, registros, idAoLado, ladoALado],
   );
 
   const rolar = useCallback(
@@ -443,6 +479,31 @@ export function TelaDoDiario({
     [guardarPosicao, recolhimento, reduzido],
   );
 
+  const colunaDaLista = useRef<ComponentRef<typeof View>>(null);
+  const colunaDoRegistro = useRef<ComponentRef<typeof View>>(null);
+  const aoTeclar = (evento: Parameters<typeof levarOTab>[0]) =>
+    levarOTab(
+      evento,
+      colunaDaLista.current as unknown as HTMLElement | null,
+      colunaDoRegistro.current as unknown as HTMLElement | null,
+    );
+
+  // O registro que troca com o foco dentro dele leva o foco junto: ele vai ao título
+  // do que entra ou, sem outro, ao da página. Quem está fora da coluna não perde nada.
+  const focoNoRegistro = useRef(false);
+  const notarOFoco = () => {
+    // Com a pessoa em outra aba, o controle recebe `blur`, mas continua com o foco.
+    focoNoRegistro.current = !!(
+      colunaDoRegistro.current as unknown as HTMLElement | null
+    )?.contains(document.activeElement);
+  };
+  useLayoutEffect(() => {
+    if (!focoNoRegistro.current) return;
+    focoNoRegistro.current = false;
+    if (document.activeElement === document.body)
+      focarTituloDaTela(`#${idDoTituloAoLado}`);
+  }, [idAoLado]);
+
   return (
     <View style={estilos.tela}>
       <CabecalhoDoDiario
@@ -451,26 +512,53 @@ export function TelaDoDiario({
         recolhimento={recolhimento}
         focarTitulo={comAviso}
       />
-      <FlatList
-        {...daLista}
-        testID="lista-do-diario"
-        style={estilos.tela}
-        onScroll={aoRolar}
-        contentContainerStyle={estilos.conteudo}
-        renderScrollComponent={rolar}
-        data={itens}
-        renderItem={desenhar}
-        keyExtractor={(item) => item.chave}
-        ListEmptyComponent={
-          registros ? (
-            <Text
-              style={[estilos.vazia, !celular && estilos.vaziaNoComputador]}
-            >
-              {listaVazia}
-            </Text>
-          ) : undefined
-        }
-      />
+      <View
+        style={ladoALado ? estilos.ladoALado : estilos.tela}
+        // O cast: o onKeyDown chega ao DOM, mas não está nos tipos do React Native.
+        {...((idAoLado ? { onKeyDown: aoTeclar } : {}) as object)}
+      >
+        <View
+          ref={colunaDaLista}
+          style={ladoALado ? estilos.colunaDaLista : estilos.tela}
+        >
+          <FlatList
+            {...daLista}
+            testID="lista-do-diario"
+            style={estilos.tela}
+            onScroll={aoRolar}
+            contentContainerStyle={estilos.conteudo}
+            renderScrollComponent={rolar}
+            data={itens}
+            renderItem={desenhar}
+            keyExtractor={(item) => item.chave}
+            ListEmptyComponent={
+              registros ? (
+                <Text
+                  style={[estilos.vazia, !celular && estilos.vaziaNoComputador]}
+                >
+                  {listaVazia}
+                </Text>
+              ) : undefined
+            }
+          />
+        </View>
+        {idAoLado && pronto ? (
+          <View
+            ref={colunaDoRegistro}
+            style={estilos.tela}
+            onFocus={notarOFoco}
+            onBlur={notarOFoco}
+          >
+            <RegistroAoLado
+              id={idAoLado}
+              leitura={leitura}
+              fonteDasMarcas={fonteDoPedido}
+              origem={origem}
+              via={escolhido && aoLado?.via}
+            />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }

@@ -296,7 +296,7 @@ test('mouse por cima sublinha o registro na lista; a seta troca o período da Ev
   await entrarPeloComecar(pagina);
   await guardarRegistro(pagina, escolha);
   await pagina.goto('/meu-diario/linha-do-tempo');
-  const texto = pagina.getByText(anotacao);
+  const texto = pagina.getByTestId('lista-do-diario').getByText(anotacao);
   await expect(texto).toHaveCSS('text-decoration-line', 'none');
   await texto.hover();
   await expect(texto).toHaveCSS('text-decoration-line', 'underline');

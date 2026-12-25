@@ -7,10 +7,11 @@ function daTela(seletor: string) {
 }
 
 // Depois do modo vitrine o menu volta ao DOM e o foco estaria perdido: vai ao
-// título (h1) da tela, ou à área principal se ela não tiver.
-export function focarTituloDaTela() {
+// título (h1) da tela, ou à área principal se ela não tiver. `titulo`: o da parte da
+// tela que a pessoa abriu, quando não é o da página.
+export function focarTituloDaTela(titulo = 'h1') {
   if (typeof document === 'undefined') return;
-  const alvo = daTela('h1') ?? daTela('[role="main"]');
+  const alvo = daTela(titulo) ?? daTela('h1') ?? daTela('[role="main"]');
   if (!alvo) return;
   alvo.setAttribute('tabindex', '-1');
   alvo.style.outline = 'none';
@@ -30,7 +31,7 @@ const focoNaBarraInferior = (ativo: Element) =>
 // saindo) ou ficou na barra inferior, ele vai ao título da tela de destino. A
 // tela pode carregar depois: espera até ~1 s pelo h1 e, se outro elemento (como
 // o aviso de resultado) tomar o foco, não mexe. Devolve o cancelamento.
-export function focarTituloSeFocoPerdido(): () => void {
+export function focarTituloSeFocoPerdido(titulo = 'h1'): () => void {
   if (typeof document === 'undefined') return () => undefined;
   let tentativa = 0;
   let quadro = 0;
@@ -44,8 +45,8 @@ export function focarTituloSeFocoPerdido(): () => void {
     )
       return;
     tentativa += 1;
-    if (daTela('h1') || tentativa >= quadrosMaximosDeEspera) {
-      focarTituloDaTela();
+    if (daTela(titulo) || tentativa >= quadrosMaximosDeEspera) {
+      focarTituloDaTela(titulo);
       return;
     }
     quadro = requestAnimationFrame(passo);

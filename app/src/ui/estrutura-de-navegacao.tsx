@@ -41,10 +41,18 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
     principal: { flex: 1, minWidth: 0 },
     raiz: { flex: 1 },
     conteudo: { flex: 1 },
+    porCimaDaBarra: { zIndex: 1 },
   }),
 );
 
-type Props = { folha: EstadoDaFolha; children: ReactNode };
+type Props = {
+  folha: EstadoDaFolha;
+  // O caminho da área marcada no menu ou na barra, quando não é o da página.
+  caminhoMarcado?: string;
+  // O registro está passando por cima da barra inferior (useBarraPorBaixo).
+  barraPorBaixo?: boolean;
+  children: ReactNode;
+};
 
 // O Animated.View escreve style no HTML estático, e a CSP o recusa: lá, uma View.
 const telaQueEncolhe = (noCliente: boolean) =>
@@ -52,7 +60,7 @@ const telaQueEncolhe = (noCliente: boolean) =>
 
 // A folha do registro ocupa a área de conteúdo, e o menu continua ao lado e
 // responde (D-04, "Computador").
-function MenuLateral({ folha, children }: Props) {
+function MenuLateral({ folha, caminhoMarcado, children }: Props) {
   const estilos = useEstilos();
   const atras = useAtrasDaFolha(folha, false);
   const Tela = telaQueEncolhe(useNoCliente());
@@ -64,7 +72,7 @@ function MenuLateral({ folha, children }: Props) {
             <Logo altura={navegacao.alturaDaLogoNoMenu} />
           </View>
           <View aria-hidden style={estilos.divisoriaDoMenu} />
-          <ListaDeAreas />
+          <ListaDeAreas caminhoMarcado={caminhoMarcado} />
         </ScrollView>
       </View>
       <View style={[estilos.principal, atras.fundo]}>
@@ -88,10 +96,17 @@ function MenuLateral({ folha, children }: Props) {
 // do conteúdo. A folha do registro sobe por cima de tudo enquanto a tela encolhe
 // e a barra desce (F1). O registro aberto e as confirmações de apagar não têm
 // barra: cada uma tem a própria saída.
-function Celular({ folha, children }: Props) {
+function Celular({
+  folha,
+  caminhoMarcado,
+  barraPorBaixo = false,
+  children,
+}: Props) {
   const estilos = useEstilos();
   const atras = useAtrasDaFolha(folha, true);
   const caminho = useCaminhoDaArea();
+  const coberta = cobreABarra(caminho);
+  const foraDeAlcance = folha.aberta || coberta;
   // A barra pinta pelo tema ativo e anima: entra depois da hidratação, como o
   // Botao (nada de atributo style no HTML estático).
   const noCliente = useNoCliente();
@@ -103,18 +118,22 @@ function Celular({ folha, children }: Props) {
           role="main"
           aria-hidden={folha.aberta || undefined}
           {...({ inert: folha.aberta } as object)}
-          style={[estilos.conteudo, atras.tela]}
+          style={[
+            estilos.conteudo,
+            barraPorBaixo && estilos.porCimaDaBarra,
+            atras.tela,
+          ]}
         >
           {children}
         </Tela>
-        {noCliente && !cobreABarra(caminho) ? (
+        {noCliente && (!coberta || barraPorBaixo) ? (
           <Animated.View
             testID="barra-inferior"
-            aria-hidden={folha.aberta || undefined}
-            {...({ inert: folha.aberta } as object)}
+            aria-hidden={foraDeAlcance || undefined}
+            {...({ inert: foraDeAlcance } as object)}
             style={atras.barra}
           >
-            <BarraInferior />
+            <BarraInferior caminhoMarcado={caminhoMarcado} />
           </Animated.View>
         ) : null}
       </View>

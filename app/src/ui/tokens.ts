@@ -410,6 +410,8 @@ export const duracao = {
   valor: 1100,
   // Texto que muda junto com esses números (só opacidade).
   textoQueMuda: 200,
+  // Registro escolhido na lista, que entra ao lado dela (RD-09).
+  registroAoLado: 250,
   // Nível das baterias.
   nivel: 1400,
   // Marca de cada dia do Calendário, que se abre depois da troca de vista: a
@@ -453,9 +455,10 @@ export const deslocamento = {
   itensDaSequencia: 7,
   // Baterias pequenas, que sobem para o título quando as grandes rolam.
   bateriasNoTitulo: 8,
+  registroAoLado: 12,
   telaAtrasDaFolha: { escala: 0.9, descida: 10, raio: 28, opacidade: 0.55 },
-  // Tela que abre por cima de outra (Pilares, Modo vitrine): a de trás recua esta
-  // parte da largura e escurece; a que entra leva a sombra.
+  // Tela que abre por cima de outra (registro, Pilares, Modo vitrine): a de trás
+  // recua esta parte da largura e escurece; a que entra leva a sombra.
   telaPorCima: { recuo: 0.28, opacidade: 0.5, sombra: '-12px 0 32px #0003' },
 } as const;
 
@@ -590,6 +593,8 @@ export const navegacao = {
   // duas colunas. Proposta: com 20% de 960 o menu tem 192 px, onde "Privacidade
   // e dados" ainda cabe em duas linhas, como nas pranchas.
   pontoDeDuasColunas: 960,
+  // Menu, lista e registro lado a lado em Meu diário (redesenho, C1).
+  pontoDeTresColunas: 1200,
 } as const;
 
 // Barra inferior do celular (redesenho, N1; medidas do protótipo): 68 px de
@@ -645,6 +650,17 @@ export const diario = {
     // Letras do trecho. Cabem em duas linhas de 717 px, a coluna mais estreita da
     // Lista no computador: o corte é nosso, entre palavras, e não o do navegador.
     letrasDoTrecho: 150,
+  },
+  // Lista e registro lado a lado (C1; medidas do protótipo): a margem dos lados do
+  // registro cresce com a janela, até o máximo.
+  ladoALado: {
+    larguraDaLista: 400,
+    respiroDeCima: 40,
+    margem: { parteDaJanela: 0.04, maxima: 56 },
+    larguraDoTexto: 640,
+    folgaDoAtual: 10,
+    // Como `registro.letrasDoTrecho`, nas duas linhas da coluna da lista.
+    letrasDoTrecho: 65,
   },
   diaDoCalendario: {
     altura: 46,

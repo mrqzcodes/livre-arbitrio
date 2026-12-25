@@ -4,9 +4,10 @@ import {
   ordenarPilares,
 } from '@livre-arbitrio/dominio';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { diaLocalDe } from '../../dados/dia-local';
+import type { Registro } from '../../dados/repositorio';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import { AvisoDeApoio, deveMostrarAvisoDeApoio } from '../../ui/aviso-de-apoio';
 import { BotaoVoltar } from '../../ui/botao-voltar';
@@ -23,6 +24,7 @@ import {
   consumirAvisoDeApagado,
   PainelDeAviso,
 } from '../diario/aviso-de-apagado';
+import { useRegistrosDoDiario } from '../diario/use-registros-do-diario';
 import {
   rotuloDaEmocao,
   rotuloDaParte,
@@ -36,7 +38,11 @@ import {
   TituloDeSecao,
 } from './blocos';
 import { diaEHoraCompletos, nomesDoTipo } from './formatar';
-import type { Ligacao, PapelDaLigacao } from './montar-registro-aberto';
+import type {
+  Ligacao,
+  PapelDaLigacao,
+  RegistroAberto,
+} from './montar-registro-aberto';
 import { LinkDeAcao } from './link-de-acao';
 import {
   hrefDaConfirmacao,
@@ -57,8 +63,8 @@ import {
   textoDoPedidoApagado,
 } from './textos-do-pedido';
 import {
-  useRegistroAberto,
-  type FonteDoRegistroAberto,
+  useRegistroNaLeitura,
+  type FonteDoRegistroNaTela,
 } from './use-registro-aberto';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
@@ -70,6 +76,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       paddingBottom: espaco.p24,
       gap: espaco.p16,
     },
+    corpo: { gap: espaco.p16 },
     cabecalho: { gap: espaco.p4 },
     dia: {
       color: paleta.texto,
@@ -92,8 +99,30 @@ type Props = {
   id: string | undefined;
   origem: string;
   via?: string;
-  repositorio?: FonteDoRegistroAberto;
+  repositorio?: FonteDoRegistroNaTela;
 };
+
+export function CabecalhoDoRegistro({
+  registro,
+  aoLado,
+  refocar,
+}: {
+  registro: Registro;
+  aoLado?: boolean;
+  refocar?: string | null;
+}) {
+  const estilos = useEstilos();
+  return (
+    <View style={estilos.cabecalho}>
+      <TituloDaPagina
+        texto={nomesDoTipo[registro.tipo]}
+        aoLado={aoLado}
+        refocar={refocar}
+      />
+      <Text style={estilos.dia}>{diaEHoraCompletos(registro)}</Text>
+    </View>
+  );
+}
 
 // Registro aberto (D-03). Só mostra: não há campo nem ação que mude texto,
 // pilares ou emoções. A única ação é "Apagar registro", que abre a confirmação;
@@ -110,11 +139,16 @@ export function TelaRegistroAberto({
   // foco vai ao título). Vem do painel global (padrão da MD-02) e é pego ao ganhar o foco:
   // tanto na tela nova (sem histórico) quanto na que volta do histórico. Sai
   // quando a tela perde o foco.
-  // Cada volta do histórico a esta tela lê o registro de novo.
+  // Cada volta do histórico a esta tela lê as marcas do pedido de novo.
   const [leituras, definirLeituras] = useState(0);
   const primeiroFoco = useRef(true);
   const [aviso, definirAviso] = useState<string | null>(null);
-  const leitura = useRegistroAberto(id, repositorio, leituras);
+  const leitura = useRegistroNaLeitura(
+    id,
+    useRegistrosDoDiario(repositorio),
+    repositorio,
+    leituras,
+  );
   const voltar = useVoltar(origem as Href);
   useFocusEffect(
     useCallback(() => {
@@ -124,15 +158,44 @@ export function TelaRegistroAberto({
       return () => definirAviso(null);
     }, []),
   );
-  useEffect(() => {
-    // Registro que não existe mais (por exemplo, a página aberta de novo
-    // depois de apagar): volta à lista de origem.
-    if (leitura.estado === 'ausente') roteador.replace(origem as Href);
-  }, [leitura.estado, roteador, origem]);
-  if (leitura.estado !== 'pronto' || !id) return null;
+  const ausente = leitura.estado === 'ausente';
+  useFocusEffect(
+    useCallback(() => {
+      // Registro que não existe mais (por exemplo, a página aberta de novo
+      // depois de apagar): volta à lista de origem. Atrás da folha do retorno,
+      // espera ela fechar: a rota a trocar é a deste registro.
+      if (ausente) roteador.replace(origem as Href);
+    }, [ausente, roteador, origem]),
+  );
+  if (leitura.estado !== 'pronto') return null;
 
   const { aberto } = leitura;
+  return (
+    <View style={estilos.pagina}>
+      {aviso ? <PainelDeAviso texto={aviso} /> : null}
+      <BotaoVoltar aoPressionar={voltar} />
+      <CabecalhoDoRegistro registro={aberto.dados.registro} refocar={aviso} />
+      <CorpoDoRegistro aberto={aberto} origem={origem} via={via} />
+    </View>
+  );
+}
+
+// Do texto a "Apagar registro": igual na tela própria e ao lado da lista.
+export function CorpoDoRegistro({
+  aberto,
+  origem,
+  via,
+  nivelDosTitulos,
+}: {
+  aberto: RegistroAberto;
+  origem: string;
+  via?: string;
+  nivelDosTitulos?: 2 | 3;
+}) {
+  const estilos = useEstilos();
+  const roteador = useRouter();
   const { registro, pilares, emocoes } = aberto.dados;
+  const { id } = registro;
   const partes = ordenarPilares(pilares);
   const sentimentos = ordenarEmocoes(emocoes);
   const { situacao } = aberto;
@@ -155,15 +218,11 @@ export function TelaRegistroAberto({
   ) : null;
 
   return (
-    <View style={estilos.pagina}>
-      {aviso ? <PainelDeAviso texto={aviso} /> : null}
-      <BotaoVoltar aoPressionar={voltar} />
-      <View style={estilos.cabecalho}>
-        <TituloDaPagina texto={nomesDoTipo[registro.tipo]} refocar={aviso} />
-        <Text style={estilos.dia}>{diaEHoraCompletos(registro)}</Text>
-      </View>
+    <View style={estilos.corpo}>
       <CaixaDaAnotacao texto={registro.texto} />
-      {deveMostrarAvisoDeApoio(registro) ? <AvisoDeApoio /> : null}
+      {deveMostrarAvisoDeApoio(registro) ? (
+        <AvisoDeApoio nivel={nivelDosTitulos} />
+      ) : null}
       <View style={estilos.grupo}>
         {partes.map(({ pilar, parte }) => (
           <LinhaDeInformacao
@@ -217,13 +276,19 @@ export function TelaRegistroAberto({
           {apagarPedido}
         </View>
       ) : null}
-      <PesoDoRegistro pesoFinal={registro.peso_final} />
+      <PesoDoRegistro
+        pesoFinal={registro.peso_final}
+        nivelDoTitulo={nivelDosTitulos}
+      />
       {aberto.ligacoes.map((ligacao: Ligacao) => (
         <View
           key={`${ligacao.papel}-${ligacao.dados.registro.id}`}
           style={estilos.grupo}
         >
-          <TituloDeSecao texto={titulosDasLigacoes[ligacao.papel]} />
+          <TituloDeSecao
+            texto={titulosDasLigacoes[ligacao.papel]}
+            nivel={nivelDosTitulos}
+          />
           <CartaoLigado
             dados={ligacao.dados}
             papel={titulosDasLigacoes[ligacao.papel]}

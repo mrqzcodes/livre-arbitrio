@@ -517,7 +517,8 @@ test('a linha que sai da página ao rolar, e volta, não chega de novo', async (
       ).toBeCloseTo(alvo, -1);
     }).toPass({ intervals: [100] });
   await expect(pagina.getByTestId('registro-que-sobe').first()).toBeVisible();
-  await rolarAte(1500);
+  // Perto do lugar dele: só quem está entre as linhas desenhadas chega.
+  await rolarAte(3000);
   await guardarSemVoltar(pagina, pesado);
   await pagina.clock.runFor(2000);
   await botao(pagina, 'Voltar ao diário').click();

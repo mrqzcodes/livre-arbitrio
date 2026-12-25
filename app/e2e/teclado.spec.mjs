@@ -223,7 +223,7 @@ test.describe('computador', () => {
     await percorrerComTab(pagina, 'Apagar o diário');
   });
 
-  test('Enter abre o cartão e a escolha; o foco fica num lugar útil; apagar devolve o foco ao diário', async ({
+  test('Enter abre o registro ao lado, sem mover o foco, e a escolha em tela própria; o foco fica num lugar útil; apagar devolve o foco à área', async ({
     page: pagina,
     context: contexto,
   }) => {
@@ -232,24 +232,25 @@ test.describe('computador', () => {
     await guardarRegistro(pagina, escolha);
     await esperarFocoUtil(pagina, 'depois de guardar e voltar ao diário');
 
-    // Registro na Lista.
+    // Registro na Lista: abre ao lado, e o foco continua nele.
     const cartao = pagina.getByRole('link', {
       name: 'Escolha · 15h00. Decidi caminhar todo dia.',
     });
-    await cartao.focus();
+    await pagina.getByRole('radio', { name: 'Lista' }).focus();
+    await pagina.keyboard.press('Tab');
+    await expect(cartao).toBeFocused();
     await pagina.keyboard.press('Enter');
     await expect(pagina).toHaveURL(/\/registro/);
     await expect(
       pagina.getByRole('button', { name: 'Apagar registro' }),
     ).toBeVisible();
-    await esperarFocoUtil(pagina, 'depois de abrir o registro');
-    expect(await aneisDoFoco(pagina), 'título do registro').toEqual([]);
-
-    // Voltar pelo teclado.
-    await pagina.getByRole('button', { name: 'Voltar' }).focus();
-    await pagina.keyboard.press('Enter');
-    await expect(cartao).toBeVisible();
-    await esperarFocoUtil(pagina, 'depois de voltar ao diário');
+    await expect(cartao).toBeFocused();
+    expect(await aneisDoFoco(pagina), 'registro na lista').toEqual(
+      soOAnelDoApp,
+    );
+    await pagina.goBack();
+    await expect(pagina).toHaveURL(/\/meu-diario$/);
+    await expect(cartao).toBeFocused();
 
     // Escolha na área Escolhas e retornos.
     await pagina.goto('/escolhas-e-retornos');
@@ -258,12 +259,24 @@ test.describe('computador', () => {
       exact: true,
     });
     await expect(naArea).toBeVisible();
-    await naArea.focus();
+    const abrirPelaArea = async () => {
+      await naArea.focus();
+      await pagina.keyboard.press('Enter');
+      await expect(pagina).toHaveURL(/\/registro/);
+      await expect(
+        pagina.getByRole('button', { name: 'Apagar registro' }),
+      ).toBeVisible();
+    };
+    await abrirPelaArea();
+    await esperarFocoUtil(pagina, 'depois de abrir o registro');
+    expect(await aneisDoFoco(pagina), 'título do registro').toEqual([]);
+
+    // Voltar pelo teclado.
+    await pagina.getByRole('button', { name: 'Voltar' }).focus();
     await pagina.keyboard.press('Enter');
-    await expect(pagina).toHaveURL(/\/registro/);
-    await expect(
-      pagina.getByRole('button', { name: 'Apagar registro' }),
-    ).toBeVisible();
+    await expect(naArea).toBeVisible();
+    await esperarFocoUtil(pagina, 'depois de voltar à área');
+    await abrirPelaArea();
 
     // Apagar só pelo teclado.
     await pagina.getByRole('button', { name: 'Apagar registro' }).focus();

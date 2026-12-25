@@ -48,6 +48,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       borderBottomRightRadius: baterias.raio,
       backgroundColor: paleta.painel,
     },
+    painelReto: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
     lado: { flexDirection: 'row', columnGap: espaco.p16 },
     medida: {
       flex: 1,
@@ -190,6 +191,8 @@ type Props = {
   baterias: Assentar | undefined;
   semRegistros: boolean;
   emMovimento: boolean;
+  // Sem os cantos de baixo: a coluna da lista, ao lado do registro (protótipo).
+  reto?: boolean;
 };
 
 // As baterias abrem o diário (redesenho, V1), com o número grande ao lado.
@@ -197,10 +200,14 @@ export function BateriasDoTopo({
   baterias: assentar,
   semRegistros,
   emMovimento,
+  reto = false,
 }: Props) {
   const estilos = useEstilos();
   return (
-    <View testID="baterias-do-topo" style={estilos.painel}>
+    <View
+      testID="baterias-do-topo"
+      style={[estilos.painel, reto && estilos.painelReto]}
+    >
       {assentar === undefined ? null : (
         <View style={estilos.lado}>
           {tipos.map((tipo) => (

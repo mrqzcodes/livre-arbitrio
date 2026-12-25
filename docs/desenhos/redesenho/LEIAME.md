@@ -87,10 +87,10 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
 - **Anotação na Lista (tech lead, 23/12/2026):** cortada em 2 linhas, como no protótipo. Substitui as 3 linhas da #30.
 - **"Descartar" (tech lead, 24/12/2026):** no Novo registro, aparece sempre que há o que descartar: texto, marcação, "É uma escolha" ligada ou ligação a outro registro. Diverge do protótipo, que conta só texto, emoção e pilar e não prevê a continuação; sem o botão, esse rascunho não teria como sair. No retorno, segue o protótipo: só com texto.
 - **Evolução (tech lead, 24/12/2026, revisão do PR #305):**
-  - As barras, os percentuais e as contagens partem do ponto inicial a cada entrada na Evolução, e não uma vez por carregamento do app, como dizem a tabela de movimento e o protótipo. Registros e Escolhas partem de 0, como no protótipo.
+  - Como dizem a tabela de movimento e o protótipo, as barras, os percentuais e as contagens partem do ponto inicial a cada entrada na Evolução, e não só uma vez por carregamento do app. Registros e Escolhas partem de 0, como no protótipo.
   - Período anterior sem registros: só "Sem registros", sem a barra tracejada do D-08. Valem o critério da RD-05 ("sem barra") e o protótipo, mais novos que o D-08. Fica para o Eli conferir.
   - No celular, emoção e pilar mais presentes ocupam a linha inteira, como no protótipo, no lugar do 2 por 2 da p. 21 do guia. Fica para o Eli conferir.
-  - No computador, os quatro cartões têm a mesma largura, como na p. 13 do guia.
+  - No computador, os quatro cartões têm a mesma largura, como na p. 13 do guia. Entre 960 e 1279 px de largura, ficam 2 por 2, com a mesma largura: o guia não mostra essa faixa, e com os quatro em linha "Relacionamento" quebraria (tech lead, 25/12/2026; fica para o Eli conferir).
   - A barra segue com 16 px e sem respiro, que não foi aprovado.
   - Os textos que mudam entram com fade de 200 ms, sem deslocamento.
 - **Pilares (tech lead, 24/12/2026, revisão do PR #306):**

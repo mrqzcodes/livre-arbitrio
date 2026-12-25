@@ -40,6 +40,7 @@ let recipiente: HTMLElement;
 let raiz: Root;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   mockReduzido = false;
   esquecerAbertura();
   recipiente = document.body.appendChild(document.createElement('div'));
@@ -48,6 +49,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => raiz.unmount());
   recipiente.remove();
+  jest.useRealTimers();
 });
 
 const montar = (vista: 'lista' | 'calendario' = 'lista') =>
@@ -66,16 +68,13 @@ const montar = (vista: 'lista' | 'calendario' = 'lista') =>
 const todos = (id: string) =>
   Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
 const porId = (id: string) => todos(id)[0];
-// Espera o resultado, não um tempo fixo: a máquina de teste pode estar lenta.
+// O relógio é falso: só anda aqui, e não com a velocidade da máquina.
 const esperarAte = async (pronto: () => boolean) => {
   for (let vez = 0; vez < 200 && !pronto(); vez++)
-    await act(async () => {
-      await new Promise((seguir) => setTimeout(seguir, 20));
-    });
+    await act(async () => jest.advanceTimersByTime(20));
   expect(pronto()).toBe(true);
 };
-// O que esteve na tela, mudança a mudança: numa máquina lenta, um movimento curto
-// pode acabar antes de o teste olhar.
+// O que esteve na tela, mudança a mudança.
 const gravarMudancas = <Lido,>(ler: () => Lido) => {
   const lidos: Lido[] = [];
   new MutationObserver(() => lidos.push(ler())).observe(recipiente, {

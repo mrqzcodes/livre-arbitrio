@@ -1,4 +1,11 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   ReduceMotion,
@@ -51,18 +58,28 @@ export function AbreEspaco({ children }: { children: ReactNode }) {
   const dentro = useRef<ComponentRef<typeof View>>(null);
   const abertura = useSharedValue(0);
   const altura = useSharedValue(0);
-  // Depois de a lista reencontrar a posição (useVoltaAPosicao).
+  // Acima da vista, já nasce no lugar. Mede no segundo desenho, porque no primeiro a
+  // lista ainda não reencontrou a posição (useVoltaAPosicao); os dois vêm antes de a
+  // tela ser pintada.
+  const [fase, definirFase] = useState<'nasce' | 'mede' | 'no-lugar'>('nasce');
+  useLayoutEffect(() => {
+    if (fase === 'nasce') definirFase('mede');
+    else if (
+      fase === 'mede' &&
+      estaAcimaDaVista(dentro.current as unknown as HTMLElement | null)
+    )
+      definirFase('no-lugar');
+  }, [fase]);
   useEffect(() => {
     const elemento = dentro.current as unknown as HTMLElement | null;
     altura.value = elemento?.offsetHeight ?? 0;
-    abertura.value =
-      reduzido || estaAcimaDaVista(elemento)
-        ? 1
-        : withDelay(
-            duracao.folhaFecha,
-            withTiming(1, ritmo(duracao.espacoDoRegistro, curva.folha, false)),
-            ReduceMotion.Never,
-          );
+    abertura.value = reduzido
+      ? 1
+      : withDelay(
+          duracao.folhaFecha,
+          withTiming(1, ritmo(duracao.espacoDoRegistro, curva.folha, false)),
+          ReduceMotion.Never,
+        );
   }, [abertura, altura, reduzido]);
   // Aberto, a altura volta a ser a do conteúdo e nada é cortado (anel de foco).
   const estilo = useAnimatedStyle(() =>
@@ -74,6 +91,7 @@ export function AbreEspaco({ children }: { children: ReactNode }) {
           overflow: 'hidden' as const,
         },
   );
+  if (fase === 'no-lugar') return children;
   return (
     <Animated.View testID="registro-que-chega" style={[estilos.espaco, estilo]}>
       <View ref={dentro}>{children}</View>

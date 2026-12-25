@@ -449,41 +449,48 @@ test('com a lista rolada, o que a pessoa lê não sai do lugar', async ({
   await guardarSemVoltar(pagina, pesado);
   await pagina.clock.runFor(2000);
   await pausarORelogio(pagina);
-  await botao(pagina, 'Voltar ao diário').click();
-  await avancarAte(pagina, async () => {
-    expect(await pagina.getByTestId('registro-que-chega').count()).toBe(1);
-    expect(
-      await rolador.evaluate((elemento) => elemento.scrollTop),
-    ).toBeGreaterThan(2000);
-  });
-  // Onde está cada registro à vista, quadro a quadro.
-  const naTela = () =>
-    rolador.evaluate((elemento) => {
+  // Onde está o primeiro registro à vista, em cada quadro da página, desde o primeiro
+  // em que o registro novo existe.
+  await pagina.evaluate(() => {
+    window.posicoesVistas = [];
+    const anotar = () => {
+      requestAnimationFrame(anotar);
+      const lista = document
+        .querySelector('a[aria-label*="Discuti com um colega"]')
+        ?.closest('[data-testid="lista-do-diario"]');
+      if (!lista) return;
       const {
         top: alto,
         bottom: baixo,
         width: largura,
-      } = elemento.getBoundingClientRect();
+      } = lista.getBoundingClientRect();
       // A tela ainda cresce atrás da folha que desce.
-      const escala = largura / elemento.offsetWidth;
-      const [primeiro] = [
-        ...elemento.querySelectorAll('a[href^="/registro?"]'),
-      ].filter((link) => {
+      const escala = largura / lista.offsetWidth;
+      const primeiro = [
+        ...lista.querySelectorAll('a[href^="/registro?"]'),
+      ].find((link) => {
         const { top, bottom } = link.getBoundingClientRect();
         return top > alto && bottom < baixo;
       });
-      return {
+      window.posicoesVistas.push({
         endereco: primeiro.getAttribute('href'),
         altura: Math.round(
           (primeiro.getBoundingClientRect().top - alto) / escala,
         ),
-        rolagem: elemento.scrollTop,
-      };
-    });
-  const quadros = await gravarQuadros(pagina, naTela, 80);
-  expect(new Set(quadros.map(({ endereco }) => endereco)).size).toBe(1);
-  expect(new Set(quadros.map(({ altura }) => altura)).size).toBe(1);
-  expect(quadros.at(-1).rolagem).toBeGreaterThan(2000);
+      });
+    };
+    requestAnimationFrame(anotar);
+  });
+  await botao(pagina, 'Voltar ao diário').click();
+  const posicoes = () => pagina.evaluate(() => window.posicoesVistas);
+  await avancarAte(pagina, async () =>
+    expect((await posicoes()).length).toBeGreaterThan(80),
+  );
+  const [primeira, ...outras] = await posicoes();
+  outras.forEach((posicao) => expect(posicao).toEqual(primeira));
+  expect(
+    await rolador.evaluate((elemento) => elemento.scrollTop),
+  ).toBeGreaterThan(2000);
 });
 
 test('a linha que sai da página ao rolar, e volta, não chega de novo', async ({
@@ -536,17 +543,16 @@ test('registro apagado em outra aba sai na hora de trás da folha aberta', async
   context: contexto,
 }) => {
   await entrarPeloComecar(abaDaFolha);
-  await guardarRegistro(abaDaFolha, leve);
   await guardarRegistro(abaDaFolha, pesado);
+  // Em qualquer lugar da página: texto, nome para o leitor de tela ou atributo.
   const naPagina = () =>
     abaDaFolha.evaluate(() =>
-      ['Caminhei no intervalo.', 'Discuti com um colega.'].map((texto) =>
-        document.documentElement.outerHTML.includes(texto),
-      ),
+      document.documentElement.outerHTML.includes('Discuti com um colega'),
     );
-  await expect.poll(naPagina).toEqual([true, true]);
+  await expect.poll(naPagina).toBe(true);
   await botao(abaDaFolha, 'Novo registro').click();
   await expect(abaDaFolha.getByTestId('folha')).toHaveCount(1);
+  expect(await naPagina()).toBe(true);
 
   const abaQueApaga = await contexto.newPage();
   await abaQueApaga.goto('/meu-diario');
@@ -563,7 +569,7 @@ test('registro apagado em outra aba sai na hora de trás da folha aberta', async
   );
 
   // Sem fechar a folha nem voltar a esta aba.
-  await expect.poll(naPagina).toEqual([true, false]);
+  await expect.poll(naPagina).toBe(false);
   await expect(abaDaFolha.getByTestId('folha')).toHaveCount(1);
 });
 

@@ -307,18 +307,19 @@ const telas = [
   },
   // Por último: cada uma guarda um registro.
   {
-    nome: 'registro-guardado',
-    abrir: async (pagina) => {
-      await pagina.goto('/meu-diario');
-      await guardarSemVoltar(pagina, registroDaCaptura);
-    },
-  },
-  {
     nome: 'meu-diario-depois-de-guardar',
     abrir: async (pagina) => {
       await pagina.goto('/meu-diario');
       await guardarRegistro(pagina, registroDaCaptura);
       await expect(registroNaLista(pagina)).toBeVisible();
+      await pagina.mouse.move(0, 0); // senão um registro sai sublinhado
+    },
+  },
+  {
+    nome: 'registro-guardado',
+    abrir: async (pagina) => {
+      await pagina.goto('/meu-diario');
+      await guardarSemVoltar(pagina, registroDaCaptura);
     },
   },
 ];

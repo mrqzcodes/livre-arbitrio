@@ -21,6 +21,8 @@ import {
   apagamentosDeOutraAbaVistos,
   mostrarDiarioApagadoEmOutraAba,
 } from '../boas-vindas/diario-apagado-em-outra-aba';
+import { avisarRegistroGuardado } from '../diario/volta-ao-diario';
+import { VistoQueSeDesenha } from './movimento-do-guardado';
 import { CabecalhoDosPassos } from './passo';
 import { PassoEscrever } from './passo-escrever';
 import { PassoMarcar } from './passo-marcar';
@@ -169,10 +171,12 @@ export function RegistroEmPassos({
         paraGravar(rascunho, continuacaoDe ?? undefined),
         await diarioEsperado(),
       );
+      // Diário apagado em outra aba enquanto gravava: o registro saiu com ele.
+      const apagado = apagamentosDeOutraAbaVistos() !== apagamentosAntes;
+      if (!apagado) avisarRegistroGuardado(gravado.registro.id);
       if (continuando) {
-        // Diário apagado em outra aba enquanto gravava: o registro saiu com ele, e
-        // as marcações não voltam à memória.
-        if (apagamentosDeOutraAbaVistos() !== apagamentosAntes) return;
+        // As marcações também não voltam à memória.
+        if (apagado) return;
         // Registro no limite gravado: abre o novo, ligado a ele, com a seleção
         // copiada e o texto vazio. Passa pelos mesmos passos. A trava fica até a
         // próxima revisão: um toque antes do desenho novo não grava de novo.
@@ -294,6 +298,7 @@ export function RegistroEmPassos({
     guardado: () =>
       guardado ? (
         <ScrollView>
+          <VistoQueSeDesenha />
           <TituloDaArea titulo={titulos.guardado} focar semRolar />
           <TelaRegistroGuardado
             registro={guardado}

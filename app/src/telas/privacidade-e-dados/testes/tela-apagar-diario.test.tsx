@@ -11,6 +11,12 @@ import {
   lerFase,
   reiniciarBoasVindas,
 } from '../../boas-vindas/estado';
+import {
+  avisarRegistroGuardado,
+  lerVolta,
+  marcarComoVistas,
+  semVolta,
+} from '../../diario/volta-ao-diario';
 import { textos } from '../textos';
 import { TelaApagarDiario } from '../tela-apagar-diario';
 
@@ -115,6 +121,8 @@ describe('Apagar o diário inteiro', () => {
       const apagarDiario = jest.fn(async () => {
         avisoAoApagar = haAvisoDeApagado();
       });
+      marcarComoVistas({ leve: 80, pesado: 20 });
+      avisarRegistroGuardado('guardado');
       const { lerIdentificadorDoDiario } = await montar(apagarDiario);
       await screen.findByText(textos.tituloDaConfirmacao);
       await fireEvent.changeText(campo(), texto);
@@ -124,6 +132,8 @@ describe('Apagar o diário inteiro', () => {
       expect(lerIdentificadorDoDiario).toHaveBeenCalledTimes(1);
       expect(apagarDiario).toHaveBeenCalledTimes(1);
       expect(avisoAoApagar).toBe(false);
+      // O que o diário mostraria na volta some com ele.
+      expect(lerVolta([])).toBe(semVolta);
       expect(lerFase()).toBe('mostrar');
       expect(mockRoteador.replace).not.toHaveBeenCalled();
     },

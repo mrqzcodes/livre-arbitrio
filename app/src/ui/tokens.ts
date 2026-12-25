@@ -299,6 +299,8 @@ export const seletorDePilar = {
 export const registroEmPassos = {
   larguraDaColuna: 640,
   margem: 20,
+  // Registro guardado: o visto em cima do título, com o traço em px da grade de 24.
+  visto: { tamanho: 80, traco: 2.2 },
   cabecalho: {
     altura: 60,
     // O alvo de 44 passa da margem: o desenho do ícone fica alinhado ao texto.
@@ -417,6 +419,17 @@ export const duracao = {
   intervaloDasMarcas: 28,
   // Registros do dia escolhido no Calendário (só opacidade).
   registrosDoDia: 220,
+  // Registro guardado: o visto se desenha e a barra de peso se abre. As esperas
+  // vêm do protótipo: a tela ainda está entrando.
+  visto: 750,
+  esperaDoVisto: 250,
+  barraDePeso: 1000,
+  esperaDaBarraDePeso: 260,
+  // Volta ao diário: o registro novo abre espaço na lista e fica marcado por 1,6 s,
+  // inteiro nos primeiros 45% (protótipo).
+  espacoDoRegistro: 650,
+  marcaCheia: 720,
+  marcaSome: 880,
 } as const;
 
 export const curva = {
@@ -627,6 +640,8 @@ export const diario = {
     apoio: 15,
     respiroDeCima: 14,
     respiroDeBaixo: 16,
+    // Quanto a marca do registro novo passa do texto, de cada lado (protótipo).
+    folgaDaMarca: 8,
     // Letras do trecho. Cabem em duas linhas de 717 px, a coluna mais estreita da
     // Lista no computador: o corte é nosso, entre palavras, e não o do navegador.
     letrasDoTrecho: 150,

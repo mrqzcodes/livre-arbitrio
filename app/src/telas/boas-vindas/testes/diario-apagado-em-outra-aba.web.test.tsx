@@ -2,6 +2,11 @@ import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { repositorioEmMemoria } from '../../registro/testes/repositorio-em-memoria';
+import {
+  avisarRegistroGuardado,
+  lerVolta,
+  semVolta,
+} from '../../diario/volta-ao-diario';
 import { FluxoDoRegistro } from '../../registro/fluxo-do-registro';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { FluxoDoRetorno } from '../../retorno/fluxo-do-retorno';
@@ -202,7 +207,9 @@ describe('aviso recebido', () => {
   it('troca o rascunho aberto pelas boas-vindas com o aviso, e ele não volta depois de Começar', async () => {
     await escreverRascunho();
     expect(area()!.value).toBe(textoDoRascunho);
+    avisarRegistroGuardado('guardado');
     await act(async () => receberAviso!());
+    expect(lerVolta([])).toBe(semVolta);
     expect(lerFase()).toBe('mostrar');
     expect(area()).toBeNull();
     expect(document.body.textContent).not.toContain(textoDoRascunho);

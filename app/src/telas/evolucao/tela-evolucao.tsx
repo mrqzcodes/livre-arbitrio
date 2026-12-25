@@ -33,14 +33,10 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
+import { useValorQueConta, type ValorQueConta } from '../../ui/valor-que-conta';
 import { useRegistrosDoDiario } from '../diario/use-registros-do-diario';
 import { montarEvolucao, type VisaoDaEvolucao } from './montar-evolucao';
-import {
-  TelaJaDesenhada,
-  TextoQueMuda,
-  useValorQueConta,
-  type ValorQueConta,
-} from './movimento-da-evolucao';
+import { TelaJaDesenhada, TextoQueMuda } from './movimento-da-evolucao';
 import * as textos from './textos';
 
 // Acima disso, as estatísticas passam de duas colunas para uma (guia, p. 21:

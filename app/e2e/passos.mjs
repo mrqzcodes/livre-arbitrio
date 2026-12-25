@@ -75,13 +75,18 @@ export async function preencherRegistro(pagina, registro) {
   ).toBeVisible();
 }
 
-// Registro completo: preenche, guarda e volta ao Meu diário.
-export async function guardarRegistro(pagina, registro) {
+// Preenche, guarda e fica em Registro guardado.
+export async function guardarSemVoltar(pagina, registro) {
   await preencherRegistro(pagina, registro);
   await pagina.getByRole('button', { name: 'Guardar para sempre' }).click();
   await expect(
     pagina.getByRole('heading', { name: 'Registro guardado', level: 1 }),
   ).toBeVisible();
+}
+
+// Registro completo: preenche, guarda e volta ao Meu diário.
+export async function guardarRegistro(pagina, registro) {
+  await guardarSemVoltar(pagina, registro);
   await pagina.getByRole('button', { name: 'Voltar ao diário' }).click();
   await expect(
     pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),

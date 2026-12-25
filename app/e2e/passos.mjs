@@ -134,3 +134,14 @@ export async function apagarODiarioInteiro(pagina) {
     .getByRole('button', { name: 'Apagar o diário', exact: true })
     .click();
 }
+
+// Escolhas e retornos só tem o que está perto da tela (RD-08): rola até o
+// elemento existir.
+export async function rolarEscolhasAte(pagina, alvo) {
+  await expect(async () => {
+    await pagina.getByTestId('lista-de-escolhas').evaluate((elemento) => {
+      elemento.scrollTop += 600;
+    });
+    await expect(alvo).toBeVisible({ timeout: 200 });
+  }).toPass({ intervals: [100], timeout: 20_000 });
+}

@@ -8,6 +8,7 @@ import {
   fixarDataEHora,
   fusoDosTestes,
   importarFicticios,
+  rolarEscolhasAte,
 } from './passos.mjs';
 
 test.use(fusoDosTestes);
@@ -207,19 +208,14 @@ for (const tema of ['light', 'dark'])
     }) => {
       test.setTimeout(60_000);
       await prepararAxe(contexto);
-      const rolador = await abrirArea(pagina, contexto, {
+      await abrirArea(pagina, contexto, {
         largura,
         altura: 844,
         tema,
         quantidade: 200,
       });
       const linha = pagina.getByTestId('linha-de-ligacao').first();
-      await expect(async () => {
-        await rolador.evaluate((elemento) => {
-          elemento.scrollTop += 600;
-        });
-        await expect(linha).toBeAttached({ timeout: 200 });
-      }).toPass({ intervals: [100] });
+      await rolarEscolhasAte(pagina, linha);
       const medida = await linha.evaluate((elemento) => {
         const item = elemento.closest('[role="listitem"]');
         const [escolha, retorno] = [...item.querySelectorAll('a')];

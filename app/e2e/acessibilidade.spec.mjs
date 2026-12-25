@@ -17,7 +17,7 @@ import {
   prepararAxe,
 } from './apoio-acessibilidade.mjs';
 import { expect, test } from './apoio.mjs';
-import { fixarDataEHora, fusoDosTestes } from './passos.mjs';
+import { fixarDataEHora, fusoDosTestes, rolarEscolhasAte } from './passos.mjs';
 
 const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 let pastaTemporaria;
@@ -276,10 +276,11 @@ for (const configuracao of configuracoes) {
       await abrirComRegistros('/escolhas-e-retornos', 'escolhas e retornos');
 
       // Registro aberto de uma escolha antes do prazo, retorno e apagar pedido.
-      await pagina
+      const antesDoPrazo = pagina
         .getByRole('link', { name: /Retorno em/ })
-        .first()
-        .click();
+        .first();
+      await rolarEscolhasAte(pagina, antesDoPrazo);
+      await antesDoPrazo.click();
       await expect(pagina).toHaveURL(/\/registro/);
       const responder = pagina.getByRole('link', {
         name: 'Responder antes do prazo',

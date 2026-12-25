@@ -14,7 +14,7 @@ import type {
 } from '../../../dados/repositorio';
 
 // Repositório em memória para testes de tela: cumpre o contrato de
-// guardarRegistro e listarRegistros e avisa quem observa, como o Dexie. Calcula
+// buscarRegistro, guardarRegistro e listarRegistros e avisa quem observa, como o Dexie. Calcula
 // com as mesmas funções do domínio (nota das emoções, peso final, data do
 // retorno), sem refazer regra. Não mexe em app/src/dados.
 export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
@@ -27,10 +27,16 @@ export function repositorioEmMemoria(agora: () => Date = () => new Date()) {
   let sequencia = 0;
   const repositorio: Pick<
     RepositorioDoDiario,
-    'guardarRegistro' | 'listarRegistros' | 'lerIdentificadorDoDiario'
+    | 'buscarRegistro'
+    | 'guardarRegistro'
+    | 'listarRegistros'
+    | 'lerIdentificadorDoDiario'
   > &
     FonteDeRegistros = {
     lerIdentificadorDoDiario: jest.fn(async () => null),
+    buscarRegistro: jest.fn(async (id: string) =>
+      registros.find(({ registro }) => registro.id === id),
+    ),
     guardarRegistro: jest.fn(async (novoRegistro: NovoRegistro) => {
       const peso = pesoFinal(
         novoRegistro.emocoes.map((marcacaoDaEmocao) => ({

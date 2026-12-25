@@ -27,12 +27,13 @@ import { CabecalhoDosPassos } from './passo';
 import { PassoEscrever } from './passo-escrever';
 import { PassoMarcar } from './passo-marcar';
 import {
-  apagarRascunhos,
+  descartarRascunho,
   encerrarGravacao,
   foiComecado,
   guardarRascunho,
   haNovoRegistroComecado,
   lerRascunho,
+  mudarOQueSeGrava,
   receberContinuacaoDoRetorno,
   retirarRascunho,
   type RascunhoDoRegistro,
@@ -64,7 +65,7 @@ const estilos = StyleSheet.create({
 
 export type RepositorioDoFluxo = Pick<
   RepositorioDoDiario,
-  'guardarRegistro' | 'lerIdentificadorDoDiario'
+  'buscarRegistro' | 'guardarRegistro' | 'lerIdentificadorDoDiario'
 >;
 
 type Props = {
@@ -133,16 +134,19 @@ export function RegistroEmPassos({
   const [falhou, definirFalhou] = useState(false);
   // Grava uma vez só: um segundo toque enquanto grava não cria outro registro.
   const gravando = useRef(false);
-  // Há um guardarRegistro ainda sem resposta. Enquanto houver, voltar a Revisar
-  // não libera a trava acima.
-  const emAndamento = useRef(false);
+  // A gravação desta folha ainda sem resposta (de retirarRascunho). Enquanto houver,
+  // voltar a Revisar não libera a trava acima.
+  const devolverDaGravacaoEmAndamento = useRef<(() => void) | null>(null);
 
   const mudar = (mudanca: Partial<RascunhoDoRegistro>) => {
     const novo = { ...rascunho, ...mudanca };
     definirRascunho(novo);
-    // Enquanto grava, o que está na tela já está sendo guardado.
-    if (!emAndamento.current)
-      guardarRascunho(chave, { rascunho: novo, continuacaoDe, diarioEsperado });
+    const rascunhoAtual = { rascunho: novo, continuacaoDe, diarioEsperado };
+    // Enquanto grava, o que está na tela já está sendo guardado: só volta à memória
+    // se a gravação falhar.
+    if (devolverDaGravacaoEmAndamento.current)
+      mudarOQueSeGrava(devolverDaGravacaoEmAndamento.current, rascunhoAtual);
+    else guardarRascunho(chave, rascunhoAtual);
   };
 
   const ir = (proxima: Etapa) => {
@@ -151,7 +155,7 @@ export function RegistroEmPassos({
     definirEtapa(proxima);
   };
   const revisar = () => {
-    if (!emAndamento.current) gravando.current = false;
+    if (!devolverDaGravacaoEmAndamento.current) gravando.current = false;
     ir('revisar');
   };
   const seguirParaMarcar = (paraContinuar: boolean) => {
@@ -162,13 +166,18 @@ export function RegistroEmPassos({
   const guardar = async () => {
     if (gravando.current) return;
     gravando.current = true;
-    emAndamento.current = true;
     definirFalhou(false);
     const devolverRascunho = retirarRascunho(chave);
+    devolverDaGravacaoEmAndamento.current = devolverRascunho;
     const apagamentosAntes = apagamentosDeOutraAbaVistos();
     try {
+      // Apagado em outra aba, o registro de origem não avisa esta: o que a pessoa
+      // escreveu é guardado sem a ligação (RG-07).
+      const origem = continuacaoDe
+        ? await repositorio.buscarRegistro(continuacaoDe)
+        : undefined;
       const gravado = await repositorio.guardarRegistro(
-        paraGravar(rascunho, continuacaoDe ?? undefined),
+        paraGravar(rascunho, origem?.registro.id),
         await diarioEsperado(),
       );
       // Diário apagado em outra aba enquanto gravava: o registro saiu com ele.
@@ -227,13 +236,16 @@ export function RegistroEmPassos({
       definirFalhou(true);
       gravando.current = false;
     } finally {
-      emAndamento.current = false;
+      devolverDaGravacaoEmAndamento.current = null;
       encerrarGravacao(devolverRascunho);
     }
   };
 
   const descartar = () => {
-    apagarRascunhos([chave]);
+    descartarRascunho(chave);
+    // O que esta folha ainda grava também foi descartado: não volta se falhar.
+    if (devolverDaGravacaoEmAndamento.current)
+      encerrarGravacao(devolverDaGravacaoEmAndamento.current);
     aoFechar();
   };
 
@@ -310,10 +322,7 @@ export function RegistroEmPassos({
       ) : null,
   };
 
-  // No retorno, as marcações vêm da escolha: só o texto é da pessoa.
-  const temRascunho = retorno
-    ? rascunho.texto !== ''
-    : foiComecado({ rascunho, continuacaoDe });
+  const temRascunho = foiComecado(chave, { rascunho, continuacaoDe });
 
   return (
     <View ref={fluxo} style={estilos.fluxo}>

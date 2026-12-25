@@ -3,11 +3,13 @@ import {
   apagarRascunhos,
   apagarTodosOsRascunhos,
   chaveDoNovoRegistro,
+  descartarRascunho,
   desligarContinuacao,
   encerrarGravacao,
   guardarRascunho,
   haNovoRegistroComecado,
   lerRascunho,
+  mudarOQueSeGrava,
   receberContinuacaoDoRetorno,
   retirarRascunho,
 } from '../rascunhos';
@@ -94,6 +96,126 @@ describe('retirado enquanto grava', () => {
   });
 });
 
+describe.each([
+  ['Novo registro', chaveDoNovoRegistro],
+  ['retorno', 'escolha-a'],
+])(
+  '%s: gravação que falha com a folha fechada e reaberta (RG-07)',
+  (_fluxo, chave) => {
+    const falhar = (devolver: () => void) => {
+      devolver();
+      encerrarGravacao(devolver);
+    };
+    // Guarda o que está na folha, fecha e reabre no meio da gravação.
+    const guardarEReabrir = (texto: string) => {
+      guardarRascunho(chave, comTexto(texto));
+      const devolver = retirarRascunho(chave);
+      expect(lerRascunho(chave)).toBeUndefined();
+      return devolver;
+    };
+    // Cada um volta na sua vez, depois de o anterior ser descartado.
+    const conferirNestaOrdem = (textos: string[]) => {
+      for (const texto of textos) {
+        expect(textoDe(chave)).toBe(texto);
+        descartarRascunho(chave);
+      }
+      expect(lerRascunho(chave)).toBeUndefined();
+    };
+
+    it('o que se escreve depois da falha não cobre o que ela devolveu', () => {
+      falhar(guardarEReabrir('primeiro'));
+      guardarRascunho(chave, comTexto('segundo'));
+      guardarRascunho(chave, comTexto('segundo, e mais'));
+      conferirNestaOrdem(['segundo, e mais', 'primeiro']);
+    });
+
+    it('o que já estava escrito quando ela falhou fica, e o devolvido volta depois', () => {
+      const devolver = guardarEReabrir('primeiro');
+      guardarRascunho(chave, comTexto('segundo'));
+      falhar(devolver);
+      conferirNestaOrdem(['segundo', 'primeiro']);
+    });
+
+    it('nada escrito na folha reaberta, ou só escrito e apagado: o devolvido volta logo', () => {
+      falhar(guardarEReabrir('primeiro'));
+      conferirNestaOrdem(['primeiro']);
+      falhar(guardarEReabrir('primeiro'));
+      guardarRascunho(chave, comTexto(''));
+      conferirNestaOrdem(['primeiro']);
+    });
+
+    it.each([
+      ['na ordem em que começaram', false],
+      ['na ordem contrária', true],
+    ])('duas gravações que falham %s: nenhuma se perde', (_caso, contraria) => {
+      const primeira = guardarEReabrir('primeiro');
+      guardarRascunho(chave, comTexto('segundo'));
+      const segunda = retirarRascunho(chave);
+      const falhas = [primeira, segunda];
+      (contraria ? falhas.reverse() : falhas).forEach(falhar);
+      conferirNestaOrdem(['segundo', 'primeiro']);
+    });
+
+    it('descartar a folha reaberta não leva junto o que ainda está sendo gravado', () => {
+      const devolver = guardarEReabrir('primeiro');
+      guardarRascunho(chave, comTexto('segundo'));
+      descartarRascunho(chave);
+      falhar(devolver);
+      conferirNestaOrdem(['primeiro']);
+    });
+
+    it('outro registro apagado nesse tempo não impede a volta, e leva só a ligação', () => {
+      guardarRascunho(chave, {
+        ...comTexto('primeiro'),
+        continuacaoDe: 'registro-a',
+      });
+      const devolver = retirarRascunho(chave);
+      apagarRascunhos(['registro-a']);
+      desligarContinuacao(['registro-a']);
+      falhar(devolver);
+      expect(lerRascunho(chave)).toMatchObject({
+        rascunho: { texto: 'primeiro' },
+        continuacaoDe: null,
+      });
+    });
+
+    it('volta o que a pessoa mudou na mesma folha enquanto gravava', () => {
+      guardarRascunho(chave, comTexto('primeiro'));
+      const devolver = retirarRascunho(chave);
+      mudarOQueSeGrava(devolver, comTexto('primeiro, e mais'));
+      falhar(devolver);
+      conferirNestaOrdem(['primeiro, e mais']);
+    });
+  },
+);
+
+it('retorno guardado à parte: sai com a escolha apagada, e só ele', () => {
+  for (const chave of ['escolha-a', 'escolha-b']) {
+    guardarRascunho(chave, comTexto('primeiro'));
+    const devolver = retirarRascunho(chave);
+    guardarRascunho(chave, comTexto('segundo'));
+    devolver();
+    encerrarGravacao(devolver);
+  }
+  apagarRascunhos(['escolha-a']);
+  expect(lerRascunho('escolha-a')).toBeUndefined();
+  descartarRascunho('escolha-b');
+  expect(textoDe('escolha-b')).toBe('primeiro');
+});
+
+it('no retorno, as marcações vêm da escolha: sem texto, ele dá lugar ao que voltou', () => {
+  const pilares = [{ pilar: 'lazer' as const, parte: 'lazer.descanso' }];
+  guardarRascunho('escolha-a', comTexto('primeiro'));
+  const devolver = retirarRascunho('escolha-a');
+  guardarRascunho('escolha-a', {
+    ...comTexto(''),
+    rascunho: { ...rascunhoVazio, pilares },
+  });
+  devolver();
+  encerrarGravacao(devolver);
+  expect(textoDe('escolha-a')).toBe('primeiro');
+});
+
 describe('Novo registro começado, à espera da continuação do retorno (ER-04)', () => {
   const doisRetornos = ['retorno-a', 'retorno-b'];
   const antigo = () => ({
@@ -114,7 +236,7 @@ describe('Novo registro começado, à espera da continuação do retorno (ER-04)
       continuacaoDe: idDoRetorno,
     });
   const ligacaoDoNovo = () => lerRascunho(chaveDoNovoRegistro)?.continuacaoDe;
-  const descartar = () => apagarRascunhos([chaveDoNovoRegistro]);
+  const descartar = () => descartarRascunho(chaveDoNovoRegistro);
   // Guarda o Novo registro com sucesso.
   const guardarComSucesso = () => {
     encerrarGravacao(retirarRascunho(chaveDoNovoRegistro));

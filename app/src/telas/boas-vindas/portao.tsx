@@ -1,8 +1,14 @@
-import { usePathname, useRootNavigationState, useRouter } from 'expo-router';
+import {
+  usePathname,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
+import { useNoCliente } from '../../ui/layout';
 import { definirFase, lerFase, useFase } from './estado';
 import { TelaBoasVindas } from './tela-boas-vindas';
 
@@ -35,6 +41,10 @@ export function PortaoDasBoasVindas({
   const caminho = usePathname();
   const navegadorPronto = useRootNavigationState()?.key !== undefined;
   const navegou = useRef(false);
+  // A página de endereço que não existe (PU-04) aparece sem as boas-vindas e sem
+  // esperar a marca. No HTML estático não: ele não aceita o atributo style (CSP).
+  const noCliente = useNoCliente();
+  const semPortao = useSegments()[0] === '+not-found' && noCliente;
 
   // "Começar": com o navegador pronto, vai a Meu diário e só mostra a área
   // quando o caminho já é o de Meu diário. A rota pedida fica escondida.
@@ -69,8 +79,9 @@ export function PortaoDasBoasVindas({
     };
   }, [repositorio]);
 
-  if (fase === 'lendo') return null;
-  if (fase === 'mostrar') return <TelaBoasVindas repositorio={repositorio} />;
+  if (fase === 'lendo' && !semPortao) return null;
+  if (fase === 'mostrar' && !semPortao)
+    return <TelaBoasVindas repositorio={repositorio} />;
   // O mesmo elemento nas duas fases: a área não é remontada ao aparecer.
   return (
     <View

@@ -202,6 +202,11 @@ const telas = [
     abrir: rotaSimples('/privacidade-e-dados/apagar'),
   },
   {
+    nome: 'nao-encontrada',
+    estados: ['vazio'],
+    abrir: rotaSimples('/endereco-que-nao-existe'),
+  },
+  {
     nome: 'novo-registro',
     abrir: abrirNovoRegistro,
   },

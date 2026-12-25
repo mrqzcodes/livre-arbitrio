@@ -18,6 +18,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn() }),
   usePathname: () => '/meu-diario',
   useRootNavigationState: () => ({ key: 'raiz' }),
+  useSegments: () => [],
 }));
 jest.mock('../../../dados/repositorio-do-app', () => ({
   repositorioDoApp: {},

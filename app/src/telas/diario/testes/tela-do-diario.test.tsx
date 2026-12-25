@@ -12,6 +12,7 @@ import { ProvedorDeTema } from '../../../ui/tema';
 import { cores, type NomeDoTema } from '../../../ui/tokens';
 import { TelaDoDiario } from '../tela-do-diario';
 import type { FonteDoPedido } from '../use-pedido-do-retorno';
+import { repositorioFalso } from '../../registro-aberto/testes/fixtures';
 import { muitosRegistros, registroEm } from './fixtures';
 
 const mockEmpurrar = jest.fn();
@@ -481,7 +482,7 @@ describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
 
   it('não há caminho para editar: nenhum botão de editar nas linhas', async () => {
     const { fonte, emitir } = fonteFalsa();
-    await montar(fonte, tema, 1280);
+    await montar(fonte, tema, 1280, repositorioFalso([]));
     const hoje = AGORA;
     await emitir([
       registroEm(
@@ -493,10 +494,10 @@ describe.each(['claro', 'escuro'] as const)('Lista, tema %s', (tema) => {
       ),
     ]);
     expect(screen.queryByRole('button', { name: /edit/i })).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: 'Novo registro' }),
-    ).toBeTruthy();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    // O segundo é o do registro ao lado da lista.
+    for (const nome of ['Novo registro', 'Apagar registro'])
+      expect(screen.getByRole('button', { name: nome })).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 });
 

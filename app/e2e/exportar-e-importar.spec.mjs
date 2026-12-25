@@ -87,12 +87,13 @@ test('exportar, apagar o diário, importar o arquivo e repetir a importação se
   await expect(linkDoSegundo(pagina)).toHaveCount(1);
   await expect(baterias(pagina).leve).toHaveAccessibleName('Leve 50%');
 
-  // Um registro importado abre com o pilar e a emoção do arquivo.
+  // Um registro importado abre ao lado da lista, com o pilar e a emoção do arquivo.
   await linkDoSegundo(pagina).click();
-  await expect(pagina.getByText('Discuti com um colega.')).toBeVisible();
-  await expect(pagina.getByText('Carreira')).toBeVisible();
-  await expect(pagina.getByText('Raiva')).toBeVisible();
-  await pagina.getByRole('button', { name: 'Voltar' }).click();
+  await expect(pagina).toHaveURL(/\/registro\?/);
+  const aoLado = pagina.getByTestId('registro-ao-lado');
+  await expect(aoLado.getByText('Discuti com um colega.')).toBeVisible();
+  await expect(aoLado.getByText('Carreira')).toBeVisible();
+  await expect(aoLado.getByText('Raiva')).toBeVisible();
 
   // Importar de novo não duplica.
   await importarOArquivo({ entraram: 0, jaEstavam: 2 });

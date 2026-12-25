@@ -150,7 +150,11 @@ test.describe('no celular', () => {
     await expect(titulo(pagina, 'Continua em', 2)).toBeVisible();
     await abrirOLigado(pagina, 'Continua em');
     await expect(titulo(pagina, 'Vivência')).toBeVisible();
-    await expect(pagina.getByText(textoDaContinuacao)).toBeVisible();
+    // O registro de onde a pessoa veio, que tem o mesmo texto no cartão, recua antes
+    // de sair.
+    await expect(
+      pagina.getByTestId('tela-da-area').getByText(textoDaContinuacao),
+    ).toBeVisible();
     await expect(titulo(pagina, 'Continuação de', 2)).toBeVisible();
     await expect(
       pagina.getByRole('link', { name: /^Continuação de: Retorno · / }),

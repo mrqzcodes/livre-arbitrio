@@ -109,8 +109,15 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
+// Dá nome à região do registro ao lado da lista, e recebe o foco que se perde.
+export const idDoTituloAoLado = 'titulo-do-registro-ao-lado';
+
 type PropsDoTitulo = { texto: string };
+type PropsDoTituloDeSecao = PropsDoTitulo & { nivel?: 2 | 3 };
 type PropsDoTituloDaPagina = PropsDoTitulo & {
+  // Ao lado da lista, a página já tem o título dela: este é de nível 2, no tamanho
+  // do D-03, e não toma o foco ao abrir.
+  aoLado?: boolean;
   // Quando passa a ter valor, leva o foco ao título de novo (a tela voltou do
   // histórico com um aviso).
   refocar?: string | null;
@@ -118,15 +125,19 @@ type PropsDoTituloDaPagina = PropsDoTitulo & {
 
 // Título da página (nível 1). Recebe o foco ao abrir (web): o leitor de tela
 // anuncia a página nova e quem usa teclado começa por ela.
-export function TituloDaPagina({ texto, refocar }: PropsDoTituloDaPagina) {
+export function TituloDaPagina({
+  texto,
+  aoLado = false,
+  refocar,
+}: PropsDoTituloDaPagina) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
   const ref = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || aoLado) return;
     (ref.current as unknown as HTMLElement | null)?.focus();
     // Só no primeiro desenho; `refocar` tem o seu efeito.
-  }, []);
+  }, [aoLado]);
   useEffect(() => {
     if (Platform.OS !== 'web' || !refocar) return;
     (ref.current as unknown as HTMLElement | null)?.focus();
@@ -134,12 +145,13 @@ export function TituloDaPagina({ texto, refocar }: PropsDoTituloDaPagina) {
   return (
     <Text
       ref={ref}
+      nativeID={aoLado ? idDoTituloAoLado : undefined}
       {...({ tabIndex: -1 } as object)}
       role="heading"
-      aria-level={1}
+      aria-level={aoLado ? 2 : 1}
       style={[
         estilos.titulo,
-        !celular && estilos.tituloNoComputador,
+        !celular && !aoLado && estilos.tituloNoComputador,
         // O título não é controle: sem contorno no foco por código.
         semAnelDoNavegador,
       ]}
@@ -149,10 +161,10 @@ export function TituloDaPagina({ texto, refocar }: PropsDoTituloDaPagina) {
   );
 }
 
-export function TituloDeSecao({ texto }: PropsDoTitulo) {
+export function TituloDeSecao({ texto, nivel = 2 }: PropsDoTituloDeSecao) {
   const estilos = useEstilos();
   return (
-    <Text role="heading" aria-level={2} style={estilos.secao}>
+    <Text role="heading" aria-level={nivel} style={estilos.secao}>
       {texto}
     </Text>
   );
@@ -236,8 +248,10 @@ export function LinhaDeInformacao({
 // pronto do repositório: aqui só se arredonda para mostrar, pelo domínio.
 export function PesoDoRegistro({
   pesoFinal,
+  nivelDoTitulo,
 }: {
   pesoFinal: number | null | undefined;
+  nivelDoTitulo?: 2 | 3;
 }) {
   const estilos = useEstilos();
   const { cores } = useTema();
@@ -245,7 +259,7 @@ export function PesoDoRegistro({
   if (!peso) return null;
   return (
     <View style={estilos.grupo}>
-      <TituloDeSecao texto="Peso deste registro" />
+      <TituloDeSecao texto="Peso deste registro" nivel={nivelDoTitulo} />
       <View
         accessible
         role="img"
@@ -322,7 +336,8 @@ function CorpoDoResumo({
   );
 }
 
-// Cartão ligado: link de 56 px ou mais para o outro registro.
+// Cartão ligado: link de 56 px ou mais para o outro registro. `push`: sem ele, o
+// registro novo ficaria no lugar deste no histórico, e "voltar" pularia este.
 export function CartaoLigado({
   dados,
   href,
@@ -335,7 +350,7 @@ export function CartaoLigado({
   const { registro } = dados;
   const trecho = (registro.texto ?? '').trim() || textoSemAnotacao;
   return (
-    <Link href={href} asChild>
+    <Link href={href} push asChild>
       <CorpoDoResumo
         comoLink
         dados={dados}

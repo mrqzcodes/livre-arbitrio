@@ -98,10 +98,12 @@ function Item({ area, atual }: { area: Area; atual: boolean }) {
 
 // Menu lateral do computador: as áreas, em dois grupos separados por uma linha
 // (guia p. 11; D-05), com Evolução depois de Meu diário (redesenho, N1). No
-// celular, a barra inferior faz esse papel.
-export function ListaDeAreas() {
+// celular, a barra inferior faz esse papel. `caminhoMarcado`: o da área que ele
+// marca, quando não é o da página (registro ao lado da lista).
+export function ListaDeAreas({ caminhoMarcado }: { caminhoMarcado?: string }) {
   const estilos = useEstilos();
-  const caminho = usePathname();
+  const daPagina = usePathname();
+  const caminho = caminhoMarcado ?? daPagina;
   return (
     <View role="navigation" aria-label="Menu" style={estilos.nav}>
       {gruposDeAreas.map((grupo, indice) => (

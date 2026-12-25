@@ -101,7 +101,7 @@ test('depois da primeira visita o app abre e guarda um registro sem internet', a
     prazo: '7 dias',
   });
   await pagina.goto('/meu-diario');
-  await pagina.getByText('Caminhei no intervalo.').click();
+  await pagina.getByRole('link', { name: /Caminhei no intervalo\./ }).click();
   await expect(pagina).toHaveURL(/\/registro\?id=/);
   const doRegistro = new URL(pagina.url()).search;
   // Todas as rotas do app. `null`: qualquer título de página (h1).

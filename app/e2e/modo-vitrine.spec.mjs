@@ -167,7 +167,10 @@ for (const tema of ['light', 'dark'])
       await guardarRegistro(pagina, { ...registro, emocao: 'Raiva' });
       await pagina.setViewportSize({ width: largura, height: altura });
       await abrirPeloMenu(pagina);
-      await expect(pagina.getByText('Pesado 100%')).toBeVisible();
+      // O diário, com o registro ao lado, recua atrás dela.
+      await expect(
+        pagina.getByTestId('baterias-da-vitrine').getByText('Pesado 100%'),
+      ).toBeVisible();
       await semCorte(pagina, { rolaNaVertical: false });
     });
 

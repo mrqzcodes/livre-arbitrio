@@ -41,7 +41,13 @@ const excecoes = [
     regra: 'label-content-name-mismatch',
     // O axe corta o nome em 20 letras: a ligação do retorno chega até o "d".
     alvo: /<a [^>]*aria-label="((Vivência|Escolha|Retorno) · |Retorno da escolha d)/,
-    telas: ['lista', 'Meu diário com registros', 'calendário com dia aberto'],
+    telas: [
+      'lista',
+      'Meu diário com registros',
+      'calendário com dia aberto',
+      // Em 1280 px, a lista continua ao lado do registro (RD-09).
+      'registro aberto (primeiro registro da lista)',
+    ],
     // Em 320 px, os registros que a regra acusa ficam abaixo da primeira tela,
     // onde o axe não os vê; `conferirNomesDosRegistros` vale nas duas larguras.
     larguras: [1280],

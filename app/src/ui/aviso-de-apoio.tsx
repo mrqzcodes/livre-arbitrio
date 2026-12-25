@@ -65,8 +65,8 @@ export function deveMostrarAvisoDeApoio(registro: {
 
 // Aviso de apoio (D-09). Só mostra; quem decide quando aparece é a marca
 // `alerta_apoio` do registro, gravada pelo repositório. Textos aprovados por Eli
-// em 03/12/2026, sem mudança.
-export function AvisoDeApoio() {
+// em 03/12/2026, sem mudança. `nivel` é o do título, abaixo do título do registro.
+export function AvisoDeApoio({ nivel = 2 }: { nivel?: 2 | 3 }) {
   const { cores } = useTema();
   const frase = {
     color: cores.texto,
@@ -97,7 +97,7 @@ export function AvisoDeApoio() {
         <Text
           nativeID="titulo-do-aviso-de-apoio"
           role="heading"
-          aria-level={2}
+          aria-level={nivel}
           style={{
             color: cores.texto,
             fontFamily: familiaDeFonte.serifada,

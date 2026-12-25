@@ -112,7 +112,7 @@ describe('Palco', () => {
   });
 
   it('por cima, na mesma posição: a que abre fica em cima, com sombra, e a de trás recua; na volta, o contrário', async () => {
-    const pilares = { ...cena('pilares', 4), porCima: true };
+    const pilares = { ...cena('pilares', 4), porCima: 1 };
     const translacao = (id: string) =>
       Number(/translateX\((-?[\d.]+)%\)/.exec(porId(id)!.style.transform)?.[1]);
     const camada = (id: string) => getComputedStyle(porId(id)!);
@@ -145,7 +145,7 @@ describe('Palco', () => {
   });
 
   it('voltar no meio da abertura: a mesma tela volta ao lugar, e a que abria sai', async () => {
-    const pilares = { ...cena('pilares', 4), porCima: true };
+    const pilares = { ...cena('pilares', 4), porCima: 1 };
     await montar(palco(cena('mais', 4)));
     const mais = porId('atual')!.firstChild;
     await montar(palco(pilares));
@@ -158,6 +158,69 @@ describe('Palco', () => {
     await assentar();
     expect(porId('atual')?.textContent).toBe('mais');
     expect(porId('atual')?.style.opacity).toBe('1');
+  });
+
+  it('na mesma posição, quem está mais alto na pilha fica por cima, na ida e na volta', async () => {
+    const registro = (altura: number) => ({
+      ...cena(`registro ${altura}`, 0),
+      porCima: altura,
+    });
+    await montar(palco(registro(1)));
+    await montar(palco(registro(2)));
+    expect(getComputedStyle(porId('atual')!).zIndex).toBe('1');
+    await assentar();
+    await montar(palco(registro(1)));
+    expect(getComputedStyle(porId('saindo')!).zIndex).toBe('1');
+    expect(porId('saindo')?.textContent).toBe('registro 2');
+    await assentar();
+  });
+
+  it('no computador só desliza o que abre por cima; de uma área para outra, troca na hora', async () => {
+    const noComputador = (daVez: Cena) => (
+      <Palco
+        cena={daVez}
+        nomes={{ atual: 'atual', saindo: 'saindo' }}
+        desliza="so-por-cima"
+      />
+    );
+    await montar(noComputador(cena('diario', 0)));
+    await montar(noComputador({ ...cena('registro', 0), porCima: 1 }));
+    expect(porId('saindo')?.textContent).toBe('diario');
+    await assentar();
+    await montar(noComputador(cena('evolucao', 1)));
+    expect(porId('saindo')).toBeNull();
+    // Um registro aberto em outra área não é vizinho: também na hora.
+    await montar(noComputador({ ...cena('registro', 0), porCima: 1 }));
+    expect(porId('saindo')).toBeNull();
+  });
+
+  it('a cena que cobre a barra passa dela enquanto entra e enquanto sai; a de trás, não', async () => {
+    const aoAssentar = jest.fn();
+    const comBarra = (daVez: Cena, rodape: number) => (
+      <Palco
+        cena={daVez}
+        nomes={{ atual: 'atual', saindo: 'saindo' }}
+        rodape={rodape}
+        aoAssentar={aoAssentar}
+      />
+    );
+    const registro = { ...cena('registro', 0), porCima: 1, cobreORodape: true };
+    await montar(comBarra(cena('diario', 0), 0));
+    expect(aoAssentar).toHaveBeenCalledTimes(1);
+
+    await montar(comBarra(registro, 68));
+    expect(porId('atual')?.style.marginBottom).toBe('-68px');
+    expect(porId('saindo')?.style.bottom).not.toBe('-68px');
+    // Só avisa que assentou quando a de trás já saiu.
+    expect(aoAssentar).toHaveBeenCalledTimes(1);
+    await assentar();
+    expect(aoAssentar).toHaveBeenCalledTimes(2);
+
+    await montar(comBarra(cena('diario', 0), 68));
+    expect(porId('saindo')?.style.bottom).toBe('-68px');
+    expect(porId('atual')?.style.marginBottom).toBe('');
+    await assentar();
+    expect(aoAssentar).toHaveBeenCalledTimes(3);
   });
 
   it('dentro da página (Lista e Calendário): as duas cenas perdem opacidade, e o palco não ocupa a tela', async () => {

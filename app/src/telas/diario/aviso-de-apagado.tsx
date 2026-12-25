@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Aviso } from '../../ui/aviso';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { espaco } from '../../ui/tokens';
+import { avisoDoPedidoApagado } from '../registro-aberto/textos-do-pedido';
 
 // O painel "Registro apagado." (D-03): fica no topo da lista de onde o registro
 // foi aberto. Vive só na memória, e só enquanto a pessoa está na lista: some
@@ -33,13 +34,14 @@ export function consumirAvisoDeApagado(esperado: string): string | null {
   return esperado;
 }
 
+/** O aviso das listas. O do pedido apagado é do registro aberto, que o consome. */
 export function useAvisoDeApagado() {
   return useSyncExternalStore(
     (ouvinte) => {
       ouvintes.add(ouvinte);
       return () => ouvintes.delete(ouvinte);
     },
-    () => aviso,
+    () => (aviso === avisoDoPedidoApagado ? null : aviso),
     () => null,
   );
 }

@@ -224,12 +224,16 @@ for (const largura of [320, 1280])
         ).toHaveAttribute('aria-current', 'page');
       }
     }
-    // O registro aberto, pelo ID na URL.
+    // O registro aberto, pelo ID na URL: em 1280 px, ao lado da lista.
     await pagina.goto('/meu-diario');
-    await pagina.getByText(anotacao).click();
+    await pagina.getByTestId('lista-do-diario').getByText(anotacao).click();
     await expect(pagina).toHaveURL(/\/registro\?id=/);
     const endereco = pagina.url();
     await pagina.reload();
     await expect(pagina).toHaveURL(endereco);
-    await expect(pagina.getByText(anotacao)).toBeVisible();
+    await expect(
+      pagina
+        .getByTestId(largura === 1280 ? 'registro-ao-lado' : 'tela-da-area')
+        .getByText(anotacao),
+    ).toBeVisible();
   });

@@ -41,6 +41,12 @@ const instanteFixo = '2026-12-16T12:00:00-03:00';
 const larguras = [
   { largura: 320, altura: 1600 },
   { largura: 390, altura: 1600 },
+  // Computador sem o registro ao lado da lista, que começa em 1.200 px (RD-09).
+  {
+    largura: 1080,
+    altura: 1000,
+    so: ['meu-diario', 'registro-sem-escolha'],
+  },
   { largura: 1280, altura: 1000 },
 ];
 const temas = ['light', 'dark'];
@@ -122,7 +128,8 @@ const abrirRetorno = async (pagina) => {
   ).toBeVisible();
 };
 
-// Primeiro registro da lista que é vivência, sem escolha.
+// Primeiro registro da lista que é vivência, sem escolha. Em 1280 px ele abre ao
+// lado dela, onde outro já estava: espera pelo endereço.
 async function abrirRegistroSemEscolha(pagina) {
   await pagina.goto('/meu-diario/linha-do-tempo');
   await aguardar.comRegistros['/meu-diario/linha-do-tempo'](pagina);
@@ -130,6 +137,10 @@ async function abrirRegistroSemEscolha(pagina) {
     .getByRole('link', { name: /^Vivência · / })
     .first()
     .click();
+  await expect(pagina).toHaveURL(/\/registro\?/);
+  await expect(
+    pagina.getByRole('heading', { name: 'Vivência', exact: true }),
+  ).toBeVisible();
   await expect(
     pagina.getByRole('button', { name: 'Apagar registro' }),
   ).toBeVisible();
@@ -381,7 +392,7 @@ let geradas = 0;
 let falhas = 0;
 const navegador = await chromium.launch();
 try {
-  for (const { largura, altura } of larguras) {
+  for (const { largura, altura, so } of larguras) {
     for (const tema of temas) {
       for (const estado of ['vazio', 'registros']) {
         const contexto = await navegador.newContext({
@@ -445,7 +456,8 @@ try {
           const deveFotografar = (tela) =>
             escolhidas.includes(tela) &&
             (tela.estados ?? ['vazio', 'registros']).includes(estado) &&
-            (!tela.soCelular || largura < 960);
+            (!tela.soCelular || largura < 960) &&
+            (!so || so.includes(tela.nome));
           const boasVindas = telas[0];
           if (deveFotografar(boasVindas)) {
             await tentarFotografar(boasVindas.nome, async () => {

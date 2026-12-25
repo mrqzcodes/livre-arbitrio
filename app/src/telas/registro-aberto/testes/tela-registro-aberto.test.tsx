@@ -578,7 +578,7 @@ describe('Escolha aberta que volta do histórico (ER-03)', () => {
     await ganharFoco();
   };
 
-  it('relê ao ganhar o foco: não fica mostrando "Aguardando" depois de apagar o pedido', async () => {
+  it('lê as marcas ao ganhar o foco: não fica mostrando "Aguardando" depois de apagar o pedido', async () => {
     const marcas: {
       escolha_id: string;
       agora_nao: boolean;

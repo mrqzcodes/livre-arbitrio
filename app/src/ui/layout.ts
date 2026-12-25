@@ -19,3 +19,10 @@ export function useLayoutDeCelular() {
   const noCliente = useNoCliente();
   return !(noCliente && largura >= navegacao.pontoDeDuasColunas);
 }
+
+// Meu diário com o registro ao lado da lista (navegacao.pontoDeTresColunas).
+export function useTresColunas() {
+  const largura = useLarguraDaJanela();
+  const noCliente = useNoCliente();
+  return noCliente && largura >= navegacao.pontoDeTresColunas;
+}

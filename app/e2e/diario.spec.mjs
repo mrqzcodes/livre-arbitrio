@@ -453,9 +453,11 @@ for (const [largura, altura] of [
     });
   });
 
-// D-03: "Voltar" e "Apagar registro" devolvem a lista à mesma posição.
+// D-03: "Voltar" e "Apagar registro" devolvem a lista à mesma posição. Em 1280 px, com
+// o registro ao lado (RD-09), quem volta é o navegador, e a lista nem sai da tela.
 for (const [largura, altura] of [
   [390, 844],
+  [1080, 800],
   [1280, 800],
 ])
   test(`${largura} px: ao voltar de um registro e ao apagá-lo, a lista está onde estava, sem salto`, async ({
@@ -533,16 +535,23 @@ for (const [largura, altura] of [
       expect(saltos).toBeLessThan(0.1);
     };
 
+    const aoLado = largura >= 1200;
     const antes = await naTela();
     const abrir = async () => {
       await pagina.locator(`a[href="${antes.endereco}"]`).click();
       await expect(
-        pagina.getByRole('heading', { name: 'Vivência', level: 1 }),
+        pagina.getByRole('heading', {
+          name: 'Vivência',
+          level: aoLado ? 2 : 1,
+        }),
       ).toBeVisible();
+      // Em tela própria, a lista sai depois de recuar.
+      await expect(pagina.getByTestId('tela-saindo')).toHaveCount(0);
       await gravar();
     };
     await abrir();
-    await pagina.getByRole('button', { name: 'Voltar' }).click();
+    if (aoLado) await pagina.goBack();
+    else await pagina.getByRole('button', { name: 'Voltar' }).click();
     await conferirPosicao(Math.round(antes.rolagem));
     expect((await naTela()).endereco).toBe(antes.endereco);
     expect((await naTela()).y).toBeCloseTo(antes.y, 0);

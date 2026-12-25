@@ -68,6 +68,16 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       borderBottomWidth: 1,
       borderBottomColor: paleta.linha,
     },
+    // Atrás do texto do registro que está aberto ao lado (protótipo, C1).
+    fundoDoAtual: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: -diario.ladoALado.folgaDoAtual,
+      backgroundColor: paleta.painel,
+      pointerEvents: 'none',
+    },
     texto: {
       color: paleta.texto,
       fontFamily: familiaDeFonte.serifada,
@@ -88,9 +98,12 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 );
 
 /** O começo do texto, cortado entre palavras quando passa do que cabe. */
-export function trechoDoRegistro(texto: string): string {
-  if (texto.length <= medidas.letrasDoTrecho) return texto;
-  const comeco = texto.slice(0, medidas.letrasDoTrecho + 1);
+export function trechoDoRegistro(
+  texto: string,
+  letras: number = medidas.letrasDoTrecho,
+): string {
+  if (texto.length <= letras) return texto;
+  const comeco = texto.slice(0, letras + 1);
   const ultimoEspaco = comeco.search(/\s\S*$/);
   return `${(ultimoEspaco > 0 ? comeco.slice(0, ultimoEspaco) : comeco).trimEnd()}…`;
 }
@@ -132,9 +145,18 @@ type PropsDoLink = PressableProps & {
   dados: RegistroCompleto;
   ligacao?: string;
   marcado: boolean;
+  atual: boolean;
+  letrasDoTrecho?: number;
 };
 
-function CorpoDoLink({ dados, ligacao, marcado, ...resto }: PropsDoLink) {
+function CorpoDoLink({
+  dados,
+  ligacao,
+  marcado,
+  atual,
+  letrasDoTrecho,
+  ...resto
+}: PropsDoLink) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const { focado, pressionado, sobre, eventos } = useInteracao();
@@ -165,6 +187,7 @@ function CorpoDoLink({ dados, ligacao, marcado, ...resto }: PropsDoLink) {
       // e termina com o peso, que na tela é o filete. Na ligação do retorno o
       // tipo já está escrito: ela entra no lugar dele.
       accessibilityLabel={peso ? `${conteudo} ${nomeDoPeso(peso)}` : conteudo}
+      aria-current={atual || undefined}
       {...resto}
       {...eventos}
       style={[
@@ -175,6 +198,7 @@ function CorpoDoLink({ dados, ligacao, marcado, ...resto }: PropsDoLink) {
     >
       <Filete peso={peso} />
       <View style={estilos.corpo}>
+        {atual ? <View aria-hidden style={estilos.fundoDoAtual} /> : null}
         {marcado ? <MarcaDoNovo /> : null}
         {ligacao ? <Text style={estilos.apoio}>{ligacao}</Text> : null}
         <Text
@@ -185,7 +209,9 @@ function CorpoDoLink({ dados, ligacao, marcado, ...resto }: PropsDoLink) {
             sobre && registroSobOMouse,
           ]}
         >
-          {texto === '' ? textoSemAnotacao : trechoDoRegistro(texto)}
+          {texto === ''
+            ? textoSemAnotacao
+            : trechoDoRegistro(texto, letrasDoTrecho)}
         </Text>
         <Text style={estilos.apoio}>{apoio}</Text>
       </View>
@@ -207,6 +233,10 @@ type Props = {
   ligacao?: string;
   // Lida só quando a linha nasce.
   chegada?: Chegada;
+  // O registro que está aberto ao lado da lista.
+  atual?: boolean;
+  // Quantas letras do texto cabem, quando a coluna é mais estreita que a da Lista.
+  letrasDoTrecho?: number;
 };
 
 // Um registro na lista (redesenho, V2, com as decisões de 24/12/2026): o filete
@@ -218,6 +248,8 @@ function RegistroNaLinhaBruto({
   rotuloDoDia,
   ligacao,
   chegada,
+  atual = false,
+  letrasDoTrecho,
 }: Props) {
   const estilos = useEstilos();
   const [chega] = useState(chegada);
@@ -226,9 +258,21 @@ function RegistroNaLinhaBruto({
       <TituloDeSecao texto={rotuloDoDia} />
     </View>
   ) : null;
+  // `push`: ao lado da lista, cada registro escolhido é um passo do histórico. O que
+  // já está aberto não vira outro passo.
   const link = (
-    <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} asChild>
-      <CorpoDoLink dados={dados} ligacao={ligacao} marcado={!!chega} />
+    <Link
+      href={hrefDoRegistro({ id: dados.registro.id, origem })}
+      push={!atual}
+      asChild
+    >
+      <CorpoDoLink
+        dados={dados}
+        ligacao={ligacao}
+        marcado={!!chega}
+        atual={atual}
+        letrasDoTrecho={letrasDoTrecho}
+      />
     </Link>
   );
   return (

@@ -29,7 +29,7 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { areaSegura } from '../../ui/area-segura';
-import { desfazerTelaCheia } from '../../ui/tela-cheia';
+import { desfazerTelaCheia, esperandoASaidaPedida } from '../../ui/tela-cheia';
 import { calcularDisposicao, type Medida } from './disposicao';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
@@ -193,9 +193,11 @@ export function TelaDoModoVitrine() {
       evento.preventDefault();
       sairAtual.current();
     };
-    // Sair da tela cheia (o navegador pode consumir o primeiro Esc) também sai.
+    // Sair da tela cheia (o navegador pode consumir o primeiro Esc) também sai. O
+    // fim da que a própria saída desfez pode chegar com a pessoa já de volta: não conta.
     const aoMudarATelaCheia = () => {
-      if (!document.fullscreenElement) sairAtual.current();
+      if (!document.fullscreenElement && !esperandoASaidaPedida())
+        sairAtual.current();
     };
     document.addEventListener('keydown', aoTeclar);
     document.addEventListener('fullscreenchange', aoMudarATelaCheia);

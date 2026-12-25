@@ -1,4 +1,8 @@
-import { desfazerTelaCheia, pedirTelaCheia } from '../tela-cheia';
+import {
+  desfazerTelaCheia,
+  esperandoASaidaPedida,
+  pedirTelaCheia,
+} from '../tela-cheia';
 
 afterEach(() => {
   delete (document.documentElement as { requestFullscreen?: unknown })
@@ -35,5 +39,22 @@ describe('pedirTelaCheia', () => {
   it('sem a API, nada acontece', () => {
     expect(() => pedirTelaCheia()).not.toThrow();
     expect(() => desfazerTelaCheia()).not.toThrow();
+  });
+});
+
+describe('desfazerTelaCheia', () => {
+  it('saída recusada pelo navegador: não fica à espera do aviso', async () => {
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => document.documentElement,
+    });
+    document.exitFullscreen = () => Promise.reject(new Error('recusada'));
+    desfazerTelaCheia();
+    expect(esperandoASaidaPedida()).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(esperandoASaidaPedida()).toBe(false);
+    delete (document as { fullscreenElement?: unknown }).fullscreenElement;
+    delete (document as { exitFullscreen?: unknown }).exitFullscreen;
   });
 });

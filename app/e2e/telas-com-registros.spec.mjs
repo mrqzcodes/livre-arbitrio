@@ -7,7 +7,12 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registroNaLista } from './apoio-acessibilidade.mjs';
 import { expect, test } from './apoio.mjs';
-import { entrarPeloComecar, fixarDataEHora, fusoDosTestes } from './passos.mjs';
+import {
+  entrarPeloComecar,
+  fixarDataEHora,
+  fusoDosTestes,
+  rolarEscolhasAte,
+} from './passos.mjs';
 
 test.use(fusoDosTestes);
 
@@ -101,9 +106,10 @@ test('telas com registros abrem, com pedidos de retorno e console limpo', async 
   await expect(
     pagina.getByRole('heading', { name: 'Escolhas e retornos' }),
   ).toBeVisible();
-  await expect(
+  await rolarEscolhasAte(
+    pagina,
     pagina.getByRole('heading', { name: 'Antes do prazo' }),
-  ).toBeVisible();
+  );
 
   // Registro aberto de uma escolha antes do prazo: links de ação.
   const cartoes = pagina.getByRole('link', { name: /Retorno em/ });

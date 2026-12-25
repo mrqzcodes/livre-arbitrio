@@ -88,9 +88,10 @@ export async function guardarRegistro(pagina, registro) {
   ).toBeVisible();
 }
 
-// Gera e importa 200 registros fictícios: semente 1, dia final 2026-12-15, com
-// escolhas que já pedem o retorno e outras antes do prazo.
-export async function importarFicticios(pagina) {
+// Gera e importa registros fictícios (200, se não pedir outra quantidade): semente
+// 1, dia final 2026-12-15, com escolhas que já pedem o retorno e outras antes do
+// prazo.
+export async function importarFicticios(pagina, quantidade = 200) {
   const raiz = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
   const pasta = mkdtempSync(join(tmpdir(), 'livre-arbitrio-'));
   try {
@@ -100,7 +101,7 @@ export async function importarFicticios(pagina) {
       [
         join(raiz, 'scripts', 'gerar-registros-ficticios.mjs'),
         arquivo,
-        '200',
+        String(quantidade),
         '1',
       ],
       { stdio: 'pipe' },
@@ -132,4 +133,15 @@ export async function apagarODiarioInteiro(pagina) {
   await pagina
     .getByRole('button', { name: 'Apagar o diário', exact: true })
     .click();
+}
+
+// Escolhas e retornos só tem o que está perto da tela (RD-08): rola até o
+// elemento existir.
+export async function rolarEscolhasAte(pagina, alvo) {
+  await expect(async () => {
+    await pagina.getByTestId('lista-de-escolhas').evaluate((elemento) => {
+      elemento.scrollTop += 600;
+    });
+    await expect(alvo).toBeVisible({ timeout: 200 });
+  }).toPass({ intervals: [100], timeout: 20_000 });
 }

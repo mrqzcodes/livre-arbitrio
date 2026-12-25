@@ -1,5 +1,6 @@
 // PV-02: modo vitrine no Chromium real, no build de produção.
 import { expect, test } from './apoio.mjs';
+import { pausarORelogio } from './apoio-movimento.mjs';
 import {
   baterias,
   entrarPeloComecar,
@@ -37,8 +38,8 @@ async function abrirPeloMenu(pagina) {
   ).toBeAttached();
 }
 
-// Cada bateria inteira dentro da janela na largura (na altura também, salvo se
-// empilhadas: aí a página rola na vertical) e sem rolagem lateral. O rótulo
+// Cada bateria inteira dentro da janela na largura (na altura também, salvo com
+// zoom: empilhadas, a página rola na vertical) e sem rolagem lateral. O rótulo
 // nunca fica abaixo de 16 px de tamanho efetivo (fonte vezes a escala).
 // Depois de setViewportSize o layout assenta um instante depois: a medida
 // repete até passar (toPass), em vez de oscilar.
@@ -125,7 +126,8 @@ test('entra pelo menu, sai por Esc e pelo X e volta à tela anterior', async ({
 });
 
 for (const [nome, janela, rolaNaVertical] of [
-  ['320 px', { width: 320, height: 640 }, true],
+  ['320 px', { width: 320, height: 640 }, false],
+  ['320 px baixo', { width: 320, height: 568 }, false],
   ['1280 px', { width: 1280, height: 800 }, false],
   ['celular deitado', { width: 667, height: 320 }, false],
   ['zoom de 200% em 320 px', { width: 160, height: 320 }, true],
@@ -147,6 +149,169 @@ for (const [nome, janela, rolaNaVertical] of [
     ).toBeVisible();
   });
 }
+
+// "Pesado 100%" é o rótulo mais largo que existe.
+for (const tema of ['light', 'dark'])
+  for (const [largura, altura] of [
+    [320, 568],
+    [390, 844],
+    [1280, 800],
+  ])
+    test(`"Pesado 100%" inteiro em ${largura} px, tema ${tema}`, async ({
+      page: pagina,
+      context: contexto,
+    }) => {
+      await pagina.emulateMedia({ colorScheme: tema });
+      await fixarDataEHora(contexto, '2026-12-10T15:00:00-03:00');
+      await entrarPeloComecar(pagina);
+      await guardarRegistro(pagina, { ...registro, emocao: 'Raiva' });
+      await pagina.setViewportSize({ width: largura, height: altura });
+      await abrirPeloMenu(pagina);
+      await expect(pagina.getByText('Pesado 100%')).toBeVisible();
+      await semCorte(pagina, { rolaNaVertical: false });
+    });
+
+test('a onda anda por cerca de 5 s ao abrir e para; "reduzir movimento" a para na hora', async ({
+  page: pagina,
+}) => {
+  await pagina.clock.install({ time: new Date('2026-12-10T15:00:00-03:00') });
+  await entrarPeloComecar(pagina);
+  for (const emocao of ['Calma', 'Raiva'])
+    await guardarRegistro(pagina, { ...registro, emocao });
+  // Onde cada onda está; andando, o valor muda entre duas leituras.
+  const ondas = () =>
+    pagina.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="onda"]')].map((onda) => ({
+        anda: getComputedStyle(onda).animationPlayState,
+        animacoes: onda.getAnimations().length,
+        deslocamentoDaOnda: new DOMMatrix(getComputedStyle(onda).transform).e,
+      })),
+    );
+  // Com o relógio parado, a tela monta conforme ele anda.
+  const abrirAndando = async () => {
+    await pagina.getByRole('link', { name: 'Modo vitrine' }).click();
+    await expect(async () => {
+      await pagina.clock.runFor(16);
+      expect((await ondas()).map(({ anda }) => anda)).toEqual([
+        'running',
+        'running',
+      ]);
+      await expect(pagina).toHaveURL(/\/modo-vitrine$/, { timeout: 50 });
+    }).toPass({ intervals: [20] });
+  };
+  await pagina.goto('/pilares');
+  await expect(pagina.getByRole('switch').first()).toBeVisible();
+  await pausarORelogio(pagina);
+  await abrirAndando();
+  await pagina.clock.runFor(4500);
+  expect((await ondas()).map(({ anda }) => anda)).toEqual([
+    'running',
+    'running',
+  ]);
+  await pagina.clock.runFor(600);
+  // A animação é do navegador, fora do relógio simulado: a pausa vale no quadro
+  // seguinte.
+  await pagina.waitForTimeout(200);
+  const paradas = await ondas();
+  expect(paradas.map(({ anda }) => anda)).toEqual(['paused', 'paused']);
+  await pagina.clock.runFor(5000);
+  await pagina.waitForTimeout(200);
+  expect(await ondas()).toEqual(paradas);
+
+  // Reabrir move de novo; ligar a preferência com a vitrine aberta para na hora, e
+  // desligar depois dos 5 s não a recomeça.
+  await pagina.keyboard.press('Escape');
+  await pagina.clock.runFor(1000);
+  await abrirAndando();
+  await pagina.clock.runFor(1000);
+  await pagina.emulateMedia({ reducedMotion: 'reduce' });
+  for (const { animacoes, deslocamentoDaOnda } of await ondas())
+    expect({ animacoes, deslocamentoDaOnda }).toEqual({
+      animacoes: 0,
+      deslocamentoDaOnda: 0,
+    });
+  await pagina.clock.runFor(5000);
+  await pagina.emulateMedia({ reducedMotion: 'no-preference' });
+  expect((await ondas()).map(({ anda }) => anda)).toEqual(['paused', 'paused']);
+});
+
+// A vitrine continua montada enquanto sai (320 ms): nesse intervalo ela já não
+// responde, senão a pessoa voltaria uma tela a mais.
+test.describe('saindo pelo voltar do navegador', () => {
+  // Diário, Mais e Modo vitrine no histórico; a saída fica parada no começo.
+  const sairPeloVoltar = async (pagina) => {
+    await pagina.setViewportSize({ width: 390, height: 800 });
+    await pagina.clock.install();
+    await entrarPeloComecar(pagina);
+    await abrirPeloMenu(pagina);
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(0);
+    await expect.poll(() => emTelaCheia(pagina)).toBe(true);
+    await pausarORelogio(pagina);
+    await pagina.goBack({ waitUntil: 'commit' });
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(1);
+  };
+  const emTelaCheia = (pagina) =>
+    pagina.evaluate(() => document.fullscreenElement !== null);
+  const ficaEmMais = async (pagina) => {
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(1);
+    await pagina.clock.runFor(1000);
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(0);
+    await expect(pagina).toHaveURL(/\/mais$/);
+    await expect(
+      pagina.getByRole('heading', { name: 'Mais', level: 1 }),
+    ).toBeVisible();
+  };
+
+  test('Esc durante a saída não volta mais uma tela', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    await pagina.keyboard.press('Escape');
+    await ficaEmMais(pagina);
+  });
+
+  test('a tela cheia é desfeita na hora, e isso não volta mais uma tela', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    await expect.poll(() => emTelaCheia(pagina)).toBe(false);
+    await ficaEmMais(pagina);
+  });
+
+  test('sair da tela cheia durante a saída não volta mais uma tela', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    // O que o navegador faz quando o primeiro Esc só desfaz a tela cheia.
+    await pagina.evaluate(async () => {
+      if (document.fullscreenElement) await document.exitFullscreen();
+    });
+    await ficaEmMais(pagina);
+  });
+
+  test('voltar e avançar no meio da saída: Esc ainda sai da vitrine', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    await pagina.goForward({ waitUntil: 'commit' });
+    await pagina.clock.runFor(1000);
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(0);
+    await pagina.keyboard.press('Escape');
+    await pagina.clock.runFor(1000);
+    await expect(pagina).toHaveURL(/\/mais$/);
+    // Saindo por Esc, e não pelo voltar, e avançando no meio: Esc sai de novo.
+    await pagina.goForward({ waitUntil: 'commit' });
+    await pagina.clock.runFor(1000);
+    await pagina.keyboard.press('Escape');
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(1);
+    await pagina.goForward({ waitUntil: 'commit' });
+    await pagina.clock.runFor(1000);
+    await expect(pagina).toHaveURL(/\/modo-vitrine$/);
+    await pagina.keyboard.press('Escape');
+    await pagina.clock.runFor(1000);
+    await expect(pagina).toHaveURL(/\/mais$/);
+  });
+});
 
 test('endereço direto: o X leva a Meu diário', async ({ page: pagina }) => {
   await entrarPeloComecar(pagina);

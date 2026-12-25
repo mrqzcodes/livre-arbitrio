@@ -441,6 +441,9 @@ export const deslocamento = {
   // Baterias pequenas, que sobem para o título quando as grandes rolam.
   bateriasNoTitulo: 8,
   telaAtrasDaFolha: { escala: 0.9, descida: 10, raio: 28, opacidade: 0.55 },
+  // Tela que abre por cima de outra (Pilares, Modo vitrine): a de trás recua esta
+  // parte da largura e escurece; a que entra leva a sombra.
+  telaPorCima: { recuo: 0.28, opacidade: 0.5, sombra: '-12px 0 32px #0003' },
 } as const;
 
 // Movimento das baterias (identidade visual, "Movimento das baterias"; decisão

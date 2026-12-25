@@ -943,6 +943,20 @@ describe.each(temas)('interruptor no tema %s', (tema) => {
     expect(aoAlternar).toHaveBeenCalledWith(true);
   });
 
+  it('sem rótulo visível: o nome fica só para o leitor de tela', async () => {
+    await noTema(
+      tema,
+      <Interruptor
+        rotulo="Lembrete"
+        rotuloVisivel={false}
+        ligado
+        aoAlternar={jest.fn()}
+      />,
+    );
+    expect(screen.getByRole('switch', { name: 'Lembrete' })).toBeChecked();
+    expect(screen.queryByText('Lembrete')).toBeNull();
+  });
+
   it('desabilitado não dispara', async () => {
     const aoAlternar = jest.fn();
     await noTema(

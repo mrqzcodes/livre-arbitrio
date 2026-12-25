@@ -138,10 +138,12 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-// Estilos de quem fica atrás, só enquanto há folha na tela e depois da hidratação:
-// sem ela, nada de transform nem de fundo, e nada de atributo style no HTML
-// estático (CSP). No computador (sem `naJanela`), nem a folha nem a tela de trás
-// arredondam: as pontas mostrariam o fundo escuro (decisão do Eli, 23/12/2026).
+// Estilos de quem fica atrás, só depois da hidratação: nada de atributo style no
+// HTML estático (CSP). O fundo existe só enquanto há folha na tela. Os animados
+// ficam sempre, e no 0 não mudam nada: se saíssem junto com a folha, que com
+// "reduzir movimento" sai na hora, a tela continuaria encolhida, e a barra, fora da
+// janela. No computador (sem `naJanela`), nem a folha nem a tela de trás arredondam:
+// as pontas mostrariam o fundo escuro (decisão do Eli, 23/12/2026).
 export function useAtrasDaFolha(
   { desenho, abertura }: EstadoDaFolha,
   naJanela: boolean,
@@ -181,8 +183,8 @@ export function useAtrasDaFolha(
   }));
   return {
     fundo: presente && estilos.fundo,
-    tela: presente && [estilos.telaAtras, encolhida],
-    barra: presente && descida,
+    tela: noCliente && [presente && estilos.telaAtras, encolhida],
+    barra: noCliente && descida,
   };
 }
 

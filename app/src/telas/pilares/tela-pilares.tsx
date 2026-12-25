@@ -1,18 +1,17 @@
 import { CATALOGO } from '@livre-arbitrio/dominio';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { FonteDeRegistros } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone } from '../../ui/icone';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import { Interruptor } from '../../ui/interruptor';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
 import { FaixaDaLeitura, useLeituraDaFaixa } from '../../ui/faixa-ligada';
 import { useLayoutDeCelular } from '../../ui/layout';
 import { TituloDaArea } from '../../ui/titulo-da-area';
 import {
-  alvoMinimo,
   espaco,
   familiaDeFonte,
   raio,
@@ -97,55 +96,15 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   }),
 );
 
-function Cadeado({
-  pilar,
-  aberto,
-  aoAlternar,
-}: {
-  pilar: string;
-  aberto: boolean;
-  aoAlternar: () => void;
-}) {
-  const { cores } = useTema();
-  const { focado, sobre, eventos } = useInteracao();
-  return (
-    <Pressable
-      role="button"
-      // Nome fixo; o estado vai em aria-pressed (decisão do Eli, 15/12/2026).
-      accessibilityLabel={textos.nomeDoCadeado(pilar)}
-      aria-pressed={aberto}
-      onPress={aoAlternar}
-      {...eventos}
-      style={[
-        {
-          width: alvoMinimo,
-          height: alvoMinimo,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: raio.media,
-        },
-        sobre && { backgroundColor: cores.painel },
-        estiloDeFoco(cores, focado),
-      ]}
-    >
-      <Icone
-        nome={aberto ? 'cadeadoAberto' : 'cadeado'}
-        cor={cores.texto}
-        tamanho={24}
-      />
-    </Pressable>
-  );
-}
-
 type Props = {
   fonte?: FonteDeRegistros;
   repositorio?: RepositorioDosPilares;
 };
 
-// Área Pilares (PV-01; guia, p. 14; D-08): os sete pilares com cadeado
-// fechado por padrão. Abrir mostra Leve e Pesado do pilar; sem registros, a
-// frase do D-08. Enquanto os registros carregam, ou se a leitura falha, o
-// aberto não mostra baterias nem texto (como Meu diário).
+// Área Pilares (PV-01; guia, p. 14; D-08): os sete pilares com interruptor,
+// desligado por padrão (redesenho, P1). Ligado, mostra Leve e Pesado do pilar; sem
+// registros, a frase do D-08. Enquanto os registros carregam, ou se a leitura
+// falha, o ligado não mostra baterias nem texto (como Meu diário).
 export function TelaPilares({ fonte, repositorio }: Props) {
   const estilos = useEstilos();
   const celular = useLayoutDeCelular();
@@ -172,7 +131,7 @@ export function TelaPilares({ fonte, repositorio }: Props) {
       <Text style={estilos.apoio}>{textos.apoio}</Text>
       <View style={estilos.lista}>
         {CATALOGO.pilares.map((pilar) => {
-          const aberto = visiveis.includes(pilar.codigo);
+          const ligado = visiveis.includes(pilar.codigo);
           const valor = baterias?.[pilar.codigo];
           return (
             <View key={pilar.codigo} style={estilos.item}>
@@ -184,18 +143,20 @@ export function TelaPilares({ fonte, repositorio }: Props) {
                 />
                 <View aria-hidden style={estilos.divisoria} />
                 <Text style={estilos.nome}>{pilar.nome}</Text>
-                <Cadeado
-                  pilar={pilar.nome}
-                  aberto={aberto}
+                <Interruptor
+                  // Nome fixo; o estado vai em aria-checked (#37, 15/12/2026).
+                  rotulo={textos.nomeDoInterruptor(pilar.nome)}
+                  rotuloVisivel={false}
+                  ligado={ligado}
                   aoAlternar={() => alternar(pilar.codigo)}
                 />
               </View>
-              {aberto && valor === null ? (
+              {ligado && valor === null ? (
                 <Text style={estilos.semRegistros}>
                   {textos.pilarSemRegistros}
                 </Text>
               ) : null}
-              {aberto && valor ? (
+              {ligado && valor ? (
                 <View style={estilos.baixo}>
                   <View style={[estilos.pilula, estilos.pilulaLeve]}>
                     <Text style={estilos.textoDaPilula}>

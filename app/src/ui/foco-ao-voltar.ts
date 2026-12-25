@@ -26,17 +26,23 @@ const quadrosMaximosDeEspera = 60;
 const focoNaBarraInferior = (ativo: Element) =>
   ativo.closest('[role="navigation"][aria-label="Áreas"]') !== null;
 
-// Ao mudar de tela, se o foco se perdeu (caiu no body) ou ficou na barra
-// inferior, ele vai ao título da tela de destino. A tela pode carregar depois:
-// espera até ~1 s pelo h1 e, se outro elemento (como o aviso de resultado)
-// tomar o foco, não mexe. Devolve o cancelamento.
+// Ao mudar de tela, se o foco se perdeu (caiu no body ou ficou na tela que está
+// saindo) ou ficou na barra inferior, ele vai ao título da tela de destino. A
+// tela pode carregar depois: espera até ~1 s pelo h1 e, se outro elemento (como
+// o aviso de resultado) tomar o foco, não mexe. Devolve o cancelamento.
 export function focarTituloSeFocoPerdido(): () => void {
   if (typeof document === 'undefined') return () => undefined;
   let tentativa = 0;
   let quadro = 0;
   const passo = () => {
     const ativo = document.activeElement;
-    if (ativo && ativo !== document.body && !focoNaBarraInferior(ativo)) return;
+    if (
+      ativo &&
+      ativo !== document.body &&
+      !ativo.closest('[inert]') &&
+      !focoNaBarraInferior(ativo)
+    )
+      return;
     tentativa += 1;
     if (daTela('h1') || tentativa >= quadrosMaximosDeEspera) {
       focarTituloDaTela();

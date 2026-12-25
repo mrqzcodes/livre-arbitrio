@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Platform,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useBateriaPrincipal } from '../../dados/use-bateria-principal';
+import { cobreAJanela } from '../../ui/areas';
 import { Bateria } from '../../ui/bateria';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { Icone } from '../../ui/icone';
@@ -17,6 +18,7 @@ import {
   semAnelDoNavegador,
   useInteracao,
 } from '../../ui/interacao';
+import { useOndaQueDescansa } from '../../ui/onda-que-descansa';
 import { useTema } from '../../ui/tema';
 import { coresPorVariavel } from '../../ui/tema-inicial';
 import {
@@ -85,7 +87,8 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 // As duas baterias no tamanho `grande`, ampliadas na proporção do espaço livre
 // (a escala preserva as proporções do token). Em janela estreita ficam uma
-// sobre a outra e a página rola na vertical. Sem medida (testes), escala 1.
+// sobre a outra e a página rola na vertical. Sem medida (testes), escala 1. A onda
+// anda por cerca de 5 s ao abrir (V5).
 function Baterias({
   leve,
   pesado,
@@ -98,6 +101,7 @@ function Baterias({
   const [emLinha, definirEmLinha] = useState<Medida | null>(null);
   const [emColuna, definirEmColuna] = useState<Medida | null>(null);
   const { empilhado, escala } = calcularDisposicao(livre, emLinha, emColuna);
+  const emMovimento = useOndaQueDescansa(1);
   const natural = empilhado ? emColuna : emLinha;
   return (
     <ScrollView
@@ -126,8 +130,18 @@ function Baterias({
             else definirEmLinha(medida);
           }}
         >
-          <Bateria tipo="leve" percentual={leve} tamanho="grande" />
-          <Bateria tipo="pesado" percentual={pesado} tamanho="grande" />
+          <Bateria
+            tipo="leve"
+            percentual={leve}
+            tamanho="grande"
+            emMovimento={emMovimento}
+          />
+          <Bateria
+            tipo="pesado"
+            percentual={pesado}
+            tamanho="grande"
+            emMovimento={emMovimento}
+          />
         </View>
       </View>
     </ScrollView>
@@ -153,7 +167,9 @@ export function TelaDoModoVitrine() {
   const roteador = useRouter();
   const { focado, sobre, eventos } = useInteracao();
   const titulo = useRef<ComponentRef<typeof Text>>(null);
-  const web = Platform.OS === 'web';
+  // Saindo, a tela continua montada até o fim do movimento, mas já não é a da vez:
+  // não ouve mais nada e desfaz a tela cheia na hora.
+  const ehATelaDaVez = cobreAJanela(usePathname());
 
   // Sem histórico (endereço direto), sai para Meu diário.
   // Esc e fullscreenchange podem chegar juntos: sai uma vez só.
@@ -168,7 +184,9 @@ export function TelaDoModoVitrine() {
   sairAtual.current = sair;
 
   useEffect(() => {
-    if (!web) return;
+    if (Platform.OS !== 'web' || !ehATelaDaVez) return;
+    // Voltou pelo avançar do navegador no meio da saída: pode sair de novo.
+    jaSaiu.current = false;
     (titulo.current as unknown as HTMLElement | null)?.focus();
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key !== 'Escape') return;
@@ -186,7 +204,7 @@ export function TelaDoModoVitrine() {
       document.removeEventListener('fullscreenchange', aoMudarATelaCheia);
       desfazerTelaCheia();
     };
-  }, [web]);
+  }, [ehATelaDaVez]);
 
   return (
     <View role="main" style={estilos.painel}>

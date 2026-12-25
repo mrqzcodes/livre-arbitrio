@@ -94,6 +94,14 @@ export const nomesDasFolhas: Record<string, string> = {
 };
 export const abreNaFolha = (caminho: string) => caminho in nomesDasFolhas;
 
+// Modo vitrine: ocupa a janela inteira, sem menu nem barra (PV-02), e abre por
+// cima da área em que a pessoa estava.
+export const cobreAJanela = (caminho: string) => caminho === modoVitrine.href;
+
+// Pilares abre por cima de Mais, na mesma posição da barra (redesenho, tabela de
+// movimento).
+export const abrePorCima = (caminho: string) => caminho === pilares.href;
+
 // Registro aberto, apagar registro e apagar pedido: cobrem a barra, como no
 // protótipo, porque cada uma tem a própria saída (Voltar ou Cancelar).
 export const cobreABarra = (caminho: string) =>

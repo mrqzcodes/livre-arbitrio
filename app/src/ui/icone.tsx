@@ -24,7 +24,6 @@ import Info from 'lucide-react-native/icons/info';
 import Landmark from 'lucide-react-native/icons/landmark';
 import Layers from 'lucide-react-native/icons/layers';
 import Lock from 'lucide-react-native/icons/lock';
-import LockOpen from 'lucide-react-native/icons/lock-open';
 import Pencil from 'lucide-react-native/icons/pencil';
 import Plus from 'lucide-react-native/icons/plus';
 import Scale from 'lucide-react-native/icons/scale';
@@ -48,7 +47,6 @@ const icones = {
   calendario: Calendar,
   cadeado: Lock,
   arquivo: File,
-  cadeadoAberto: LockOpen,
   sol: Sun,
   marcado: Check,
   fechar: Xis,

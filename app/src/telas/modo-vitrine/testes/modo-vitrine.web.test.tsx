@@ -277,14 +277,10 @@ describe('modo vitrine', () => {
       }
       mockCaminho = '/modo-vitrine';
       await montar();
-      await mudarATelaCheia(() => {
-        terminarASaida();
-        // Reaberta pelo menu: quando o aviso chega, já está em tela cheia de novo.
-        if (volta === 'numa tela nova') pedirTelaCheia();
-      });
+      await mudarATelaCheia(() => terminarASaida());
       expect(mockVoltar).not.toHaveBeenCalled();
       // Só aquele aviso: o próximo fim da tela cheia é da pessoa, e sai.
-      if (volta === 'na mesma tela') await mudarATelaCheia(pedirTelaCheia);
+      await mudarATelaCheia(pedirTelaCheia);
       await mudarATelaCheia(() => void sairNaHora());
       expect(mockVoltar).toHaveBeenCalledTimes(1);
     },

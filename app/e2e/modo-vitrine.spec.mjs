@@ -279,12 +279,21 @@ test.describe('saindo pelo voltar do navegador', () => {
     await pagina.goBack({ waitUntil: 'commit' });
     await expect(pagina.getByTestId('janela-saindo')).toHaveCount(1);
   };
-  // Chega à tela e continua nela: uma volta a mais, atrasada, ainda apareceria.
+  // Chega à tela e continua nela por mais 1 s: uma volta a mais, atrasada, ainda
+  // apareceria. `count` não repete: a tela que sai e volta reprova.
   const ficaEm = async (pagina, nome, endereco) => {
     await assentarEm(pagina, nome);
-    await pagina.clock.runFor(1000);
-    await assentarEm(pagina, nome);
-    await expect(pagina).toHaveURL(endereco);
+    for (let vez = 0; vez < 10; vez += 1) {
+      await pagina.clock.runFor(100);
+      expect(
+        await pagina
+          .getByTestId('janela')
+          .getByRole('heading', { name: nome, level: 1 })
+          .count(),
+      ).toBe(1);
+      expect(await pagina.getByTestId('janela-saindo').count()).toBe(0);
+    }
+    expect(pagina.url()).toMatch(endereco);
   };
   // Com o relógio parado, a saída ainda está no começo.
   const ficaEmMais = async (pagina) => {
@@ -294,8 +303,12 @@ test.describe('saindo pelo voltar do navegador', () => {
       pagina.getByRole('heading', { name: 'Mais', level: 1 }),
     ).toBeVisible();
   };
-  const ficaNaVitrine = (pagina) =>
-    ficaEm(pagina, 'Modo vitrine', /\/modo-vitrine$/);
+  const ficaNaVitrine = async (pagina) => {
+    await ficaEm(pagina, 'Modo vitrine', /\/modo-vitrine$/);
+    await expect(
+      pagina.getByRole('heading', { name: 'Modo vitrine', level: 1 }),
+    ).toBeFocused();
+  };
 
   test('Esc durante a saída não volta mais uma tela', async ({
     page: pagina,
@@ -358,13 +371,13 @@ test.describe('saindo pelo voltar do navegador', () => {
       page: pagina,
     }) => {
       await pagina.addInitScript(() => {
-        const desfazer = Document.prototype.exitFullscreen;
+        const sairDaTelaCheiaDoNavegador = Document.prototype.exitFullscreen;
         const liberada = new Promise((liberar) => {
           window.__liberarASaida = liberar;
         });
         Document.prototype.exitFullscreen = async function () {
           await liberada;
-          return desfazer.call(this);
+          return sairDaTelaCheiaDoNavegador.call(this);
         };
         window.__saidasDaTelaCheia = 0;
         document.addEventListener('fullscreenchange', () => {

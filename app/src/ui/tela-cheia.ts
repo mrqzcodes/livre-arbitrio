@@ -21,14 +21,16 @@ export const esperandoASaidaPedida = () => saidaPedidaPeloApp;
 export function desfazerTelaCheia() {
   if (!naWeb() || !document.fullscreenElement) return;
   saidaPedidaPeloApp = true;
-  const terminar = () => {
+  const esquecerASaidaPedida = () => {
     saidaPedidaPeloApp = false;
   };
   // Na janela: o aviso chega a ela depois de quem ouve no documento.
-  window.addEventListener('fullscreenchange', terminar, { once: true });
+  window.addEventListener('fullscreenchange', esquecerASaidaPedida, {
+    once: true,
+  });
   try {
-    void document.exitFullscreen?.()?.catch(terminar);
+    void document.exitFullscreen?.()?.catch(esquecerASaidaPedida);
   } catch {
-    terminar();
+    esquecerASaidaPedida();
   }
 }

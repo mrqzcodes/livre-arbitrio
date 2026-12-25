@@ -21,7 +21,7 @@ const titulo = (pagina, nome) =>
   pagina.getByRole('heading', { name: nome, level: 1 });
 
 // O app foca o título alguns quadros depois de trocar a tela.
-const focarOTitulo = (pagina, nome) =>
+const esperarOFocoNoTitulo = (pagina, nome) =>
   andarAte(pagina, () =>
     expect(titulo(pagina, nome)).toBeFocused({ timeout: 50 }),
   );
@@ -113,7 +113,7 @@ for (const { largura, origem, de, para } of casos) {
       }
       expect(abrindo.at(-1).saindo).toBeNull();
       expect(abrindo.at(-1).entrando.transform).toBe('none');
-      await focarOTitulo(pagina, para);
+      await esperarOFocoNoTitulo(pagina, para);
 
       await voltar(pagina, para, origem);
       await expect(pagina.getByTestId(nomes.saindo)).toHaveCount(1);
@@ -144,7 +144,7 @@ for (const { largura, origem, de, para } of casos) {
       const fim = voltando.at(-1);
       expect(fim.saindo).toBeNull();
       expect(fim.entrando).toMatchObject({ transform: 'none', opacidade: 1 });
-      await focarOTitulo(pagina, de);
+      await esperarOFocoNoTitulo(pagina, de);
     });
 
     test('"reduzir movimento" ligado e desligado com o app aberto: troca na hora, e depois volta a deslizar', async ({
@@ -164,7 +164,7 @@ for (const { largura, origem, de, para } of casos) {
           expect(saindo).toBeNull();
           expect(entrando).toMatchObject({ transform: 'none', opacidade: 1 });
         }
-        await focarOTitulo(pagina, chegada);
+        await esperarOFocoNoTitulo(pagina, chegada);
       };
       await abrir(pagina, para);
       await expect(titulo(pagina, para)).toBeAttached();

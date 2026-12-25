@@ -54,11 +54,11 @@ test('lista sem sw.js nem .map, e a versão muda com o conteúdo', () => {
   assert.notEqual(listaDoDist(dist).versao, antes.versao);
 });
 
-test('sw.js gerado não cita /api/ nem URL externa e não usa skipWaiting', () => {
+test('sw.js gerado não cita /api/ nem URL externa e não toma abas nem toca no IndexedDB', () => {
   const sw = gerar(criarDist());
   assert.ok(!sw.includes('/api/'));
   assert.ok(!/https?:\/\//.test(sw));
-  assert.ok(!sw.includes('skipWaiting'));
+  assert.ok(!/clients\.claim|indexedDB|Clear-Site-Data/.test(sw));
 });
 
 // Roda o sw.js num sandbox com cache falso e confere o comportamento.
@@ -75,12 +75,18 @@ function rodar(sw, origem = 'https://app.test') {
       };
     },
     keys: async () => [...caches.keys()],
+    match: async (chave) =>
+      [...caches.values()].find((cache) => cache.has(chave))?.get(chave),
     delete: async (nome) => caches.delete(nome),
   };
   const pedidos = [];
   const requisicoes = [];
+  const janelas = [];
+  const trocas = [];
   const contexto = {
     self: {
+      skipWaiting: async () => trocas.push('skipWaiting'),
+      clients: { matchAll: async () => janelas },
       location: { origin: origem },
       addEventListener: (tipo, ouvinte) => (ouvintes[tipo] = ouvinte),
     },
@@ -109,7 +115,7 @@ function rodar(sw, origem = 'https://app.test') {
     });
     return promessa === undefined ? undefined : promessa;
   };
-  return { caches, pedidos, requisicoes, disparar, contexto };
+  return { caches, pedidos, requisicoes, disparar, contexto, janelas, trocas };
 }
 
 test('instala a lista, serve do cache e ignora /api/, POST e outra origem', async () => {
@@ -168,16 +174,61 @@ test('navegação fora da lista: rede; sem rede, a página inicial', async () =>
   assert.equal(resposta.corpo, '/');
 });
 
-test('ativar apaga só os caches antigos do app', async () => {
-  const sw = gerar(criarDist());
-  const ambiente = rodar(sw);
-  await (await ambiente.contexto.caches.open('la-antigo')).put('/', 1);
+async function comVersaoAnterior() {
+  const ambiente = rodar(gerar(criarDist()));
+  const anterior = await ambiente.contexto.caches.open('la-anterior');
+  await anterior.put('/_expo/static/js/velho.js', { corpo: 'velho' });
   await (await ambiente.contexto.caches.open('outro')).put('/', 1);
   await ambiente.disparar('install');
-  await ambiente.disparar('activate');
-  assert.ok(!ambiente.caches.has('la-antigo'));
+  return ambiente;
+}
+
+// O `disparar` devolve o que o ouvinte passou por último a waitUntil ou
+// respondWith; aqui interessa só o waitUntil da limpeza.
+async function abrirJanela(ambiente) {
+  let limpeza;
+  await ambiente.disparar('fetch', {
+    request: { url: 'https://app.test/', method: 'GET', mode: 'navigate' },
+    waitUntil: (promessa) => (limpeza = promessa),
+    respondWith: () => {},
+  });
+  await limpeza;
+}
+
+test('assume assim que instala; instalação que falha não assume', async () => {
+  const ambiente = await comVersaoAnterior();
+  assert.deepEqual(ambiente.trocas, ['skipWaiting']);
+  assert.ok(ambiente.caches.has('la-anterior'));
+  const comFalha = rodar(gerar(criarDist()));
+  comFalha.contexto.fetch = async () => ({ ok: false });
+  await assert.rejects(comFalha.disparar('install'));
+  assert.deepEqual(comFalha.trocas, []);
+});
+
+test('com janela aberta, o cache anterior fica e serve o arquivo que a publicação nova não tem', async () => {
+  const ambiente = await comVersaoAnterior();
+  ambiente.janelas.push({});
+  await abrirJanela(ambiente);
+  assert.ok(ambiente.caches.has('la-anterior'));
+  ambiente.contexto.fetch = async () => ({ ok: false, corpo: '404' });
+  const { resposta } = await responde(ambiente, {
+    request: {
+      url: 'https://app.test/_expo/static/js/velho.js',
+      method: 'GET',
+      mode: 'no-cors',
+    },
+  });
+  assert.equal(resposta.corpo, 'velho');
+});
+
+test('abertura sem janela apaga só os caches do app anteriores a este', async () => {
+  const ambiente = await comVersaoAnterior();
+  await ambiente.contexto.caches.open('la-instalando');
+  await abrirJanela(ambiente);
+  assert.ok(!ambiente.caches.has('la-anterior'));
+  assert.ok(ambiente.caches.has('la-instalando'));
   assert.ok(ambiente.caches.has('outro'));
-  assert.equal(ambiente.caches.size, 2);
+  assert.equal(ambiente.caches.size, 3);
 });
 
 const navegar = (url) => ({

@@ -1,7 +1,10 @@
 /**
  * Registra o service worker (`/sw.js`, gerado no build; F0-09). Só no
  * navegador e só no build de produção. Nunca lança; devolve se registrou.
- * A versão nova entra em vigor na próxima abertura do app, sem aviso.
+ * O navegador confere se há versão nova a cada abertura ou recarga; ela assume
+ * sozinha (F0-09c, scripts/gerar-sw.mjs) e aparece na abertura ou recarga
+ * seguinte. A página não recarrega sozinha nem avisa: quem está escrevendo não
+ * é interrompido.
  */
 export async function registrarServiceWorker(): Promise<boolean> {
   try {

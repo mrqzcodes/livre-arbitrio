@@ -56,7 +56,7 @@ Situação: aprovado por Eli em 02/12/2026. Prancha no projeto do claude.ai: "Li
 
 ### Computador
 
-O registro aberto e a confirmação abrem na área de conteúdo, ao lado do menu lateral, em uma coluna. **Substituído em parte em 18/12/2026 (C1, RD-09):** na Lista de Meu diário, a partir de 1.200 px, são três colunas.
+O registro aberto e a confirmação abrem na área de conteúdo, ao lado do menu lateral, em uma coluna. **Substituído em parte em 18/12/2026 (C1, RD-09):** na Lista de Meu diário, a partir de 1.200 px, só o registro aberto passa à terceira coluna; a confirmação de apagar continua como hoje.
 
 ### Tamanhos e cores
 

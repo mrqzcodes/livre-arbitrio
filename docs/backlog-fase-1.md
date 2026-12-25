@@ -406,7 +406,7 @@ Pronto quando:
 Semana e Mês, "Só escolhas" (com os retornos), "62% Leve nesta semana" com a diferença em pontos, barras comparativas e as quatro estatísticas (p. 13 e 21).
 
 Pronto quando:
-- [ ] As estatísticas passam de duas colunas para uma com a fonte ampliada. **Sobre a disposição dos cartões, ver também a RD-05 (tech lead, 24 e 25/12/2026).**
+- [ ] As estatísticas passam de duas colunas para uma com a fonte ampliada. **Sobre a disposição dos cartões, ver também a RD-05 e a seção "Evolução" de `desenhos/redesenho/LEIAME.md` (tech lead, 24 e 25/12/2026).**
 - [ ] O estado sem período anterior segue D-08. **Substituído em parte em 24/12/2026 (tech lead): sem a barra tracejada; ver a RD-05.**
 
 ### Escolhas e retornos
@@ -752,7 +752,7 @@ C1.
 
 Pronto quando:
 - [ ] A partir de 1.200 px, Meu diário tem menu, lista e registro em três colunas. Vale na Lista; as demais decisões de 25/12/2026 (tech lead) estão em `desenhos/redesenho/LEIAME.md`, "Lista e registro lado a lado".
-- [ ] Ao escolher um registro, ele entra como na tabela de movimento do LEIAME; a lista mantém a posição e o foco. **Substituído em 25/12/2026 (tech lead): ao lado, fade e 12 px em 250 ms, como diz a #285; a tabela só trata do registro em tela própria.**
+- [ ] Ao escolher um registro, ele entra como na tabela de movimento do LEIAME; a lista mantém a posição e o foco. **Substituído em parte em 25/12/2026 (tech lead): ao lado, fade e 12 px em 250 ms, como diz a #285; a tabela só trata do registro em tela própria.**
 - [ ] O endereço do registro abre direto, e o "voltar" do navegador funciona.
 - [ ] Entre 960 e 1.199 px, o registro abre em tela própria. Abaixo de 1.200 px, entra como na linha "Abrir um registro, Pilares e Modo vitrine" da tabela (tech lead, 25/12/2026).
 - [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.

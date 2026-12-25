@@ -236,7 +236,9 @@ test.describe('computador', () => {
     const cartao = pagina.getByRole('link', {
       name: 'Escolha · 15h00. Decidi caminhar todo dia.',
     });
-    await cartao.focus();
+    await pagina.getByRole('radio', { name: 'Lista' }).focus();
+    await pagina.keyboard.press('Tab');
+    await expect(cartao).toBeFocused();
     await pagina.keyboard.press('Enter');
     await expect(pagina).toHaveURL(/\/registro/);
     await expect(

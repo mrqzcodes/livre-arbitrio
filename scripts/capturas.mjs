@@ -144,6 +144,17 @@ async function abrirRegistroSemEscolha(pagina) {
   await expect(
     pagina.getByRole('button', { name: 'Apagar registro' }),
   ).toBeVisible();
+  const lista = pagina.getByTestId('lista-do-diario');
+  if (pagina.viewportSize().width < 1200) return;
+  // O clique rolou a lista e deixou o mouse nela: a foto é do alto.
+  await pagina.mouse.move(0, 0);
+  await lista.evaluate((elemento) => {
+    elemento.scrollTop = 0;
+  });
+  await expect(pagina.getByTestId('baterias-no-titulo')).toHaveCSS(
+    'opacity',
+    '0',
+  );
 }
 
 const registroDaCaptura = {

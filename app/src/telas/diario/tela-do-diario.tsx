@@ -363,6 +363,7 @@ export function TelaDoDiario({
             baterias={baterias}
             semRegistros={pronto && registros?.length === 0}
             emMovimento={emMovimento}
+            reto={ladoALado}
           />
         )}
         {pronto ? (
@@ -390,6 +391,7 @@ export function TelaDoDiario({
       baterias,
       registros,
       emMovimento,
+      ladoALado,
       pedido,
       diaDeHoje,
       estilos,

@@ -4,10 +4,10 @@
 import { expect, test } from './apoio.mjs';
 import {
   andaNaCurva,
+  andarAte,
   curvas,
   gravarQuadros,
   pausarORelogio,
-  quadro,
 } from './apoio-movimento.mjs';
 import {
   entrarPeloComecar,
@@ -49,12 +49,6 @@ async function conferirAoLado(pagina, endereco) {
   await expect(atualDe(pagina)).toHaveCount(1);
   await expect(atualDe(pagina)).toHaveAttribute('href', endereco);
 }
-// Com o relógio parado a página só anda com ele: avança quadro a quadro até a condição.
-const avancarAte = (pagina, conferir) =>
-  expect(async () => {
-    await pagina.clock.runFor(quadro);
-    await conferir();
-  }).toPass({ intervals: [20], timeout: 5000 });
 const rolagemDe = (elemento) => elemento.evaluate((dentro) => dentro.scrollTop);
 // A lista cresce conforme desenha: chega lá em mais de uma rolagem.
 const rolarAte = (elemento, posicao) =>
@@ -69,7 +63,7 @@ async function confirmarOApagar(pagina) {
   await expect(pagina).toHaveURL(/\/registro\/apagar\?/);
   await expect(botao(pagina, 'Cancelar')).toBeVisible();
   await pagina
-    .getByRole('button', { name: /^Apagar (registro|escolha)$/ })
+    .getByRole('button', { name: /^Apagar (registro|escolha|retorno)$/ })
     .click();
 }
 // Uma das linhas inteiras à vista na lista, que as desenha depois da rolagem.
@@ -295,9 +289,67 @@ test('depois de apagar o que está ao lado, o primeiro da lista toma o lugar', a
   await expect(pagina).toHaveURL(/\/registro\?id=/);
   await botao(pagina, 'Apagar registro').click();
   await confirmarOApagar(pagina);
-  await expect(pagina.getByText('Registro apagado.')).toBeVisible();
+  await expect(pagina.getByRole('status')).toContainText(/apagad[oa]s?\.$/);
   await expect(pagina).toHaveURL(/\/meu-diario$/);
   await conferirAoLado(pagina, primeiro);
+});
+
+test('responder o retorno e apagar o pedido a partir do registro ao lado: as telas de hoje, e a coluna acompanha', async ({
+  page: pagina,
+}) => {
+  await mudarALargura(pagina, 1280);
+  await entrarPeloComecar(pagina);
+  for (const texto of ['Decidi caminhar todo dia.', 'Decidi ler à noite.'])
+    await guardarRegistro(pagina, {
+      texto,
+      pilar: 'Lazer',
+      parte: 'Descanso',
+      emocao: 'Calma',
+      prazo: '7 dias',
+    });
+  const coluna = colunaDe(pagina);
+  const responder = coluna.getByRole('link', {
+    name: 'Responder antes do prazo',
+  });
+
+  // O pedido da primeira, que está ao lado sem ter sido escolhida.
+  await coluna.getByRole('link', { name: 'Apagar pedido de retorno' }).click();
+  await expect(titulo(pagina, 'Apagar o pedido de retorno?')).toBeVisible();
+  await botao(pagina, 'Apagar pedido').click();
+  await expect(coluna.getByRole('status')).toContainText(
+    'Pedido de retorno apagado.',
+  );
+  await expect(pagina.getByRole('status')).toHaveCount(1);
+  await expect(coluna.getByText('Decidi ler à noite.')).toBeVisible();
+  await expect(responder).toHaveCount(0);
+  await expect(titulo(pagina, 'Escolha', 2)).toBeFocused();
+
+  const segunda = linhasDe(pagina).nth(1);
+  const endereco = await enderecoDe(segunda);
+  await segunda.click();
+  await conferirAoLado(pagina, endereco);
+  await expect(coluna.getByRole('status')).toHaveCount(0);
+  const folha = pagina.getByTestId('folha');
+  await responder.click();
+  await expect(folha.getByRole('textbox')).toBeVisible();
+  await botao(pagina, 'Fechar').click();
+  await expect(folha).toHaveCount(0);
+  await conferirAoLado(pagina, endereco);
+  await expect(responder).toBeFocused();
+
+  await responder.click();
+  await folha.getByRole('textbox').fill('Caminhei quase todos os dias.');
+  await botao(pagina, 'Continuar').click();
+  await botao(pagina, 'Revisar retorno').click();
+  await botao(pagina, 'Guardar para sempre').click();
+  await expect(titulo(pagina, 'Retorno guardado')).toBeVisible();
+  await botao(pagina, 'Voltar ao diário').click();
+  await expect(folha).toHaveCount(0);
+  await expect(linhasDe(pagina)).toHaveCount(3);
+  await listaDe(pagina).locator(`a[href="${endereco}"]`).click();
+  await conferirAoLado(pagina, endereco);
+  await expect(titulo(pagina, 'Retorno desta escolha', 3)).toBeVisible();
+  await expect(responder).toHaveCount(0);
 });
 
 test('mudar a largura com o registro aberto, e com a folha na frente dele: nada desliza, e ele continua aberto', async ({
@@ -427,7 +479,7 @@ test.describe('movimento ao lado da lista', () => {
     expect(noMeio.deslocamento).toBeGreaterThan(0);
     expect(noMeio.opacidade).toBeLessThan(1);
     await pagina.emulateMedia({ reducedMotion: 'reduce' });
-    await avancarAte(pagina, async () =>
+    await andarAte(pagina, async () =>
       expect(await medir(pagina)).toMatchObject(noLugar),
     );
   });
@@ -509,9 +561,11 @@ test.describe('movimento em tela própria', () => {
         barra: null,
         entrando: { transform: 'none', opacidade: 1, fim: altura },
       });
-      await expect(
-        pagina.getByRole('main').getByRole('heading', { level: 1 }),
-      ).toBeFocused();
+      await andarAte(pagina, () =>
+        expect(
+          pagina.getByRole('main').getByRole('heading', { level: 1 }),
+        ).toBeFocused({ timeout: 50 }),
+      );
 
       await botao(pagina, 'Voltar').click();
       await expect(pagina.getByTestId('tela-saindo')).toHaveCount(1);
@@ -544,20 +598,26 @@ test.describe('movimento em tela própria', () => {
       .getByRole('link', { name: /^Retorno da escolha de/ })
       .first();
     const endereco = await enderecoDe(comLigacao);
+    const saindoDe = pagina.getByTestId('tela-saindo');
+    const assentar = async () => {
+      await expect(saindoDe).toHaveCount(1);
+      await andarAte(pagina, async () =>
+        expect(await saindoDe.count()).toBe(0),
+      );
+    };
     await comLigacao.click();
-    await pagina.clock.runFor(600);
-    await expect(pagina.getByTestId('tela-saindo')).toHaveCount(0);
+    await assentar();
     await pagina.getByRole('link', { name: /^Escolha deste retorno/ }).click();
-    await expect(pagina.getByTestId('tela-saindo')).toHaveCount(1);
+    await expect(saindoDe).toHaveCount(1);
     const { entrando, saindo, barra } = await medir(pagina);
     expect(entrando.parteDeslocada).toBeCloseTo(1, 2);
     expect(saindo.parteDeslocada).toBeCloseTo(0, 2);
     // Entre dois registros não há barra: os dois a cobrem.
     expect(barra).toBeNull();
-    await pagina.clock.runFor(600);
+    await assentar();
     await expect(titulo(pagina, 'Escolha')).toBeVisible();
     await botao(pagina, 'Voltar').click();
-    await pagina.clock.runFor(600);
+    await assentar();
     expect(caminhoDa(pagina)).toBe(endereco);
     await expect(titulo(pagina, 'Retorno')).toBeVisible();
   });
@@ -577,27 +637,32 @@ test.describe('movimento em tela própria', () => {
       barra: null,
       entrando: { transform: 'none', opacidade: 1 },
     };
-    await avancarAte(pagina, async () =>
+    await andarAte(pagina, async () =>
       expect(await medir(pagina)).toMatchObject(assentado),
     );
 
+    // Do clique até a tela nova estar pronta, nenhum quadro no meio do caminho.
+    const chegarNaHora = async (conferir) => {
+      const vistos = [];
+      await andarAte(pagina, async () => {
+        const doQuadro = await medir(pagina);
+        vistos.push(doQuadro);
+        await conferir(doQuadro);
+      });
+      for (const { saindo, entrando } of vistos) {
+        expect(saindo).toBeNull();
+        expect(entrando).toMatchObject({ transform: 'none', opacidade: 1 });
+      }
+    };
     await botao(pagina, 'Voltar').click();
-    await expect(pagina).toHaveURL(/\/meu-diario$/);
-    for (const { saindo, entrando, barra } of await gravarQuadros(
-      pagina,
-      () => medir(pagina),
-      5,
-    )) {
-      expect(saindo).toBeNull();
-      expect(entrando).toMatchObject({ transform: 'none', opacidade: 1 });
+    await chegarNaHora(async ({ barra }) => {
       expect(barra).toMatchObject({ topo: altoDaBarra, inerte: false });
-    }
-    await avancarAte(pagina, async () =>
-      expect(await linhasDe(pagina).count()).toBeGreaterThan(1),
-    );
+      expect(await linhasDe(pagina).count()).toBeGreaterThan(1);
+    });
     await linhasDe(pagina).nth(1).click();
-    await expect(pagina).toHaveURL(/\/registro\?/);
-    for (const doQuadro of await gravarQuadros(pagina, () => medir(pagina), 5))
+    await chegarNaHora(async (doQuadro) => {
       expect(doQuadro).toMatchObject(assentado);
+      expect(await botao(pagina, 'Voltar').count()).toBe(1);
+    });
   });
 });

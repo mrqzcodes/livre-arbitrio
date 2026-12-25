@@ -457,8 +457,8 @@ export const deslocamento = {
   bateriasNoTitulo: 8,
   registroAoLado: 12,
   telaAtrasDaFolha: { escala: 0.9, descida: 10, raio: 28, opacidade: 0.55 },
-  // Tela que abre por cima de outra (registro, Pilares, Modo vitrine): a de trás recua esta
-  // parte da largura e escurece; a que entra leva a sombra.
+  // Tela que abre por cima de outra (registro, Pilares, Modo vitrine): a de trás
+  // recua esta parte da largura e escurece; a que entra leva a sombra.
   telaPorCima: { recuo: 0.28, opacidade: 0.5, sombra: '-12px 0 32px #0003' },
 } as const;
 

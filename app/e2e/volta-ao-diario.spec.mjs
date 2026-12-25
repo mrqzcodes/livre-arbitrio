@@ -79,6 +79,13 @@ const esperarODiario = (pagina) =>
     await pagina.clock.runFor(quadro);
     expect(await medirBaterias(pagina)).toHaveLength(2);
   }).toPass({ intervals: [20] });
+// O mesmo, até o registro novo estar na lista. Na volta do navegador as baterias já
+// estavam na página, atrás da folha: elas sozinhas não dizem que a volta começou.
+const esperarORegistroNovo = (pagina) =>
+  expect(async () => {
+    await pagina.clock.runFor(quadro);
+    expect(await pagina.getByTestId('registro-que-chega').count()).toBe(1);
+  }).toPass({ intervals: [20] });
 const gravar = (pagina, vezes = quadrosDaVolta) =>
   gravarQuadros(pagina, () => medir(pagina), vezes);
 
@@ -86,6 +93,17 @@ async function comUmRegistro(pagina) {
   await pagina.clock.install({ time: new Date(instante) });
   await entrarPeloComecar(pagina);
   await guardarRegistro(pagina, leve);
+  await assentar(pagina, 1);
+}
+
+const registrosNaLista = (pagina) =>
+  pagina.getByTestId('lista-do-diario').locator('a[href^="/registro?"]');
+
+// O diário com esses registros, já parado. O relógio só salta depois de eles estarem
+// na página: antes disso, o movimento começaria depois do salto.
+async function assentar(pagina, quantos) {
+  await expect(registrosNaLista(pagina)).toHaveCount(quantos);
+  await expect(pagina.getByTestId('folha')).toHaveCount(0);
   await pagina.clock.runFor(6000);
 }
 
@@ -96,8 +114,8 @@ const niveis = (doQuadro) => doQuadro.baterias.map(({ nivel }) => nivel);
 function conferirParado(quadros, percentuais) {
   for (const doQuadro of quadros) {
     expect(escritos(doQuadro)).toEqual(percentuais);
-    niveis(doQuadro).forEach((nivel, qual) =>
-      expect(nivel).toBeCloseTo(Number.parseInt(percentuais[qual], 10), 1),
+    niveis(doQuadro).forEach((nivel, ordem) =>
+      expect(nivel).toBeCloseTo(Number.parseInt(percentuais[ordem], 10), 1),
     );
     expect(doQuadro.espaco).toBeNull();
     expect(doQuadro.marca).toBeNull();
@@ -126,19 +144,19 @@ function conferirNivel(quadros, de, para) {
     );
   expect(comeco, 'nível em 1,4 s, na curva').toBeDefined();
   for (const doQuadro of quadros)
-    doQuadro.baterias.forEach(({ escrito, nivel }, qual) => {
+    doQuadro.baterias.forEach(({ escrito, nivel }, ordem) => {
       expect(
         Math.abs(Number.parseInt(escrito, 10) - nivel),
         'o número acompanha o nível',
       ).toBeLessThanOrEqual(3);
-      expect(nivel).toBeGreaterThan(Math.min(de[qual], para[qual]) - 0.5);
-      expect(nivel).toBeLessThan(Math.max(de[qual], para[qual]) + 0.5);
+      expect(nivel).toBeGreaterThan(Math.min(de[ordem], para[ordem]) - 0.5);
+      expect(nivel).toBeLessThan(Math.max(de[ordem], para[ordem]) + 0.5);
     });
   // O lado de "100%" é maior: a bateria vizinha desliza até o lugar, sem saltar.
-  const lados = quadros.map(({ baterias: [, segunda] }) => segunda.lado);
-  expect(lados.at(-1)).not.toBe(lados[0]);
-  lados.slice(1).forEach((lado, ordem) => {
-    expect(Math.abs(lado - lados[ordem])).toBeLessThanOrEqual(2);
+  const posicoes = quadros.map(({ baterias: [, segunda] }) => segunda.esquerda);
+  expect(posicoes.at(-1)).not.toBe(posicoes[0]);
+  posicoes.slice(1).forEach((esquerda, ordem) => {
+    expect(Math.abs(esquerda - posicoes[ordem])).toBeLessThanOrEqual(2);
   });
   expect(escritos(quadros.at(-1))).toEqual(
     para.map((percentual) => `${percentual}%`),
@@ -149,6 +167,7 @@ function conferirNivel(quadros, de, para) {
 test('Registro guardado: o visto se desenha em 750 ms e a barra se abre em 1 s, com os textos já no fim', async ({
   page: pagina,
 }) => {
+  test.setTimeout(60_000);
   await pagina.clock.install({ time: new Date(instante) });
   await entrarPeloComecar(pagina);
   await preencherRegistro(pagina, leve);
@@ -233,10 +252,9 @@ for (const { nome, saida, porOnde } of [
     await pagina.clock.runFor(2000);
     await pausarORelogio(pagina);
     await saida(pagina);
-    await esperarODiario(pagina);
+    await esperarORegistroNovo(pagina);
     const quadros = await gravar(pagina);
     const [primeiro] = quadros;
-    const fim = quadros.at(-1);
 
     // Começo: o diário como a pessoa o deixou. O leitor de tela já tem o fim.
     expect(escritos(primeiro)).toEqual(['100%', '0%']);
@@ -281,9 +299,7 @@ for (const { nome, saida, porOnde } of [
       4 * quadro,
     );
     await expect(pagina.getByTestId('folha')).toHaveCount(0);
-
-    // A linha que sai da tela e volta não chega de novo.
-    expect(fim.quantos).toBe(2);
+    expect(quadros.at(-1).quantos).toBe(2);
   });
 const titulosDe = (quadros) => [
   ...new Set(quadros.map(({ titulos }) => titulos.length)),
@@ -302,7 +318,7 @@ test('o primeiro registro: do traço ao valor, com o título do dia chegando jun
   await pagina.clock.runFor(2000);
   await pausarORelogio(pagina);
   await botao(pagina, 'Voltar ao diário').click();
-  await esperarODiario(pagina);
+  await esperarORegistroNovo(pagina);
   const quadros = await gravar(pagina);
   expect(escritos(quadros[0])).toEqual(['—', '—']);
   expect(quadros[0].espaco.altura).toBe(0);
@@ -343,7 +359,7 @@ test('ao apagar, o nível e o número assentam; o último deixa a bateria sem re
   test.setTimeout(90_000);
   await comUmRegistro(pagina);
   await guardarRegistro(pagina, pesado);
-  await pagina.clock.runFor(6000);
+  await assentar(pagina, 2);
   await apagar(pagina, 'Discuti com um colega');
   const quadros = await gravar(pagina, 110);
   for (const doQuadro of quadros) {
@@ -381,18 +397,25 @@ test('sem guardar nem apagar, a volta não move nada, nem depois de sair no meio
   test.setTimeout(90_000);
   await comUmRegistro(pagina);
   await guardarSemVoltar(pagina, pesado);
+  await pagina.clock.runFor(2000);
+  await pausarORelogio(pagina);
   await botao(pagina, 'Voltar ao diário').click();
-  await expect(pagina.getByTestId('registro-que-chega')).toHaveCount(1);
-  // Ainda contando.
+  await esperarORegistroNovo(pagina);
+  await pagina.clock.runFor(360 + 650 + 700);
+  const { nivel: noMeio } = (await medir(pagina)).baterias[0];
+  expect(noMeio).toBeGreaterThan(50);
+  expect(noMeio).toBeLessThan(100);
   await pagina.getByRole('link', { name: 'Evolução' }).click();
   await expect(pagina.getByRole('heading', { name: 'Evolução' })).toBeVisible();
-  await pausarORelogio(pagina);
+  await pagina.clock.runFor(1000);
+  await expect(pagina.getByTestId('lista-do-diario')).toHaveCount(0);
   await pagina.getByRole('link', { name: 'Diário', exact: true }).click();
   await esperarODiario(pagina);
   conferirParado(await gravar(pagina), ['50%', '50%']);
 
   // Abrir a folha e fechar sem guardar.
   await botao(pagina, 'Novo registro').click();
+  await expect(pagina.getByTestId('folha')).toHaveCount(1);
   await pagina.clock.runFor(1000);
   await botao(pagina, 'Fechar').click();
   conferirParado(await gravar(pagina), ['50%', '50%']);
@@ -428,8 +451,13 @@ test('com a lista rolada, o que a pessoa lê não sai do lugar', async ({
   await pagina.clock.runFor(2000);
   await pausarORelogio(pagina);
   await botao(pagina, 'Voltar ao diário').click();
-  await esperarODiario(pagina);
-  await pagina.clock.runFor(2 * quadro);
+  await esperarORegistroNovo(pagina);
+  await expect(async () => {
+    await pagina.clock.runFor(quadro);
+    expect(
+      await rolador.evaluate((elemento) => elemento.scrollTop),
+    ).toBeGreaterThan(2000);
+  }).toPass({ intervals: [20] });
   // Onde está cada registro à vista, quadro a quadro.
   const naTela = () =>
     rolador.evaluate((elemento) => {
@@ -460,6 +488,82 @@ test('com a lista rolada, o que a pessoa lê não sai do lugar', async ({
   expect(quadros.at(-1).rolagem).toBeGreaterThan(2000);
 });
 
+test('a linha que sai da página ao rolar, e volta, não chega de novo', async ({
+  page: pagina,
+}) => {
+  test.setTimeout(90_000);
+  await pagina.clock.install({ time: new Date(instante) });
+  await entrarPeloComecar(pagina);
+  await importarFicticios(pagina);
+  // A FlatList nunca tira da página as 12 primeiras linhas. Com o relógio do aparelho
+  // atrasado, o registro novo entra depois delas.
+  await pagina.clock.setSystemTime(new Date('2026-10-01T12:00:00-03:00'));
+  await pagina.goto('/meu-diario');
+  const rolador = pagina.getByTestId('lista-do-diario');
+  const novo = rolador.getByRole('link', { name: /Discuti com um colega/ });
+  const rolarAte = (alvo) =>
+    expect(async () => {
+      await rolador.evaluate((elemento, posicao) => {
+        elemento.scrollTop = posicao;
+      }, alvo);
+      await pagina.clock.runFor(200);
+      expect(
+        await rolador.evaluate((elemento) => elemento.scrollTop),
+      ).toBeCloseTo(alvo, -1);
+    }).toPass({ intervals: [100] });
+  await expect(pagina.getByTestId('registro-que-sobe').first()).toBeVisible();
+  await rolarAte(1500);
+  await guardarSemVoltar(pagina, pesado);
+  await pagina.clock.runFor(2000);
+  await botao(pagina, 'Voltar ao diário').click();
+  // Desta vez ele chega.
+  await expect(pagina.getByTestId('registro-que-chega')).toHaveCount(1);
+  await expect(novo).toHaveCount(1);
+  await pagina.clock.runFor(3000);
+  await rolarAte(9000);
+  await expect(novo).toHaveCount(0);
+  await rolarAte(1500);
+  await expect(novo).toHaveCount(1);
+  await expect(pagina.getByTestId('registro-que-chega')).toHaveCount(0);
+  await expect(pagina.getByTestId('marca-do-novo')).toHaveCount(0);
+});
+
+test('registro apagado em outra aba sai na hora de trás da folha aberta', async ({
+  page: abaDaFolha,
+  context: contexto,
+}) => {
+  await entrarPeloComecar(abaDaFolha);
+  await guardarRegistro(abaDaFolha, leve);
+  await guardarRegistro(abaDaFolha, pesado);
+  const naPagina = () =>
+    abaDaFolha.evaluate(() =>
+      ['Caminhei no intervalo.', 'Discuti com um colega.'].map((texto) =>
+        document.documentElement.outerHTML.includes(texto),
+      ),
+    );
+  await expect.poll(naPagina).toEqual([true, true]);
+  await botao(abaDaFolha, 'Novo registro').click();
+  await expect(abaDaFolha.getByTestId('folha')).toHaveCount(1);
+
+  const abaQueApaga = await contexto.newPage();
+  await abaQueApaga.goto('/meu-diario');
+  await abaQueApaga
+    .getByRole('link', { name: /Discuti com um colega/ })
+    .click();
+  await botao(abaQueApaga, 'Apagar registro').click();
+  await expect(
+    abaQueApaga.getByRole('heading', { name: 'Apagar este registro?' }),
+  ).toBeVisible();
+  await botao(abaQueApaga, 'Apagar registro').click();
+  await expect(abaQueApaga.getByRole('status')).toContainText(
+    'Registro apagado.',
+  );
+
+  // Sem fechar a folha nem voltar a esta aba.
+  await expect.poll(naPagina).toEqual([true, false]);
+  await expect(abaDaFolha.getByTestId('folha')).toHaveCount(1);
+});
+
 test.describe('com "reduzir movimento"', () => {
   test('o estado final aparece na hora, ao guardar e ao apagar', async ({
     page: pagina,
@@ -485,7 +589,8 @@ test.describe('com "reduzir movimento"', () => {
         ),
     ).toBe(true);
     await botao(pagina, 'Voltar ao diário').click();
-    await esperarODiario(pagina);
+    // Atrás da folha as baterias já estavam na página, com o registro antigo só.
+    await expect(registrosNaLista(pagina)).toHaveCount(2);
     conferirParado(await gravar(pagina, 40), ['50%', '50%']);
     await pagina.clock.resume();
     await apagar(pagina, 'Discuti com um colega');
@@ -499,7 +604,7 @@ test.describe('com "reduzir movimento"', () => {
     await pagina.clock.runFor(2000);
     await pausarORelogio(pagina);
     await botao(pagina, 'Voltar ao diário').click();
-    await esperarODiario(pagina);
+    await esperarORegistroNovo(pagina);
     await pagina.clock.runFor(500);
     expect(escritos(await medir(pagina))).toEqual(['100%', '0%']);
     await pagina.emulateMedia({ reducedMotion: 'reduce' });

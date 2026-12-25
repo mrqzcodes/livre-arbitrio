@@ -77,7 +77,7 @@ export const medirBaterias = (pagina) =>
         const liquido = caixa('liquido');
         return {
           lido: medida.getAttribute('aria-label'),
-          lado: medida.offsetLeft,
+          esquerda: medida.offsetLeft,
           escrito: medida.textContent.replace(/Leve|Pesado/, ''),
           nivel: liquido
             ? (100 * (base.bottom - liquido.top)) / base.height

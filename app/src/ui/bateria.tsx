@@ -22,8 +22,9 @@ export type TamanhoDaBateria = keyof typeof tamanhoDaBateria;
 type Props = {
   tipo: TipoDeBateria;
   // De 0 a 100. A conta (Leve inteiro, Pesado = 100 - Leve) vem do domínio.
-  // null = sem valor (sem registros, R-04): bateria vazia, sem líquido nem
-  // onda, com um traço no lugar do percentual (D-08).
+  // null = sem valor (sem registros, R-04): bateria vazia, com um traço no lugar
+  // do percentual (D-08), sem líquido nem onda. Com `enchimento`, o líquido que
+  // havia ainda desce até sumir.
   percentual: number | null;
   tamanho: TamanhoDaBateria;
   // A onda se move por padrão. false só pausa a animação (a faixa do

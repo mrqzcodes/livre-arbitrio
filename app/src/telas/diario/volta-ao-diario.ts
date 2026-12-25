@@ -28,16 +28,13 @@ export function esquecerAVolta() {
   mudou = false;
 }
 
-const estaEm = (registros: readonly RegistroCompleto[], id: string) =>
-  registros.some(({ registro }) => registro.id === id);
-
 /**
- * O que mudou com esses registros na tela a pessoa já viu. Um registro guardado que a
- * leitura ainda não trouxe continua novo.
+ * O diário está na tela: o que mudou a pessoa já viu. Um registro guardado que a leitura
+ * não trouxe foi apagado em outra aba, e não chega como novo se voltar por importação.
  */
-export function descartarOJaVisto(registros: readonly RegistroCompleto[]) {
-  guardados = guardados.filter((id) => !estaEm(registros, id));
-  mudou = guardados.length > 0;
+export function descartarOJaVisto() {
+  guardados = [];
+  mudou = false;
 }
 
 /** O diário está na tela, com esse valor nas baterias. */
@@ -50,22 +47,27 @@ export type Volta = {
   partida?: BateriaPrincipal;
   // Registros que abrem espaço na lista e ficam marcados.
   novos: readonly string[];
-  // As baterias esperam a folha descer e o registro novo abrir o espaço dele.
+  // As baterias esperam a folha descer e, na Lista, o registro novo abrir o espaço dele.
   espera: number;
 };
 
 export const semVolta: Volta = { novos: [], espera: 0 };
 
 /** O que mudou desde que o diário saiu da vista, numa leitura nova dos registros. */
-export function lerVolta(registros: readonly RegistroCompleto[]): Volta {
+export function lerVolta(
+  registros: readonly RegistroCompleto[],
+  naLista = true,
+): Volta {
   if (!mudou) return semVolta;
-  const novos = guardados.filter((id) => estaEm(registros, id));
+  const novos = guardados.filter((id) =>
+    registros.some(({ registro }) => registro.id === id),
+  );
   return {
     ...(vistas ? { partida: vistas } : {}),
     novos,
     espera:
       vistas && novos.length > 0
-        ? duracao.folhaFecha + duracao.espacoDoRegistro
+        ? duracao.folhaFecha + (naLista ? duracao.espacoDoRegistro : 0)
         : 0,
   };
 }

@@ -73,7 +73,7 @@ export function VistoQueSeDesenha() {
   const estilos = useEstilos();
   const { cores } = useTema();
   const entrada = useEntrada(duracao.visto, duracao.esperaDoVisto, curva.saida);
-  const props = useAnimatedProps(() => ({
+  const propriedadesDoTraco = useAnimatedProps(() => ({
     strokeDashoffset: comprimento * (1 - entrada.value),
   }));
   return (
@@ -92,7 +92,7 @@ export function VistoQueSeDesenha() {
         <Traco
           d={caminho}
           strokeDasharray={comprimento}
-          animatedProps={props}
+          animatedProps={propriedadesDoTraco}
         />
       </Svg>
     </View>

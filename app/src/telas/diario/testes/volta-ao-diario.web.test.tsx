@@ -55,6 +55,7 @@ const gravar = (...registros: RegistroCompleto[]) =>
   });
 
 beforeEach(() => {
+  jest.useFakeTimers();
   mockReduzido = false;
   esquecerAbertura();
   esquecerAVolta();
@@ -66,6 +67,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => raiz.unmount());
   recipiente.remove();
+  jest.useRealTimers();
 });
 
 type Tela = {
@@ -103,12 +105,11 @@ const lidas = () =>
 const vistas = () =>
   medidas().map((medida) => medida.textContent?.replace(/Leve|Pesado/, ''));
 const noTitulo = () => todos('baterias-no-titulo')[0]?.textContent;
-// Espera o resultado, não um tempo fixo: a máquina de teste pode estar lenta.
+// O relógio é falso: só anda aqui, e não com a velocidade da máquina.
+const passar = (tempo: number) =>
+  act(async () => jest.advanceTimersByTime(tempo));
 const esperarAte = async (pronto: () => boolean) => {
-  for (let vez = 0; vez < 300 && !pronto(); vez++)
-    await act(async () => {
-      await new Promise((seguir) => setTimeout(seguir, 20));
-    });
+  for (let vez = 0; vez < 300 && !pronto(); vez++) await passar(20);
   expect(pronto()).toBe(true);
 };
 const assentar = (...percentuais: string[]) =>
@@ -152,7 +153,7 @@ describe.each(Object.entries(voltas))(
       const [espaco, ...outros] = todos('registro-que-chega');
       expect(outros).toEqual([]);
       expect(espaco!.textContent).toContain('Texto pesado');
-      expect(Number(espaco!.style.opacity)).toBeLessThan(1);
+      expect(espaco!.style.opacity).toBe('0');
       // O título do dia já estava na lista: não chega de novo.
       expect(espaco!.textContent).not.toContain('Hoje');
       const [marca] = todos('marca-do-novo');
@@ -247,10 +248,7 @@ describe('ao apagar', () => {
     await gravar(leve);
     avisarRegistroApagado(['pesado']);
     await montar();
-    // Já saiu do valor antigo, ou está para sair.
-    expect(Number.parseInt(vistas()[0]!, 10)).toBeLessThan(60);
-    expect(todos('registro-que-chega')).toHaveLength(0);
-    expect(todos('marca-do-novo')).toHaveLength(0);
+    conferirParado('40%', '60%');
     expect(lidas()).toEqual(['Leve 80%', 'Pesado 20%']);
     await assentar('80%', '20%');
   });
@@ -285,7 +283,7 @@ describe('sem valor antigo para comparar', () => {
     await gravar(leve);
     avisarRegistroGuardado('leve');
     await montar();
-    expect(Number.parseInt(vistas()[0]!, 10)).toBeLessThan(40);
+    expect(vistas()).toEqual(['0%', '0%']);
     await assentar('80%', '20%');
   });
 
@@ -304,20 +302,40 @@ it('sair no meio da contagem não a repete depois', async () => {
   await gravar(pesado, leve);
   avisarRegistroGuardado('pesado');
   await montar();
-  expect(vistas()).toEqual(['80%', '20%']);
+  await passar(360 + 650 + 700);
+  const [noMeio] = vistas();
+  expect(Number.parseInt(noMeio!, 10)).toBeGreaterThan(40);
+  expect(Number.parseInt(noMeio!, 10)).toBeLessThan(80);
   await sair();
   await montar();
   conferirParado('40%', '60%');
 });
 
-it('no Calendário só as baterias assentam', async () => {
+it('a linha que sai da página e volta não chega de novo', async () => {
+  await abrir(leve);
+  await sair();
+  await gravar(pesado, leve);
+  avisarRegistroGuardado('pesado');
+  await montar();
+  expect(todos('registro-que-chega')).toHaveLength(1);
+  await assentar('40%', '60%');
+  await montar({ vista: 'calendario' });
+  await esperarAte(() => todos('vista-saindo').length === 0);
+  await montar();
+  expect(todos('vista')[0]!.textContent).toContain('Texto pesado');
+  conferirParado('40%', '60%');
+});
+
+it('no Calendário só as baterias assentam, sem esperar um espaço que ali não se abre', async () => {
   await abrir(leve);
   await sair();
   await gravar(pesado, leve);
   avisarRegistroGuardado('pesado');
   await montar({ vista: 'calendario' });
+  await passar(340);
   expect(vistas()).toEqual(['80%', '20%']);
-  await assentar('40%', '60%');
+  await passar(1400 + 60);
+  expect(vistas()).toEqual(['40%', '60%']);
 });
 
 it('atrás da folha o diário fica como a pessoa o deixou', async () => {
@@ -327,4 +345,41 @@ it('atrás da folha o diário fica como a pessoa o deixou', async () => {
   avisarRegistroGuardado('pesado');
   expect(lidas()).toEqual(['Leve 80%', 'Pesado 20%']);
   expect(document.querySelectorAll('[role="link"]')).toHaveLength(1);
+});
+
+describe('registro apagado em outra aba, com a folha na frente', () => {
+  const textoNaPagina = (texto: string) =>
+    document.body.outerHTML.includes(texto);
+
+  it.each(['lista', 'calendario'] as const)(
+    'sai na hora do que está atrás da folha (%s); o novo espera a volta',
+    async (vista) => {
+      gravados = [pesado, leve];
+      await montar({ vista });
+      await montar({ vista, coberto: true });
+      expect(textoNaPagina('Texto pesado')).toBe(true);
+      await gravar(igual, pesado, leve);
+      avisarRegistroGuardado('igual');
+      await gravar(igual, leve);
+      expect(textoNaPagina('Texto pesado')).toBe(false);
+      expect(textoNaPagina('Texto leve')).toBe(true);
+      expect(textoNaPagina('Texto igual')).toBe(false);
+      await montar({ vista });
+      expect(textoNaPagina('Texto igual')).toBe(true);
+    },
+  );
+
+  it('o recém-guardado que sumiu não chega depois como novo, se voltar por importação', async () => {
+    await abrir(leve);
+    await montar({ coberto: true });
+    await gravar(pesado, leve);
+    avisarRegistroGuardado('pesado');
+    await gravar(leve);
+    await montar();
+    conferirParado('80%', '20%');
+    await sair();
+    await gravar(pesado, leve);
+    await montar();
+    conferirParado('40%', '60%');
+  });
 });

@@ -121,12 +121,15 @@ const andamento = { tempo: duracao.nivel, forma: curva.nivel };
 
 // Em 320 px, "100%" não cabe em metade da tela: o lado cheio fica maior. Muda junto
 // com o nível, para a bateria do lado não saltar; ao abrir, já nasce certo.
-function useLado({ valor, partida, espera }: Assentar, tipo: TipoDeBateria) {
-  const lado = (qual: BateriaPrincipal) =>
-    doTipo(qual, tipo) === 100 ? baterias.proporcaoDoLadoCheio : 1;
+function useEstiloDoLado(
+  { valor, partida, espera }: Assentar,
+  tipo: TipoDeBateria,
+) {
+  const proporcaoDoLado = (valorDasBaterias: BateriaPrincipal) =>
+    doTipo(valorDasBaterias, tipo) === 100 ? baterias.proporcaoDoLadoCheio : 1;
   const { valor: proporcao } = useValorQueConta(
-    lado(valor),
-    lado(partida && partida !== vazias ? partida : valor),
+    proporcaoDoLado(valor),
+    proporcaoDoLado(partida && partida !== vazias ? partida : valor),
     { ...andamento, espera },
   );
   return useAnimatedStyle(() => ({ flexGrow: proporcao.value }));
@@ -155,14 +158,14 @@ function Medida({
   const estilos = useEstilos();
   const reduzido = useMovimentoReduzido();
   const { percentual, nivel, numero } = useNivel(assentar, tipo);
-  const lado = useLado(assentar, tipo);
+  const estiloDoLado = useEstiloDoLado(assentar, tipo);
   return (
     <Animated.View
       // O leitor de tela lê só o valor final; o que conta é visual.
       accessible
       role="img"
       aria-label={`${nomes[tipo]}${percentual === null ? ': sem registros' : ` ${percentual}%`}`}
-      style={[estilos.medida, lado]}
+      style={[estilos.medida, estiloDoLado]}
     >
       <View style={estilos.colunaDaBateria}>
         <Bateria

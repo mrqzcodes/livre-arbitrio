@@ -60,14 +60,18 @@ describe('volta ao diário', () => {
     expect(lerVolta([novo, antigo]).novos).toEqual(['novo']);
   });
 
-  it('o já visto não se repete; o que a leitura ainda não trouxe continua novo', () => {
+  it('no Calendário, as baterias esperam só a folha', () => {
     marcarComoVistas(antes);
     avisarRegistroGuardado('novo');
-    avisarRegistroGuardado('outro');
-    descartarOJaVisto([novo, antigo]);
-    expect(lerVolta([outro, novo, antigo]).novos).toEqual(['outro']);
-    descartarOJaVisto([outro, novo, antigo]);
-    expect(lerVolta([outro, novo, antigo])).toBe(semVolta);
+    expect(lerVolta([novo, antigo], false).espera).toBe(360);
+  });
+
+  it('o já visto não se repete, nem o que foi apagado em outra aba e voltou por importação', () => {
+    marcarComoVistas(antes);
+    avisarRegistroGuardado('novo');
+    expect(lerVolta([antigo]).novos).toEqual([]);
+    descartarOJaVisto();
+    expect(lerVolta([novo, antigo])).toBe(semVolta);
   });
 
   it('com o diário apagado, nada fica na memória', () => {

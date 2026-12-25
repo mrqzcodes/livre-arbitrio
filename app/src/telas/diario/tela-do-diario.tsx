@@ -66,7 +66,10 @@ import {
   usePedidoDoRetorno,
   type FonteDoPedido,
 } from './use-pedido-do-retorno';
-import { useRegistrosDoDiario } from './use-registros-do-diario';
+import {
+  useRegistrosDoDiario,
+  type EstadoDosRegistros,
+} from './use-registros-do-diario';
 import {
   descartarOJaVisto,
   lerVolta,
@@ -127,6 +130,23 @@ function chegadaDe(
       outro.dia_local === registro.dia_local && !novos.includes(outro.id),
   );
   return diaJaEstava ? 'no-dia' : 'com-o-dia';
+}
+
+// Atrás da folha, só o que é novo espera a volta: o registro apagado, também em outra
+// aba, sai da página na hora (#283).
+function semOsApagados(
+  guardada: EstadoDosRegistros,
+  lida: EstadoDosRegistros,
+): EstadoDosRegistros {
+  if (lida.estado !== 'pronto') return lida;
+  if (guardada.estado !== 'pronto') return guardada;
+  const existentes = new Set(lida.registros.map(({ registro }) => registro.id));
+  const registros = guardada.registros.filter(({ registro }) =>
+    existentes.has(registro.id),
+  );
+  return registros.length === guardada.registros.length
+    ? guardada
+    : { estado: 'pronto', registros };
 }
 
 // Um registro que sobe ao abrir o diário (redesenho, tabela de movimento). Só os
@@ -232,11 +252,15 @@ export function TelaDoDiario({
   // registro novo e o efeito dele esperam a volta.
   const [leitura, definirLeitura] = useState(lida);
   const [volta, definirVolta] = useState(semVolta);
-  if (!coberto && leitura !== lida) {
-    definirLeitura(lida);
-    definirVolta(
-      lida.estado === 'pronto' ? lerVolta(lida.registros) : semVolta,
-    );
+  const aMostrar = coberto ? semOsApagados(leitura, lida) : lida;
+  if (leitura !== aMostrar) {
+    definirLeitura(aMostrar);
+    if (!coberto)
+      definirVolta(
+        lida.estado === 'pronto'
+          ? lerVolta(lida.registros, vista === 'lista')
+          : semVolta,
+      );
   }
   // O topo e os registros entram juntos: um pedido que chegasse depois
   // empurraria a lista.
@@ -271,10 +295,9 @@ export function TelaDoDiario({
   useEffect(() => {
     if (coberto || !valor || !registros) return;
     marcarComoVistas(valor);
+    descartarOJaVisto();
     // Também ao sair: uma gravação pode terminar com o diário já à vista.
-    const descartar = () => descartarOJaVisto(registros);
-    descartar();
-    return descartar;
+    return descartarOJaVisto;
   }, [coberto, valor, registros]);
   // Só o primeiro desenho mostra a volta: quem se move guarda a resposta ao nascer,
   // e uma linha que volta com a rolagem não se move de novo.

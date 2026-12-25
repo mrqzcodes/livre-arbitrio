@@ -22,6 +22,8 @@ jest.mock('../../../ui/movimento', () => ({
 let recipiente: HTMLElement;
 let raiz: Root;
 beforeEach(() => {
+  // Só anda em `passar`, e não com a velocidade da máquina.
+  jest.useFakeTimers();
   mockReduzido = false;
   recipiente = document.body.appendChild(document.createElement('div'));
   raiz = createRoot(recipiente);
@@ -29,6 +31,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => raiz.unmount());
   recipiente.remove();
+  jest.useRealTimers();
 });
 
 const montar = () =>
@@ -57,22 +60,18 @@ const traco = () => {
   );
 };
 const cobertura = () => porId('cobertura-da-barra').style.transform;
-const esperarAte = async (pronto: () => boolean) => {
-  for (let vez = 0; vez < 200 && !pronto(); vez++)
-    await act(async () => {
-      await new Promise((seguir) => setTimeout(seguir, 20));
-    });
-  expect(pronto()).toBe(true);
-};
+const passar = (tempo: number) =>
+  act(async () => jest.advanceTimersByTime(tempo));
 const assentado = () => traco() === 0 && cobertura() === 'translateX(100%)';
 
 describe('Registro guardado', () => {
   it('o visto se desenha e a barra se abre, com o peso já escrito', async () => {
     await montar();
     expect(traco()).toBeGreaterThan(0);
-    expect(cobertura()).not.toBe('translateX(100%)');
+    expect(cobertura()).toBe('translateX(0%)');
     expect(recipiente.textContent).toContain('Leve 62%Pesado 38%');
-    await esperarAte(assentado);
+    await passar(260 + 1000 + 40);
+    expect(assentado()).toBe(true);
   });
 
   it('com "reduzir movimento", os dois já nascem no fim', async () => {
@@ -86,9 +85,7 @@ describe('Registro guardado', () => {
     expect(assentado()).toBe(false);
     mockReduzido = true;
     await montar();
-    await act(async () => {
-      await new Promise((seguir) => setTimeout(seguir, 50));
-    });
+    await passar(40);
     expect(assentado()).toBe(true);
   });
 
@@ -103,6 +100,7 @@ describe('Registro guardado', () => {
       expect(
         porId('cobertura-da-barra').closest('[aria-hidden="true"]'),
       ).not.toBeNull();
+      jest.useRealTimers(); // o axe usa os temporizadores dele
       const { violations } = await axe.run(recipiente);
       expect(violations.map(({ id }) => id)).toEqual([]);
     },

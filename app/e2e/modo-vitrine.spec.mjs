@@ -184,7 +184,7 @@ test('a onda anda por cerca de 5 s ao abrir e para; "reduzir movimento" a para n
       [...document.querySelectorAll('[data-testid="onda"]')].map((onda) => ({
         anda: getComputedStyle(onda).animationPlayState,
         animacoes: onda.getAnimations().length,
-        x: new DOMMatrix(getComputedStyle(onda).transform).e,
+        deslocamentoDaOnda: new DOMMatrix(getComputedStyle(onda).transform).e,
       })),
     );
   // Com o relógio parado, a tela monta conforme ele anda.
@@ -225,11 +225,92 @@ test('a onda anda por cerca de 5 s ao abrir e para; "reduzir movimento" a para n
   await abrirAndando();
   await pagina.clock.runFor(1000);
   await pagina.emulateMedia({ reducedMotion: 'reduce' });
-  for (const { animacoes, x } of await ondas())
-    expect({ animacoes, x }).toEqual({ animacoes: 0, x: 0 });
+  for (const { animacoes, deslocamentoDaOnda } of await ondas())
+    expect({ animacoes, deslocamentoDaOnda }).toEqual({
+      animacoes: 0,
+      deslocamentoDaOnda: 0,
+    });
   await pagina.clock.runFor(5000);
   await pagina.emulateMedia({ reducedMotion: 'no-preference' });
   expect((await ondas()).map(({ anda }) => anda)).toEqual(['paused', 'paused']);
+});
+
+// A vitrine continua montada enquanto sai (320 ms): nesse intervalo ela já não
+// responde, senão a pessoa voltaria uma tela a mais.
+test.describe('saindo pelo voltar do navegador', () => {
+  // Diário, Mais e Modo vitrine no histórico; a saída fica parada no começo.
+  const sairPeloVoltar = async (pagina) => {
+    await pagina.setViewportSize({ width: 390, height: 800 });
+    await pagina.clock.install();
+    await entrarPeloComecar(pagina);
+    await abrirPeloMenu(pagina);
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(0);
+    await expect.poll(() => emTelaCheia(pagina)).toBe(true);
+    await pausarORelogio(pagina);
+    await pagina.goBack({ waitUntil: 'commit' });
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(1);
+  };
+  const emTelaCheia = (pagina) =>
+    pagina.evaluate(() => document.fullscreenElement !== null);
+  const ficaEmMais = async (pagina) => {
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(1);
+    await pagina.clock.runFor(1000);
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(0);
+    await expect(pagina).toHaveURL(/\/mais$/);
+    await expect(
+      pagina.getByRole('heading', { name: 'Mais', level: 1 }),
+    ).toBeVisible();
+  };
+
+  test('Esc durante a saída não volta mais uma tela', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    await pagina.keyboard.press('Escape');
+    await ficaEmMais(pagina);
+  });
+
+  test('a tela cheia é desfeita na hora, e isso não volta mais uma tela', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    await expect.poll(() => emTelaCheia(pagina)).toBe(false);
+    await ficaEmMais(pagina);
+  });
+
+  test('sair da tela cheia durante a saída não volta mais uma tela', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    // O que o navegador faz quando o primeiro Esc só desfaz a tela cheia.
+    await pagina.evaluate(async () => {
+      if (document.fullscreenElement) await document.exitFullscreen();
+    });
+    await ficaEmMais(pagina);
+  });
+
+  test('voltar e avançar no meio da saída: Esc ainda sai da vitrine', async ({
+    page: pagina,
+  }) => {
+    await sairPeloVoltar(pagina);
+    await pagina.goForward({ waitUntil: 'commit' });
+    await pagina.clock.runFor(1000);
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(0);
+    await pagina.keyboard.press('Escape');
+    await pagina.clock.runFor(1000);
+    await expect(pagina).toHaveURL(/\/mais$/);
+    // Saindo por Esc, e não pelo voltar, e avançando no meio: Esc sai de novo.
+    await pagina.goForward({ waitUntil: 'commit' });
+    await pagina.clock.runFor(1000);
+    await pagina.keyboard.press('Escape');
+    await expect(pagina.getByTestId('janela-saindo')).toHaveCount(1);
+    await pagina.goForward({ waitUntil: 'commit' });
+    await pagina.clock.runFor(1000);
+    await expect(pagina).toHaveURL(/\/modo-vitrine$/);
+    await pagina.keyboard.press('Escape');
+    await pagina.clock.runFor(1000);
+    await expect(pagina).toHaveURL(/\/mais$/);
+  });
 });
 
 test('endereço direto: o X leva a Meu diário', async ({ page: pagina }) => {

@@ -16,7 +16,9 @@ import { movimentoDaBateria } from '../../../ui/tokens';
 const mockVoltar = jest.fn();
 const mockSubstituir = jest.fn();
 let mockPodeVoltar = true;
+let mockCaminho = '/modo-vitrine';
 jest.mock('expo-router', () => ({
+  usePathname: () => mockCaminho,
   useRouter: () => ({
     canGoBack: () => mockPodeVoltar,
     back: mockVoltar,
@@ -93,6 +95,7 @@ beforeEach(() => {
   mockVoltar.mockClear();
   mockSubstituir.mockClear();
   mockPodeVoltar = true;
+  mockCaminho = '/modo-vitrine';
   raiz = document.createElement('div');
   document.body.appendChild(raiz);
   react = createRoot(raiz);
@@ -218,6 +221,32 @@ describe('modo vitrine', () => {
     await teclar('Escape');
     expect(mockVoltar).not.toHaveBeenCalled();
     react = createRoot(raiz);
+  });
+
+  // Durante o movimento de saída a tela continua montada (RD-08).
+  it('saindo pelo voltar do navegador: tela cheia desfeita na hora, e nem Esc nem ela voltam mais uma tela', async () => {
+    const tela = simularTelaCheia();
+    await act(async () => pedirTelaCheia());
+    await montar();
+    mockCaminho = '/mais';
+    await montar();
+    expect(tela.sair).toHaveBeenCalledTimes(1);
+    await teclar('Escape');
+    await act(async () => {
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    expect(mockVoltar).not.toHaveBeenCalled();
+  });
+
+  it('voltando à tela no meio da saída, Esc sai de novo', async () => {
+    await montar();
+    await teclar('Escape');
+    mockCaminho = '/mais';
+    await montar();
+    mockCaminho = '/modo-vitrine';
+    await montar();
+    await teclar('Escape');
+    expect(mockVoltar).toHaveBeenCalledTimes(2);
   });
 
   it('sem histórico, sair leva a /meu-diario', async () => {

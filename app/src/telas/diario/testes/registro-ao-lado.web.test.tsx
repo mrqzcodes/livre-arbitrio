@@ -380,6 +380,21 @@ describe('foco, quando o registro ao lado troca', () => {
     await montar({ escolhido: 'escolha' });
     expect(document.activeElement).toBe(document.body);
   });
+
+  it('de volta à lista depois que o controle focado sumiu do registro, também fica onde está', async () => {
+    gravados = [vivencia, escolha];
+    await montar({ escolhido: 'escolha' });
+    const responder = Array.from(coluna()!.querySelectorAll('a')).find(
+      ({ textContent }) => textContent === 'Responder antes do prazo',
+    )!;
+    act(() => responder.focus());
+    // O retorno, guardado em outra aba, tira o link da tela.
+    await gravar(todos);
+    expect(responder.isConnected).toBe(false);
+    act(() => linha('retorno')!.focus());
+    await montar({ escolhido: 'retorno' });
+    expect(document.activeElement).toBe(linha('retorno'));
+  });
 });
 
 describe('leitor de tela', () => {

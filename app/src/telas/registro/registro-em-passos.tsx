@@ -136,16 +136,17 @@ export function RegistroEmPassos({
   const gravando = useRef(false);
   // A gravação desta folha ainda sem resposta (de retirarRascunho). Enquanto houver,
   // voltar a Revisar não libera a trava acima.
-  const emAndamento = useRef<(() => void) | null>(null);
+  const devolverDaGravacaoEmAndamento = useRef<(() => void) | null>(null);
 
   const mudar = (mudanca: Partial<RascunhoDoRegistro>) => {
     const novo = { ...rascunho, ...mudanca };
     definirRascunho(novo);
-    const emMemoria = { rascunho: novo, continuacaoDe, diarioEsperado };
+    const rascunhoAtual = { rascunho: novo, continuacaoDe, diarioEsperado };
     // Enquanto grava, o que está na tela já está sendo guardado: só volta à memória
     // se a gravação falhar.
-    if (emAndamento.current) mudarOQueSeGrava(emAndamento.current, emMemoria);
-    else guardarRascunho(chave, emMemoria);
+    if (devolverDaGravacaoEmAndamento.current)
+      mudarOQueSeGrava(devolverDaGravacaoEmAndamento.current, rascunhoAtual);
+    else guardarRascunho(chave, rascunhoAtual);
   };
 
   const ir = (proxima: Etapa) => {
@@ -154,7 +155,7 @@ export function RegistroEmPassos({
     definirEtapa(proxima);
   };
   const revisar = () => {
-    if (!emAndamento.current) gravando.current = false;
+    if (!devolverDaGravacaoEmAndamento.current) gravando.current = false;
     ir('revisar');
   };
   const seguirParaMarcar = (paraContinuar: boolean) => {
@@ -167,7 +168,7 @@ export function RegistroEmPassos({
     gravando.current = true;
     definirFalhou(false);
     const devolverRascunho = retirarRascunho(chave);
-    emAndamento.current = devolverRascunho;
+    devolverDaGravacaoEmAndamento.current = devolverRascunho;
     const apagamentosAntes = apagamentosDeOutraAbaVistos();
     try {
       // Apagado em outra aba, o registro de origem não avisa esta: o que a pessoa
@@ -235,7 +236,7 @@ export function RegistroEmPassos({
       definirFalhou(true);
       gravando.current = false;
     } finally {
-      emAndamento.current = null;
+      devolverDaGravacaoEmAndamento.current = null;
       encerrarGravacao(devolverRascunho);
     }
   };
@@ -243,7 +244,8 @@ export function RegistroEmPassos({
   const descartar = () => {
     descartarRascunho(chave);
     // O que esta folha ainda grava também foi descartado: não volta se falhar.
-    if (emAndamento.current) encerrarGravacao(emAndamento.current);
+    if (devolverDaGravacaoEmAndamento.current)
+      encerrarGravacao(devolverDaGravacaoEmAndamento.current);
     aoFechar();
   };
 

@@ -55,11 +55,11 @@ function guardarAParte(chave: string, emMemoria: RascunhoEmMemoria) {
 // aberta, o que está na tela cobriria o que entrou. O que está sendo gravado ainda
 // pode falhar e voltar: até lá, nada toma o lugar dele.
 export function lerRascunho(chave: string) {
-  const emGravacao = [...gravacoes.values()].filter(
+  const gravacoesDaChave = [...gravacoes.values()].filter(
     (gravacao) => gravacao.chave === chave,
   );
-  for (const gravacao of emGravacao) gravacao.reaberta = true;
-  if (emGravacao.length === 0) escolherRascunho(chave);
+  for (const gravacao of gravacoesDaChave) gravacao.reaberta = true;
+  if (gravacoesDaChave.length === 0) escolherRascunho(chave);
   return rascunhos.get(chave);
 }
 

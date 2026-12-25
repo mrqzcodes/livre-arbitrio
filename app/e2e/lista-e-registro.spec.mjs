@@ -361,12 +361,23 @@ test('mudar a largura com o registro aberto, e com a folha na frente dele: nada 
   await segunda.click();
   await conferirAoLado(pagina, endereco);
   const nome = await colunaDe(pagina).getByRole('heading').first().innerText();
+  // Um deslize termina sozinho: guarda se algum começou.
+  await pagina.evaluate(() => {
+    window.__deslizou = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="tela-saindo"]'))
+        window.__deslizou = true;
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['data-testid'],
+    });
+  });
 
   const emTelaPropria = async () => {
     await expect(botao(pagina, 'Voltar')).toBeVisible();
     await expect(titulo(pagina, nome)).toBeVisible();
     await expect(listaDe(pagina)).toHaveCount(0);
-    await expect(pagina.getByTestId('tela-saindo')).toHaveCount(0);
   };
   for (const largura of [1199, 959, 390, 960]) {
     await mudarALargura(pagina, largura);
@@ -388,6 +399,7 @@ test('mudar a largura com o registro aberto, e com a folha na frente dele: nada 
   await expect(folha).toHaveCount(0);
   await conferirAoLado(pagina, endereco);
   expect(caminhoDa(pagina)).toBe(endereco);
+  expect(await pagina.evaluate(() => window.__deslizou)).toBe(false);
 });
 
 test.describe('zoom de 200% em 1280 px', () => {

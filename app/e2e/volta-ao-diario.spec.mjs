@@ -402,6 +402,13 @@ test('com a lista rolada, o que a pessoa lê não sai do lugar', async ({
   page: pagina,
 }) => {
   test.setTimeout(90_000);
+  // Sem a ancoragem da rolagem do Chromium, que esconderia o salto: nem todo
+  // navegador a tem.
+  await pagina.addInitScript(() => {
+    const folha = new CSSStyleSheet();
+    folha.replaceSync('* { overflow-anchor: none }');
+    document.adoptedStyleSheets = [folha];
+  });
   await pagina.clock.install({ time: new Date(instante) });
   await entrarPeloComecar(pagina);
   await importarFicticios(pagina);

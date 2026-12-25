@@ -31,7 +31,6 @@ jest.mock('../../../dados/repositorio-do-app', () => ({
 }));
 
 const HOJE = new Date(2026, 10, 20, 12, 0);
-const AMANHA = new Date(2026, 10, 21, 12, 0);
 // A média das baterias: 80 sozinho; com o pesado, 40.
 const leve = registroEm(2026, 11, 20, 8, 0, { id: 'leve', peso_final: 80 });
 const pesado = registroEm(2026, 11, 20, 9, 0, { id: 'pesado', peso_final: 0 });
@@ -72,9 +71,8 @@ afterEach(async () => {
 type Tela = {
   vista?: 'lista' | 'calendario';
   coberto?: boolean;
-  hoje?: Date;
 };
-const montar = ({ vista = 'lista', coberto, hoje = HOJE }: Tela = {}) =>
+const montar = ({ vista = 'lista', coberto }: Tela = {}) =>
   act(async () =>
     raiz.render(
       <ProvedorDeTema>
@@ -82,7 +80,7 @@ const montar = ({ vista = 'lista', coberto, hoje = HOJE }: Tela = {}) =>
           vista={vista}
           origem="/meu-diario"
           fonte={fonte}
-          hoje={hoje}
+          hoje={HOJE}
           coberto={coberto}
         />
       </ProvedorDeTema>,
@@ -288,14 +286,11 @@ describe('sem valor antigo para comparar', () => {
     await assentar('80%', '20%');
   });
 
-  it('importar ou virar o dia não anima', async () => {
+  it('o que veio de uma importação não anima', async () => {
     await abrir(leve);
     await sair();
     await gravar(pesado, leve);
     await montar();
-    conferirParado('40%', '60%');
-    // No dia seguinte o mesmo diário mostra outro valor, se houver, sem contar.
-    await montar({ hoje: AMANHA });
     conferirParado('40%', '60%');
   });
 });

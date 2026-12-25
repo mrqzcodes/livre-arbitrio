@@ -310,8 +310,6 @@ export function TelaDoDiario({
       <>
         {leitura.estado === 'falha' ? null : (
           <BateriasDoTopo
-            // Noutro dia o valor muda sozinho: nasce de novo, sem contar.
-            key={diaDeHoje}
             baterias={baterias}
             semRegistros={pronto && registros?.length === 0}
             emMovimento={emMovimento}

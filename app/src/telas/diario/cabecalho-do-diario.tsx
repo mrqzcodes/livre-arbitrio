@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
-import { diaLocalDe } from '../../dados/dia-local';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular, useNoCliente } from '../../ui/layout';
@@ -69,11 +68,7 @@ export function CabecalhoDoDiario({
           <TituloDaArea titulo="Meu diário" focar={focarTitulo} semRolar />
         </View>
         {baterias === undefined ? null : (
-          <BateriasNoTitulo
-            key={diaLocalDe(hoje)}
-            baterias={baterias}
-            recolhimento={recolhimento}
-          />
+          <BateriasNoTitulo baterias={baterias} recolhimento={recolhimento} />
         )}
         {noCliente && !celular ? (
           <View style={estilos.novoRegistro}>

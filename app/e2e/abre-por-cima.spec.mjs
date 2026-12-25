@@ -27,7 +27,7 @@ const medir = (pagina, nomes) =>
       if (!elemento) return null;
       const { transform, opacity } = getComputedStyle(elemento);
       return {
-        x: new DOMMatrix(transform).e / elemento.offsetWidth,
+        parteDeslocada: new DOMMatrix(transform).e / elemento.offsetWidth,
         opacidade: Number(opacity),
         transform,
         inerte: elemento.inert,
@@ -81,9 +81,9 @@ for (const { largura, origem, de, para } of casos) {
         () => medir(pagina, nomes),
         40,
       );
-      expect(abrindo[0].entrando.x).toBeCloseTo(1, 2);
+      expect(abrindo[0].entrando.parteDeslocada).toBeCloseTo(1, 2);
       expect(
-        andaNaCurva(abrindo, ({ entrando }) => 1 - entrando.x, {
+        andaNaCurva(abrindo, ({ entrando }) => 1 - entrando.parteDeslocada, {
           duracao: 460,
           curva: curvas.folha,
         }),
@@ -91,8 +91,14 @@ for (const { largura, origem, de, para } of casos) {
       ).toBe(true);
       for (const { entrando, saindo } of abrindo) {
         if (!saindo) continue;
-        expect(saindo.x).toBeCloseTo(-0.28 * (1 - entrando.x), 2);
-        expect(saindo.opacidade).toBeCloseTo(1 - 0.5 * (1 - entrando.x), 2);
+        expect(saindo.parteDeslocada).toBeCloseTo(
+          -0.28 * (1 - entrando.parteDeslocada),
+          2,
+        );
+        expect(saindo.opacidade).toBeCloseTo(
+          1 - 0.5 * (1 - entrando.parteDeslocada),
+          2,
+        );
         expect(saindo.inerte).toBe(true);
         expect(entrando.opacidade).toBe(1);
       }
@@ -107,17 +113,25 @@ for (const { largura, origem, de, para } of casos) {
         () => medir(pagina, nomes),
         40,
       );
-      expect(voltando[0].entrando.x).toBeCloseTo(-0.28, 2);
+      expect(voltando[0].entrando.parteDeslocada).toBeCloseTo(-0.28, 2);
       expect(voltando[0].entrando.opacidade).toBeCloseTo(0.5, 2);
       expect(
-        andaNaCurva(voltando, ({ entrando }) => 1 + entrando.x / 0.28, {
-          duracao: 320,
-          curva: curvas.folha,
-        }),
+        andaNaCurva(
+          voltando,
+          ({ entrando }) => 1 + entrando.parteDeslocada / 0.28,
+          {
+            duracao: 320,
+            curva: curvas.folha,
+          },
+        ),
         'volta em 320 ms, na curva folha',
       ).toBe(true);
       for (const { entrando, saindo } of voltando)
-        if (saindo) expect(saindo.x).toBeCloseTo(1 + entrando.x / 0.28, 2);
+        if (saindo)
+          expect(saindo.parteDeslocada).toBeCloseTo(
+            1 + entrando.parteDeslocada / 0.28,
+            2,
+          );
       const fim = voltando.at(-1);
       expect(fim.saindo).toBeNull();
       expect(fim.entrando).toMatchObject({ transform: 'none', opacidade: 1 });
@@ -159,7 +173,9 @@ for (const { largura, origem, de, para } of casos) {
       await expect(pagina.getByTestId(nomes.saindo)).toHaveCount(1);
       // Ligada no meio do caminho: a tela assenta na hora.
       await pagina.clock.runFor(100);
-      expect((await medir(pagina, nomes)).entrando.x).toBeGreaterThan(0.05);
+      expect(
+        (await medir(pagina, nomes)).entrando.parteDeslocada,
+      ).toBeGreaterThan(0.05);
       await pagina.emulateMedia({ reducedMotion: 'reduce' });
       await expect(async () => {
         await pagina.clock.runFor(quadro);

@@ -78,8 +78,8 @@ for (const largura of [320, 390, 1280])
         };
       }),
     );
-    for (const { largura: doAlvo, altura, direita, cabe } of medidas) {
-      expect(doAlvo).toBeGreaterThanOrEqual(44);
+    for (const { largura: larguraDoAlvo, altura, direita, cabe } of medidas) {
+      expect(larguraDoAlvo).toBeGreaterThanOrEqual(44);
       expect(altura).toBeGreaterThanOrEqual(44);
       expect(direita, 'no lugar do cadeado, à direita').toBeCloseTo(0, 0);
       expect(cabe).toBe(true);

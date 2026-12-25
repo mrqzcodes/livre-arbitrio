@@ -7,8 +7,8 @@ import { abreNaFolha, cobreAJanela } from './areas';
 // ela encolhe ou recua.
 export function useCaminhoDaArea() {
   const caminho = usePathname();
-  const atras = abreNaFolha(caminho) || cobreAJanela(caminho);
+  const cobreAArea = abreNaFolha(caminho) || cobreAJanela(caminho);
   const [daArea, definirDaArea] = useState(caminho);
-  if (!atras && daArea !== caminho) definirDaArea(caminho);
-  return atras ? daArea : caminho;
+  if (!cobreAArea && daArea !== caminho) definirDaArea(caminho);
+  return cobreAArea ? daArea : caminho;
 }

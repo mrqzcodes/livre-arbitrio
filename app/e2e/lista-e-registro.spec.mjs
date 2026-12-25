@@ -239,6 +239,62 @@ test('o Tab vai da linha marcada ao registro e volta à linha seguinte; Enter es
   await expect(botao(pagina, 'Apagar registro')).toBeFocused();
 });
 
+test.describe('o registro ao lado troca com o foco dentro dele', () => {
+  const doRegistro = (pagina) => pagina.locator('#titulo-do-registro-ao-lado');
+  const cartaoDe = (pagina) =>
+    colunaDe(pagina).locator('a[href^="/registro?"]');
+
+  test('cartão ligado, voltar e avançar: o foco vai ao título do registro; de fora da coluna, não sai do lugar', async ({
+    page: pagina,
+  }) => {
+    await abrirODiario(pagina, 1280);
+    // O primeiro da lista é um retorno, com o cartão da escolha dele.
+    const retorno = await enderecoDe(linhasDe(pagina).first());
+    await linhasDe(pagina).first().click();
+    await conferirAoLado(pagina, retorno);
+    await expect(titulo(pagina, 'Retorno', 2)).toBeVisible();
+
+    await cartaoDe(pagina).focus();
+    await pagina.keyboard.press('Enter');
+    await expect(titulo(pagina, 'Escolha', 2)).toBeVisible();
+    await expect(doRegistro(pagina)).toBeFocused();
+
+    await pagina.keyboard.press('Shift+Tab');
+    await expect(atualDe(pagina)).toBeFocused();
+
+    await cartaoDe(pagina).focus();
+    await pagina.goBack();
+    await expect(titulo(pagina, 'Retorno', 2)).toBeVisible();
+    await expect(doRegistro(pagina)).toBeFocused();
+    // O próprio título também sai com o registro.
+    await pagina.goForward();
+    await expect(titulo(pagina, 'Escolha', 2)).toBeVisible();
+    await expect(doRegistro(pagina)).toBeFocused();
+
+    await botao(pagina, 'Novo registro').focus();
+    await pagina.goBack();
+    await expect(titulo(pagina, 'Retorno', 2)).toBeVisible();
+    await expect(botao(pagina, 'Novo registro')).toBeFocused();
+  });
+
+  test('o primeiro, apagado em outra aba: o foco vai ao título do que toma o lugar', async ({
+    page: pagina,
+    context: contexto,
+  }) => {
+    await abrirODiario(pagina, 1280);
+    const primeira = await enderecoDe(linhasDe(pagina).first());
+    const segunda = await enderecoDe(linhasDe(pagina).nth(1));
+    await conferirAoLado(pagina, primeira);
+    await botao(pagina, 'Apagar registro').focus();
+
+    const outraAba = await contexto.newPage();
+    await outraAba.goto(primeira.replace('/registro?', '/registro/apagar?'));
+    await confirmarOApagar(outraAba);
+    await conferirAoLado(pagina, segunda);
+    await expect(doRegistro(pagina)).toBeFocused();
+  });
+});
+
 for (const largura of [390, 1080, 1280])
   test(`${largura} px: endereço que não existe e registro apagado em outra aba levam à lista, sem o texto na página`, async ({
     page: pagina,
@@ -292,7 +348,55 @@ test('depois de apagar o que está ao lado, o primeiro da lista toma o lugar', a
   await expect(pagina.getByRole('status')).toContainText(/apagad[oa]s?\.$/);
   await expect(pagina).toHaveURL(/\/meu-diario$/);
   await conferirAoLado(pagina, primeiro);
+  await expect(titulo(pagina, 'Meu diário')).toBeFocused();
 });
+
+for (const largura of [390, 1280])
+  test(`${largura} px: apagado em outra aba com a folha do retorno na frente, ela continua aberta e com o foco; ao fechar, vem a lista`, async ({
+    page: pagina,
+    context: contexto,
+  }) => {
+    const anotacao = 'Decidi caminhar todo dia.';
+    await mudarALargura(pagina, largura);
+    await entrarPeloComecar(pagina);
+    await guardarRegistro(pagina, {
+      texto: anotacao,
+      pilar: 'Lazer',
+      parte: 'Descanso',
+      emocao: 'Calma',
+      prazo: '7 dias',
+    });
+    await linhasDe(pagina).first().click();
+    await expect(
+      titulo(pagina, 'Escolha', largura === 1280 ? 2 : 1),
+    ).toBeVisible();
+    const endereco = caminhoDa(pagina);
+    await pagina
+      .getByRole('link', { name: 'Responder antes do prazo' })
+      .focus();
+    await pagina.keyboard.press('Enter');
+    const folha = pagina.getByTestId('folha');
+    const focado = folha.locator(':focus');
+    await expect(folha.getByRole('textbox')).toBeVisible();
+    await expect(focado).toHaveCount(1);
+    // Só o registro aberto tem esta seção: ele está atrás da folha.
+    const doRegistro = pagina.getByText('Peso deste registro');
+    await expect(doRegistro).toHaveCount(1);
+
+    const outraAba = await contexto.newPage();
+    await outraAba.goto(endereco.replace('/registro?', '/registro/apagar?'));
+    await confirmarOApagar(outraAba);
+    await expect(outraAba.getByText('Escolha apagada.')).toBeVisible();
+
+    await expect(doRegistro).toHaveCount(0);
+    await expect(folha.getByRole('textbox')).toBeVisible();
+    await expect(focado).toHaveCount(1);
+    await expect(pagina).toHaveURL(/\/registro\/retorno\?/);
+    await botao(pagina, 'Fechar').click();
+    await expect(pagina).toHaveURL(/\/meu-diario$/);
+    await expect(titulo(pagina, 'Meu diário')).toBeVisible();
+    await expect(pagina.getByText(anotacao)).toHaveCount(0);
+  });
 
 test('responder o retorno e apagar o pedido a partir do registro ao lado: as telas de hoje, e a coluna acompanha', async ({
   page: pagina,
@@ -384,9 +488,12 @@ test('mudar a largura com o registro aberto, e com a folha na frente dele: nada 
     await emTelaPropria();
     expect(caminhoDa(pagina)).toBe(endereco);
   }
+  // "Voltar" sai da tela com o foco: ele vai ao título do registro, agora ao lado.
+  await botao(pagina, 'Voltar').focus();
   await mudarALargura(pagina, 1200);
   await conferirAoLado(pagina, endereco);
   await expect(botao(pagina, 'Voltar')).toHaveCount(0);
+  await expect(titulo(pagina, nome, 2)).toBeFocused();
 
   const folha = titulo(pagina, 'Novo registro');
   await botao(pagina, 'Novo registro').click();

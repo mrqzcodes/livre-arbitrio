@@ -17,6 +17,7 @@ const mockObservar = jest.fn(
 jest.mock('../dados/repositorio-do-app', () => ({
   repositorioDoApp: {
     observarRegistros: (ouvinte: never) => mockObservar(ouvinte),
+    listarRegistros: async () => mockGravados,
     listarMarcas: async () => [],
     lerIdentificadorDoDiario: async () => null,
   },
@@ -126,6 +127,18 @@ describe('três colunas, a partir de 1.200 px', () => {
     });
     await voltarNoHistorico();
     expect(aoLado()).toBe('Retorno');
+  });
+
+  it('"Apagar registro" ao lado leva o registro de onde a pessoa veio', async () => {
+    await abrirEm('/meu-diario');
+    await escolher('Caminhei.');
+    await escolher('Decidi caminhar.', coluna()!);
+    await escolher('Apagar registro', coluna()!);
+    expect(screen).toHavePathname('/registro/apagar');
+    expect(screen).toHaveSearchParams({
+      ...enderecoDe(escolha),
+      via: idDe(3),
+    });
   });
 
   it('o endereço do registro abre direto; o de um que não existe vira o da lista', async () => {

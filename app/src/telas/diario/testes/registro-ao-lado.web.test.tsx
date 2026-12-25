@@ -337,6 +337,51 @@ describe('trocar de registro', () => {
   });
 });
 
+describe('foco, quando o registro ao lado troca', () => {
+  const focado = () => document.activeElement?.textContent;
+  const focarOApagar = () => {
+    const apagar = Array.from(coluna()!.querySelectorAll('button')).at(-1)!;
+    expect(apagar.textContent).toBe('Apagar registro');
+    act(() => apagar.focus());
+    return apagar;
+  };
+
+  it('de dentro da coluna, vai ao título do registro que entra', async () => {
+    await montar({ escolhido: 'escolha' });
+    focarOApagar();
+    await montar({ escolhido: 'retorno' });
+    expect(focado()).toBe('Retorno');
+    expect(document.activeElement?.tagName).toBe('H2');
+    await montar({ escolhido: 'escolha' });
+    expect(focado()).toBe('Escolha');
+  });
+
+  it('também com a pessoa em outra aba, onde ele foi apagado; sem outro registro, vai ao título da página', async () => {
+    await montar();
+    // Ao trocar de aba, o controle recebe `blur`, mas continua com o foco da página.
+    const apagar = focarOApagar();
+    act(() => {
+      apagar.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+    expect(document.activeElement).toBe(apagar);
+    await gravar([escolha]);
+    expect(focado()).toBe('Escolha');
+    await gravar([]);
+    expect(focado()).toBe('Meu diário');
+  });
+
+  it('de fora da coluna, fica onde está, mesmo que já tenha passado por ela', async () => {
+    await montar({ escolhido: 'escolha' });
+    focarOApagar();
+    act(() => linha('retorno')!.focus());
+    await montar({ escolhido: 'retorno' });
+    expect(document.activeElement).toBe(linha('retorno'));
+    act(() => linha('retorno')!.blur());
+    await montar({ escolhido: 'escolha' });
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe('leitor de tela', () => {
   it('um só h1, o do diário; o registro é um h2, com as seções em h3', async () => {
     await montar({ escolhido: 'escolha' });

@@ -44,5 +44,11 @@ export function usePedidoDoRetorno(
       atual = false;
     };
   }, [leitura, hoje, fonte]);
-  return pedido;
+  // A escolha apagada, também em outra aba, sai na hora, sem esperar as marcas.
+  const existe =
+    leitura.estado === 'pronto' &&
+    leitura.registros.some(
+      ({ registro }) => registro.id === pedido?.registro.id,
+    );
+  return pedido && !existe ? null : pedido;
 }

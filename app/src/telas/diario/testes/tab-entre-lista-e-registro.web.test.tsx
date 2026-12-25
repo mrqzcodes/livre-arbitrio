@@ -58,6 +58,12 @@ describe('Tab entre a lista e o registro ao lado', () => {
     expect(apertar('ligado', comShift)).toBe('linha-2');
   });
 
+  it('do título, que recebe o foco quando o registro troca, volta ao atual e segue pelo navegador', () => {
+    montar(2);
+    expect(apertar('titulo', comShift)).toBe('linha-2');
+    expect(apertar('titulo')).toBeNull();
+  });
+
   it('nos outros controles, vale a ordem do navegador', () => {
     montar(2);
     for (const partida of ['troca', 'linha-1', 'linha-3', 'ligado'])

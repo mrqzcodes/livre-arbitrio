@@ -46,6 +46,11 @@ export function levarOTab(
     evento.shiftKey
       ? [
           [doRegistro[0], anterior],
+          // O título recebe o foco quando o registro troca, mas não é um controle.
+          [
+            registro.querySelector<HTMLElement>('[tabindex="-1"]') ?? undefined,
+            anterior,
+          ],
           [seguinte, doRegistro.at(-1)],
         ]
       : [

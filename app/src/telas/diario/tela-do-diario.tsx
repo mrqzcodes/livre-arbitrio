@@ -2,6 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -35,6 +36,7 @@ import type { RegistroCompleto } from '../../dados/repositorio';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import { abasDoDiario, guardarAba, type Aba } from '../../ui/areas';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
+import { focarTituloDaTela } from '../../ui/foco-ao-voltar';
 import { useLayoutDeCelular, useTresColunas } from '../../ui/layout';
 import { ritmo, useMovimentoReduzido } from '../../ui/movimento';
 import { Palco } from '../../ui/palco';
@@ -50,6 +52,7 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { CalendarioDoDiario } from '../calendario/calendario-do-diario';
+import { idDoTituloAoLado } from '../registro-aberto/blocos';
 import { useAberturaDoDiario } from './abertura';
 import { agruparPorDia, type ItemDaLinha } from './agrupar';
 import {
@@ -485,6 +488,22 @@ export function TelaDoDiario({
       colunaDoRegistro.current as unknown as HTMLElement | null,
     );
 
+  // O registro que troca com o foco dentro dele leva o foco junto: ele vai ao título
+  // do que entra ou, sem outro, ao da página. Quem está fora da coluna não perde nada.
+  const focoNoRegistro = useRef(false);
+  const notarOFoco = () => {
+    // Com a pessoa em outra aba, o controle recebe `blur`, mas continua com o foco.
+    focoNoRegistro.current = !!(
+      colunaDoRegistro.current as unknown as HTMLElement | null
+    )?.contains(document.activeElement);
+  };
+  useLayoutEffect(() => {
+    if (!focoNoRegistro.current) return;
+    focoNoRegistro.current = false;
+    if (document.activeElement === document.body)
+      focarTituloDaTela(`#${idDoTituloAoLado}`);
+  }, [idAoLado]);
+
   return (
     <View style={estilos.tela}>
       <CabecalhoDoDiario
@@ -524,7 +543,12 @@ export function TelaDoDiario({
           />
         </View>
         {idAoLado && pronto ? (
-          <View ref={colunaDoRegistro} style={estilos.tela}>
+          <View
+            ref={colunaDoRegistro}
+            style={estilos.tela}
+            onFocus={notarOFoco}
+            onBlur={notarOFoco}
+          >
             <RegistroAoLado
               id={idAoLado}
               leitura={leitura}

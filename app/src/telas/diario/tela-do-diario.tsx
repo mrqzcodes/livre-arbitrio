@@ -25,10 +25,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import {
+  SEM_VALOR,
   calcularBateriaPrincipal,
   type FonteDeRegistros,
 } from '../../dados/bateria-principal';
 import { diaLocalDe } from '../../dados/dia-local';
+import type { RegistroCompleto } from '../../dados/repositorio';
 import { abasDoDiario, guardarAba, type Aba } from '../../ui/areas';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular } from '../../ui/layout';
@@ -53,18 +55,27 @@ import {
   limparAvisoDeApagado,
   useAvisoDeApagado,
 } from './aviso-de-apagado';
-import { BateriasDoTopo } from './baterias-do-topo';
+import { BateriasDoTopo, vazias } from './baterias-do-topo';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { ligacoesDosRetornos } from './ligacoes-dos-retornos';
 import { PedidoDoRetorno } from './pedido-do-retorno';
 import { useVoltaAPosicao } from './posicao-da-lista';
-import { RegistroNaLinha } from './registro-na-linha';
+import { RegistroNaLinha, type Chegada } from './registro-na-linha';
 import { useOndaDoDiario } from './use-onda-do-diario';
 import {
   usePedidoDoRetorno,
   type FonteDoPedido,
 } from './use-pedido-do-retorno';
-import { useRegistrosDoDiario } from './use-registros-do-diario';
+import {
+  useRegistrosDoDiario,
+  type EstadoDosRegistros,
+} from './use-registros-do-diario';
+import {
+  descartarOJaVisto,
+  lerVolta,
+  marcarComoVistas,
+  semVolta,
+} from './volta-ao-diario';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
@@ -106,6 +117,37 @@ const opcoes = abasDoDiario.map(({ chave, nome }) => ({
   rotulo: nome,
 }));
 const nomesDasCamadas = { atual: 'vista', saindo: 'vista-saindo' };
+
+// O título do dia só chega com o registro quando ele é o primeiro do dia: senão, já
+// estava na lista.
+function chegadaDe(
+  { dados: { registro } }: ItemDaLinha,
+  registros: readonly RegistroCompleto[],
+  novos: readonly string[],
+): Chegada {
+  const diaJaEstava = registros.some(
+    ({ registro: outro }) =>
+      outro.dia_local === registro.dia_local && !novos.includes(outro.id),
+  );
+  return diaJaEstava ? 'no-dia' : 'com-o-dia';
+}
+
+// Atrás da folha, só o que é novo espera a volta: o registro apagado, também em outra
+// aba, sai da página na hora (#283).
+function semOsApagados(
+  guardada: EstadoDosRegistros,
+  lida: EstadoDosRegistros,
+): EstadoDosRegistros {
+  if (lida.estado !== 'pronto') return lida;
+  if (guardada.estado !== 'pronto') return guardada;
+  const existentes = new Set(lida.registros.map(({ registro }) => registro.id));
+  const registros = guardada.registros.filter(({ registro }) =>
+    existentes.has(registro.id),
+  );
+  return registros.length === guardada.registros.length
+    ? guardada
+    : { estado: 'pronto', registros };
+}
 
 // Um registro que sobe ao abrir o diário (redesenho, tabela de movimento). Só os
 // primeiros, uma vez: quem nasce com a rolagem já nasce no lugar.
@@ -204,8 +246,22 @@ export function TelaDoDiario({
   const roteador = useRouter();
   const reduzido = useMovimentoReduzido();
   const diaDeHoje = diaLocalDe(hoje);
-  const leitura = useRegistrosDoDiario(fonte);
-  const pedido = usePedidoDoRetorno(leitura, diaDeHoje, fonteDoPedido);
+  const lida = useRegistrosDoDiario(fonte);
+  const pedido = usePedidoDoRetorno(lida, diaDeHoje, fonteDoPedido);
+  // Com a folha na frente, o diário fica como a pessoa o deixou: ninguém o vê, e o
+  // registro novo e o efeito dele esperam a volta.
+  const [leitura, definirLeitura] = useState(lida);
+  const [volta, definirVolta] = useState(semVolta);
+  const aMostrar = coberto ? semOsApagados(leitura, lida) : lida;
+  if (leitura !== aMostrar) {
+    definirLeitura(aMostrar);
+    if (!coberto)
+      definirVolta(
+        lida.estado === 'pronto'
+          ? lerVolta(lida.registros, vista === 'lista')
+          : semVolta,
+      );
+  }
   // O topo e os registros entram juntos: um pedido que chegasse depois
   // empurraria a lista.
   const pronto = leitura.estado !== 'carregando' && pedido !== undefined;
@@ -215,19 +271,39 @@ export function TelaDoDiario({
 
   // Carregando ou falha: as baterias não aparecem (decisões de 03 e 04/12).
   const valor = useMemo(() => {
-    if (leitura.estado !== 'pronto') return undefined;
+    if (!pronto || leitura.estado !== 'pronto') return undefined;
     try {
       return calcularBateriaPrincipal(leitura.registros, diaDeHoje);
     } catch {
       // Dado inválido no cálculo vira falha, sem baterias.
       return undefined;
     }
-  }, [leitura, diaDeHoje]);
+  }, [pronto, leitura, diaDeHoje]);
   const registros = leitura.estado === 'pronto' ? leitura.registros : undefined;
   const emMovimento = useOndaDoDiario(
     valor && registros ? registros.length : null,
-    { coberto, voltouDeApagar: comAviso },
+    { voltouDeApagar: comAviso },
   );
+  const { partida: antes, espera } = volta;
+  // Com "reduzir movimento", o registro novo já nasce no lugar, sem marca.
+  const { novos } = reduzido ? semVolta : volta;
+  const partida = abrindo && valor !== SEM_VALOR ? vazias : antes;
+  const baterias = useMemo(
+    () => valor && { valor, partida, espera },
+    [valor, partida, espera],
+  );
+  useEffect(() => {
+    if (coberto || !valor || !registros) return;
+    marcarComoVistas(valor);
+    descartarOJaVisto();
+    // Também ao sair: uma gravação pode terminar com o diário já à vista.
+    return descartarOJaVisto;
+  }, [coberto, valor, registros]);
+  // Só o primeiro desenho mostra a volta: quem se move guarda a resposta ao nascer,
+  // e uma linha que volta com a rolagem não se move de novo.
+  useEffect(() => {
+    if (pronto) definirVolta(semVolta);
+  }, [pronto, volta]);
   const itens = useMemo(
     () => agruparPorDia(registros ?? [], diaDeHoje),
     [registros, diaDeHoje],
@@ -257,9 +333,8 @@ export function TelaDoDiario({
       <>
         {leitura.estado === 'falha' ? null : (
           <BateriasDoTopo
-            valor={pronto ? valor : undefined}
+            baterias={baterias}
             semRegistros={pronto && registros?.length === 0}
-            enche={abrindo}
             emMovimento={emMovimento}
           />
         )}
@@ -285,9 +360,8 @@ export function TelaDoDiario({
     [
       leitura.estado,
       pronto,
-      valor,
+      baterias,
       registros,
-      abrindo,
       emMovimento,
       pedido,
       diaDeHoje,
@@ -305,6 +379,11 @@ export function TelaDoDiario({
           rotuloDoDia={item.rotuloDoDia}
           ligacao={ligacoes.get(item.dados.registro.id)}
           origem={origem}
+          chegada={
+            novos.includes(item.dados.registro.id)
+              ? chegadaDe(item, registros ?? [], novos)
+              : undefined
+          }
         />
       );
       return ordem < deslocamento.itensDaSequencia ? (
@@ -315,7 +394,7 @@ export function TelaDoDiario({
         linha
       );
     },
-    [origem, abrindo, ligacoes],
+    [origem, abrindo, ligacoes, novos, registros],
   );
 
   const rolar = useCallback(
@@ -368,7 +447,7 @@ export function TelaDoDiario({
     <View style={estilos.tela}>
       <CabecalhoDoDiario
         hoje={hoje}
-        valor={valor}
+        baterias={baterias}
         recolhimento={recolhimento}
         focarTitulo={comAviso}
       />

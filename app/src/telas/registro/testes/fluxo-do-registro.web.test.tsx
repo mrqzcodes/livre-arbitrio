@@ -17,6 +17,7 @@ import {
 import { diaLocalDe } from '../../../dados/dia-local';
 import { diaPorExtenso } from '../tela-revisar-registro';
 import { useBateriaPrincipal } from '../../../dados/use-bateria-principal';
+import { esquecerAVolta, lerVolta } from '../../diario/volta-ao-diario';
 import { FluxoDoRegistro, rascunhoVazio } from '../fluxo-do-registro';
 import {
   apagarTodosOsRascunhos,
@@ -338,6 +339,23 @@ describe('fluxo Novo registro e Revisar registro', () => {
     expect(window.history.state).toBeNull();
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it('avisa o diário do registro novo só depois de guardar, e só em memória', async () => {
+    esquecerAVolta();
+    await montar();
+    await preencher();
+    (repo.guardarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(lerVolta([]).novos).toEqual([]);
+    await tocar(botaoPorNome('Guardar para sempre'));
+    const gravados = await repo.listarRegistros();
+    expect(gravados).toHaveLength(1);
+    expect(lerVolta(gravados).novos).toEqual([gravados[0]!.registro.id]);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    esquecerAVolta();
   });
 
   it('o teclado percorre a revisão: Tab chega a Guardar e Shift+Tab a Voltar, Enter aciona', async () => {
@@ -1122,6 +1140,22 @@ describe('diário apagado em outra aba (PD-06)', () => {
     );
     expect(await repo.listarRegistros()).toHaveLength(0);
     expect(lerFase()).toBe('mostrar');
+  });
+
+  it('apagado enquanto gravava: o diário não espera um registro novo', async () => {
+    const original = (
+      repo.guardarRegistro as jest.Mock
+    ).getMockImplementation()!;
+    (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+      async (novoRegistro: unknown) => {
+        const gravado = await original(novoRegistro);
+        mostrarDiarioApagadoEmOutraAba(repo);
+        return gravado;
+      },
+    );
+    await montar();
+    await guardarComRascunho();
+    expect(lerVolta(await repo.listarRegistros()).novos).toEqual([]);
   });
 
   it('falha ao ler o identificador: nada é gravado, o texto fica e a mensagem de sempre aparece', async () => {

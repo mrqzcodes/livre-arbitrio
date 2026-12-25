@@ -13,6 +13,13 @@ import {
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
 import {
+  avisarRegistroGuardado,
+  esquecerAVolta,
+  lerVolta,
+  marcarComoVistas,
+  semVolta,
+} from '../../diario/volta-ao-diario';
+import {
   apagarTodosOsRascunhos,
   guardarRascunho,
   lerRascunho,
@@ -75,6 +82,7 @@ beforeEach(() => {
   Object.values(mockRoteador).forEach((funcaoFalsa) => funcaoFalsa.mockClear());
   mockRoteador.canGoBack.mockReturnValue(true);
   (definirAvisoDeApagado as jest.Mock).mockClear();
+  esquecerAVolta();
 });
 afterEach(() => {
   limparAvisoDeApagado();
@@ -215,6 +223,7 @@ describe('Confirmação, ações', () => {
     expect(mockRoteador.back).toHaveBeenCalledTimes(1);
     expect(repositorio.apagarRegistro).not.toHaveBeenCalled();
     expect(definirAvisoDeApagado).not.toHaveBeenCalled();
+    expect(lerVolta([])).toBe(semVolta);
   });
 
   it('sem histórico, "Cancelar" leva ao registro', async () => {
@@ -235,6 +244,19 @@ describe('Confirmação, ações', () => {
     expect(repositorio.apagarRegistro).toHaveBeenCalledWith('v');
     expect(definirAvisoDeApagado).toHaveBeenCalledWith('Registro apagado.');
     expect(mockRoteador.replace).toHaveBeenCalledWith(ORIGEM);
+  });
+
+  it('avisa o diário, que mostra as baterias assentando a partir do valor antigo', async () => {
+    marcarComoVistas({ leve: 80, pesado: 20 });
+    avisarRegistroGuardado('v');
+    await abrir(repositorioFalso([vivencia]), 'v');
+    fireEvent.press(screen.getByRole('button', { name: 'Apagar registro' }));
+    await waitFor(() => expect(mockRoteador.replace).toHaveBeenCalled());
+    expect(lerVolta([vivencia])).toEqual({
+      partida: { leve: 80, pesado: 20 },
+      novos: [],
+      espera: 0,
+    });
   });
 
   it('escolha com retorno: "Escolha e retorno apagados."', async () => {

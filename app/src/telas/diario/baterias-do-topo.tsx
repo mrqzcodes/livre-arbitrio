@@ -1,9 +1,6 @@
-import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
-  useSharedValue,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import {
@@ -12,11 +9,7 @@ import {
 } from '../../dados/bateria-principal';
 import { Bateria, type TipoDeBateria } from '../../ui/bateria';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import {
-  ritmo,
-  useMovimentoReduzido,
-  useNumeroQueConta,
-} from '../../ui/movimento';
+import { useMovimentoReduzido } from '../../ui/movimento';
 import {
   curva,
   deslocamento,
@@ -28,6 +21,7 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
+import { useValorQueConta } from '../../ui/valor-que-conta';
 
 // Texto aprovado do D-08 (C-04).
 const nenhumRegistroGuardado = 'Nenhum registro guardado ainda.';
@@ -62,8 +56,6 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
       alignItems: 'flex-end',
       columnGap: baterias.entreBateriaENumero,
     },
-    // Em 320 px, "100%" não cabe em metade da tela: o lado cheio fica maior.
-    medidaCheia: { flex: baterias.proporcaoDoLadoCheio },
     // No protótipo a bateria tem uma coluna mais larga que ela; em telas
     // estreitas, a folga some primeiro.
     colunaDaBateria: {
@@ -112,42 +104,68 @@ const doTipo = (valor: BateriaPrincipal, tipo: TipoDeBateria) =>
 const comPorcento = (percentual: number | null) =>
   percentual === null ? '—' : `${percentual}%`;
 
-// O número conta junto com o nível: os dois leem o mesmo valor.
-function Numero({
-  nivel,
-  doZero,
-  enchimento,
-}: {
-  nivel: number;
-  doZero: boolean;
-  enchimento: SharedValue<number>;
-}) {
-  const estilos = useEstilos();
-  const visivel = useNumeroQueConta(enchimento, doZero ? 0 : nivel, nivel);
-  return <Text style={estilos.numero}>{comPorcento(visivel)}</Text>;
+// Abaixo de zero: bateria sem valor, com o traço no lugar do número.
+const semNivel = -1;
+
+export type Assentar = {
+  valor: BateriaPrincipal;
+  // De onde o nível sai ao nascer; sem ela, já nasce no valor.
+  partida?: BateriaPrincipal;
+  espera: number;
+};
+
+// Ao abrir o diário as baterias enchem do zero.
+export const vazias = { leve: 0, pesado: 0 };
+
+const andamento = { tempo: duracao.nivel, forma: curva.nivel };
+
+// Em 320 px, "100%" não cabe em metade da tela: o lado cheio fica maior. Muda junto
+// com o nível, para a bateria do lado não saltar; ao abrir, já nasce certo.
+function useEstiloDoLado(
+  { valor, partida, espera }: Assentar,
+  tipo: TipoDeBateria,
+) {
+  const proporcaoDoLado = (valorDasBaterias: BateriaPrincipal) =>
+    doTipo(valorDasBaterias, tipo) === 100 ? baterias.proporcaoDoLadoCheio : 1;
+  const { valor: proporcao } = useValorQueConta(
+    proporcaoDoLado(valor),
+    proporcaoDoLado(partida && partida !== vazias ? partida : valor),
+    { ...andamento, espera },
+  );
+  return useAnimatedStyle(() => ({ flexGrow: proporcao.value }));
+}
+
+// O nível e o número de uma bateria, juntos, até o valor novo (redesenho, "Volta ao
+// diário"). O número que aparece nunca é inventado: sem registros é o traço, também
+// enquanto o primeiro registro não chega.
+function useNivel({ valor, partida, espera }: Assentar, tipo: TipoDeBateria) {
+  const percentual = doTipo(valor, tipo);
+  const destino = percentual ?? semNivel;
+  const { valor: nivel, visivel } = useValorQueConta(
+    destino,
+    partida ? (doTipo(partida, tipo) ?? semNivel) : destino,
+    { ...andamento, espera },
+  );
+  const numero = percentual === null || visivel < 0 ? null : visivel;
+  return { percentual, nivel, numero };
 }
 
 function Medida({
   tipo,
-  percentual,
-  doZero,
-  enchimento,
   emMovimento,
-}: {
-  tipo: TipoDeBateria;
-  percentual: number | null;
-  doZero: boolean;
-  enchimento: SharedValue<number>;
-  emMovimento: boolean;
-}) {
+  ...assentar
+}: Assentar & { tipo: TipoDeBateria; emMovimento: boolean }) {
   const estilos = useEstilos();
+  const reduzido = useMovimentoReduzido();
+  const { percentual, nivel, numero } = useNivel(assentar, tipo);
+  const estiloDoLado = useEstiloDoLado(assentar, tipo);
   return (
-    <View
+    <Animated.View
       // O leitor de tela lê só o valor final; o que conta é visual.
       accessible
       role="img"
       aria-label={`${nomes[tipo]}${percentual === null ? ': sem registros' : ` ${percentual}%`}`}
-      style={[estilos.medida, percentual === 100 && estilos.medidaCheia]}
+      style={[estilos.medida, estiloDoLado]}
     >
       <View style={estilos.colunaDaBateria}>
         <Bateria
@@ -156,77 +174,44 @@ function Medida({
           percentual={percentual}
           tamanho="topo"
           emMovimento={emMovimento}
-          enchimento={enchimento}
+          enchimento={reduzido ? undefined : nivel}
         />
       </View>
       <View aria-hidden>
-        {percentual === null ? (
-          <Text style={estilos.numero}>{comPorcento(null)}</Text>
-        ) : (
-          <Numero nivel={percentual} doZero={doZero} enchimento={enchimento} />
-        )}
+        <Text style={estilos.numero}>{comPorcento(numero)}</Text>
         <Text style={estilos.nome}>{nomes[tipo]}</Text>
       </View>
-    </View>
-  );
-}
-
-function Medidas({
-  valor,
-  enche,
-  emMovimento,
-}: {
-  valor: BateriaPrincipal;
-  enche: boolean;
-  emMovimento: boolean;
-}) {
-  const estilos = useEstilos();
-  const reduzido = useMovimentoReduzido();
-  const [doZero] = useState(enche && !reduzido);
-  const enchimento = useSharedValue(doZero ? 0 : 1);
-  useEffect(() => {
-    enchimento.value = withTiming(
-      1,
-      ritmo(duracao.nivel, curva.nivel, reduzido),
-    );
-  }, [enchimento, reduzido]);
-  return (
-    <View style={estilos.lado}>
-      {tipos.map((tipo) => (
-        <Medida
-          key={tipo}
-          tipo={tipo}
-          percentual={doTipo(valor, tipo)}
-          doZero={doZero}
-          enchimento={enchimento}
-          emMovimento={emMovimento}
-        />
-      ))}
-    </View>
+    </Animated.View>
   );
 }
 
 type Props = {
   // Sem valor enquanto lê: só o painel, no tamanho final.
-  valor: BateriaPrincipal | undefined;
+  baterias: Assentar | undefined;
   semRegistros: boolean;
-  // Ao abrir o diário as baterias enchem do zero.
-  enche: boolean;
   emMovimento: boolean;
 };
 
 // As baterias abrem o diário (redesenho, V1), com o número grande ao lado.
 export function BateriasDoTopo({
-  valor,
+  baterias: assentar,
   semRegistros,
-  enche,
   emMovimento,
 }: Props) {
   const estilos = useEstilos();
   return (
     <View testID="baterias-do-topo" style={estilos.painel}>
-      {valor === undefined ? null : (
-        <Medidas valor={valor} enche={enche} emMovimento={emMovimento} />
+      {assentar === undefined ? null : (
+        <View style={estilos.lado}>
+          {tipos.map((tipo) => (
+            <Medida
+              key={tipo}
+              tipo={tipo}
+              emMovimento={emMovimento}
+              {...assentar}
+            />
+          ))}
+        </View>
       )}
       {semRegistros ? (
         <Text style={estilos.frase}>{nenhumRegistroGuardado}</Text>
@@ -235,14 +220,34 @@ export function BateriasDoTopo({
   );
 }
 
+function MedidaNoTitulo({
+  tipo,
+  ...assentar
+}: Assentar & { tipo: TipoDeBateria }) {
+  const estilos = useEstilos();
+  const { numero } = useNivel(assentar, tipo);
+  return (
+    <View style={estilos.noTituloMedida}>
+      <Bateria
+        ilustracao
+        tipo={tipo}
+        percentual={numero}
+        tamanho="compacto"
+        emMovimento={false}
+      />
+      <Text style={estilos.noTituloNumero}>{comPorcento(numero)}</Text>
+    </View>
+  );
+}
+
 // Baterias pequenas ao lado do título, conforme as grandes saem com a rolagem
 // (redesenho, V1). `recolhimento` vai de 0 (no topo) a 1. São a repetição visual
 // das grandes: o leitor de tela lê só aquelas.
 export function BateriasNoTitulo({
-  valor,
+  baterias: assentar,
   recolhimento,
 }: {
-  valor: BateriaPrincipal;
+  baterias: Assentar;
   recolhimento: SharedValue<number>;
 }) {
   const estilos = useEstilos();
@@ -264,18 +269,7 @@ export function BateriasNoTitulo({
       style={[estilos.noTitulo, estilo]}
     >
       {tipos.map((tipo) => (
-        <View key={tipo} style={estilos.noTituloMedida}>
-          <Bateria
-            ilustracao
-            tipo={tipo}
-            percentual={doTipo(valor, tipo)}
-            tamanho="compacto"
-            emMovimento={false}
-          />
-          <Text style={estilos.noTituloNumero}>
-            {comPorcento(doTipo(valor, tipo))}
-          </Text>
-        </View>
+        <MedidaNoTitulo key={tipo} tipo={tipo} {...assentar} />
       ))}
     </Animated.View>
   );

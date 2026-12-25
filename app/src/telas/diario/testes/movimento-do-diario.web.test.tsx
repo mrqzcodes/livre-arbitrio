@@ -40,6 +40,7 @@ let recipiente: HTMLElement;
 let raiz: Root;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   mockReduzido = false;
   esquecerAbertura();
   recipiente = document.body.appendChild(document.createElement('div'));
@@ -48,6 +49,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => raiz.unmount());
   recipiente.remove();
+  jest.useRealTimers();
 });
 
 const montar = (vista: 'lista' | 'calendario' = 'lista') =>
@@ -66,13 +68,21 @@ const montar = (vista: 'lista' | 'calendario' = 'lista') =>
 const todos = (id: string) =>
   Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
 const porId = (id: string) => todos(id)[0];
-// Espera o resultado, não um tempo fixo: a máquina de teste pode estar lenta.
+// O relógio é falso: só anda aqui, e não com a velocidade da máquina.
 const esperarAte = async (pronto: () => boolean) => {
   for (let vez = 0; vez < 200 && !pronto(); vez++)
-    await act(async () => {
-      await new Promise((seguir) => setTimeout(seguir, 20));
-    });
+    await act(async () => jest.advanceTimersByTime(20));
   expect(pronto()).toBe(true);
+};
+// O que esteve na tela, mudança a mudança.
+const gravarMudancas = <Lido,>(ler: () => Lido) => {
+  const lidos: Lido[] = [];
+  new MutationObserver(() => lidos.push(ler())).observe(recipiente, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+  });
+  return lidos;
 };
 const medidas = () =>
   Array.from(
@@ -131,8 +141,10 @@ describe('ao abrir o diário', () => {
     await montar();
     expect(vistas()).toEqual(['62%Leve', '38%Pesado']);
     expect(opacidades()).toEqual([1, 1, 1, 1, 1, 1, 1]);
-    expect(porId('enchimento')!.style.transform).toMatch(
-      /^(|translateY\(0%\))$/,
+    // O líquido parado no nível, sem nada que o desloque.
+    expect(porId('enchimento')).toBeUndefined();
+    expect(todos('liquido').map((liquido) => liquido.style.height)).toEqual(
+      expect.arrayContaining(['62%', '38%']),
     );
   });
 });
@@ -144,21 +156,31 @@ const marcas = () =>
     .map((marca) => marca.style.transform);
 
 describe('entre Lista e Calendário', () => {
-  it('a vista antiga sai inerte, o topo fica e as marcas se abrem uma a uma', async () => {
+  it('a vista antiga sai inerte, o topo fica e as marcas se abrem', async () => {
     await montar('lista');
     const topo = porId('baterias-do-topo');
+    const momentos = gravarMudancas(() => ({
+      inerte: porId('vista-saindo')?.hasAttribute('inert'),
+      oculta: porId('vista-saindo')?.getAttribute('aria-hidden'),
+      marcas: marcas(),
+    }));
     await montar('calendario');
-    expect(porId('vista-saindo')?.hasAttribute('inert')).toBe(true);
-    expect(porId('vista-saindo')?.getAttribute('aria-hidden')).toBe('true');
     expect(porId('vista')?.contains(porId('pagina-do-calendario')!)).toBe(true);
     expect(porId('baterias-do-topo')).toBe(topo);
-    expect(marcas()).toEqual(Array(9).fill('scaleX(0)'));
-    // Em sequência: em algum momento há marca aberta e marca ainda fechada.
     await esperarAte(
-      () => marcas()[0] !== 'scaleX(0)' && marcas()[8] === 'scaleX(0)',
+      () =>
+        !porId('vista-saindo') &&
+        marcas().every((marca) => marca === 'scaleX(1)'),
     );
-    await esperarAte(() => marcas().every((marca) => marca === 'scaleX(1)'));
-    expect(porId('vista-saindo')).toBeUndefined();
+    const comAntiga = momentos.filter(({ inerte }) => inerte !== undefined);
+    expect(comAntiga.length).toBeGreaterThan(0);
+    expect(
+      comAntiga.every(({ inerte, oculta }) => inerte && oculta === 'true'),
+    ).toBe(true);
+    // Nascem fechadas. A sequência é medida no navegador, com o relógio simulado.
+    expect(momentos.map((momento) => momento.marcas)).toContainEqual(
+      Array(9).fill('scaleX(0)'),
+    );
   });
 
   it('com "reduzir movimento", troca na hora e com as marcas abertas', async () => {
@@ -186,16 +208,19 @@ describe('ao escolher um dia no Calendário', () => {
   // Antes da primeira escolha os registros já nascem no lugar, sem a camada.
   const opacidade = () => Number(porId('registros-do-dia')?.style.opacity ?? 1);
 
+  const menorOpacidadeAoEscolher = async (numero: number) => {
+    const opacidadesGravadas = gravarMudancas(opacidade);
+    await escolher(numero);
+    await esperarAte(() => opacidade() === 1);
+    return Math.min(...opacidadesGravadas);
+  };
+
   it('os registros dele aparecem aos poucos, e só então', async () => {
     await montar('calendario');
     expect(opacidade()).toBe(1);
-    await escolher(18);
-    expect(opacidade()).toBeLessThan(1);
-    await esperarAte(() => opacidade() === 1);
+    expect(await menorOpacidadeAoEscolher(18)).toBeLessThan(1);
     // De novo a cada dia escolhido, e não só no primeiro.
-    await escolher(17);
-    expect(opacidade()).toBeLessThan(1);
-    await esperarAte(() => opacidade() === 1);
+    expect(await menorOpacidadeAoEscolher(17)).toBeLessThan(1);
   });
 
   it('com "reduzir movimento", aparecem na hora', async () => {

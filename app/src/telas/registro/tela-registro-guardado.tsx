@@ -11,6 +11,7 @@ import {
   rotuloDaParte,
   textoSemAnotacao,
 } from './tela-revisar-registro';
+import { BarraQueSeAbre } from './movimento-do-guardado';
 import { iconeDoPilar } from '../../ui/seletor-de-pilar-e-parte';
 import { useTema } from '../../ui/tema';
 import {
@@ -119,26 +120,28 @@ export function TelaRegistroGuardado({
           >
             Peso deste registro
           </Text>
-          {/* A barra é só desenho: o peso está nos dois textos abaixo. */}
-          <View
-            aria-hidden
-            style={{
-              flexDirection: 'row',
-              height: alturaDaBarra,
-              borderRadius: raio.pilula,
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              style={{ flex: peso.leve, backgroundColor: cores.liquidoLeve }}
-            />
+          {/* A barra é só desenho: o peso está nos dois textos abaixo, já no valor
+              final. */}
+          <BarraQueSeAbre>
             <View
               style={{
-                flex: peso.pesado,
-                backgroundColor: cores.liquidoPesado,
+                flexDirection: 'row',
+                height: alturaDaBarra,
+                borderRadius: raio.pilula,
+                overflow: 'hidden',
               }}
-            />
-          </View>
+            >
+              <View
+                style={{ flex: peso.leve, backgroundColor: cores.liquidoLeve }}
+              />
+              <View
+                style={{
+                  flex: peso.pesado,
+                  backgroundColor: cores.liquidoPesado,
+                }}
+              />
+            </View>
+          </BarraQueSeAbre>
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between' }}
           >

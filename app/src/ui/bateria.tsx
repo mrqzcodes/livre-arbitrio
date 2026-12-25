@@ -22,8 +22,9 @@ export type TamanhoDaBateria = keyof typeof tamanhoDaBateria;
 type Props = {
   tipo: TipoDeBateria;
   // De 0 a 100. A conta (Leve inteiro, Pesado = 100 - Leve) vem do domínio.
-  // null = sem valor (sem registros, R-04): bateria vazia, sem líquido nem
-  // onda, com um traço no lugar do percentual (D-08).
+  // null = sem valor (sem registros, R-04): bateria vazia, com um traço no lugar
+  // do percentual (D-08), sem líquido nem onda. Com `enchimento`, o líquido que
+  // havia ainda desce até sumir.
   percentual: number | null;
   tamanho: TamanhoDaBateria;
   // A onda se move por padrão. false só pausa a animação (a faixa do
@@ -32,8 +33,8 @@ type Props = {
   // Só o desenho, sem rótulo, sem nome e fora da árvore de acessibilidade
   // (ilustração das boas-vindas, D-07). O percentual é um nível fixo.
   ilustracao?: boolean;
-  // De 0 (vazia) a 1 (no nível): o líquido sobe junto com o número que conta
-  // (abrir o diário). Só nos tamanhos com faixa de interior.
+  // Nível desenhado agora, de 0 (vazia) a 100 (cheia), enquanto ele anda até o
+  // percentual com o número que conta. Só nos tamanhos com faixa de interior.
   enchimento?: SharedValue<number>;
 };
 
@@ -47,18 +48,18 @@ const ciclos: Record<TipoDeBateria, number> = {
   pesado: movimentoDaBateria.cicloPesado,
 };
 
-// O líquido inteiro desce o que falta para o nível.
+// O líquido de uma bateria cheia desce até o nível: subindo ou baixando, não sobra
+// vão embaixo. Perto do zero a onda some com ele.
 function Enchendo({
-  nivel,
   enchimento,
   children,
 }: {
-  nivel: number;
   enchimento: SharedValue<number>;
   children: ReactNode;
 }) {
   const estilo = useAnimatedStyle(() => ({
-    transform: [{ translateY: `${nivel * (1 - enchimento.value)}%` }],
+    opacity: Math.min(1, Math.max(0, enchimento.value)),
+    transform: [{ translateY: `${100 - enchimento.value}%` }],
   }));
   return (
     <Animated.View
@@ -102,7 +103,7 @@ export function Bateria({
 
   const liquido = (
     <OndaDaBateria
-      nivel={nivel}
+      nivel={enchimento ? 100 : nivel}
       cor={cor}
       crista={crista}
       ciclo={ciclos[tipo]}
@@ -171,7 +172,7 @@ export function Bateria({
               }}
             />
           )}
-          {nivel > 0 && recuado && (
+          {(nivel > 0 || enchimento) && recuado && (
             // Recorte: do contorno até a faixa dos lados e de baixo, com as
             // quinas de baixo arredondadas. A base do percentual começa
             // folgaDoTopo abaixo do contorno, para a crista caber.
@@ -199,9 +200,7 @@ export function Bateria({
                 }}
               >
                 {enchimento ? (
-                  <Enchendo nivel={nivel} enchimento={enchimento}>
-                    {liquido}
-                  </Enchendo>
+                  <Enchendo enchimento={enchimento}>{liquido}</Enchendo>
                 ) : (
                   liquido
                 )}

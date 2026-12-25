@@ -6,7 +6,7 @@ import {
   type TipoRegistro,
 } from '@livre-arbitrio/dominio';
 import { Link } from 'expo-router';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -38,6 +38,7 @@ import { TituloDeSecao } from '../registro-aberto/blocos';
 import { emFrases, nomeDoPeso } from '../registro-aberto/formatar';
 import { hrefDoRegistro } from '../registro-aberto/rotas';
 import { horario } from './agrupar';
+import { AbreEspaco, MarcaDoNovo } from './registro-que-chega';
 
 const nomesDoTipo: Record<TipoRegistro, string> = {
   vivencia: 'Vivência',
@@ -130,9 +131,10 @@ function umLadoSo(peso: PercentuaisExibidos | null): string {
 type PropsDoLink = PressableProps & {
   dados: RegistroCompleto;
   ligacao?: string;
+  marcado: boolean;
 };
 
-function CorpoDoLink({ dados, ligacao, ...resto }: PropsDoLink) {
+function CorpoDoLink({ dados, ligacao, marcado, ...resto }: PropsDoLink) {
   const estilos = useEstilos();
   const { cores } = useTema();
   const { focado, pressionado, sobre, eventos } = useInteracao();
@@ -173,6 +175,7 @@ function CorpoDoLink({ dados, ligacao, ...resto }: PropsDoLink) {
     >
       <Filete peso={peso} />
       <View style={estilos.corpo}>
+        {marcado ? <MarcaDoNovo /> : null}
         {ligacao ? <Text style={estilos.apoio}>{ligacao}</Text> : null}
         <Text
           numberOfLines={medidas.linhas}
@@ -190,6 +193,10 @@ function CorpoDoLink({ dados, ligacao, ...resto }: PropsDoLink) {
   );
 }
 
+// O registro recém-guardado abre espaço na lista: num dia que já estava nela, ou com
+// o título do dia, quando é o primeiro.
+export type Chegada = 'no-dia' | 'com-o-dia';
+
 type Props = {
   dados: RegistroCompleto;
   origem: string;
@@ -198,23 +205,43 @@ type Props = {
   rotuloDoDia?: string;
   // "Retorno da escolha de 22 de novembro", quando a escolha está no aparelho.
   ligacao?: string;
+  // Lida só quando a linha nasce.
+  chegada?: Chegada;
 };
 
 // Um registro na lista (redesenho, V2, com as decisões de 24/12/2026): o filete
 // com o peso, a ligação do retorno, o texto em serifa e, embaixo, as partes e as
 // emoções. Só mostra: não há edição.
-function RegistroNaLinhaBruto({ dados, origem, rotuloDoDia, ligacao }: Props) {
+function RegistroNaLinhaBruto({
+  dados,
+  origem,
+  rotuloDoDia,
+  ligacao,
+  chegada,
+}: Props) {
   const estilos = useEstilos();
+  const [chega] = useState(chegada);
+  const titulo = rotuloDoDia ? (
+    <View style={estilos.dia}>
+      <TituloDeSecao texto={rotuloDoDia} />
+    </View>
+  ) : null;
+  const link = (
+    <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} asChild>
+      <CorpoDoLink dados={dados} ligacao={ligacao} marcado={!!chega} />
+    </Link>
+  );
   return (
     <View style={estilos.linha}>
-      {rotuloDoDia ? (
-        <View style={estilos.dia}>
-          <TituloDeSecao texto={rotuloDoDia} />
-        </View>
-      ) : null}
-      <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} asChild>
-        <CorpoDoLink dados={dados} ligacao={ligacao} />
-      </Link>
+      {chega === 'com-o-dia' ? null : titulo}
+      {chega ? (
+        <AbreEspaco>
+          {chega === 'com-o-dia' ? titulo : null}
+          {link}
+        </AbreEspaco>
+      ) : (
+        link
+      )}
     </View>
   );
 }

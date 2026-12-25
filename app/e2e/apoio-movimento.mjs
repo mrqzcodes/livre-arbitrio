@@ -63,6 +63,31 @@ export function andaNaCurva(quadros, progressoDe, { duracao, curva }) {
   });
 }
 
+// As duas baterias do diário: o que o leitor de tela lê, onde ela começa, o número
+// escrito (com o nome embaixo dele) e o nível do líquido, de 0 a 100, pela altura na
+// tela.
+export const medirBaterias = (pagina) =>
+  pagina
+    .locator('[data-testid="baterias-do-topo"] [role="img"]')
+    .evaluateAll((medidas) =>
+      medidas.map((medida) => {
+        const caixa = (nome) =>
+          medida
+            .querySelector(`[data-testid="${nome}"]`)
+            ?.getBoundingClientRect();
+        const base = caixa('base-do-liquido');
+        const liquido = caixa('liquido');
+        return {
+          lido: medida.getAttribute('aria-label'),
+          esquerda: medida.offsetLeft,
+          escrito: medida.textContent.replace(/Leve|Pesado/, ''),
+          nivel: liquido
+            ? (100 * (base.bottom - liquido.top)) / base.height
+            : 0,
+        };
+      }),
+    );
+
 // Avança o relógio quadro a quadro e mede em cada um, começando pelo de agora.
 export async function gravarQuadros(pagina, medir, vezes) {
   const quadros = [{ tempo: 0, ...(await medir()) }];

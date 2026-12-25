@@ -150,6 +150,21 @@ describe('anel de foco', () => {
   });
 });
 
+// A marca do registro recém-guardado passa atrás do texto dele por 1,6 s (RD-07).
+describe('textos do registro sobre a marca do novo', () => {
+  it.each([
+    ['claro', 'texto'],
+    ['claro', 'textoDeApoio'],
+    ['escuro', 'texto'],
+    ['escuro', 'textoDeApoio'],
+  ] as const)('%s: %s', (tema, texto) => {
+    const coresDoTema = cores[tema];
+    expect(
+      razaoDeContraste(coresDoTema[texto], coresDoTema.navegacaoAtual),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('pares de contraste da Identidade visual', () => {
   it.each(pares)('$tema: $nome', (par) => {
     const coresDoTema = cores[par.tema];

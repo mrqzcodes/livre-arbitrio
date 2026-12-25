@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
-import type { BateriaPrincipal } from '../../dados/bateria-principal';
 import { Botao } from '../../ui/botao';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { useLayoutDeCelular, useNoCliente } from '../../ui/layout';
@@ -13,7 +12,7 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import { dataCompleta } from './agrupar';
-import { BateriasNoTitulo } from './baterias-do-topo';
+import { BateriasNoTitulo, type Assentar } from './baterias-do-topo';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
@@ -40,7 +39,7 @@ const useEstilos = criarEstilosDoTema((paleta: Cores) =>
 
 type Props = {
   hoje: Date;
-  valor: BateriaPrincipal | undefined;
+  baterias: Assentar | undefined;
   recolhimento: SharedValue<number>;
   // Leva o foco ao título sem rolar (ao voltar de apagar um registro).
   focarTitulo: boolean;
@@ -51,7 +50,7 @@ type Props = {
 // fica no meio da barra inferior (N1), não aqui.
 export function CabecalhoDoDiario({
   hoje,
-  valor,
+  baterias,
   recolhimento,
   focarTitulo,
 }: Props) {
@@ -68,8 +67,8 @@ export function CabecalhoDoDiario({
         <View style={estilos.nome}>
           <TituloDaArea titulo="Meu diário" focar={focarTitulo} semRolar />
         </View>
-        {valor === undefined ? null : (
-          <BateriasNoTitulo valor={valor} recolhimento={recolhimento} />
+        {baterias === undefined ? null : (
+          <BateriasNoTitulo baterias={baterias} recolhimento={recolhimento} />
         )}
         {noCliente && !celular ? (
           <View style={estilos.novoRegistro}>

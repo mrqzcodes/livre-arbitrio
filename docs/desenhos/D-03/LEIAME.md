@@ -16,7 +16,7 @@ Situação: aprovado por Eli em 02/12/2026. Prancha no projeto do claude.ai: "Li
 
 ### Registro aberto (MD-02)
 
-- **De onde abre:** linha do tempo, detalhe do dia no calendário, área Escolhas e retornos e os cartões ligados de outro registro. É uma página própria, com "Voltar" (44 px de altura) no topo, que volta para onde a pessoa estava.
+- **De onde abre:** linha do tempo, detalhe do dia no calendário, área Escolhas e retornos e os cartões ligados de outro registro. É uma página própria, com "Voltar" (44 px de altura) no topo, que volta para onde a pessoa estava. **"Página própria" substituída em parte em 18/12/2026 (C1, RD-09):** na Lista de Meu diário, a partir de 1.200 px, o registro abre ao lado da lista. Ver `../redesenho/LEIAME.md`.
 - **Ordem**, como no "Registro guardado" do guia (p. 15):
   1. "Voltar".
   2. Título com o tipo: "Vivência", "Escolha" ou "Retorno" (30 px, negrito).
@@ -56,7 +56,7 @@ Situação: aprovado por Eli em 02/12/2026. Prancha no projeto do claude.ai: "Li
 
 ### Computador
 
-O registro aberto e a confirmação abrem na área de conteúdo, ao lado do menu lateral, em uma coluna.
+O registro aberto e a confirmação abrem na área de conteúdo, ao lado do menu lateral, em uma coluna. **Substituído em parte em 18/12/2026 (C1, RD-09):** na Lista de Meu diário, a partir de 1.200 px, só o registro aberto passa à terceira coluna; a confirmação de apagar continua como hoje.
 
 ### Tamanhos e cores
 

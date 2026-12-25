@@ -406,7 +406,7 @@ Pronto quando:
 Semana e Mês, "Só escolhas" (com os retornos), "62% Leve nesta semana" com a diferença em pontos, barras comparativas e as quatro estatísticas (p. 13 e 21).
 
 Pronto quando:
-- [ ] As estatísticas passam de duas colunas para uma com a fonte ampliada.
+- [ ] As estatísticas passam de duas colunas para uma com a fonte ampliada. **Sobre a disposição dos cartões, ver também a RD-05 e a seção "Evolução" de `desenhos/redesenho/LEIAME.md` (tech lead, 24 e 25/12/2026).**
 - [ ] O estado sem período anterior segue D-08. **Substituído em parte em 24/12/2026 (tech lead): sem a barra tracejada; ver a RD-05.**
 
 ### Escolhas e retornos
@@ -467,7 +467,7 @@ Pronto quando:
 **Cadeado substituído em 18/12/2026 (P1, RD-08) por interruptor, desligado por padrão.** Os sete pilares com ícone (Lazer com o sol) e cadeado fechado por padrão; abrir mostra Leve e Pesado do pilar; a escolha fica guardada no aparelho (p. 14).
 
 Pronto quando:
-- [ ] Cadeado aberto e fechado têm nome acessível.
+- [ ] Cadeado aberto e fechado têm nome acessível. **Substituído em 18/12/2026 (P1, RD-08): interruptor no lugar do cadeado.**
 - [ ] Pilar sem registros segue D-08.
 
 #### PV-02 · Modo vitrine
@@ -660,7 +660,7 @@ Pronto quando:
 - [ ] As baterias abrem a tela e encolhem para o cabeçalho conforme a rolagem.
 - [ ] O pedido de retorno ocupa uma linha com a pergunta, o trecho e Responder.
 - [ ] A lista mostra o texto em serifa e o filete com o peso. **O dia na margem foi substituído em 24/12/2026 (Eli) pelo título por dia, abaixo.**
-- [ ] Cada dia tem um título acima dos registros, como nas decisões de 11/12 (#30): "Hoje, 20 de novembro", "Ontem, 19 de novembro", "18 de novembro" ou, em outro ano, "18 de novembro de 2025". O dia e o dia da semana saem da margem. Decisão do Eli de 24/12/2026. O título usa o componente do Calendário, sem a linha embaixo (tech lead, 24/12/2026).
+- [ ] Cada dia tem um título acima dos registros, como nas decisões de 11/12 (#30): "Hoje, 20 de novembro", "Ontem, 19 de novembro", "18 de novembro" ou, em outro ano, "18 de novembro de 2025". O dia e o dia da semana saem da margem. Decisão do Eli de 24/12/2026. O título usa o componente que já existe, igual ao título do Calendário, sem a linha embaixo (tech lead, 24/12/2026).
 - [ ] Na Lista, o retorno mostra a ligação com a escolha, como pede a ER-02: "Retorno da escolha de 22 de novembro" (texto do D-04), com o ano quando for outro. Decisão do Eli de 24/12/2026. Também no dia do Calendário, acima da anotação (tech lead, 24/12/2026).
 - [ ] O registro 100% de um lado mostra "100% Leve" ou "100% Pesado" junto das partes e emoções, para a cor do filete não ser a única pista visível; os demais ficam como estão. Decisão do Eli de 24/12/2026. Também no dia do Calendário (tech lead, 24/12/2026).
 - [ ] A anotação na Lista é cortada em 2 linhas, como no protótipo aprovado. Substitui as 3 linhas da #30. Decisão do tech lead de 23/12/2026.
@@ -720,9 +720,9 @@ Pronto quando:
 **Rótulos:** `etapa-1a` `front` `design` · **Quem:** Claude Code · **Depende de:** RD-04 (#280), RD-06 (#282) · **Issue:** #283
 
 Pronto quando:
-- [ ] O visto se desenha e a barra de peso se abre, como na tabela de movimento do LEIAME.
-- [ ] Na volta ao diário, o nível das baterias vai do valor antigo ao novo, o número conta junto e o registro novo fica marcado, como na linha "Volta ao diário" da tabela de movimento do LEIAME.
-- [ ] Ao apagar um registro, o nível e o número também assentam.
+- [ ] O visto se desenha e a barra de peso se abre, como na tabela de movimento do LEIAME. A barra continua inteiriça (tech lead, 25/12/2026).
+- [ ] Na volta ao diário, o nível das baterias vai do valor antigo ao novo, o número conta junto e o registro novo fica marcado, como na linha "Volta ao diário" da tabela de movimento do LEIAME. Quando e em que ordem se move: ver `desenhos/redesenho/LEIAME.md`, "Registro guardado, volta ao diário e apagar" (tech lead, 25/12/2026).
+- [ ] Ao apagar um registro, o nível e o número também assentam. Sem espera e sem mover a onda (tech lead, 25/12/2026).
 - [ ] O leitor de tela ouve só o resultado final.
 - [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
@@ -751,10 +751,10 @@ Pronto quando:
 C1.
 
 Pronto quando:
-- [ ] A partir de 1.200 px, Meu diário tem menu, lista e registro em três colunas.
-- [ ] Ao escolher um registro, ele entra como na tabela de movimento do LEIAME; a lista mantém a posição e o foco.
+- [ ] A partir de 1.200 px, Meu diário tem menu, lista e registro em três colunas. Vale na Lista; as demais decisões de 25/12/2026 (tech lead) estão em `desenhos/redesenho/LEIAME.md`, "Lista e registro lado a lado".
+- [ ] Ao escolher um registro, ele entra como na tabela de movimento do LEIAME; a lista mantém a posição e o foco. **Substituído em parte em 25/12/2026 (tech lead): ao lado, fade e 12 px em 250 ms, como diz a #285; a tabela só trata do registro em tela própria.**
 - [ ] O endereço do registro abre direto, e o "voltar" do navegador funciona.
-- [ ] Entre 960 e 1.199 px, o registro abre em tela própria.
+- [ ] Entre 960 e 1.199 px, o registro abre em tela própria. Abaixo de 1.200 px, entra como na linha "Abrir um registro, Pilares e Modo vitrine" da tabela (tech lead, 25/12/2026).
 - [ ] Com "reduzir movimento", nada se desloca nem conta: o estado final aparece na hora.
 - [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR.
 - [ ] Teclado, leitor de tela, alvos de 44 px e axe sem violação nova.

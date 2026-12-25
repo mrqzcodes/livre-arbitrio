@@ -101,13 +101,16 @@ function montarRepo(
   marcas: MarcaDaEscolha[] = [],
 ) {
   memoria = repositorioEmMemoria();
+  const listarRegistros = async () => [
+    ...(await memoria.listarRegistros()),
+    ...existentes,
+  ];
   return {
+    buscarRegistro: async (id: string) =>
+      (await listarRegistros()).find((completo) => completo.registro.id === id),
     guardarRegistro: memoria.guardarRegistro,
     lerIdentificadorDoDiario: memoria.lerIdentificadorDoDiario,
-    listarRegistros: async () => [
-      ...(await memoria.listarRegistros()),
-      ...existentes,
-    ],
+    listarRegistros,
     listarMarcas: async () => marcas,
   };
 }
@@ -842,7 +845,61 @@ describe('continuar em novo registro (ER-04)', () => {
     reiniciarDiarioApagadoEmOutraAba();
   });
 
+  it('retorno apagado em outra aba: a continuação é guardada sem a ligação (RG-07)', async () => {
+    await montar();
+    await irParaRevisarContinuando();
+    await guardar();
+    await abrirNovoRegistro();
+    await escrever('Segue o relato.');
+    repo.buscarRegistro = async () => undefined;
+    await tocar(botaoPorNome('Continuar'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await guardar();
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    const { calls: chamadas } = (memoria.guardarRegistro as jest.Mock).mock;
+    expect(chamadas).toHaveLength(2);
+    expect(chamadas[1]![0]).toMatchObject({
+      tipo: 'vivencia',
+      texto: 'Segue o relato.',
+    });
+    expect(chamadas[1]![0]).not.toHaveProperty('continuacao_de');
+  });
+
+  it('retorno que falha com a folha fechada e reaberta: o que se escreveu nos dois momentos fica (RG-07)', async () => {
+    const reabrir = async () => {
+      await act(async () => react.render(null));
+      await montar();
+    };
+    const anotacao = () => document.querySelector('textarea')!.value;
+    await montar();
+    await irParaRevisar('Deu certo.');
+    const falhar = segurarAFalha();
+    await guardar();
+    await reabrir();
+    expect(anotacao()).toBe('');
+    await falhar();
+    await escrever('Outra resposta.');
+    await reabrir();
+    expect(anotacao()).toBe('Outra resposta.');
+    await tocar(botaoPorNome('Descartar'));
+    await reabrir();
+    expect(anotacao()).toBe('Deu certo.');
+    await tocar(botaoPorNome('Continuar'));
+    await tocar(botaoPorNome('Revisar retorno'));
+    await guardar();
+    expect(memoria.guardarRegistro).toHaveBeenLastCalledWith(
+      retornoEsperado,
+      null,
+    );
+  });
+
   describe('com um Novo registro já começado', () => {
+    beforeEach(() => {
+      repo = montarRepo([
+        novaEscolha(),
+        registro({ id: 'registro-anterior', tipo: 'vivencia', texto: 'a' }),
+      ]);
+    });
     // Tudo o que um rascunho leva, com a ligação e o diário dele.
     const comecarNovoRegistro = () =>
       guardarRascunho(chaveDoNovo, {

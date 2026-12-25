@@ -568,6 +568,135 @@ describe('Guardar para sempre e Registro guardado', () => {
     );
   });
 
+  describe('gravação que falha depois de fechar e reabrir a folha (RG-07)', () => {
+    // Segura a próxima gravação e a faz falhar quando a função devolvida é chamada.
+    const segurarAFalha = () => {
+      let recusar!: () => void;
+      (repo.guardarRegistro as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise((_resolver, rejeitar) => {
+            recusar = () => rejeitar(new Error('x'));
+          }),
+      );
+      return () => act(async () => recusar());
+    };
+    const anotacao = () => document.querySelector('textarea')!.value;
+    const guardarEReabrir = async () => {
+      await montar();
+      await preencher();
+      const falhar = segurarAFalha();
+      await guardar();
+      await reabrir();
+      expect(anotacao()).toBe('');
+      return falhar;
+    };
+    // O segundo sai de cena, e o primeiro, que falhou, volta inteiro.
+    const conferirOPrimeiro = async () => {
+      expect(anotacao()).toBe(esperadoNoRepositorio.texto);
+      await tocar(botaoPorNome('Continuar'));
+      await guardar();
+      expect(repo.guardarRegistro).toHaveBeenLastCalledWith(
+        esperadoNoRepositorio,
+        null,
+      );
+    };
+
+    it.each([
+      ['antes', true],
+      ['depois', false],
+    ])(
+      'o que se escreve %s da falha fica, e o que falhou volta depois de descartar',
+      async (_caso, escreveAntes) => {
+        const falhar = await guardarEReabrir();
+        if (escreveAntes) await escrever('Outro relato.');
+        await falhar();
+        if (!escreveAntes) await escrever('Outro relato.');
+        await reabrir();
+        expect(anotacao()).toBe('Outro relato.');
+        await tocar(botaoPorNome('Descartar'));
+        await reabrir();
+        await conferirOPrimeiro();
+      },
+    );
+
+    it('descartar a folha reaberta antes da falha não leva o que ainda está sendo gravado', async () => {
+      const falhar = await guardarEReabrir();
+      await escrever('Outro relato.');
+      await tocar(botaoPorNome('Descartar'));
+      await falhar();
+      await reabrir();
+      await conferirOPrimeiro();
+    });
+
+    it.each([
+      ['a primeira falha antes', false],
+      ['a segunda falha antes', true],
+    ])(
+      'duas gravações que falham, %s: os dois textos ficam',
+      async (_caso, segundaAntes) => {
+        const falharAPrimeira = await guardarEReabrir();
+        await escrever('Outro relato.');
+        await tocar(botaoPorNome('Continuar'));
+        await tocar(botaoPorNome('Lazer'));
+        await tocar(caixaDeMarcar('Descanso'));
+        await tocar(botaoPorNome('Calma'));
+        const falharASegunda = segurarAFalha();
+        await guardar();
+        const falhas = [falharAPrimeira, falharASegunda];
+        for (const falhar of segundaAntes ? falhas.reverse() : falhas)
+          await falhar();
+        expect(alertas()).toEqual([mensagemDeFalha]);
+        await reabrir();
+        expect(anotacao()).toBe('Outro relato.');
+        await tocar(botaoPorNome('Descartar'));
+        await reabrir();
+        await conferirOPrimeiro();
+      },
+    );
+
+    it('na mesma folha, volta o que a pessoa mudou enquanto gravava, mesmo com ela já fechada', async () => {
+      await montar();
+      await preencher();
+      const falhar = segurarAFalha();
+      await guardar();
+      await tocar(botaoPorNome('Voltar'));
+      await tocar(botaoPorNome('Voltar'));
+      await escrever('Decidi caminhar, e fui.');
+      await act(async () => react.unmount());
+      await falhar();
+      react = createRoot(raiz);
+      await montar();
+      expect(anotacao()).toBe('Decidi caminhar, e fui.');
+    });
+
+    it('falha e, na mesma folha, nova tentativa que grava: nada volta depois', async () => {
+      await montar();
+      await preencher();
+      const falhar = segurarAFalha();
+      await guardar();
+      await falhar();
+      await tocar(botaoPorNome('Guardar para sempre'));
+      expect(titulo()?.textContent).toBe('Registro guardado');
+      await reabrir();
+      expect(anotacao()).toBe('');
+      expect(await repo.listarRegistros()).toHaveLength(1);
+    });
+
+    it('descartado na mesma folha enquanto gravava, não volta', async () => {
+      await montar();
+      await preencher();
+      const falhar = segurarAFalha();
+      await guardar();
+      await tocar(botaoPorNome('Voltar'));
+      await tocar(botaoPorNome('Voltar'));
+      await tocar(botaoPorNome('Descartar'));
+      await falhar();
+      await reabrir();
+      expect(anotacao()).toBe('');
+      expect(botaoPorNome('Descartar')).toBeUndefined();
+    });
+  });
+
   it('duplo toque seguido de falha mostra um só alerta e permite nova tentativa', async () => {
     await montar();
     await preencher();
@@ -765,6 +894,50 @@ describe('Continuar em novo registro (RG-06)', () => {
       },
       null,
     );
+  });
+
+  it('anterior apagado em outra aba: o texto é guardado sem a ligação (RG-07)', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    await escrever('Segue o relato.');
+    (repo.buscarRegistro as jest.Mock).mockResolvedValueOnce(undefined);
+    await tocar(botaoPorNome('Continuar'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(titulo()?.textContent).toBe('Registro guardado');
+    expect(alertas()).toEqual([]);
+    expect(repo.guardarRegistro).toHaveBeenLastCalledWith(
+      {
+        tipo: 'vivencia',
+        texto: 'Segue o relato.',
+        pilares: esperadoNoRepositorio.pilares,
+        emocoes: esperadoNoRepositorio.emocoes,
+      },
+      null,
+    );
+  });
+
+  it('se não dá para saber se o anterior ainda existe, nada é gravado e o rascunho fica (RG-07)', async () => {
+    await montar();
+    await preencherNoLimite();
+    await tocar(botaoPorNome('Continuar em novo registro'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    const [primeiro] = await repo.listarRegistros();
+    await escrever('Segue o relato.');
+    (repo.buscarRegistro as jest.Mock).mockRejectedValueOnce(new Error('x'));
+    await tocar(botaoPorNome('Continuar'));
+    await tocar(botaoPorNome('Revisar registro'));
+    await tocar(botaoPorNome('Guardar para sempre'));
+    expect(alertas()).toEqual([mensagemDeFalha]);
+    expect(repo.guardarRegistro).toHaveBeenCalledTimes(1);
+    expect(lerRascunho('novo')).toMatchObject({
+      rascunho: { texto: 'Segue o relato.' },
+      continuacaoDe: primeiro!.registro.id,
+    });
   });
 
   it('a continuação não cobre o rascunho começado enquanto o anterior era gravado', async () => {

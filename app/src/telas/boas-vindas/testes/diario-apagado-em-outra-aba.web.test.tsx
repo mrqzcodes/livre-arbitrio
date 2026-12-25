@@ -86,6 +86,7 @@ const escolhaDoRetorno = registro({
 });
 const fluxoDoRetorno = {
   ...repositorio,
+  buscarRegistro: memoria.buscarRegistro,
   guardarRegistro: memoria.guardarRegistro,
   listarRegistros: async () => [escolhaDoRetorno],
   listarMarcas: async () => [],

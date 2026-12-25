@@ -26,36 +26,55 @@ export const chaveDoNovoRegistro = 'novo';
 // retorno. Só nesta memória: nunca em URL, histórico, localStorage,
 // sessionStorage, IndexedDB nem log (dado de saúde). Fechar o app apaga todos.
 const rascunhos = new Map<string, RascunhoEmMemoria>();
-let limpezas = 0;
-// Gravações do Novo registro ainda sem resposta, cada uma pela função que devolve
-// o rascunho: pode haver mais de uma.
-const gravacoesDoNovoRegistro = new Set<() => void>();
+// Gravações ainda sem resposta, cada uma pela função que devolve o rascunho: pode
+// haver mais de uma por fluxo.
+type Gravacao = {
+  chave: string;
+  retirado: RascunhoEmMemoria | undefined;
+  // A folha foi aberta de novo enquanto gravava: o lugar é do que se escreve nela.
+  reaberta: boolean;
+};
+const gravacoes = new Map<() => void, Gravacao>();
 
-// Só do Novo registro (ER-04). As continuações de retornos já guardados, à espera
-// de que ele abra, e os rascunhos que elas encontraram lá, inteiros: volta primeiro
-// o último que saiu.
+// Rascunhos inteiros que perderam o lugar no fluxo deles, para a continuação do
+// retorno (ER-04) ou para o que foi escrito enquanto uma gravação falhava (RG-07):
+// volta primeiro o último que saiu.
+const guardadosAParte = new Map<string, RascunhoEmMemoria[]>();
+// Só do Novo registro (ER-04): as continuações de retornos já guardados, à espera
+// de que ele abra.
 const continuacoesDoRetorno: RascunhoEmMemoria[] = [];
-const guardadosAParte: RascunhoEmMemoria[] = [];
 
-// Chamada quando o fluxo abre. A troca de rascunho do Novo registro só acontece
-// aqui: com a folha aberta, o que está na tela cobriria o que entrou.
+function guardarAParte(chave: string, emMemoria: RascunhoEmMemoria) {
+  guardadosAParte.set(chave, [
+    ...(guardadosAParte.get(chave) ?? []),
+    emMemoria,
+  ]);
+}
+
+// Chamada quando o fluxo abre. A troca de rascunho só acontece aqui: com a folha
+// aberta, o que está na tela cobriria o que entrou. O que está sendo gravado ainda
+// pode falhar e voltar: até lá, nada toma o lugar dele.
 export function lerRascunho(chave: string) {
-  if (chave === chaveDoNovoRegistro) escolherONovoRegistro();
+  const emGravacao = [...gravacoes.values()].filter(
+    (gravacao) => gravacao.chave === chave,
+  );
+  for (const gravacao of emGravacao) gravacao.reaberta = true;
+  if (emGravacao.length === 0) escolherRascunho(chave);
   return rascunhos.get(chave);
 }
 
 // A continuação do retorno abre logo, e o rascunho já começado volta depois que
-// ela for guardada ou descartada. O que está sendo gravado ainda pode falhar e
-// voltar: até lá, nada toma o lugar dele.
-function escolherONovoRegistro() {
-  if (gravacoesDoNovoRegistro.size > 0) return;
-  for (const continuacao of continuacoesDoRetorno.splice(0)) {
-    const novo = rascunhos.get(chaveDoNovoRegistro);
-    if (novo && foiComecado(novo)) guardadosAParte.push(novo);
-    rascunhos.set(chaveDoNovoRegistro, continuacao);
-  }
-  while (guardadosAParte.length > 0 && !haNovoRegistroComecado())
-    rascunhos.set(chaveDoNovoRegistro, guardadosAParte.pop()!);
+// ela for guardada ou descartada.
+function escolherRascunho(chave: string) {
+  if (chave === chaveDoNovoRegistro)
+    for (const continuacao of continuacoesDoRetorno.splice(0)) {
+      const novo = rascunhos.get(chave);
+      if (novo && foiComecado(chave, novo)) guardarAParte(chave, novo);
+      rascunhos.set(chave, continuacao);
+    }
+  const aParte = guardadosAParte.get(chave) ?? [];
+  while (aParte.length > 0 && !haRascunhoComecado(chave))
+    rascunhos.set(chave, aParte.pop()!);
 }
 
 export function receberContinuacaoDoRetorno(continuacao: RascunhoEmMemoria) {
@@ -67,27 +86,43 @@ export function guardarRascunho(chave: string, rascunho: RascunhoEmMemoria) {
 }
 
 // Novo registro começado: tem texto, marcação, "É uma escolha" ligada ou ligação
-// a outro registro. É quando há o que descartar.
-export const foiComecado = ({
-  rascunho: { texto, pilares, emocoes, escolha },
-  continuacaoDe,
-}: Pick<RascunhoEmMemoria, 'rascunho' | 'continuacaoDe'>) =>
+// a outro registro. No retorno, as marcações vêm da escolha: só o texto é da
+// pessoa. É quando há o que descartar.
+export const foiComecado = (
+  chave: string,
+  {
+    rascunho: { texto, pilares, emocoes, escolha },
+    continuacaoDe,
+  }: Pick<RascunhoEmMemoria, 'rascunho' | 'continuacaoDe'>,
+) =>
   texto !== '' ||
-  pilares.length + emocoes.length > 0 ||
-  escolha ||
-  continuacaoDe !== null;
+  (chave === chaveDoNovoRegistro &&
+    (pilares.length + emocoes.length > 0 || escolha || continuacaoDe !== null));
+
+function haRascunhoComecado(chave: string) {
+  const emMemoria = rascunhos.get(chave);
+  return emMemoria !== undefined && foiComecado(chave, emMemoria);
+}
 
 // A continuação de um registro comum (RG-06) não toma o lugar de um Novo registro
 // começado enquanto ele era gravado. Um rascunho vazio dá lugar a ela.
-export function haNovoRegistroComecado() {
-  const novo = rascunhos.get(chaveDoNovoRegistro);
-  return novo !== undefined && foiComecado(novo);
+export const haNovoRegistroComecado = () =>
+  haRascunhoComecado(chaveDoNovoRegistro);
+
+// Só o da folha: outro do mesmo fluxo, ainda sendo gravado ou guardado à parte,
+// volta depois.
+export function descartarRascunho(chave: string) {
+  rascunhos.delete(chave);
 }
 
-// Descartar, ou registro apagado: o retorno de uma escolha apagada não espera.
+// Registro apagado: o retorno de uma escolha apagada não espera nem volta.
 export function apagarRascunhos(chaves: readonly string[]) {
-  chaves.forEach((chave) => rascunhos.delete(chave));
-  limpezas += 1;
+  for (const chave of chaves) {
+    rascunhos.delete(chave);
+    guardadosAParte.delete(chave);
+  }
+  for (const [devolver, { chave }] of gravacoes)
+    if (chaves.includes(chave)) gravacoes.delete(devolver);
 }
 
 // Registro apagado: a continuação dele, ainda em rascunho, fica sem a ligação
@@ -96,9 +131,10 @@ export function desligarContinuacao(apagados: readonly string[]) {
   for (const emMemoria of [
     ...rascunhos.values(),
     ...continuacoesDoRetorno,
-    ...guardadosAParte,
+    ...[...guardadosAParte.values()].flat(),
+    ...[...gravacoes.values()].map(({ retirado }) => retirado),
   ])
-    if (emMemoria.continuacaoDe && apagados.includes(emMemoria.continuacaoDe))
+    if (emMemoria?.continuacaoDe && apagados.includes(emMemoria.continuacaoDe))
       emMemoria.continuacaoDe = null;
 }
 
@@ -106,27 +142,42 @@ export function desligarContinuacao(apagados: readonly string[]) {
 export function apagarTodosOsRascunhos() {
   rascunhos.clear();
   continuacoesDoRetorno.length = 0;
-  guardadosAParte.length = 0;
-  gravacoesDoNovoRegistro.clear();
-  limpezas += 1;
+  guardadosAParte.clear();
+  gravacoes.clear();
 }
 
 // Sai da memória enquanto grava: quem fecha e reabre no meio não encontra o que
 // já está sendo guardado. A função devolvida o repõe se a gravação falhar, a não
-// ser que algo tenha sido apagado ou começado nesse tempo. Com ou sem falha, a
-// gravação acaba em `encerrarGravacao`.
+// ser que ele tenha sido apagado ou descartado nesse tempo; se o lugar já é de
+// outro, ele espera à parte. Com ou sem falha, a gravação acaba em
+// `encerrarGravacao`.
 export function retirarRascunho(chave: string): () => void {
-  const retirado = rascunhos.get(chave);
-  rascunhos.delete(chave);
-  const limpezasAntes = limpezas;
-  const devolver = () => {
-    if (retirado && limpezas === limpezasAntes && !rascunhos.has(chave))
-      rascunhos.set(chave, retirado);
+  const gravacao: Gravacao = {
+    chave,
+    retirado: rascunhos.get(chave),
+    reaberta: false,
   };
-  if (chave === chaveDoNovoRegistro) gravacoesDoNovoRegistro.add(devolver);
+  rascunhos.delete(chave);
+  const devolver = () => {
+    const { retirado, reaberta } = gravacao;
+    if (!gravacoes.delete(devolver) || !retirado) return;
+    if (reaberta || rascunhos.has(chave)) guardarAParte(chave, retirado);
+    else rascunhos.set(chave, retirado);
+  };
+  gravacoes.set(devolver, gravacao);
   return devolver;
 }
 
+// A pessoa mudou, na mesma folha, o que já está sendo gravado: se a gravação
+// falhar, é isto que volta.
+export function mudarOQueSeGrava(
+  devolver: () => void,
+  emMemoria: RascunhoEmMemoria,
+) {
+  const gravacao = gravacoes.get(devolver);
+  if (gravacao) gravacao.retirado = emMemoria;
+}
+
 export function encerrarGravacao(devolver: () => void) {
-  gravacoesDoNovoRegistro.delete(devolver);
+  gravacoes.delete(devolver);
 }

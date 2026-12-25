@@ -134,9 +134,13 @@ test('escolher vários, com a lista rolada: ela não sai do lugar nem perde o fo
   for (const ordem of [0, 2, 1]) {
     const linha = await linhaAVista(pagina, ordem);
     const endereco = await enderecoDe(linha);
+    // Escolher de novo o que já está aberto não é outro passo. O roteador regrava o
+    // endereço logo depois: voltar antes disso o poria no passo errado, e o registro
+    // seguinte, que espera a vez, garante que já foi.
+    if (visitados.length === 2) await atualDe(pagina).click();
     await linha.click();
     await conferirAoLado(pagina, endereco);
-    expect(caminhoDa(pagina)).toBe(endereco);
+    await expect(pagina).toHaveURL(endereco);
     expect([...new URL(pagina.url()).searchParams.keys()]).toEqual([
       'id',
       'origem',
@@ -145,8 +149,6 @@ test('escolher vários, com a lista rolada: ela não sai do lugar nem perde o fo
     expect(await rolagemDe(listaDe(pagina))).toBe(posicao);
     visitados.push(endereco);
   }
-  // Escolher de novo o que já está aberto não é outro passo.
-  await atualDe(pagina).click();
   await pagina.goBack();
   await conferirAoLado(pagina, visitados[1]);
   await pagina.goBack();
@@ -155,6 +157,7 @@ test('escolher vários, com a lista rolada: ela não sai do lugar nem perde o fo
   await expect(pagina).toHaveURL(/\/meu-diario$/);
   await conferirAoLado(pagina, primeiro);
   await pagina.goForward();
+  await conferirAoLado(pagina, visitados[0]);
   await pagina.goForward();
   await conferirAoLado(pagina, visitados[1]);
   expect(await rolagemDe(listaDe(pagina))).toBe(posicao);
@@ -251,11 +254,13 @@ test.describe('o registro ao lado troca com o foco dentro dele', () => {
     // O primeiro da lista é um retorno, com o cartão da escolha dele.
     const retorno = await enderecoDe(linhasDe(pagina).first());
     await linhasDe(pagina).first().click();
-    await conferirAoLado(pagina, retorno);
+    await expect(pagina).toHaveURL(retorno);
     await expect(titulo(pagina, 'Retorno', 2)).toBeVisible();
 
+    const escolha = await enderecoDe(cartaoDe(pagina));
     await cartaoDe(pagina).focus();
     await pagina.keyboard.press('Enter');
+    await expect(pagina).toHaveURL(escolha);
     await expect(titulo(pagina, 'Escolha', 2)).toBeVisible();
     await expect(doRegistro(pagina)).toBeFocused();
 
@@ -367,6 +372,7 @@ for (const largura of [390, 1280])
       prazo: '7 dias',
     });
     await linhasDe(pagina).first().click();
+    await expect(pagina).toHaveURL(/\/registro\?id=/);
     await expect(
       titulo(pagina, 'Escolha', largura === 1280 ? 2 : 1),
     ).toBeVisible();

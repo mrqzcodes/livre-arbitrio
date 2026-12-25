@@ -89,7 +89,7 @@ function Camada({
   aoSair: () => void;
 }) {
   const reduzido = useMovimentoReduzido();
-  const daPorCima = useEstilosPorCima();
+  const estilosPorCima = useEstilosPorCima();
   const emCima = porCima && (saindo ? sentido < 0 : sentido > 0);
   const recua = porCima && !emCima;
   const parteDaLargura = recua ? telaPorCima.recuo : 1;
@@ -120,15 +120,16 @@ function Camada({
       },
     );
   }, [posicao, andando, saindo, sentido, tempo, aoSair, reduzido]);
-  // Parada, a cena fica sem transform: nada de bloco de contenção a mais.
+  // Parada, a cena fica sem transform: nada de bloco de contenção a mais. A
+  // opacidade vai sempre: retirada antes do último quadro, ficaria no valor dele.
   const estilo = useAnimatedStyle(() => ({
     transform:
       posicao.value === 0
         ? []
         : [{ translateX: `${posicao.value * parteDaLargura * 100}%` }],
-    ...(comOpacidade
-      ? { opacity: 1 - Math.abs(posicao.value) * (1 - opacidadeFora) }
-      : {}),
+    opacity: comOpacidade
+      ? 1 - Math.abs(posicao.value) * (1 - opacidadeFora)
+      : 1,
   }));
   return (
     <Animated.View
@@ -141,8 +142,8 @@ function Camada({
       style={[
         noFluxo ? estilos.comFolga : estilos.cheio,
         saindo && estilos.saindo,
-        porCima && daPorCima.tela,
-        emCima && daPorCima.emCima,
+        porCima && estilosPorCima.tela,
+        emCima && estilosPorCima.emCima,
         estilo,
       ]}
     >
@@ -172,7 +173,7 @@ export function Palco({
   noFluxo?: boolean;
 }) {
   const reduzido = useMovimentoReduzido();
-  const daPorCima = useEstilosPorCima();
+  const estilosPorCima = useEstilosPorCima();
   // A última cena desenhada: é ela que sai quando a chave muda.
   const desenhada = useRef(cena);
   useLayoutEffect(() => {
@@ -215,7 +216,7 @@ export function Palco({
       style={[
         estilos.palco,
         noFluxo ? estilos.noFluxo : estilos.cheio,
-        porCima && daPorCima.palco,
+        porCima && estilosPorCima.palco,
       ]}
     >
       <Camada

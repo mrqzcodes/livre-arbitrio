@@ -81,6 +81,12 @@ describe('Palco', () => {
     <Palco cena={daVez} nomes={{ atual: 'atual', saindo: 'saindo' }} />
   );
 
+  // A que sai pode sumir um quadro antes de a atual assentar: espera pelas duas.
+  const assentar = () =>
+    esperarAte(
+      () => porId('saindo') === null && porId('atual')?.style.transform === '',
+    );
+
   it('a cena antiga fica inerte e fora do leitor de tela durante a troca, e depois sai', async () => {
     await montar(palco(cena('escrever', 0)));
     expect(porId('saindo')).toBeNull();
@@ -89,8 +95,7 @@ describe('Palco', () => {
     expect(porId('saindo')?.textContent).toBe('escrever');
     expect(porId('saindo')?.getAttribute('aria-hidden')).toBe('true');
     expect(porId('saindo')?.hasAttribute('inert')).toBe(true);
-    await esperarAte(() => porId('saindo') === null);
-    expect(porId('atual')?.style.transform).toBe('');
+    await assentar();
   });
 
   it('na mesma posição, fora da ordem ou com "reduzir movimento", troca na hora', async () => {
@@ -119,8 +124,7 @@ describe('Palco', () => {
     expect(camada('atual').boxShadow).not.toBe('');
     expect(camada('saindo').zIndex).not.toBe('1');
     expect(translacao('atual')).toBeGreaterThan(0);
-    await esperarAte(() => porId('saindo') === null);
-    expect(porId('atual')?.style.transform).toBe('');
+    await assentar();
     // Assentada, nada sobra do movimento.
     expect(camada('atual').zIndex).not.toBe('1');
 
@@ -130,14 +134,30 @@ describe('Palco', () => {
     // A de trás só recua 28%; os quadros são medidos no abre-por-cima.spec.mjs.
     expect(translacao('atual')).toBeGreaterThan(-28.1);
     expect(translacao('atual')).toBeLessThan(0);
-    await esperarAte(() => porId('saindo') === null);
-    expect(porId('atual')?.style.transform).toBe('');
+    await assentar();
+    // Nem o último quadro da opacidade: ela não fica presa perto de 1.
     expect(porId('atual')?.style.opacity).toBe('1');
 
     mockReduzido = true;
     await montar(palco(pilares));
     expect(porId('saindo')).toBeNull();
     expect(porId('atual')?.style.transform).toBe('');
+  });
+
+  it('voltar no meio da abertura: a mesma tela volta ao lugar, e a que abria sai', async () => {
+    const pilares = { ...cena('pilares', 4), porCima: true };
+    await montar(palco(cena('mais', 4)));
+    const mais = porId('atual')!.firstChild;
+    await montar(palco(pilares));
+    await esperarAte(() => porId('saindo')?.style.transform !== '');
+    await montar(palco(cena('mais', 4)));
+    expect(porId('atual')?.firstChild).toBe(mais);
+    expect(porId('atual')?.hasAttribute('inert')).toBe(false);
+    expect(porId('saindo')?.textContent).toBe('pilares');
+    expect(porId('saindo')?.hasAttribute('inert')).toBe(true);
+    await assentar();
+    expect(porId('atual')?.textContent).toBe('mais');
+    expect(porId('atual')?.style.opacity).toBe('1');
   });
 
   it('dentro da página (Lista e Calendário): as duas cenas perdem opacidade, e o palco não ocupa a tela', async () => {
@@ -153,7 +173,7 @@ describe('Palco', () => {
     expect(getComputedStyle(porId('atual')!).flexGrow).not.toBe('1');
     await montar(naPagina(cena('calendario', 1)));
     expect(Number(porId('atual')!.style.opacity)).toBeLessThan(1);
-    await esperarAte(() => porId('saindo') === null);
+    await assentar();
     expect(porId('atual')?.style.opacity).toBe('1');
   });
 });

@@ -51,8 +51,15 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
 
-  e2e:
-    name: e2e
+  # QA-06: a suíte vai dividida em duas partes. Sem `--with-deps`: a imagem do
+  # runner já traz as bibliotecas do Chromium, e o apt só baixava fontes (num
+  # espelho lento, 11 min).
+  e2e-partes:
+    name: e2e (parte ${{ matrix.parte }} de 2)
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -66,16 +73,31 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
         working-directory: app
-      - run: npm run e2e
+      - run: npm run build --workspace app
+      - run: npm run e2e --workspace app -- --shard=${{ matrix.parte }}/2
       - name: Relatório do Playwright (só em falha)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: relatorio-playwright
+          name: relatorio-playwright-${{ matrix.parte }}
           path: app/playwright-report
           retention-days: 3
+
+  # A verificação obrigatória. `always()` porque job pulado conta como aprovado.
+  e2e:
+    name: e2e
+    needs: e2e-partes
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reprova se alguma parte não passou
+        env:
+          RESULTADO: ${{ needs.e2e-partes.result }}
+        run: |
+          echo "e2e-partes: $RESULTADO"
+          test "$RESULTADO" = success
 
   # PROC-02: job próprio, sem `needs`, para as capturas saírem mesmo com o e2e
   # vermelho e não somarem no limite de tempo dele. Faz o próprio build.
@@ -95,7 +117,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
         working-directory: app
       # PROC-01: a falha de uma tela vira aviso no log; o passo só falha se
       # nenhuma imagem sair.

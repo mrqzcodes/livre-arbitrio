@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type GestureResponderEvent,
   type PressableProps,
 } from 'react-native';
 import type { RegistroCompleto } from '../../dados/repositorio';
@@ -141,11 +142,25 @@ function umLadoSo(peso: PercentuaisExibidos | null): string {
   return peso?.pesado === 100 ? '100% Pesado' : '';
 }
 
+// O endereço já é o deste registro: navegar de novo só regravaria o histórico (BUG-02).
+// Com uma tecla modificadora o link é do navegador, que abre outra aba ou janela.
+function ficarNoEndereco(
+  evento: GestureResponderEvent & {
+    metaKey?: boolean;
+    ctrlKey?: boolean;
+    shiftKey?: boolean;
+  },
+) {
+  if (!evento.metaKey && !evento.ctrlKey && !evento.shiftKey)
+    evento.preventDefault();
+}
+
 type PropsDoLink = PressableProps & {
   dados: RegistroCompleto;
   ligacao?: string;
   marcado: boolean;
   atual: boolean;
+  noEndereco: boolean;
   letrasDoTrecho?: number;
 };
 
@@ -154,7 +169,9 @@ function CorpoDoLink({
   ligacao,
   marcado,
   atual,
+  noEndereco,
   letrasDoTrecho,
+  onPress: navegar,
   ...resto
 }: PropsDoLink) {
   const estilos = useEstilos();
@@ -189,6 +206,7 @@ function CorpoDoLink({
       accessibilityLabel={peso ? `${conteudo} ${nomeDoPeso(peso)}` : conteudo}
       aria-current={atual || undefined}
       {...resto}
+      onPress={noEndereco ? ficarNoEndereco : navegar}
       {...eventos}
       style={[
         estilos.link,
@@ -235,6 +253,9 @@ type Props = {
   chegada?: Chegada;
   // O registro que está aberto ao lado da lista.
   atual?: boolean;
+  // O endereço da página já é o deste registro. Sem escolha, o primeiro da lista está
+  // aberto ao lado, mas o endereço ainda é o da lista.
+  noEndereco?: boolean;
   // Quantas letras do texto cabem, quando a coluna é mais estreita que a da Lista.
   letrasDoTrecho?: number;
 };
@@ -249,6 +270,7 @@ function RegistroNaLinhaBruto({
   ligacao,
   chegada,
   atual = false,
+  noEndereco = false,
   letrasDoTrecho,
 }: Props) {
   const estilos = useEstilos();
@@ -258,19 +280,15 @@ function RegistroNaLinhaBruto({
       <TituloDeSecao texto={rotuloDoDia} />
     </View>
   ) : null;
-  // `push`: ao lado da lista, cada registro escolhido é um passo do histórico. O que
-  // já está aberto não vira outro passo.
+  // `push`: ao lado da lista, cada registro escolhido é um passo do histórico.
   const link = (
-    <Link
-      href={hrefDoRegistro({ id: dados.registro.id, origem })}
-      push={!atual}
-      asChild
-    >
+    <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} push asChild>
       <CorpoDoLink
         dados={dados}
         ligacao={ligacao}
         marcado={!!chega}
         atual={atual}
+        noEndereco={noEndereco}
         letrasDoTrecho={letrasDoTrecho}
       />
     </Link>

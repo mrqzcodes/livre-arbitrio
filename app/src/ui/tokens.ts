@@ -224,6 +224,16 @@ export const aviso = {
   alturaDeLinha: 23,
 } as const;
 
+// Aviso de registro apagado, em pop-up (VF-25; proposta do tech lead a conferir):
+// tempo na tela, em ms, e largura da coluna da lista no computador (400) menos as
+// margens. A borda separa o painel do que rola embaixo dele. Entra e sai com o
+// movimento do registro ao lado (`registroAoLado`).
+export const avisoEmPopUp = {
+  tempo: 6000,
+  larguraMaxima: 368,
+  borda: 1,
+} as const;
+
 // Aviso de apoio (D-09): título 18 px em negrito, frases 15 px e linha do CVV
 // 16 px. Raio de 12 px e texto sem serifa nas frases e na linha (decisões 7 e 3
 // de Eli, 05/12/2026); o título segue serifado. Ícone de 24 px, 12 px de espaço.

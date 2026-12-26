@@ -4,9 +4,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { useFocoDeQuemSome } from '../../../ui/foco-ao-voltar';
 import { ProvedorDeTema } from '../../../ui/tema';
+import { duracao } from '../../../ui/tokens';
 import { registro } from '../../registro-aberto/testes/fixtures';
 import { esquecerAbertura } from '../abertura';
 import {
+  AvisoDeApagado,
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../aviso-de-apagado';
@@ -152,6 +154,7 @@ const montar = ({ escolhido, vista = 'lista', coberto }: Tela = {}) => {
           fonteDoPedido={fonteDoPedido}
           hoje={HOJE}
         />
+        <AvisoDeApagado />
       </Raiz>,
     ),
   );
@@ -223,19 +226,21 @@ describe('o que a terceira coluna mostra', () => {
     expect(coluna()?.querySelector('input, textarea')).toBeNull();
   });
 
-  it('"Pedido de retorno apagado." aparece ao lado, e não na lista, até trocar de registro', async () => {
+  it('"Pedido de retorno apagado." aparece uma vez, com o foco no título ao lado, até trocar de registro', async () => {
     definirAvisoDeApagado('Pedido de retorno apagado.');
     await montar({ escolhido: 'escolha' });
     const avisos = () =>
-      Array.from(document.querySelectorAll('[role="status"]'));
-    expect(avisos().map((aviso) => aviso.textContent)).toEqual([
-      'Pedido de retorno apagado.',
-    ]);
-    expect(coluna()?.contains(avisos()[0]!)).toBe(true);
+      Array.from(document.querySelectorAll('[role="status"]')).map(
+        (aviso) => aviso.textContent,
+      );
+    expect(avisos()).toEqual(['Pedido de retorno apagado.']);
+    expect(coluna()?.textContent).not.toContain('Pedido de retorno apagado.');
+    expect(document.activeElement).toBe(coluna()?.querySelector('h2'));
     await montar({ escolhido: 'retorno' });
-    expect(avisos()).toEqual([]);
+    await passar(duracao.registroAoLado + 50);
+    expect(avisos()).toEqual(['']);
     await montar({ escolhido: 'escolha' });
-    expect(avisos()).toEqual([]);
+    expect(avisos()).toEqual(['']);
   });
 });
 

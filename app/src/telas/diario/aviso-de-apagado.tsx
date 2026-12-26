@@ -1,20 +1,50 @@
-import { useEffect, useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { View, type ViewStyle } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Aviso } from '../../ui/aviso';
-import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
-import { espaco } from '../../ui/tokens';
+import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import { ritmo, useMovimentoReduzido } from '../../ui/movimento';
+import { useTema } from '../../ui/tema';
+import {
+  avisoEmPopUp,
+  curva,
+  deslocamento,
+  duracao,
+  espaco,
+  raio,
+} from '../../ui/tokens';
 import { avisoDoPedidoApagado } from '../registro-aberto/textos-do-pedido';
 
-// O painel "Registro apagado." (D-03): fica no topo da lista de onde o registro
-// foi aberto. Vive só na memória, e só enquanto a pessoa está na lista: some
-// quando ela sai da tela. O texto nunca carrega conteúdo de registro.
+// O pop-up "Registro apagado." (D-03, VF-25) e "Pedido de retorno apagado." (D-04):
+// aparece embaixo do conteúdo e some sozinho. Vive só na memória, e só enquanto a
+// pessoa está na tela para onde voltou. O texto nunca carrega conteúdo de registro.
 
-let aviso: string | null = null;
+// `vez`: dois avisos seguidos com o mesmo texto são dois avisos.
+type AvisoNaTela = { texto: string; vez: number };
+
+let aviso: AvisoNaTela | null = null;
+let vezes = 0;
 const ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach((ouvinte) => ouvinte());
+const assinar = (ouvinte: () => void) => {
+  ouvintes.add(ouvinte);
+  return () => void ouvintes.delete(ouvinte);
+};
 
 export function definirAvisoDeApagado(texto: string) {
-  aviso = texto;
+  vezes += 1;
+  aviso = { texto, vez: vezes };
   avisar();
 }
 
@@ -24,50 +54,126 @@ export function limparAvisoDeApagado() {
   avisar();
 }
 
-/**
- * Para a escolha aberta (D-04): pega o aviso só se for o esperado e o tira do
- * painel global, para outras telas não o mostrarem.
- */
-export function consumirAvisoDeApagado(esperado: string): string | null {
-  if (aviso !== esperado) return null;
-  limparAvisoDeApagado();
-  return esperado;
-}
+/** Para a escolha aberta (D-04): o texto, se o que saiu foi o pedido de retorno. */
+export const lerAvisoDoPedidoApagado = () =>
+  aviso?.texto === avisoDoPedidoApagado ? aviso.texto : null;
 
-/** O aviso das listas. O do pedido apagado é do registro aberto, que o consome. */
+/**
+ * Para as listas, que levam o foco ao título na volta e tiram o aviso ao sair da
+ * tela. O do pedido apagado é do registro aberto.
+ */
 export function useAvisoDeApagado() {
+  useEffect(() => limparAvisoDeApagado, []);
   return useSyncExternalStore(
-    (ouvinte) => {
-      ouvintes.add(ouvinte);
-      return () => ouvintes.delete(ouvinte);
-    },
-    () => (aviso === avisoDoPedidoApagado ? null : aviso),
+    assinar,
+    () => (lerAvisoDoPedidoApagado() ? null : (aviso?.texto ?? null)),
     () => null,
   );
 }
 
-const useEstilos = criarEstilosDoTema(() =>
-  StyleSheet.create({
-    caixa: { paddingHorizontal: espaco.p16, paddingTop: espaco.p16 },
-  }),
-);
+// Fora do StyleSheet, para não mudar o CSS do HTML estático (CSP): lá não há aviso.
+const lugar: ViewStyle = {
+  position: 'absolute',
+  left: espaco.p16,
+  right: espaco.p16,
+  bottom: espaco.p16,
+  maxWidth: avisoEmPopUp.larguraMaxima,
+};
 
-// Painel anunciado pelo leitor de tela (role="status"). Não recebe o foco: o
-// foco vai ao título da tela.
-export function PainelDeAviso({ texto }: { texto: string }) {
-  const estilos = useEstilos();
+// Um aviso, do primeiro ao último quadro. O tempo para com o mouse ou o foco do
+// teclado nele e depois segue de onde estava.
+function PopUp({
+  aviso: { texto, vez },
+  saindo,
+  aoSair,
+}: {
+  aviso: AvisoNaTela;
+  saindo: boolean;
+  aoSair: (vez: number) => void;
+}) {
+  const { cores } = useTema();
+  const reduzido = useMovimentoReduzido();
+  const { sobre, focado, eventos } = useInteracao();
+  const parado = saindo || sobre || focado;
+  const falta = useRef<number>(avisoEmPopUp.tempo);
+  useEffect(() => {
+    if (parado) return;
+    const comeco = performance.now();
+    const espera = setTimeout(limparAvisoDeApagado, falta.current);
+    return () => {
+      clearTimeout(espera);
+      falta.current -= performance.now() - comeco;
+    };
+  }, [parado]);
+
+  const presenca = useSharedValue(reduzido ? 1 : 0);
+  useEffect(() => {
+    presenca.value = withTiming(
+      saindo ? 0 : 1,
+      ritmo(duracao.registroAoLado, curva.saida, reduzido),
+      (terminou) => {
+        'worklet';
+        if (terminou && saindo) scheduleOnRN(aoSair, vez);
+      },
+    );
+  }, [presenca, saindo, reduzido, aoSair, vez]);
+  const estilo = useAnimatedStyle(() => ({
+    opacity: presenca.value,
+    transform:
+      presenca.value === 1
+        ? []
+        : [{ translateY: deslocamento.registroAoLado * (1 - presenca.value) }],
+  }));
   return (
-    <View accessible role="status" style={estilos.caixa}>
+    <Animated.View
+      testID="aviso-de-apagado"
+      tabIndex={0}
+      {...eventos}
+      style={[
+        {
+          borderWidth: avisoEmPopUp.borda,
+          borderColor: cores.bordaDaOpcao,
+          borderRadius: raio.grande + avisoEmPopUp.borda,
+        },
+        estiloDeFoco(cores, focado),
+        estilo,
+      ]}
+    >
       <Aviso icone="feito" texto={texto} />
-    </View>
+    </Animated.View>
   );
 }
 
-// O foco vai ao título da tela (ver `useAvisoDeApagado` em tela-do-diario.tsx).
+// Montado uma vez, por cima da área (app/(areas)/_layout.tsx). A região fica sempre
+// na página, vazia: é o texto que entra nela que o leitor de tela anuncia. O foco vai
+// ao título da tela, nunca ao aviso.
 export function AvisoDeApagado() {
-  const texto = useAvisoDeApagado();
-  // Ao sair da lista, o painel some.
-  useEffect(() => limparAvisoDeApagado, []);
-  if (!texto) return null;
-  return <PainelDeAviso texto={texto} />;
+  const reduzido = useMovimentoReduzido();
+  const atual = useSyncExternalStore(
+    assinar,
+    () => aviso,
+    () => null,
+  );
+  // O que sai continua na página até acabar de sair.
+  const [naPagina, definirNaPagina] = useState(atual);
+  if (naPagina !== atual && (atual || (naPagina && reduzido)))
+    definirNaPagina(atual);
+  // Só o que acabou de sair: outro já pode ter tomado o lugar dele.
+  const tirar = useCallback(
+    (vez: number) =>
+      definirNaPagina((visto) => (visto?.vez === vez ? null : visto)),
+    [],
+  );
+  return (
+    <View accessible role="status" style={lugar}>
+      {naPagina ? (
+        <PopUp
+          key={naPagina.vez}
+          aviso={naPagina}
+          saindo={atual === null}
+          aoSair={tirar}
+        />
+      ) : null}
+    </View>
+  );
 }

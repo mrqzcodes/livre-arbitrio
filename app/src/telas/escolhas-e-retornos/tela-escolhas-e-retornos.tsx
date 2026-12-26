@@ -19,7 +19,7 @@ import {
   tamanhoDeTexto,
   type Cores,
 } from '../../ui/tokens';
-import { AvisoDeApagado, useAvisoDeApagado } from '../diario/aviso-de-apagado';
+import { useAvisoDeApagado } from '../diario/aviso-de-apagado';
 import { useVoltaAPosicao } from '../diario/posicao-da-lista';
 import { TituloDeSecao } from '../registro-aberto/blocos';
 import { alturaMinimaDoCartao, CartaoDaEscolha } from './cartao-da-escolha';
@@ -184,7 +184,6 @@ export function TelaEscolhasERetornos({ fonte }: Props) {
         topo={
           <>
             <TituloDaArea titulo={tituloDaArea} focar={comAviso} semRolar />
-            <AvisoDeApagado />
             <View style={[estilos.pagina, estilos.apresentacao]}>
               <Text style={estilos.texto}>{textoDaArea}</Text>
               {leitura.estado === 'falha' ? (

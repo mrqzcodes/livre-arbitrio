@@ -20,12 +20,14 @@ import {
   CabecalhoDoRegistro,
   CorpoDoRegistro,
 } from '../registro-aberto/tela-registro-aberto';
-import { avisoDoPedidoApagado } from '../registro-aberto/textos-do-pedido';
 import {
   useRegistroNaLeitura,
   type FonteDasMarcas,
 } from '../registro-aberto/use-registro-aberto';
-import { consumirAvisoDeApagado, PainelDeAviso } from './aviso-de-apagado';
+import {
+  lerAvisoDoPedidoApagado,
+  limparAvisoDeApagado,
+} from './aviso-de-apagado';
 import type { EstadoDosRegistros } from './use-registros-do-diario';
 
 const { margem, respiroDeCima, larguraDoTexto } = diario.ladoALado;
@@ -101,8 +103,9 @@ export function RegistroAoLado({
   // "Pedido de retorno apagado." (D-04): vale para o registro que estava aberto.
   const [aviso, definirAviso] = useState<{ id: string; texto: string }>();
   useLayoutEffect(() => {
-    const texto = consumirAvisoDeApagado(avisoDoPedidoApagado);
+    const texto = lerAvisoDoPedidoApagado();
     definirAviso(texto ? { id, texto } : undefined);
+    return texto ? limparAvisoDeApagado : undefined;
   }, [id]);
   if (!pronto) return null;
 
@@ -121,7 +124,6 @@ export function RegistroAoLado({
       ]}
     >
       <View style={estilos.registro}>
-        {avisoDeste ? <PainelDeAviso texto={avisoDeste} /> : null}
         {/* Só o tipo, o dia e a hora são anunciados na troca: o foco fica na lista, e
             o registro inteiro a cada escolha seria longo demais. */}
         <View

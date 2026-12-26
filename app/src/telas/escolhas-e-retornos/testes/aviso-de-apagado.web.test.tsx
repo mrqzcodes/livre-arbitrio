@@ -2,6 +2,7 @@ import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ProvedorDeTema } from '../../../ui/tema';
 import {
+  AvisoDeApagado,
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
@@ -49,7 +50,12 @@ async function montar(tela: ReactElement) {
   document.body.appendChild(raiz);
   const react = createRoot(raiz);
   await act(async () => {
-    react.render(<ProvedorDeTema>{tela}</ProvedorDeTema>);
+    react.render(
+      <ProvedorDeTema>
+        {tela}
+        <AvisoDeApagado />
+      </ProvedorDeTema>,
+    );
   });
   await act(async () => {
     await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 0));
@@ -74,7 +80,7 @@ describe.each(['light', 'dark'] as const)(
       'Escolha e retorno apagados.',
       'Retorno apagado.',
     ])(
-      'mostra "%s" no topo, com role status, e leva o foco ao título',
+      'mostra "%s" uma vez, com role status, e leva o foco ao título',
       async (texto) => {
         definirAvisoDeApagado(texto);
         const { raiz, desmontar } = await montar(
@@ -82,6 +88,7 @@ describe.each(['light', 'dark'] as const)(
         );
         const aviso = raiz.querySelector('[role="status"]');
         expect(aviso?.textContent).toBe(texto);
+        expect(raiz.textContent?.split(texto)).toHaveLength(2);
         expect(document.activeElement).toBe(raiz.querySelector('h1'));
         await desmontar();
       },
@@ -99,11 +106,11 @@ describe.each(['light', 'dark'] as const)(
       await desmontar();
     });
 
-    it('sem aviso, não há painel; ao sair da área, o aviso some', async () => {
+    it('sem aviso, a região fica vazia; ao sair da área, o aviso some', async () => {
       const sem = await montar(
         <TelaEscolhasERetornos fonte={fonteDaArea(todas)} />,
       );
-      expect(sem.raiz.querySelector('[role="status"]')).toBeNull();
+      expect(sem.raiz.querySelector('[role="status"]')?.textContent).toBe('');
       await sem.desmontar();
 
       definirAvisoDeApagado('Retorno apagado.');
@@ -114,7 +121,9 @@ describe.each(['light', 'dark'] as const)(
       const depois = await montar(
         <TelaEscolhasERetornos fonte={fonteDaArea(todas)} />,
       );
-      expect(depois.raiz.querySelector('[role="status"]')).toBeNull();
+      expect(depois.raiz.querySelector('[role="status"]')?.textContent).toBe(
+        '',
+      );
       await depois.desmontar();
     });
   },

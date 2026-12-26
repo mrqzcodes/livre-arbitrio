@@ -52,11 +52,7 @@ import {
 import { CalendarioDoDiario } from '../calendario/calendario-do-diario';
 import { useAberturaDoDiario } from './abertura';
 import { agruparPorDia, type ItemDaLinha } from './agrupar';
-import {
-  AvisoDeApagado,
-  limparAvisoDeApagado,
-  useAvisoDeApagado,
-} from './aviso-de-apagado';
+import { limparAvisoDeApagado, useAvisoDeApagado } from './aviso-de-apagado';
 import { BateriasDoTopo, vazias } from './baterias-do-topo';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { ligacoesDosRetornos } from './ligacoes-dos-retornos';
@@ -380,7 +376,6 @@ export function TelaDoDiario({
                 noTrilho
               />
             </View>
-            <AvisoDeApagado />
           </>
         ) : null}
       </>

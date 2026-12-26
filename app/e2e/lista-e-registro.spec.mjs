@@ -533,10 +533,9 @@ test('responder o retorno e apagar o pedido a partir do registro ao lado: as tel
   await coluna.getByRole('link', { name: 'Apagar pedido de retorno' }).click();
   await expect(titulo(pagina, 'Apagar o pedido de retorno?')).toBeVisible();
   await botao(pagina, 'Apagar pedido').click();
-  await expect(coluna.getByRole('status')).toContainText(
+  await expect(pagina.getByRole('status')).toHaveText(
     'Pedido de retorno apagado.',
   );
-  await expect(pagina.getByRole('status')).toHaveCount(1);
   await expect(coluna.getByText('Decidi ler à noite.')).toBeVisible();
   await expect(responder).toHaveCount(0);
   await expect(titulo(pagina, 'Escolha', 2)).toBeFocused();
@@ -545,7 +544,7 @@ test('responder o retorno e apagar o pedido a partir do registro ao lado: as tel
   const endereco = await enderecoDe(segunda);
   await segunda.click();
   await conferirAoLado(pagina, endereco);
-  await expect(coluna.getByRole('status')).toHaveCount(0);
+  await expect(pagina.getByRole('status')).toHaveText('');
   const folha = pagina.getByTestId('folha');
   await responder.click();
   await expect(folha.getByRole('textbox')).toBeVisible();

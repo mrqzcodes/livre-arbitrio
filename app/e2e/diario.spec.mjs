@@ -619,6 +619,60 @@ test('guardar pela folha: a onda espera a pessoa voltar ao diário', async ({
   await andaEPara();
 });
 
+test.describe('em 320 px', () => {
+  test.use({ viewport: { width: 320, height: 1600 } });
+
+  // VF-24: a linha de apoio do registro quebrava entre o número e o lado.
+  test('"100%" e o lado ficam na mesma linha, na Lista e no dia do Calendário', async ({
+    page: pagina,
+    context: contexto,
+  }) => {
+    await fixarDataEHora(contexto, instante);
+    await entrarPeloComecar(pagina);
+    await importarFicticios(pagina);
+    // De cada registro de um lado só: o lado e quantas linhas a frase ocupa.
+    const medirLados = () =>
+      pagina.locator('a [dir="auto"]').evaluateAll((textos) =>
+        textos.flatMap(({ firstChild: letras }) => {
+          const frase = /100%\s(Leve|Pesado)$/.exec(letras?.data ?? '');
+          if (!frase) return [];
+          const trecho = document.createRange();
+          trecho.setStart(letras, frase.index);
+          trecho.setEnd(letras, letras.length);
+          const topos = [...trecho.getClientRects()].map(({ top }) => top);
+          return [{ lado: frase[1], linhas: new Set(topos).size }];
+        }),
+      );
+    const conferir = (vistos) =>
+      expect(vistos.filter(({ linhas }) => linhas !== 1)).toEqual([]);
+
+    await pagina.goto(lista);
+    await expect(registroNaLista(pagina)).toBeVisible();
+    const daLista = [];
+    await expect(async () => {
+      daLista.push(...(await medirLados()));
+      await pagina.getByTestId('lista-do-diario').evaluate((elemento) => {
+        elemento.scrollTop += 900;
+      });
+      expect(new Set(daLista.map(({ lado }) => lado)).size).toBe(2);
+      expect(daLista.length).toBeGreaterThan(30);
+    }).toPass({ intervals: [100], timeout: 20_000 });
+    conferir(daLista);
+
+    await pagina.goto(calendario);
+    await pagina
+      .getByRole('button', { name: /: Leve \d+%/ })
+      .last()
+      .click();
+    await expect(
+      pagina.getByRole('heading', { name: 'Peso do dia' }),
+    ).toBeVisible();
+    const doDia = await medirLados();
+    expect(doDia.length).toBeGreaterThan(0);
+    conferir(doDia);
+  });
+});
+
 test.describe('no computador', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 

@@ -1,5 +1,6 @@
 import { expect, test } from './apoio.mjs';
 import {
+  apagarODiarioInteiro,
   baterias,
   entrarPeloComecar,
   fixarDataEHora,
@@ -71,3 +72,44 @@ test('apagar o diário inteiro: confirmação, boas-vindas com o aviso e diário
     }),
   ).toHaveCount(0);
 });
+
+// VF-24: um toque em "Começar" se perdia quando o aviso chegava e o empurrava.
+for (const largura of [320, 390, 768, 1280])
+  test(`depois de apagar, "Começar" não sai do lugar em ${largura} px`, async ({
+    page: pagina,
+  }) => {
+    await pagina.setViewportSize({ width: largura, height: 800 });
+    await entrarPeloComecar(pagina);
+    if (largura < 960) await pagina.goto('/mais');
+    // A cada quadro, a distância de "Começar" até o alto da página.
+    await pagina.evaluate(() => {
+      window.__alturas = [];
+      const medir = () => {
+        const comecar = [...document.querySelectorAll('[role="button"]')].find(
+          (botao) => botao.textContent === 'Começar',
+        );
+        if (comecar)
+          window.__alturas.push(
+            comecar.getBoundingClientRect().top -
+              document.querySelector('[role="main"]').getBoundingClientRect()
+                .top,
+          );
+        requestAnimationFrame(medir);
+      };
+      medir();
+    });
+    await apagarODiarioInteiro(pagina);
+    await expect(pagina.getByRole('status')).toHaveText(
+      'O diário foi apagado deste aparelho.',
+    );
+    const alturas = await pagina.evaluate(
+      () =>
+        new Promise((pronto) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => pronto(window.__alturas)),
+          ),
+        ),
+    );
+    expect(alturas.length).toBeGreaterThan(5);
+    expect(new Set(alturas).size).toBe(1);
+  });

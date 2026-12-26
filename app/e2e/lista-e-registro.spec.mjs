@@ -324,7 +324,7 @@ for (const largura of [390, 1280])
     const teclado = await contexto.newCDPSession(pagina);
     const toques = 80;
     const comShift = 8;
-    const segurar = async (modifiers = 0) => {
+    const segurar = async (modificadores = 0) => {
       // Sem esperar um toque terminar para mandar o seguinte.
       await Promise.all(
         Array.from({ length: toques }, () =>
@@ -333,7 +333,7 @@ for (const largura of [390, 1280])
             key: 'Tab',
             code: 'Tab',
             windowsVirtualKeyCode: 9,
-            modifiers,
+            modifiers: modificadores,
             autoRepeat: true,
           }),
         ),

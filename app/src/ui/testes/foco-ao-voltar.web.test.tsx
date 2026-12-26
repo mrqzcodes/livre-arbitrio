@@ -203,6 +203,18 @@ describe('useFocoDeQuemSome', () => {
     expect(document.activeElement?.id).toBe('ao-lado');
   });
 
+  it('outro controle recebe o foco antes do próximo quadro, como quem abriu um diálogo que fecha: fica nele', async () => {
+    elemento('pedido').focus();
+    guardarQuemAbriu();
+    elemento('outro').focus();
+    elemento('outro').remove();
+    await Promise.resolve();
+    // Se o título já tivesse o foco, ele não voltaria a quem abriu.
+    devolverFocoAQuemAbriu();
+    await passar();
+    expect(document.activeElement?.id).toBe('pedido');
+  });
+
   it('a região some junto: vai ao título da tela', async () => {
     elemento('acao').focus();
     document.querySelector('section')!.remove();

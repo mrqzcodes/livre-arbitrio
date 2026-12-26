@@ -90,8 +90,9 @@ export function RegistroAoLado({
     if (pronto) definirMostrou(true);
   }, [pronto]);
   const rolador = useRef<ComponentRef<typeof ScrollView>>(null);
-  // Com o foco no título, o leitor de tela já o lê ali: a área se cala até a próxima
-  // troca. O foco chega antes de a página ser pintada, e o anúncio não sai (VF-23).
+  // Com o foco no título, o leitor de tela já o lê ali: a área se cala enquanto ele
+  // está lá. O foco chega antes de a página ser pintada, e o anúncio não sai (VF-23).
+  // Na troca, o título focado pode sair da página sem avisar que perdeu o foco.
   const [anuncia, definirAnuncia] = useState(true);
   useLayoutEffect(() => {
     rolador.current?.scrollTo({ y: 0, animated: false });
@@ -126,6 +127,7 @@ export function RegistroAoLado({
         <View
           aria-live={anuncia ? 'polite' : 'off'}
           onFocus={() => definirAnuncia(false)}
+          onBlur={() => definirAnuncia(true)}
         >
           <Entra key={id} parada={!mostrou}>
             <CabecalhoDoRegistro

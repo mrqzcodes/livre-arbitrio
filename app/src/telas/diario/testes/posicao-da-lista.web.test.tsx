@@ -110,7 +110,11 @@ it('o Tab sempre tem uma linha seguinte, até o fim, sem desenhar a lista toda',
     expect(linhas().length).toBeLessThan(50);
   }
   // Na volta também há uma linha anterior.
-  const focada = linhas().indexOf(document.activeElement as HTMLElement);
-  const daFocada = Number(document.activeElement!.textContent);
-  expect(linhas()[focada - 1]!.textContent).toBe(`${daFocada - 1}`);
+  const indiceDaFocada = linhas().indexOf(
+    document.activeElement as HTMLElement,
+  );
+  const numeroDaFocada = Number(document.activeElement!.textContent);
+  expect(linhas()[indiceDaFocada - 1]!.textContent).toBe(
+    `${numeroDaFocada - 1}`,
+  );
 });

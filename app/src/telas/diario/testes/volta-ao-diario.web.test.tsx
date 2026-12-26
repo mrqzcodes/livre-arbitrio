@@ -162,6 +162,11 @@ describe.each(Object.entries(voltas))(
       expect(marca!.getAttribute('aria-hidden')).toBe('true');
       expect(marca!.style.opacity).toBe('1');
 
+      // Começou a aparecer: aceita o toque e o foco, sem esperar o espaço abrir.
+      await esperarAte(() => !espaco!.hasAttribute('inert'));
+      expect(Number(espaco!.style.opacity)).toBeGreaterThan(0);
+      expect(Number(espaco!.style.opacity)).toBeLessThan(0.5);
+
       const passos = new Set<string>();
       await esperarAte(() => {
         passos.add(vistas()[0]!);

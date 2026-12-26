@@ -468,7 +468,7 @@ describe('leitor de tela', () => {
     expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
   });
 
-  it('com o foco no título, a área se cala: ele já é lido ali. Pela lista, volta a anunciar', async () => {
+  it('com o foco no título, a área se cala: ele já é lido ali. Sem ele, volta a anunciar', async () => {
     await montar({ escolhido: 'escolha' });
     const area = coluna()!.querySelector('[aria-live]')!;
     act(() => coluna()!.querySelector('button')!.focus());
@@ -478,7 +478,10 @@ describe('leitor de tela', () => {
     expect(area.textContent).toContain('Retorno');
     expect(area.getAttribute('aria-live')).toBe('off');
 
+    // Já antes da troca: o leitor de tela pode ignorar o texto que entra numa área
+    // calada.
     act(() => linha('vivencia')!.focus());
+    expect(area.getAttribute('aria-live')).toBe('polite');
     await montar({ escolhido: 'vivencia' });
     expect(area.isConnected).toBe(true);
     expect(area.textContent).toContain('Vivência');

@@ -76,7 +76,7 @@ jobs:
       - run: npx playwright install chromium
         working-directory: app
       - run: npm run build --workspace app
-      - run: npm run e2e --workspace app -- --shard=${{ matrix.parte }}/2 ${{ matrix.parte == 2 && '--global-timeout=60000' || '' }}
+      - run: npm run e2e --workspace app -- --shard=${{ matrix.parte }}/2
       - name: Relatório do Playwright (só em falha)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

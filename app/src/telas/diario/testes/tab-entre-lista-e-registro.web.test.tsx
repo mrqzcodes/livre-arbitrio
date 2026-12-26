@@ -86,6 +86,18 @@ describe('Tab entre a lista e o registro ao lado', () => {
     expect(apertar('apagar')).toBeNull();
   });
 
+  it('o registro que ainda está chegando fica fora do caminho', () => {
+    montar(1);
+    const chegando = document.createElement('div');
+    chegando.setAttribute('inert', '');
+    document.getElementById('linha-1')!.before(chegando);
+    chegando.append(document.getElementById('linha-1')!);
+    expect(apertar('troca')).toBe('ligado');
+    expect(apertar('apagar')).toBe('linha-2');
+    expect(apertar('linha-2', comShift)).toBe('apagar');
+    expect(apertar('ligado', comShift)).toBe('troca');
+  });
+
   it('outra tecla, atalho com Tab ou registro sem controle: nada muda', () => {
     montar(2);
     expect(apertar('linha-2', { key: 'Enter' })).toBeNull();

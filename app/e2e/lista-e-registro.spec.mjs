@@ -303,6 +303,52 @@ test('o Tab vai da linha marcada ao registro e volta à linha seguinte; Enter es
   await expect(botao(pagina, 'Apagar registro')).toBeFocused();
 });
 
+for (const largura of [390, 1280])
+  test(`${largura} px: segurar Tab, mais rápido do que a lista desenha, passa por cada registro sem sair dela, e na volta também`, async ({
+    page: pagina,
+    context: contexto,
+  }) => {
+    await abrirODiario(pagina, largura);
+    // A primeira linha está marcada: no computador, o Tab dela vai ao registro.
+    await linhasDe(pagina).nth(1).focus();
+    await pagina.evaluate(() => {
+      window.__passos = [];
+      document.addEventListener('focusin', ({ target: alvo }) =>
+        window.__passos.push(
+          alvo.closest('[data-testid="lista-do-diario"]')
+            ? alvo.getAttribute('href')
+            : null,
+        ),
+      );
+    });
+    const teclado = await contexto.newCDPSession(pagina);
+    const toques = 80;
+    const comShift = 8;
+    const segurar = async (modifiers = 0) => {
+      // Sem esperar um toque terminar para mandar o seguinte.
+      await Promise.all(
+        Array.from({ length: toques }, () =>
+          teclado.send('Input.dispatchKeyEvent', {
+            type: 'rawKeyDown',
+            key: 'Tab',
+            code: 'Tab',
+            windowsVirtualKeyCode: 9,
+            modifiers,
+            autoRepeat: true,
+          }),
+        ),
+      );
+      return pagina.evaluate(() => window.__passos.splice(0));
+    };
+    const ida = await segurar();
+    expect(ida).not.toContain(null);
+    expect(new Set(ida).size).toBe(toques);
+    const volta = await segurar(comShift);
+    expect(volta.slice(0, -1)).toEqual(ida.slice(0, -1).reverse());
+    // Só o que está perto da tela e do foco está desenhado.
+    expect(await linhasDe(pagina).count()).toBeLessThan(100);
+  });
+
 test.describe('o registro ao lado troca com o foco dentro dele', () => {
   const doRegistro = (pagina) => pagina.locator('#titulo-do-registro-ao-lado');
   const cartaoDe = (pagina) =>

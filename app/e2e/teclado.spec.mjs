@@ -338,6 +338,18 @@ test.describe('computador', () => {
   });
 });
 
+test('depois de "Começar", o foco vai ao título de Meu diário', async ({
+  page: pagina,
+}) => {
+  await pagina.goto('/pilares');
+  await pagina.getByRole('button', { name: 'Começar' }).focus();
+  await pagina.keyboard.press('Enter');
+  await expect(pagina).toHaveURL(/\/meu-diario$/);
+  await expect(
+    pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
+  ).toBeFocused();
+});
+
 test.describe('celular', () => {
   test.use({ viewport: { width: 360, height: 700 } });
 

@@ -1,7 +1,8 @@
 import axe from 'axe-core';
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { RegistroCompleto } from '../../../dados/repositorio';
+import { useFocoDeQuemSome } from '../../../ui/foco-ao-voltar';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { registro } from '../../registro-aberto/testes/fixtures';
 import { esquecerAbertura } from '../abertura';
@@ -125,6 +126,11 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
+// Como no layout raiz.
+const Raiz = ({ children }: { children: ReactNode }) => {
+  useFocoDeQuemSome();
+  return <ProvedorDeTema>{children}</ProvedorDeTema>;
+};
 type Tela = {
   escolhido?: string;
   vista?: 'lista' | 'calendario';
@@ -136,7 +142,7 @@ const montar = ({ escolhido, vista = 'lista', coberto }: Tela = {}) => {
     : undefined;
   return act(async () =>
     raiz.render(
-      <ProvedorDeTema>
+      <Raiz>
         <TelaDoDiario
           vista={vista}
           origem="/meu-diario"
@@ -146,7 +152,7 @@ const montar = ({ escolhido, vista = 'lista', coberto }: Tela = {}) => {
           fonteDoPedido={fonteDoPedido}
           hoje={HOJE}
         />
-      </ProvedorDeTema>,
+      </Raiz>,
     ),
   );
 };
@@ -367,6 +373,7 @@ describe('foco, quando o registro ao lado troca', () => {
     await gravar([escolha]);
     expect(focado()).toBe('Escolha');
     await gravar([]);
+    await passar(100);
     expect(focado()).toBe('Meu diário');
   });
 
@@ -381,7 +388,7 @@ describe('foco, quando o registro ao lado troca', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('de volta à lista depois que o controle focado sumiu do registro, também fica onde está', async () => {
+  it('o controle focado some sem o registro trocar: vai ao título dele; de volta à lista, fica onde está', async () => {
     gravados = [vivencia, escolha];
     await montar({ escolhido: 'escolha' });
     const responder = Array.from(coluna()!.querySelectorAll('a')).find(
@@ -391,10 +398,37 @@ describe('foco, quando o registro ao lado troca', () => {
     // O retorno, guardado em outra aba, tira o link da tela.
     await gravar(todos);
     expect(responder.isConnected).toBe(false);
+    expect(focado()).toBe('Escolha');
+    expect(document.activeElement?.tagName).toBe('H2');
     act(() => linha('retorno')!.focus());
     await montar({ escolhido: 'retorno' });
     expect(document.activeElement).toBe(linha('retorno'));
   });
+});
+
+describe('o clique na linha do registro já aberto', () => {
+  const clicar = (tecla?: string) => {
+    const clique = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      ...(tecla ? { [tecla]: true } : {}),
+    });
+    act(() => void linha('escolha')!.dispatchEvent(clique));
+    return clique;
+  };
+
+  it('não navega', async () => {
+    await montar({ escolhido: 'escolha' });
+    expect(clicar().defaultPrevented).toBe(true);
+  });
+
+  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])(
+    'com %s, fica com o navegador',
+    async (tecla) => {
+      await montar({ escolhido: 'escolha' });
+      expect(clicar(tecla).defaultPrevented).toBe(false);
+    },
+  );
 });
 
 describe('leitor de tela', () => {
@@ -432,6 +466,23 @@ describe('leitor de tela', () => {
       'EscolhaQuinta-feira, 19 de novembro de 2026 · 09h20',
     );
     expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
+  });
+
+  it('com o foco no título, a área se cala: ele já é lido ali. Pela lista, volta a anunciar', async () => {
+    await montar({ escolhido: 'escolha' });
+    const area = coluna()!.querySelector('[aria-live]')!;
+    act(() => coluna()!.querySelector('button')!.focus());
+    expect(area.getAttribute('aria-live')).toBe('polite');
+    await montar({ escolhido: 'retorno' });
+    expect(document.activeElement).toBe(area.querySelector('h2'));
+    expect(area.textContent).toContain('Retorno');
+    expect(area.getAttribute('aria-live')).toBe('off');
+
+    act(() => linha('vivencia')!.focus());
+    await montar({ escolhido: 'vivencia' });
+    expect(area.isConnected).toBe(true);
+    expect(area.textContent).toContain('Vivência');
+    expect(area.getAttribute('aria-live')).toBe('polite');
   });
 });
 

@@ -29,7 +29,7 @@ export function levarOTab(
   if (!lista || !registro) return;
   const alcancaveis = (dentro: HTMLElement) =>
     [...dentro.querySelectorAll<HTMLElement>(controles)].filter(
-      ({ tabIndex }) => tabIndex >= 0,
+      (controle) => controle.tabIndex >= 0 && !controle.closest('[inert]'),
     );
   const daLista = alcancaveis(lista);
   const doRegistro = alcancaveis(registro);

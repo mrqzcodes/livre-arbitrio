@@ -1,5 +1,13 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Dimensions, type FlatList } from 'react-native';
+import {
+  createElement,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import { Dimensions, View, type FlatList } from 'react-native';
 
 // Posição de rolagem de cada lista (a do diário e a de Escolhas e retornos), só na
 // memória da sessão, para que "Voltar" e o fim de "apagar" deixem a lista onde a
@@ -17,6 +25,28 @@ export function posicaoDaLista(rota: string): number {
 }
 
 const LINHAS_DE_INICIO = 12;
+
+// A lista mantém desenhadas as linhas em volta da que tem o foco, mas só sabe qual é
+// por `onFocusCapture`, que o View do react-native-web descarta. Sem isso, segurar
+// Tab chega ao fim das linhas desenhadas antes de as próximas existirem, e o foco sai
+// da lista (VF-23). O `onFocus` da web também recebe o foco de dentro da linha.
+function Celula({
+  children,
+  onFocusCapture: aoFocar,
+  onLayout: aoMedir,
+  style: estilo,
+}: {
+  children: ReactNode;
+  onFocusCapture?: (evento: never) => void;
+  onLayout?: ComponentProps<typeof View>['onLayout'];
+  style: ComponentProps<typeof View>['style'];
+}) {
+  return createElement(
+    View,
+    { onFocus: aoFocar, onLayout: aoMedir, style: estilo } as object,
+    children,
+  );
+}
 
 /**
  * Lista virtualizada que guarda a posição e, ao montar, volta a ela: `daLista` vai
@@ -87,6 +117,7 @@ export function useVoltaAPosicao({
       initialNumToRender: linhas,
       maxToRenderPerBatch: LINHAS_DE_INICIO,
       windowSize: 7,
+      CellRendererComponent: Celula,
     },
   };
 }

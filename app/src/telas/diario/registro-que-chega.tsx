@@ -14,6 +14,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { criarEstilosDoTema } from '../../ui/estilos-do-tema';
 import { ritmo, useMovimentoReduzido } from '../../ui/movimento';
 import { curva, diario, duracao, espaco, type Cores } from '../../ui/tokens';
@@ -58,6 +59,7 @@ export function AbreEspaco({ children }: { children: ReactNode }) {
   const dentro = useRef<ComponentRef<typeof View>>(null);
   const abertura = useSharedValue(0);
   const altura = useSharedValue(0);
+  const [aberto, definirAberto] = useState(false);
   // Acima da vista, já nasce no lugar. Mede no segundo desenho, porque no primeiro a
   // lista ainda não reencontrou a posição (useVoltaAPosicao); os dois vêm antes de a
   // tela ser pintada.
@@ -77,7 +79,14 @@ export function AbreEspaco({ children }: { children: ReactNode }) {
       ? 1
       : withDelay(
           duracao.folhaFecha,
-          withTiming(1, ritmo(duracao.espacoDoRegistro, curva.folha, false)),
+          withTiming(
+            1,
+            ritmo(duracao.espacoDoRegistro, curva.folha, false),
+            (terminou) => {
+              'worklet';
+              if (terminou) scheduleOnRN(definirAberto, true);
+            },
+          ),
           ReduceMotion.Never,
         );
   }, [abertura, altura, reduzido]);
@@ -93,7 +102,12 @@ export function AbreEspaco({ children }: { children: ReactNode }) {
   );
   if (fase === 'no-lugar') return children;
   return (
-    <Animated.View testID="registro-que-chega" style={[estilos.espaco, estilo]}>
+    <Animated.View
+      testID="registro-que-chega"
+      // Ainda invisível ou cortado, fica fora do Tab e do leitor de tela.
+      {...({ inert: !aberto && !reduzido } as object)}
+      style={[estilos.espaco, estilo]}
+    >
       <View ref={dentro}>{children}</View>
     </Animated.View>
   );

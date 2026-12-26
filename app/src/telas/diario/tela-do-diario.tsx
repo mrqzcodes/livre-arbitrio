@@ -57,7 +57,7 @@ import { BateriasDoTopo, vazias } from './baterias-do-topo';
 import { CabecalhoDoDiario } from './cabecalho-do-diario';
 import { ligacoesDosRetornos } from './ligacoes-dos-retornos';
 import { PedidoDoRetorno } from './pedido-do-retorno';
-import { useVoltaAPosicao } from './posicao-da-lista';
+import { posicaoDaLista, useVoltaAPosicao } from './posicao-da-lista';
 import { RegistroAoLado } from './registro-ao-lado';
 import { RegistroNaLinha, type Chegada } from './registro-na-linha';
 import type { DiarioNaTela } from './rotas-do-diario';
@@ -72,6 +72,7 @@ import {
   type EstadoDosRegistros,
 } from './use-registros-do-diario';
 import {
+  descartarAVolta,
   descartarOJaVisto,
   lerVolta,
   marcarComoVistas,
@@ -123,6 +124,10 @@ const opcoes = abasDoDiario.map(({ chave, nome }) => ({
   valor: chave,
   rotulo: nome,
 }));
+const ninguemAChegar: { ids: readonly string[]; posicao: number } = {
+  ids: [],
+  posicao: 0,
+};
 const nomesDasCamadas = { atual: 'vista', saindo: 'vista-saindo' };
 
 // O título do dia só chega com o registro quando ele é o primeiro do dia: senão, já
@@ -258,16 +263,39 @@ export function TelaDoDiario({
   // registro novo e o efeito dele esperam a volta.
   const [leitura, definirLeitura] = useState(lida);
   const [volta, definirVolta] = useState(semVolta);
+  // Os registros novos cuja linha ainda não nasceu, porque a lista monta as linhas em
+  // lotes, e onde a lista estava quando a leitura os trouxe. Quem nasce com a chegada sai daqui: ela
+  // acontece uma vez só (BUG-03).
+  const [aChegar, definirAChegar] = useState(ninguemAChegar);
   const aMostrar = coberto ? semOsApagados(leitura, lida) : lida;
   if (leitura !== aMostrar) {
     definirLeitura(aMostrar);
-    if (!coberto)
-      definirVolta(
+    if (!coberto) {
+      const voltaNova =
         lida.estado === 'pronto'
           ? lerVolta(lida.registros, vista === 'lista')
-          : semVolta,
-      );
+          : semVolta;
+      definirVolta(voltaNova);
+      if (voltaNova.novos.length > 0)
+        definirAChegar({
+          ids: voltaNova.novos,
+          posicao: posicaoDaLista(origem),
+        });
+    }
   }
+  // Fora da Lista, ou com "reduzir movimento", quem não chegou já não chega: aparece no
+  // lugar, sem marca.
+  if (aChegar.ids.length > 0 && (coberto || vista !== 'lista' || reduzido))
+    definirAChegar(ninguemAChegar);
+  const { ids: novos } = aChegar;
+  const aoChegar = useCallback(
+    (id: string) =>
+      definirAChegar(({ ids, posicao }) => ({
+        ids: ids.filter((novo) => novo !== id),
+        posicao,
+      })),
+    [],
+  );
   // O topo e os registros entram juntos: um pedido que chegasse depois
   // empurraria a lista.
   const pronto = leitura.estado !== 'carregando' && pedido !== undefined;
@@ -291,8 +319,6 @@ export function TelaDoDiario({
     { voltouDeApagar: comAviso },
   );
   const { partida: antes, espera } = volta;
-  // Com "reduzir movimento", o registro novo já nasce no lugar, sem marca.
-  const { novos } = reduzido ? semVolta : volta;
   const partida = abrindo && valor !== SEM_VALOR ? vazias : antes;
   const baterias = useMemo(
     () => valor && { valor, partida, espera },
@@ -301,12 +327,11 @@ export function TelaDoDiario({
   useEffect(() => {
     if (coberto || !valor || !registros) return;
     marcarComoVistas(valor);
-    descartarOJaVisto();
+    descartarOJaVisto(registros);
     // Também ao sair: uma gravação pode terminar com o diário já à vista.
-    return descartarOJaVisto;
+    return descartarAVolta;
   }, [coberto, valor, registros]);
-  // Só o primeiro desenho mostra a volta: quem se move guarda a resposta ao nascer,
-  // e uma linha que volta com a rolagem não se move de novo.
+  // Só o primeiro desenho mostra a volta: quem se move guarda a resposta ao nascer.
   useEffect(() => {
     if (pronto) definirVolta(semVolta);
   }, [pronto, volta]);
@@ -408,6 +433,7 @@ export function TelaDoDiario({
               ? chegadaDe(item, registros ?? [], novos)
               : undefined
           }
+          aoChegar={aoChegar}
           atual={item.dados.registro.id === idAoLado}
           noEndereco={item.dados.registro.id === pedidoNoEndereco}
           letrasDoTrecho={
@@ -428,6 +454,7 @@ export function TelaDoDiario({
       abrindo,
       ligacoes,
       novos,
+      aoChegar,
       registros,
       idAoLado,
       pedidoNoEndereco,
@@ -467,8 +494,18 @@ export function TelaDoDiario({
   const recolhido = useRef(0);
   const aoRolar = useCallback(
     (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const { y: posicao } = evento.nativeEvent.contentOffset;
+      const { contentOffset, layoutMeasurement } = evento.nativeEvent;
+      const { y: posicao } = contentOffset;
       guardarPosicao(posicao);
+      // Registros não se movem durante a rolagem: a mais de uma janela de onde a lista
+      // estava, a pessoa rolou, e quem não chegou aparece no lugar. Menos que isso pode
+      // ser o ajuste do navegador quando uma linha muda de altura.
+      definirAChegar((atual) =>
+        atual.ids.length > 0 &&
+        Math.abs(posicao - atual.posicao) > layoutMeasurement.height
+          ? ninguemAChegar
+          : atual,
+      );
       const { comeca, percurso } = diario.bateriasNoTitulo;
       const novo = Math.min(1, Math.max(0, (posicao - comeca) / percurso));
       if (novo === recolhido.current) return;

@@ -27,6 +27,13 @@ import { curva, diario, duracao, espaco, type Cores } from '../../ui/tokens';
 
 const { folgaDaMarca } = diario.registro;
 
+// Com `hidden`, o foco que chega ao registro enquanto o espaço abre rola o conteúdo
+// dentro dele (BUG-03). Ele fica para quem não tem `clip`: o app nativo e navegadores
+// antigos. O `as`: os tipos do React Native não conhecem `clip`.
+const corte = (
+  globalThis.CSS?.supports?.('overflow', 'clip') ? 'clip' : 'hidden'
+) as 'hidden';
+
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     // Até a borda da tela: enquanto abre, o corte não pega a marca dos lados.
@@ -97,7 +104,7 @@ export function AbreEspaco({ children }: { children: ReactNode }) {
       : {
           height: altura.value * abertura.value,
           opacity: abertura.value,
-          overflow: 'hidden' as const,
+          overflow: corte,
         },
   );
   if (fase === 'no-lugar') return children;

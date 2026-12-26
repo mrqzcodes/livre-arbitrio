@@ -24,15 +24,24 @@ export function avisarRegistroApagado(ids: readonly string[]) {
 /** Diário apagado, nesta aba ou em outra. */
 export function esquecerAVolta() {
   vistas = undefined;
-  guardados = [];
+  descartarAVolta();
+}
+
+/**
+ * O diário está na tela: o que a leitura trouxe a pessoa já viu. O guardado que falta
+ * nela continua à espera: a leitura pode chegar depois da volta (BUG-03).
+ */
+export function descartarOJaVisto(registros: readonly RegistroCompleto[]) {
+  const lidos = new Set(registros.map(({ registro }) => registro.id));
+  guardados = guardados.filter((id) => !lidos.has(id));
   mudou = false;
 }
 
 /**
- * O diário está na tela: o que mudou a pessoa já viu. Um registro guardado que a leitura
- * não trouxe foi apagado em outra aba, e não chega como novo se voltar por importação.
+ * O diário saiu da tela ou recebeu outra leitura: o guardado que ainda faltava foi
+ * apagado em outra aba, e não chega como novo se voltar por importação.
  */
-export function descartarOJaVisto() {
+export function descartarAVolta() {
   guardados = [];
   mudou = false;
 }
@@ -58,10 +67,10 @@ export function lerVolta(
   registros: readonly RegistroCompleto[],
   naLista = true,
 ): Volta {
-  if (!mudou) return semVolta;
   const novos = guardados.filter((id) =>
     registros.some(({ registro }) => registro.id === id),
   );
+  if (!mudou && novos.length === 0) return semVolta;
   return {
     ...(vistas ? { partida: vistas } : {}),
     novos,

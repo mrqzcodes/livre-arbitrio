@@ -65,6 +65,33 @@ export async function segurarALeitura(pagina, tabelaPresa = 'registro') {
     });
 }
 
+// Segura a leitura dos registros que a próxima gravação provoca, até a função devolvida
+// soltá-la: outra transação de escrita entra na fila atrás da que grava. O Dexie guarda
+// a função que abre transações; por isso o desvio é no primeiro uso da tabela.
+export async function segurarALeituraDepoisDeGravar(pagina) {
+  await pagina.evaluate(() => {
+    window.__soltar = false;
+    const { objectStore: abrirTabela } = IDBTransaction.prototype;
+    IDBTransaction.prototype.objectStore = function (nome) {
+      if (nome === 'registro' && this.mode === 'readwrite') {
+        IDBTransaction.prototype.objectStore = abrirTabela;
+        const tabela = this.db
+          .transaction('registro', 'readwrite')
+          .objectStore('registro');
+        const manter = () => {
+          if (!window.__soltar) tabela.get('inexistente').onsuccess = manter;
+        };
+        manter();
+      }
+      return abrirTabela.call(this, nome);
+    };
+  });
+  return () =>
+    pagina.evaluate(() => {
+      window.__soltar = true;
+    });
+}
+
 // Do Meu diário até a revisão, pelos passos Escrever e Marcar: uma parte de
 // pilar, uma emoção e, se pedido, o prazo da escolha.
 // `registro.texto` pode ser vazio (anotação é opcional).

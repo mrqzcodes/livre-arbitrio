@@ -52,7 +52,7 @@ Situação: aprovado por Eli em 02/12/2026. Prancha no projeto do claude.ai: "Li
 ### Depois de apagar
 
 - O app volta à lista de onde o registro foi aberto (Linha do tempo, Calendário ou Escolhas e retornos), na mesma posição. Se a origem era um registro que também foi apagado (por exemplo, o retorno de uma escolha apagada), volta a Meu diário.
-- No topo da lista aparece um painel com o sinal de feito e o texto do que foi apagado, anunciado pelo leitor de tela (`role="status"`). Some quando a pessoa sai da tela.
+- No topo da lista aparece um painel com o sinal de feito e o texto do que foi apagado, anunciado pelo leitor de tela (`role="status"`). Some quando a pessoa sai da tela. **Substituído em 25/12/2026 (Eli):** o aviso pode ser um pop-up, que aparece por alguns segundos e some. Ainda por fazer (VF-25, #321).
 
 ### Computador
 

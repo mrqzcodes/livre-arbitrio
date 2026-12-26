@@ -104,6 +104,7 @@ Situação: **Coberta** (tela e estados desenhados) · **Parcial** (a tela exist
 | Primeiro uso e estados vazios                                        | —                             | Falta    | Decidido em 24/11: boas-vindas com o aviso "não é terapia" no primeiro uso, também em Privacidade e dados. Falta o desenho (D-07 e D-08) |
 | Modo escuro                                                          | Documento "Identidade visual" | Coberta  | As telas saem da paleta aprovada em 23/11; o tema segue o aparelho, com escolha no app (24/11)                                           |
 | Acessibilidade: WCAG 2.1 AA, teclado, leitor de tela, toque de 44 px | p. 6                          | Coberta  | Contraste da opção selecionada resolvido em 24/11 (Verde de seleção); movimento das baterias ajustado ao critério 2.2.2 (24/11)          |
+| Página não encontrada (endereço que não existe)                      | —                             | Decidido | Fora do guia. Desenho e textos aprovados pelo Eli em 25/12/2026 (D-12, #94): "Página não encontrada", "Este endereço não existe no Livre Arbítrio." e o botão "Ir para Meu diário". Especificação na PU-04 do backlog |
 
 ## O que falta desenhar
 

@@ -57,7 +57,7 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
 
 - Registros durante a rolagem. Só os que cabem na primeira tela entram em sequência, uma vez.
 - Texto do registro letra por letra ou palavra por palavra. A pessoa quer ler.
-- Navegação por teclado. O registro ao lado escolhido com Enter entra com fade e 12 px (tech lead, 25/12/2026); é pergunta aberta ao Eli, escrita por inteiro em "Decidido depois da tabela".
+- Navegação por teclado. **Esclarecido em 25/12/2026 (Eli):** andar com Tab não anima; abrir uma tela ou escolher um registro anima, também pelo teclado.
 - Com "reduzir movimento" ligado: nada se desloca, as trocas são imediatas.
 
 ### Como fica no código
@@ -106,6 +106,7 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
   - A bateria vizinha desliza junto com o nível quando um lado sai de 100% ou chega a ele, no lugar do salto que o tamanho maior do "100%" (RD-04) causaria.
   - A barra de peso continua inteiriça, como na p. 15 do guia, sem o vão de 2 px do protótipo: a tarefa muda só o movimento.
   - Ao apagar, o nível assenta sem espera e sem mover a onda: a V5 fala só de abrir o diário e de guardar.
+  - **"Registro guardado" com o registro apagado em outra aba (Eli, 25/12/2026):** a tela aberta não precisa mudar nem voltar ao diário. Quem acessa depois não encontra o registro apagado (RG-07).
 - **Lista e registro lado a lado (tech lead, 25/12/2026; RD-09):** o desenho é a seção "No computador, a lista e o registro ficam lado a lado" do protótipo. Todos os pontos ficam para o Eli conferir na tela.
   - Vale na Lista de Meu diário, a partir de 1.200 px. O Calendário e os registros abertos a partir de Escolhas e retornos continuam como hoje: os critérios e o protótipo só mostram a Lista.
   - Sem registro escolhido, em `/meu-diario`, a terceira coluna mostra o primeiro registro da lista, como no protótipo. Com o diário vazio, ela fica vazia, sem texto novo.
@@ -116,9 +117,9 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
   - O diário só fica à espera da volta quando está atrás da folha (#283). Com a lista ao lado do registro, ela se atualiza na hora.
   - O cabeçalho do diário continua como hoje e na p. 11 do guia: data, título "Meu diário" e "Novo registro", atravessando a lista e o registro. O quadro do protótipo não mostra o cabeçalho, e nenhum documento manda tirá-lo nem levar "Novo registro" para o menu (revisão do PR #310).
   - O conteúdo do registro ao lado é o mesmo do registro aberto (D-03), com os mesmos textos e "Apagar registro". Diverge do quadro do protótipo, que é um resumo, sem como apagar nem ver as ligações; da seção do protótipo valem as colunas, a escolha do primeiro registro e o realce na lista (revisão do PR #310).
-  - O registro aberto é realçado na lista com o fundo do painel, como no protótipo aprovado em 18/12/2026, e `aria-current` para o leitor de tela. **Pergunta aberta ao Eli:** o contraste desse fundo com a página é de cerca de 1,1:1, e nenhum outro sinal marca a linha; manter ou acrescentar um sinal que não dependa da cor (revisão do PR #310).
+  - O registro aberto é realçado na lista com o fundo do painel, como no protótipo aprovado em 18/12/2026, e `aria-current` para o leitor de tela. **Pergunta aberta ao Eli:** o contraste desse fundo com a página é de cerca de 1,1:1, e nenhum outro sinal marca a linha; manter ou acrescentar um sinal que não dependa da cor (revisão do PR #310). **Respondida em 25/12/2026 (Eli):** sem contorno; fica só o fundo.
   - Na coluna de 400 px, a anotação é cortada em 2 linhas, como decidido em 23/12/2026; o limite de 65 letras é o meio de cumprir isso nessa largura (revisão do PR #310).
-  - O registro escolhido com Enter entra com o mesmo fade e os mesmos 12 px (revisão do PR #310). **Pergunta aberta ao Eli, ainda sem resposta** (#187, 24/12/2026, sobre a RD-08, pergunta 2): "O que não se move" cita a navegação por teclado. O app entende que mover o foco não anima, mas abrir uma tela pelo teclado anima, desde a RD-04, e o registro ao lado escolhido com Enter entra com o mesmo fade e os mesmos 12 px. Deixar assim? Recomendação do tech lead: deixar. A resposta vale para os dois casos.
+  - O registro escolhido com Enter entra com o mesmo fade e os mesmos 12 px (revisão do PR #310). **Pergunta aberta ao Eli, ainda sem resposta** (#187, 24/12/2026, sobre a RD-08, pergunta 2): "O que não se move" cita a navegação por teclado. O app entende que mover o foco não anima, mas abrir uma tela pelo teclado anima, desde a RD-04, e o registro ao lado escolhido com Enter entra com o mesmo fade e os mesmos 12 px. Deixar assim? Recomendação do tech lead: deixar. A resposta vale para os dois casos. **Respondida em 25/12/2026 (Eli):** opção A. Andar com Tab não anima; abrir uma tela ou escolher um registro anima, como hoje.
 
 ## Tarefas
 

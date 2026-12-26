@@ -168,10 +168,11 @@ for (const configuracao of configuracoes) {
           }
           // Só com um lado em 100% a tela diz qual é, além da cor do filete.
           const [, leve] = /\. Leve (\d+)%, Pesado \d+%$/.exec(nome);
-          const doLado = { 0: '100% Pesado', 100: '100% Leve' }[leve];
-          expect(/100% (Leve|Pesado)$/.exec(visiveis.at(-1))?.[0], nome).toBe(
-            doLado,
-          );
+          const doLado = { 0: '100%\u00a0Pesado', 100: '100%\u00a0Leve' }[leve];
+          expect(
+            /100%\u00a0(Leve|Pesado)$/.exec(visiveis.at(-1))?.[0],
+            nome,
+          ).toBe(doLado);
         }
         return registros;
       };
@@ -258,8 +259,8 @@ for (const configuracao of configuracoes) {
       for (const caso of [
         /…$/,
         /^Retorno da escolha de /,
-        / · 100% Leve$/,
-        / · 100% Pesado$/,
+        / · 100%\u00a0Leve$/,
+        / · 100%\u00a0Pesado$/,
       ])
         expect(
           daLista.some(({ visiveis }) =>

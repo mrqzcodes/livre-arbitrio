@@ -173,7 +173,33 @@ const telas = [
     abrir: rotaDoDiario('/meu-diario/linha-do-tempo'),
   },
   { nome: 'calendario', abrir: rotaDoDiario('/meu-diario/calendario') },
+  {
+    nome: 'calendario-dia',
+    estados: ['registros'],
+    abrir: async (pagina, estado) => {
+      await rotaDoDiario('/meu-diario/calendario')(pagina, estado);
+      // O último dia do mês com registros.
+      await pagina
+        .getByRole('button', { name: /: Leve \d+%/ })
+        .last()
+        .click();
+      await expect(
+        pagina.getByRole('heading', { name: 'Peso do dia' }),
+      ).toBeVisible();
+      await pagina.mouse.move(0, 0); // senão um registro pode sair sublinhado
+    },
+  },
   { nome: 'evolucao', abrir: rotaDoDiario('/evolucao') },
+  {
+    nome: 'evolucao-mes',
+    abrir: async (pagina, estado) => {
+      await rotaDoDiario('/evolucao')(pagina, estado);
+      await pagina.getByRole('radio', { name: 'Mês', exact: true }).click();
+      await expect(
+        pagina.getByRole('radio', { name: 'Mês', exact: true }),
+      ).toBeChecked();
+    },
+  },
   { nome: 'pilares', abrir: rotaDoDiario('/pilares') },
   {
     nome: 'escolhas-e-retornos',

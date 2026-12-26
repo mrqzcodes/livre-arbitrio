@@ -137,7 +137,8 @@ export function TelaBoasVindas({ repositorio }: Props) {
   }, [web]);
   // A região de status nasce vazia e recebe o texto depois do foco no h1: um
   // texto que já nasce na região, no mesmo desenho do foco, pode não ser
-  // anunciado pelo leitor de tela.
+  // anunciado pelo leitor de tela. Até lá, o mesmo aviso aparece fora dela, só para
+  // os olhos: nada desce quando o da região chega (VF-24).
   const [textoDoAviso, definirTextoDoAviso] = useState<string | null>(null);
   useEffect(() => {
     if (!comAviso) return;
@@ -171,10 +172,17 @@ export function TelaBoasVindas({ repositorio }: Props) {
           style={[estilos.pagina, !celular && estilos.paginaNoComputador]}
         >
           {comAviso ? (
-            <View accessible role="status">
-              {textoDoAviso ? (
-                <Aviso icone="feito" texto={textoDoAviso} />
-              ) : null}
+            <View>
+              {textoDoAviso ? null : (
+                <View aria-hidden>
+                  <Aviso icone="feito" texto={textos.apagado} />
+                </View>
+              )}
+              <View accessible role="status">
+                {textoDoAviso ? (
+                  <Aviso icone="feito" texto={textoDoAviso} />
+                ) : null}
+              </View>
             </View>
           ) : null}
           <View style={estilos.logo}>

@@ -84,13 +84,13 @@ describe('registro na lista', () => {
 
   // O percentual exibido decide: 99,6 aparece como 100, e 99,4 como 99.
   it.each([
-    [0, 'Leve 0%, Pesado 100%', '100% Pesado'],
-    [0.4, 'Leve 0%, Pesado 100%', '100% Pesado'],
+    [0, 'Leve 0%, Pesado 100%', '100%\u00a0Pesado'],
+    [0.4, 'Leve 0%, Pesado 100%', '100%\u00a0Pesado'],
     [0.5, 'Leve 1%, Pesado 99%', null],
     [60, 'Leve 60%, Pesado 40%', null],
     [99.4, 'Leve 99%, Pesado 1%', null],
-    [99.6, 'Leve 100%, Pesado 0%', '100% Leve'],
-    [100, 'Leve 100%, Pesado 0%', '100% Leve'],
+    [99.6, 'Leve 100%, Pesado 0%', '100%\u00a0Leve'],
+    [100, 'Leve 100%, Pesado 0%', '100%\u00a0Leve'],
   ])(
     'com peso %s, o nome termina com "%s", como o do dia no Calendário, e a tela mostra %s',
     async (pesoFinal, pesoLido, umLadoSo) => {
@@ -141,13 +141,13 @@ describe('registro na lista', () => {
     // Texto dentro do link do registro: não há um segundo link.
     const link = screen.getByRole('link');
     expect(link.props.accessibilityLabel).toBe(
-      `${ligacao} · 18h10. Deu certo. Descanso · Calma · 100% Leve. Leve 100%, Pesado 0%`,
+      `${ligacao} · 18h10. Deu certo. Descanso · Calma · 100%\u00a0Leve. Leve 100%, Pesado 0%`,
     );
     expect(
       within(link)
         .getAllByText(/./)
         .map((texto) => texto.props.children),
-    ).toEqual([ligacao, 'Deu certo.', 'Descanso · Calma · 100% Leve']);
+    ).toEqual([ligacao, 'Deu certo.', 'Descanso · Calma · 100%\u00a0Leve']);
   });
 
   it('registro sem peso: o nome para nas emoções', async () => {

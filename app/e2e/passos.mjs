@@ -12,9 +12,23 @@ export const fusoDosTestes = {
   locale: 'pt-BR',
 };
 
-// Fixa só a data e a hora lidas pelo app (Date); os temporizadores seguem reais.
+// Fixa só a data e a hora lidas pelo app (Date), nas páginas abertas e nas próximas;
+// chamada de novo, muda o instante. Não usa `clock.setFixedTime`: ele troca também o
+// requestAnimationFrame do app por um simulado, fora do passo dos quadros reais, que
+// são os que o Playwright compara para dizer que um elemento parou. Com a folha
+// ainda subindo, dois quadros reais iguais bastavam, e o clique se perdia (QA-05).
 export async function fixarDataEHora(contexto, instante) {
-  await contexto.clock.setFixedTime(new Date(instante));
+  const fixar = (agora) => {
+    globalThis.Date = new Proxy(Date, {
+      construct: (DataReal, partes) =>
+        new DataReal(...(partes.length ? partes : [agora])),
+      get: (DataReal, nome) => (nome === 'now' ? () => agora : DataReal[nome]),
+    });
+  };
+  const milissegundos = new Date(instante).getTime();
+  await contexto.addInitScript(fixar, milissegundos);
+  for (const pagina of contexto.pages())
+    await pagina.evaluate(fixar, milissegundos);
 }
 
 // Primeiro uso: das boas-vindas até Meu diário vazio.

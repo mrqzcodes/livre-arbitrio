@@ -699,3 +699,11 @@ export const boasVindas = {
   alturaDeLinhaDoPonto: 22,
   nivelDaIlustracao: { leve: 60, pesado: 40 },
 } as const;
+
+// Página não encontrada (D-12): logo com 96 px de largura (altura × proporção) e
+// frase com cerca de 36 letras por linha (o `ch` é a largura do zero, maior que a
+// da letra média).
+export const naoEncontrada = {
+  alturaDaLogo: 121.7,
+  larguraDaFrase: '30ch',
+} as const;

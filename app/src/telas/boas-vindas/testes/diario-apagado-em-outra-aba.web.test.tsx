@@ -50,6 +50,7 @@ jest.mock('expo-router', () => ({
     }),
   usePathname: () => '/meu-diario',
   useRootNavigationState: () => ({ key: 'raiz' }),
+  useSegments: () => [],
 }));
 jest.mock('../../../ui/largura-da-janela', () => ({
   useLarguraDaJanela: () => 390,

@@ -6,7 +6,7 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedReaction,
@@ -27,10 +27,19 @@ import { curva, diario, duracao, espaco, type Cores } from '../../ui/tokens';
 
 const { folgaDaMarca } = diario.registro;
 
+// `clip` na web: com `hidden`, o foco que chega ao registro enquanto o espaço abre rola o
+// conteúdo dentro dele (BUG-03).
+const corte = (Platform.OS === 'web' ? 'clip' : 'hidden') as 'hidden';
+
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
     // Até a borda da tela: enquanto abre, o corte não pega a marca dos lados.
-    espaco: { marginHorizontal: -espaco.p16, paddingHorizontal: espaco.p16 },
+    // O navegador que não conhece `clip` ignora o `corte` e fica com este `hidden`.
+    espaco: {
+      marginHorizontal: -espaco.p16,
+      paddingHorizontal: espaco.p16,
+      overflow: 'hidden',
+    },
     marca: {
       position: 'absolute',
       top: -folgaDaMarca,
@@ -97,7 +106,7 @@ export function AbreEspaco({ children }: { children: ReactNode }) {
       : {
           height: altura.value * abertura.value,
           opacity: abertura.value,
-          overflow: 'hidden' as const,
+          overflow: corte,
         },
   );
   if (fase === 'no-lugar') return children;

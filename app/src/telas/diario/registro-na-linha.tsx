@@ -6,7 +6,7 @@ import {
   type TipoRegistro,
 } from '@livre-arbitrio/dominio';
 import { Link } from 'expo-router';
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -252,6 +252,9 @@ type Props = {
   ligacao?: string;
   // Lida só quando a linha nasce.
   chegada?: Chegada;
+  // Avisa que a linha nasceu com a chegada, para ela não se repetir se a linha sair da
+  // página e voltar.
+  aoChegar?: (id: string) => void;
   // O registro que está aberto ao lado da lista.
   atual?: boolean;
   // O endereço da página já é o deste registro. Sem escolha, o primeiro da lista está
@@ -270,12 +273,17 @@ function RegistroNaLinhaBruto({
   rotuloDoDia,
   ligacao,
   chegada,
+  aoChegar,
   atual = false,
   noEndereco = false,
   letrasDoTrecho,
 }: Props) {
   const estilos = useEstilos();
   const [chega] = useState(chegada);
+  const { id } = dados.registro;
+  useEffect(() => {
+    if (chega) aoChegar?.(id);
+  }, [chega, aoChegar, id]);
   const titulo = rotuloDoDia ? (
     <View style={estilos.dia}>
       <TituloDeSecao texto={rotuloDoDia} />
@@ -283,7 +291,7 @@ function RegistroNaLinhaBruto({
   ) : null;
   // `push`: ao lado da lista, cada registro escolhido é um passo do histórico.
   const link = (
-    <Link href={hrefDoRegistro({ id: dados.registro.id, origem })} push asChild>
+    <Link href={hrefDoRegistro({ id, origem })} push asChild>
       <CorpoDoLink
         dados={dados}
         ligacao={ligacao}

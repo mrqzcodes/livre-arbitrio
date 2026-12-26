@@ -2,6 +2,7 @@ import { SEM_VALOR } from '../../../dados/bateria-principal';
 import {
   avisarRegistroApagado,
   avisarRegistroGuardado,
+  descartarAVolta,
   descartarOJaVisto,
   esquecerAVolta,
   lerVolta,
@@ -69,9 +70,25 @@ describe('volta ao diário', () => {
   it('o já visto não se repete, nem o que foi apagado em outra aba e voltou por importação', () => {
     marcarComoVistas(antes);
     avisarRegistroGuardado('novo');
-    expect(lerVolta([antigo]).novos).toEqual([]);
-    descartarOJaVisto();
+    descartarOJaVisto([novo, antigo]);
     expect(lerVolta([novo, antigo])).toBe(semVolta);
+    avisarRegistroGuardado('outro');
+    descartarOJaVisto([novo, antigo]);
+    descartarAVolta();
+    expect(lerVolta([outro, novo, antigo])).toBe(semVolta);
+  });
+
+  it('o guardado que a leitura ainda não trouxe chega com a próxima', () => {
+    marcarComoVistas(antes);
+    avisarRegistroGuardado('novo');
+    descartarOJaVisto([antigo]);
+    // Sem ele, não há o que mostrar.
+    expect(lerVolta([antigo])).toBe(semVolta);
+    expect(lerVolta([novo, antigo])).toEqual({
+      partida: antes,
+      novos: ['novo'],
+      espera: 360 + 650,
+    });
   });
 
   it('com o diário apagado, nada fica na memória', () => {

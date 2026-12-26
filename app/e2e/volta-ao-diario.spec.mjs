@@ -20,6 +20,7 @@ import {
   guardarSemVoltar,
   importarFicticios,
   preencherRegistro,
+  segurarALeituraDepoisDeGravar,
 } from './passos.mjs';
 
 test.use({ ...fusoDosTestes, viewport: { width: 390, height: 844 } });
@@ -537,6 +538,76 @@ test('a linha que sai da página ao rolar, e volta, não chega de novo', async (
   await expect(novo).toHaveCount(1);
   await expect(pagina.getByTestId('registro-que-chega')).toHaveCount(0);
   await expect(pagina.getByTestId('marca-do-novo')).toHaveCount(0);
+});
+
+// BUG-03: num aparelho lento, a pessoa volta antes de o banco responder.
+test('a leitura que chega depois da volta traz o registro com o movimento, e depois o nível', async ({
+  page: pagina,
+}) => {
+  test.setTimeout(90_000);
+  await comUmRegistro(pagina);
+  const soltarALeitura = await segurarALeituraDepoisDeGravar(pagina);
+  await guardarSemVoltar(pagina, pesado);
+  await pagina.clock.runFor(2000);
+  await pausarORelogio(pagina);
+  await botao(pagina, 'Voltar ao diário').click();
+  // O diário já está à vista, ainda como a pessoa o deixou.
+  await avancarAte(pagina, async () =>
+    expect(await pagina.getByTestId('folha').count()).toBe(0),
+  );
+  expect(await registrosNaLista(pagina).count()).toBe(1);
+  expect(escritos(await medir(pagina))).toEqual(['100%', '0%']);
+  await soltarALeitura();
+  await esperarODiario(pagina, 2);
+  const quadros = await gravar(pagina);
+  expect(escritos(quadros[0])).toEqual(['100%', '0%']);
+  expect(quadros[0].espaco.altura).toBe(0);
+  expect(
+    andaNaCurva(quadros, ({ espaco: { altura, cheia } }) => altura / cheia, {
+      duracao: 650,
+      curva: curvas.folha,
+    }),
+    'o espaço',
+  ).toBe(true);
+  const abriu = quadros.find(({ espaco }) => espaco.corte === 'visible').tempo;
+  const comeco = conferirNivel(quadros, [100, 0], [50, 50]);
+  expect(comeco).toBeGreaterThanOrEqual(abriu - 2 * quadro);
+});
+
+// BUG-03: com o título do dia junto, o registro começa embaixo do que já abriu. Com
+// `overflow: hidden`, o foco rolava o conteúdo até ele, e tudo voltava no fim.
+test('o Tab que chega ao registro novo enquanto o espaço abre não rola o conteúdo dele', async ({
+  page: pagina,
+}) => {
+  test.setTimeout(60_000);
+  await pagina.clock.install({ time: new Date(instante) });
+  await entrarPeloComecar(pagina);
+  await guardarSemVoltar(pagina, leve);
+  await pagina.clock.runFor(2000);
+  await pausarORelogio(pagina);
+  await botao(pagina, 'Voltar ao diário').click();
+  await esperarODiario(pagina, 1);
+  const espaco = pagina.getByTestId('registro-que-chega');
+  await avancarAte(pagina, async () =>
+    expect(await espaco.getAttribute('inert')).toBeNull(),
+  );
+  await pagina.getByRole('radio', { name: 'Lista' }).focus();
+  await pagina.keyboard.press('Tab');
+  await expect(espaco.getByRole('link')).toBeFocused();
+  const quadros = await gravarQuadros(
+    pagina,
+    () =>
+      espaco.evaluate((elemento) => ({
+        altura: elemento.offsetHeight,
+        cheia: elemento.firstElementChild.offsetHeight,
+        rolado: elemento.scrollTop,
+      })),
+    Math.ceil(650 / quadro) + 5,
+  );
+  // O foco chegou com o espaço ainda abrindo.
+  expect(quadros[0].altura).toBeLessThan(quadros[0].cheia / 2);
+  expect(quadros.at(-1).altura).toBe(quadros.at(-1).cheia);
+  expect(Math.max(...quadros.map(({ rolado }) => rolado))).toBe(0);
 });
 
 test('registro apagado em outra aba sai na hora de trás da folha aberta', async ({

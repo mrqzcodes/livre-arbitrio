@@ -244,6 +244,35 @@ describe.each(Object.entries(voltas))(
   },
 );
 
+it('a leitura que só chega depois da volta traz o registro com o movimento, uma vez só', async () => {
+  await abrir(leve);
+  await montar({ coberto: true });
+  avisarRegistroGuardado('pesado');
+  await montar();
+  conferirParado('80%', '20%');
+  await gravar(pesado, leve);
+  expect(vistas()).toEqual(['80%', '20%']);
+  const [espaco, ...outros] = todos('registro-que-chega');
+  expect(outros).toEqual([]);
+  expect(espaco!.textContent).toContain('Texto pesado');
+  expect(espaco!.style.opacity).toBe('0');
+  await assentar('40%', '60%');
+  expect(espaco!.style.opacity).toBe('1');
+  await sair();
+  await montar();
+  conferirParado('40%', '60%');
+});
+
+it('a leitura que só chega depois da volta, com "reduzir movimento": o estado final na hora', async () => {
+  mockReduzido = true;
+  await abrir(leve);
+  await montar({ coberto: true });
+  avisarRegistroGuardado('pesado');
+  await montar();
+  await gravar(pesado, leve);
+  conferirParado('40%', '60%');
+});
+
 describe('ao apagar', () => {
   it('as baterias assentam, sem espera nem marca', async () => {
     await abrir(leve);

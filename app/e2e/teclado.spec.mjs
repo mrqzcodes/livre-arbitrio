@@ -236,7 +236,7 @@ test.describe('computador', () => {
     const cartao = pagina.getByRole('link', {
       name: 'Escolha · 15h00. Decidi caminhar todo dia.',
     });
-    // Enquanto abre o espaço dele na lista, o registro ainda não recebe o foco.
+    // Enquanto a folha desce, o registro ainda está invisível e não recebe o foco.
     await expect(cartao).toBeVisible();
     await expect(
       pagina.locator('[data-testid="registro-que-chega"][inert]'),

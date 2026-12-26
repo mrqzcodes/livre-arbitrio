@@ -1,6 +1,7 @@
-// Serve app/dist como a Vercel: cleanUrls e os cabeçalhos do vercel.json,
-// inclusive a CSP. Só para o Playwright (QA-01); lê o vercel.json a cada
-// subida, então a CSP testada é sempre a publicada.
+// Serve app/dist como a Vercel: cleanUrls, o 404.html com status 404 para um
+// endereço que não existe e os cabeçalhos do vercel.json, inclusive a CSP. Só
+// para o Playwright (QA-01); lê o vercel.json a cada subida, então a CSP testada
+// é sempre a publicada.
 // shortcut: não imita rewrites nem Range; sobe só no localhost, quando o
 // Playwright precisar de /api, trocar por um servidor de verdade.
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -63,7 +64,7 @@ createServer((requisicao, resposta) => {
     resposta.end();
     return;
   }
-  const achado = arquivo ?? join(pastaDoSite, '+not-found.html');
+  const achado = arquivo ?? arquivoDaRota('/404.html');
   for (const regra of regrasDeCabecalho) {
     if (!regra.padrao.test(caminho)) continue;
     for (const { key, value } of regra.cabecalhos) {
@@ -73,7 +74,7 @@ createServer((requisicao, resposta) => {
   resposta.statusCode = arquivo ? 200 : 404;
   resposta.setHeader(
     'Content-Type',
-    tiposDeConteudo[extname(achado)] ?? 'application/octet-stream',
+    tiposDeConteudo[extname(achado ?? '')] ?? 'application/octet-stream',
   );
-  resposta.end(readFileSync(achado));
+  resposta.end(achado && readFileSync(achado));
 }).listen(porta, '127.0.0.1');

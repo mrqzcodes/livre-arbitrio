@@ -9,7 +9,7 @@
     "test": "jest --silent",
     "e2e": "playwright test",
     "prova-de-movimento": "EXPO_PUBLIC_PROVA_DE_MOVIMENTO=1 expo export -p web --output-dir prova/dist && node --input-type=module -e \"import { gerar } from '../scripts/gerar-sw.mjs'; gerar('prova/dist')\" && PASTA_DO_SITE=app/prova/dist playwright test",
-    "build": "expo export -p web && node ../scripts/gerar-sw.mjs && node ../scripts/verificar-dist.mjs"
+    "build": "expo export -p web && node ../scripts/gerar-sw.mjs && cp dist/+not-found.html dist/404.html && node ../scripts/verificar-dist.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",

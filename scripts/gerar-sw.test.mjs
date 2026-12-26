@@ -480,8 +480,13 @@ test('as imagens de react-navigation que o build gera ficam fora do cache; as fo
   for (const arquivo of arquivos) assert.ok(existsSync(arquivo));
 });
 
-test('/+not-found e .routes.json não entram na lista do sw.js', () => {
-  const sw = gerar(criarDist());
+test('/+not-found, /404 e .routes.json não entram na lista do sw.js', () => {
+  const dist = criarDist();
+  const antes = listaDoDist(dist);
+  // A Vercel responde /404 com status 404, e a instalação falharia.
+  writeFileSync(join(dist, '404.html'), '<html>404</html>');
+  assert.deepEqual(listaDoDist(dist), antes);
+  const sw = gerar(dist);
   assert.ok(!sw.includes('not-found'));
   assert.ok(!sw.includes('routes.json'));
 });

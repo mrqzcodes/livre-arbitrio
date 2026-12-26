@@ -595,13 +595,15 @@ Gerador de registros fictícios, só em desenvolvimento. Com 5.000 registros, me
 Pronto quando:
 - [ ] Os números medidos ficam registrados no PR.
 
-#### QA-04 · Teste de usabilidade da 1a (sugestão, a confirmar)
+#### QA-04 · Teste de usabilidade da 1a
 **Rótulos:** `etapa-1a` `qualidade` `fora-do-codigo` · **Quem:** Eli · **Depende de:** QA-01
 
 Com poucas pessoas e conteúdo fictício, antes de investir na 1b.
 
 Pronto quando:
 - [ ] Eli decide se faz o teste; se fizer, os achados viram issues. **Decidido em 25/12/2026 (Eli):** o teste será feito, com as duas versões, sem IA e com IA. Substitui "sugestão, a confirmar".
+
+Esclarecimento do tech lead (26/12/2026, #50): são duas rodadas. A versão sem IA é testada no fim da 1a; a versão com IA, depois da 1b. "Antes de investir na 1b" vale só para a rodada sem IA.
 
 ### Redesenho do frontend (18/12/2026)
 
@@ -803,6 +805,8 @@ Fora do escopo: qualquer mudança visível, texto novo e as telas do redesenho.
 
 Estado em 26/12/2026: VF-23, VF-24 e VF-25 abertas; as demais fechadas.
 
+Decisões do Eli (25/12/2026, #187): proteger `dev` e `main` no GitHub; publicar a `dev` na `main` depois da conferência dele.
+
 #### F0-09c · Versão nova entra ao abrir ou recarregar o app
 **Rótulos:** `etapa-1a` `dados` `infra` · **Quem:** Claude Code · **Depende de:** F0-09 · **Issue:** #312
 
@@ -842,7 +846,7 @@ Decisões do tech lead de 25/12/2026 (PR #320):
 Pronto quando:
 - [ ] Se a gravação falha, nada do que a pessoa escreveu se perde: nem ao reabrir a folha e escrever no meio da gravação, nem com duas gravações simultâneas que falham.
 - [ ] Rascunho ligado a um registro que foi apagado em outra aba não grava uma ligação sem destino.
-- [ ] "Registro guardado" com o registro apagado em outra aba: a tela aberta não precisa mudar nem voltar ao diário (Eli, 25/12/2026). Quem acessa depois, pelo diário, pelo "voltar" ou recarregando, não encontra o registro apagado.
+- [ ] "Registro guardado" com o registro apagado em outra aba: não precisa voltar ao diário (Eli, 25/12/2026), e a tela aberta não precisa mudar (tech lead, #314). Quem acessa depois, pelo diário, pelo "voltar" ou recarregando, não encontra o registro apagado (Eli, 25/12/2026).
 - [ ] Cada caso tem um teste que falha sem a correção.
 - [ ] Nenhum texto de interface novo.
 
@@ -857,8 +861,8 @@ Pronto quando:
 - [ ] Na lista do diário, segurar Tab não tira o foco da lista antes da hora (relato: sai depois de 19 paradas).
 - [ ] Um registro que chega na lista não recebe o foco enquanto está invisível.
 - [ ] No registro ao lado da lista, tipo e data não são anunciados duas vezes (título com foco dentro da área `aria-live`).
-- [ ] Depois de "Começar", nas boas-vindas, o foco vai ao título de Meu diário, e não fica no `body` (PR #323).
-- [ ] Alt com clique no registro já aberto também fica com o navegador, com testes para Shift e Cmd (`app/src/telas/diario/registro-na-linha.tsx`, veredito do #324).
+- [ ] Depois de "Começar", nas boas-vindas, o foco vai ao título de Meu diário, e não fica no `body` (PR #323; incluído pelo tech lead).
+- [ ] Alt com clique no registro já aberto também fica com o navegador, com testes para Shift e Cmd (`app/src/telas/diario/registro-na-linha.tsx`, veredito do #324; incluído pelo tech lead).
 - [ ] Cada caso tem um teste; axe sem violação nova.
 
 #### VF-24 · Pequenos defeitos de tela: "100%" quebrado, "Começar" que desce e tablet girado

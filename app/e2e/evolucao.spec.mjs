@@ -250,6 +250,41 @@ test('ligar e desligar "reduzir movimento" com a tela aberta: a barra fica com o
   conferirSempre(quadros);
 });
 
+// VF-24: a tela não pode ser remontada quando o menu troca de lugar.
+test('girar um tablet que cruza 960 px: o período fica, e nada se move de novo', async ({
+  page: pagina,
+}) => {
+  await pagina.setViewportSize({ width: 768, height: 1024 });
+  await abrirQuadroAQuadro(pagina);
+  await trocarPara(pagina, 'Mês');
+  await expect(pagina.getByTestId('barra-do-periodo')).toHaveCount(2);
+  await pagina.clock.runFor(1300);
+  const antes = await medir(pagina);
+  for (const janela of [
+    { width: 1024, height: 768 },
+    { width: 768, height: 1024 },
+  ]) {
+    await pagina.setViewportSize(janela);
+    const quadros = await gravarQuadros(pagina, () => medir(pagina), 20);
+    await expect(pagina.getByRole('navigation', { name: 'Menu' })).toHaveCount(
+      janela.width < 960 ? 0 : 1,
+    );
+    conferirSempre(quadros);
+    for (const { destaque, contagens, opacidades, barras } of quadros) {
+      expect({ destaque, contagens, opacidades }).toEqual({
+        destaque: antes.destaque,
+        contagens: antes.contagens,
+        opacidades: antes.opacidades,
+      });
+      for (const { divisa, contados, lidos } of barras) {
+        expect(divisa).toBeCloseTo(lidos[0], 0);
+        expect(contados).toEqual(lidos);
+      }
+    }
+    await expect(pagina.getByRole('radio', { name: 'Mês' })).toBeChecked();
+  }
+});
+
 test.describe('com "reduzir movimento"', () => {
   test.use({ reducedMotion: 'reduce' });
 

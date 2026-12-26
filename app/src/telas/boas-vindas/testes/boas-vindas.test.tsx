@@ -148,6 +148,19 @@ describe('Aviso depois de apagar', () => {
     expect(haAvisoDeApagado()).toBe(false);
   });
 
+  // Senão "Começar" desce quando o texto chega à região (VF-24).
+  it('o aviso já ocupa o lugar no primeiro desenho, fora do leitor de tela, e não se repete', async () => {
+    await abrir(repositorioFalso(true));
+    await screen.findByText('Área pedida');
+    await act(async () => definirAvisoDeDiarioApagado());
+    const avisosNaTela = () =>
+      screen.queryAllByText(textos.apagado, { includeHiddenElements: true });
+    expect(avisosNaTela()).toHaveLength(1);
+    expect(screen.queryByText(textos.apagado)).toBeNull();
+    await screen.findByText(textos.apagado);
+    expect(avisosNaTela()).toHaveLength(1);
+  });
+
   it('sem o aviso, não existe região de status', async () => {
     await abrir(repositorioFalso(undefined));
     await screen.findByText(textos.titulo);

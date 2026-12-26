@@ -136,10 +136,11 @@ function Filete({ peso }: { peso: PercentuaisExibidos | null }) {
   );
 }
 
-// Nos 100%, a cor do filete não pode ser a única pista de qual lado é.
+// Nos 100%, a cor do filete não pode ser a única pista de qual lado é. O espaço
+// inseparável mantém "100%" e o lado na mesma linha em tela estreita (VF-24).
 function umLadoSo(peso: PercentuaisExibidos | null): string {
-  if (peso?.leve === 100) return '100% Leve';
-  return peso?.pesado === 100 ? '100% Pesado' : '';
+  if (peso?.leve === 100) return '100%\u00a0Leve';
+  return peso?.pesado === 100 ? '100%\u00a0Pesado' : '';
 }
 
 // O endereço já é o deste registro: navegar de novo só regravaria o histórico (BUG-02).

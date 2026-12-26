@@ -244,3 +244,23 @@ describe('menu lateral na web', () => {
     },
   );
 });
+
+// Girar um tablet que cruza 960 px (VF-24).
+describe('a janela muda de largura', () => {
+  it.each([
+    [768, 1024],
+    [1024, 768],
+  ])(
+    'de %i para %i px a navegação troca e a tela continua a mesma, sem remontar',
+    async (antes, depois) => {
+      await montar(antes);
+      const tela = document.querySelector('h1');
+      await montar(depois);
+      expect(barra() === null).toBe(depois >= 960);
+      expect(document.querySelector('[aria-label="Menu"]') === null).toBe(
+        depois < 960,
+      );
+      expect(document.querySelector('h1')).toBe(tela);
+    },
+  );
+});

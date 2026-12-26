@@ -14,7 +14,7 @@ import { espaco, navegacao, type Cores } from './tokens';
 
 const useEstilos = criarEstilosDoTema((paleta: Cores) =>
   StyleSheet.create({
-    colunas: { flex: 1, flexDirection: 'row' },
+    colunas: { flexDirection: 'row' },
     lateral: {
       width: navegacao.larguraDoMenuLateral,
       minWidth: 0,
@@ -58,52 +58,40 @@ type Props = {
 const telaQueEncolhe = (noCliente: boolean) =>
   (noCliente ? Animated.View : View) as typeof Animated.View;
 
-// A folha do registro ocupa a área de conteúdo, e o menu continua ao lado e
-// responde (D-04, "Computador").
-function MenuLateral({ folha, caminhoMarcado, children }: Props) {
+// O menu do computador, ao lado do conteúdo.
+function MenuLateral({ caminhoMarcado }: Pick<Props, 'caminhoMarcado'>) {
   const estilos = useEstilos();
-  const atras = useAtrasDaFolha(folha, false);
-  const Tela = telaQueEncolhe(useNoCliente());
   return (
-    <View style={[areaSegura, estilos.colunas]}>
-      <View style={estilos.lateral}>
-        <ScrollView contentContainerStyle={estilos.conteudoDaLateral}>
-          <View role="banner" style={estilos.logoDoMenu}>
-            <Logo altura={navegacao.alturaDaLogoNoMenu} />
-          </View>
-          <View aria-hidden style={estilos.divisoriaDoMenu} />
-          <ListaDeAreas caminhoMarcado={caminhoMarcado} />
-        </ScrollView>
-      </View>
-      <View style={[estilos.principal, atras.fundo]}>
-        <Tela
-          // Fixo: na web o papel escolhe a tag, e trocá-la refaria a área inteira.
-          role="main"
-          aria-hidden={folha.aberta || undefined}
-          // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
-          {...({ inert: folha.aberta } as object)}
-          style={[estilos.conteudo, atras.tela]}
-        >
-          {children}
-        </Tela>
-        <Folha folha={folha} naJanela={false} />
-      </View>
+    <View style={estilos.lateral}>
+      <ScrollView contentContainerStyle={estilos.conteudoDaLateral}>
+        <View role="banner" style={estilos.logoDoMenu}>
+          <Logo altura={navegacao.alturaDaLogoNoMenu} />
+        </View>
+        <View aria-hidden style={estilos.divisoriaDoMenu} />
+        <ListaDeAreas caminhoMarcado={caminhoMarcado} />
+      </ScrollView>
     </View>
   );
 }
 
+// Computador: menu lateral de cerca de um quinto da largura. A folha do registro
+// ocupa a área de conteúdo, e o menu continua ao lado e responde (D-04,
+// "Computador").
 // Celular (redesenho, N1): sem cabeçalho nem logo; a barra inferior fica embaixo
 // do conteúdo. A folha do registro sobe por cima de tudo enquanto a tela encolhe
 // e a barra desce (F1). O registro aberto e as confirmações de apagar não têm
 // barra: cada uma tem a própria saída.
-function Celular({
+// A tela fica no mesmo lugar da árvore nas duas larguras: girar um tablet troca o
+// que está em volta dela, sem remontá-la (VF-24). Quem rola é a tela (TrocaDeArea).
+export function EstruturaDeNavegacao({
   folha,
   caminhoMarcado,
   barraPorBaixo = false,
   children,
 }: Props) {
   const estilos = useEstilos();
-  const atras = useAtrasDaFolha(folha, true);
+  const celular = useLayoutDeCelular();
+  const atras = useAtrasDaFolha(folha, celular);
   const caminho = useCaminhoDaArea();
   const coberta = cobreABarra(caminho);
   const foraDeAlcance = folha.aberta || coberta;
@@ -112,39 +100,38 @@ function Celular({
   const noCliente = useNoCliente();
   const Tela = telaQueEncolhe(noCliente);
   return (
-    <View style={[estilos.raiz, atras.fundo]}>
-      <View style={areaSegura}>
-        <Tela
-          role="main"
-          aria-hidden={folha.aberta || undefined}
-          {...({ inert: folha.aberta } as object)}
-          style={[
-            estilos.conteudo,
-            barraPorBaixo && estilos.porCimaDaBarra,
-            atras.tela,
-          ]}
-        >
-          {children}
-        </Tela>
-        {noCliente && (!coberta || barraPorBaixo) ? (
-          <Animated.View
-            testID="barra-inferior"
-            aria-hidden={foraDeAlcance || undefined}
-            {...({ inert: foraDeAlcance } as object)}
-            style={atras.barra}
+    <View style={[estilos.raiz, celular && atras.fundo]}>
+      <View style={[areaSegura, !celular && estilos.colunas]}>
+        {celular ? null : <MenuLateral caminhoMarcado={caminhoMarcado} />}
+        <View style={[estilos.principal, !celular && atras.fundo]}>
+          <Tela
+            // Fixo: na web o papel escolhe a tag, e trocá-la refaria a área inteira.
+            role="main"
+            aria-hidden={folha.aberta || undefined}
+            // O cast: `inert` chega ao DOM, mas não está nos tipos do React Native.
+            {...({ inert: folha.aberta } as object)}
+            style={[
+              estilos.conteudo,
+              celular && barraPorBaixo && estilos.porCimaDaBarra,
+              atras.tela,
+            ]}
           >
-            <BarraInferior caminhoMarcado={caminhoMarcado} />
-          </Animated.View>
-        ) : null}
+            {children}
+          </Tela>
+          {celular && noCliente && (!coberta || barraPorBaixo) ? (
+            <Animated.View
+              testID="barra-inferior"
+              aria-hidden={foraDeAlcance || undefined}
+              {...({ inert: foraDeAlcance } as object)}
+              style={atras.barra}
+            >
+              <BarraInferior caminhoMarcado={caminhoMarcado} />
+            </Animated.View>
+          ) : null}
+          {celular ? null : <Folha folha={folha} naJanela={false} />}
+        </View>
       </View>
-      <Folha folha={folha} naJanela />
+      {celular ? <Folha folha={folha} naJanela /> : null}
     </View>
   );
-}
-
-// Computador: menu lateral de cerca de um quinto da largura. Celular: barra
-// inferior. Quem rola é a tela (TrocaDeArea).
-export function EstruturaDeNavegacao(props: Props) {
-  const celular = useLayoutDeCelular();
-  return celular ? <Celular {...props} /> : <MenuLateral {...props} />;
 }

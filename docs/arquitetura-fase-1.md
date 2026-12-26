@@ -120,7 +120,7 @@ livre-arbitrio/
 │  ├─ src/telas/<área>/          # telas, fluxos e componentes de cada área
 │  ├─ src/ui/                    # design system (tokens, componentes, navegação)
 │  ├─ src/testes/                # testes que atravessam áreas (rotas, navegação, regra de cor)
-│  └─ e2e/                       # Playwright (*.spec.mjs) no job e2e do CI; os *.e2e.mjs são rodados à mão
+│  └─ e2e/                       # Playwright (*.spec.mjs) nos jobs e2e-partes do CI; os *.e2e.mjs ficam fora das verificações obrigatórias
 ├─ api/                          # FastAPI (Python) para Vercel Functions
 │  ├─ index.py                   # função da Vercel
 │  ├─ _app/rotas/                # hoje só /v1/saude; previstas: /v1/peso, /v1/retorno, /v1/analise-dia, /v1/resumo, /v1/padroes, /v1/lembretes
@@ -169,7 +169,7 @@ Em pastas `testes/` ao lado do código que testam: `pacotes/dominio/src/testes/`
 
 - `scripts/*.test.mjs`: ao lado do script, rodados por `npm run test:scripts` (parte do `npm run check`).
 - `api/_testes/`: pytest, no job `api` do CI; não entram no `npm run check`. O prefixo `_` segue o de `_app/`.
-- `app/e2e/*.spec.mjs`: Playwright contra o build de produção, por `npm run e2e` e pelo job `e2e` do CI; não entram no `npm run check`. `app/e2e/bateria.e2e.mjs` e `diario-5000.e2e.mjs` são verificações à mão: nenhum script do `package.json` nem o CI as chama.
+- `app/e2e/*.spec.mjs`: Playwright contra o build de produção, por `npm run e2e` e, no CI, pelo job `e2e-partes`, em duas partes; o job `e2e` confere o resultado delas; não entram no `npm run check`. `app/e2e/bateria.e2e.mjs` é verificação à mão: nenhum script do `package.json` nem o CI a chama. `app/e2e/diario-5000.e2e.mjs` é medição fora das verificações obrigatórias: roda pelo workflow `medicao-5000.yml`, acionado à mão ou por PR para a `dev` que mude o próprio roteiro, `scripts/gerar-registros-ficticios.mjs`, `scripts/registros-ficticios.ts` ou o workflow.
 
 ## Etapas
 

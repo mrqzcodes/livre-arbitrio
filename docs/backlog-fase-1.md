@@ -82,7 +82,7 @@ Este backlog cobre a fase 1, sem login: etapa 0 (Fundação), etapa 1a (app sem 
 4. **Telas da 1a**, na ordem do fluxo principal: registrar (RG), Meu diário (MD), pilares e vitrine (PV), escolhas e retornos (ER), privacidade e dados (PD), primeiro uso e estados vazios (PU). Cada tela começa quando o desenho dela estiver aprovado.
 5. **Qualidade (QA)** no fim da 1a.
    - **Redesenho do frontend (RD-00 a RD-10), aprovado em 18/12/2026:** substitui, onde diverge, o que as telas acima descrevem. Ordem e dependências na seção "Redesenho do frontend"; tabelas em `desenhos/redesenho/LEIAME.md`.
-6. **Etapa 1b** depois do teste da IA (IA-01 a IA-05). A abertura ao público depende da revisão jurídica (J-01).
+6. **Etapa 1b** depois do teste da IA (IA-01 a IA-05). A abertura ao público depende da revisão jurídica (J-01). Terminar a 1a antes da 1b; as perguntas da 1b esperam (Eli, 25/12/2026).
 
 ## Etapa 0 · Fundação
 
@@ -547,6 +547,28 @@ Mostra "Apoio emocional · CVV · 188 · cvv.org.br" quando o detector encontra 
 Pronto quando:
 - [ ] O aviso não muda o peso do registro.
 
+#### PU-04 · Página de rota não encontrada
+**Quem:** Claude Code · **Depende de:** D-12, F0-06 · **Issue:** #95
+
+Página `+not-found` do Expo Router no lugar da página padrão do Expo, em inglês. Desenho e textos aprovados pelo Eli em 25/12/2026 (D-12, #94):
+
+- Logo no alto do bloco (96 px de largura), título, frase e botão, em uma coluna centralizada na tela, nos dois sentidos. Fundo do app, sem painel.
+- Título (`h1`, serifada, 30 px no celular e 36 px no computador): "Página não encontrada".
+- Frase: "Este endereço não existe no Livre Arbítrio."
+- Botão principal: "Ir para Meu diário". Quem ainda não passou pelas boas-vindas passa por elas primeiro.
+- Sem menu, sem barra inferior, sem baterias e sem mostrar o endereço digitado.
+- Temas claro e escuro, com as cores, as fontes, o logo e o componente de botão que o app já tem.
+
+Decisões do tech lead de 25/12/2026 (PR #323):
+
+- O script `build` de `app/package.json` gera `404.html` como cópia de `+not-found.html`, para o build local, o CI e a Vercel darem o mesmo resultado. `404.html` fica fora da lista do service worker em `scripts/gerar-sw.mjs`, com teste. O servidor dos e2e responde como a Vercel: `404.html` com status 404. O `vercel.json` não muda.
+- Espaço inseparável entre "Livre" e "Arbítrio". O texto aprovado é o mesmo. Fica para o Eli conferir.
+- `/_sitemap` não faz parte do app: desligar pela opção do Expo Router, se existir na versão instalada, para cair na página nova.
+
+Pronto quando:
+- [ ] Um endereço que não existe mostra a página aprovada, em português.
+- [ ] Há teste de componente para um endereço que não existe.
+
 ### Qualidade
 
 #### QA-01 · Testes de ponta a ponta
@@ -573,13 +595,15 @@ Gerador de registros fictícios, só em desenvolvimento. Com 5.000 registros, me
 Pronto quando:
 - [ ] Os números medidos ficam registrados no PR.
 
-#### QA-04 · Teste de usabilidade da 1a (sugestão, a confirmar)
+#### QA-04 · Teste de usabilidade da 1a
 **Rótulos:** `etapa-1a` `qualidade` `fora-do-codigo` · **Quem:** Eli · **Depende de:** QA-01
 
 Com poucas pessoas e conteúdo fictício, antes de investir na 1b.
 
 Pronto quando:
-- [ ] Eli decide se faz o teste; se fizer, os achados viram issues.
+- [ ] Eli decide se faz o teste; se fizer, os achados viram issues. **Decidido em 25/12/2026 (Eli):** o teste será feito, com as duas versões, sem IA e com IA. Substitui "sugestão, a confirmar".
+
+Esclarecimento do tech lead (26/12/2026, #50): são duas rodadas. A versão sem IA é testada no fim da 1a; a versão com IA, depois da 1b. "Antes de investir na 1b" vale só para a rodada sem IA.
 
 ### Redesenho do frontend (18/12/2026)
 
@@ -777,6 +801,138 @@ Pronto quando:
 
 Fora do escopo: qualquer mudança visível, texto novo e as telas do redesenho.
 
+### Tarefas e correções de 25 e 26/12/2026
+
+Estado em 26/12/2026: VF-23, VF-24 e VF-25 abertas; as demais fechadas.
+
+Decisões do Eli (25/12/2026, #187): proteger `dev` e `main` no GitHub; publicar a `dev` na `main` depois da conferência dele.
+
+#### F0-09c · Versão nova entra ao abrir ou recarregar o app
+**Rótulos:** `etapa-1a` `dados` `infra` · **Quem:** Claude Code · **Depende de:** F0-09 · **Issue:** #312
+
+Decisão do Eli (25/12/2026): a versão nova entra sozinha ao abrir ou recarregar, sem interromper um registro em andamento. Sem aviso nem texto novo. Substitui "o worker novo espera (sem skipWaiting)" da F0-09.
+
+Pronto quando:
+- [ ] Com uma versão nova já baixada, abrir ou recarregar o app mostra a versão nova, sem fechar as abas.
+- [ ] Uma versão que termina de baixar com o app em uso não recarrega a tela: entra na próxima abertura ou recarga.
+- [ ] Outra aba aberta, com um registro em andamento, não recarrega, não perde o rascunho e continua abrindo as telas que ainda não tinha carregado.
+- [ ] Não há recarga em laço, inclusive quando a ativação falha ou demora.
+- [ ] O app continua abrindo sem internet, e a atualização nunca toca no IndexedDB.
+- [ ] Testes do script e do registro, e um e2e com duas versões do build.
+- [ ] Comentários de `scripts/gerar-sw.mjs` e de `registrar-service-worker.ts` e a seção "Service worker (PWA)" de `arquitetura-fase-1.md` atualizados.
+
+#### DEP-01 · Dependências com falhas de segurança conhecidas
+**Rótulos:** `etapa-1a` `infra` `qualidade` · **Quem:** Claude Code · **Issue:** #313
+
+Decisão do Eli (25/12/2026): abrir a tarefa. Em 25/12/2026, `npm audit` aponta 31 falhas: 1 crítica (`cross-spawn`, no Windows), 7 altas e 23 moderadas. Algumas não têm correção publicada (`css-what`, `css-select`, `domutils`, por `react-native-svg`).
+
+Pronto quando:
+- [ ] Cada falha alta ou crítica está classificada: entra no app publicado, ou só em build e testes.
+- [ ] As que têm correção compatível estão corrigidas, sem `npm audit fix --force` e sem rebaixar o Jest ou o Expo.
+- [ ] As que ficam estão listadas no PR, com o motivo e o que falta para corrigir.
+- [ ] Nenhuma dependência direta nova; `npm run check`, build e e2e verdes.
+
+#### RG-07 · Rascunho perdido em falha de gravação e registro apagado em outra aba
+**Rótulos:** `bug` `etapa-1a` `front` · **Quem:** Claude Code · **Issue:** #314
+
+Defeitos anotados nos vereditos do #303 e do #308. Decisão do Eli (25/12/2026): corrigir.
+
+Decisões do tech lead de 25/12/2026 (PR #320):
+
+- Retorno de uma escolha apagada em outra aba continua recusado: `ideacao-producao.md` diz que apagar a escolha apaga o retorno, e um retorno não existe sem a escolha. Guardar sem a ligação vale só para a continuação.
+- Cada escolha aceita um retorno só. Com dois textos escritos para o retorno da mesma escolha, se um é guardado, o outro não tem onde ficar. Aceito como limite; fica para o Eli conferir.
+- Origem apagada entre a conferência e a gravação: aceito. O resultado é o mesmo de apagar a origem logo depois de guardar.
+
+Pronto quando:
+- [ ] Se a gravação falha, nada do que a pessoa escreveu se perde: nem ao reabrir a folha e escrever no meio da gravação, nem com duas gravações simultâneas que falham.
+- [ ] Rascunho ligado a um registro que foi apagado em outra aba não grava uma ligação sem destino.
+- [ ] "Registro guardado" com o registro apagado em outra aba: não precisa voltar ao diário (Eli, 25/12/2026), e a tela aberta não precisa mudar (tech lead, #314). Quem acessa depois, pelo diário, pelo "voltar" ou recarregando, não encontra o registro apagado (Eli, 25/12/2026).
+- [ ] Cada caso tem um teste que falha sem a correção.
+- [ ] Nenhum texto de interface novo.
+
+#### VF-23 · Foco do teclado que se perde em algumas telas
+**Rótulos:** `bug` `accessibility` `etapa-1a` `front` · **Quem:** Claude Code · **Issue:** #315
+
+Defeitos anotados nos vereditos do #303, #306, #308 e #310. Decisão do Eli (25/12/2026): corrigir.
+
+Pronto quando:
+- [ ] Fechar com Esc o Novo registro aberto a partir do retorno devolve o foco a um lugar útil, e não ao corpo da página (WCAG 2.4.3).
+- [ ] Se o controle focado some porque outra aba mudou o registro (por exemplo, retorno respondido), o foco não cai no `body`.
+- [ ] Na lista do diário, segurar Tab não tira o foco da lista antes da hora (relato: sai depois de 19 paradas).
+- [ ] Um registro que chega na lista não recebe o foco enquanto está invisível.
+- [ ] No registro ao lado da lista, tipo e data não são anunciados duas vezes (título com foco dentro da área `aria-live`).
+- [ ] Depois de "Começar", nas boas-vindas, o foco vai ao título de Meu diário, e não fica no `body` (PR #323; incluído pelo tech lead).
+- [ ] Alt com clique no registro já aberto também fica com o navegador, com testes para Shift e Cmd (`app/src/telas/diario/registro-na-linha.tsx`, veredito do #324; incluído pelo tech lead).
+- [ ] Cada caso tem um teste; axe sem violação nova.
+
+#### VF-24 · Pequenos defeitos de tela: "100%" quebrado, "Começar" que desce e tablet girado
+**Rótulos:** `bug` `etapa-1a` `front` · **Quem:** Claude Code · **Issue:** #316
+
+Defeitos anotados nos vereditos do #300 e do #305 e na #187. Decisão do Eli (25/12/2026): corrigir.
+
+Pronto quando:
+- [ ] Em 320 px, "100%" e "Leve" ou "Pesado" ficam na mesma linha.
+- [ ] Nas boas-vindas depois de apagar o diário, "Começar" não se desloca quando o aviso aparece (hoje desce 48 px, cerca de 200 ms depois).
+- [ ] Girar um tablet que cruza 960 px mantém o período escolhido na Evolução e não repete o movimento de entrada.
+- [ ] `scripts/capturas.mjs` fotografa um dia do Calendário com registros e a Evolução em Mês.
+- [ ] Seção "Conferência visual" no PR; nenhum texto novo.
+
+#### BUG-02 · Endereço de um registro no passo de outro no histórico
+**Rótulos:** `bug` `etapa-1a` `front` · **Quem:** Claude Code · **Issue:** #317
+
+Veredito do #310: no computador, tocar no registro já aberto e voltar milésimos de segundo depois deixou o endereço de um registro no passo de outro (visto uma vez no CI e uma localmente). Causa provável, não provada: o `expo-router` regrava o endereço em fila. Não há perda de dados. Decisão do Eli (25/12/2026): corrigir.
+
+Decisão do tech lead de 25/12/2026 (PR #324): tocar no registro cujo endereço já está aberto não navega.
+
+Limite aceito (tech lead, 25/12/2026): com outro registro, ou com dois tocados em seguida, um "voltar" no intervalo de milésimos em que a página está presa ainda pode deixar o endereço no passo errado. Vale também para o primeiro registro que aparece ao lado em `/meu-diario` sem escolha, porque o toque nele navega. Outros toques que navegam, como menu e cartão ligado, usam a mesma fila e não foram testados. A causa está na fila de navegação do `expo-router`; fica para rever numa atualização dele.
+
+Pronto quando:
+- [ ] A causa está reproduzida ou o PR/relatório explica o que foi tentado.
+- [ ] Tocar no registro já aberto não regrava o histórico, e o "voltar" leva ao passo certo.
+- [ ] O e2e volta a cobrir essa sequência.
+
+#### QA-05 · Teste de ponta a ponta que às vezes trava
+**Rótulos:** `etapa-1a` `front` `qualidade` · **Quem:** Claude Code · **Issue:** #318
+
+O e2e às vezes trava porque o navegador para de desenhar por alguns segundos: no clique em "Lazer" e em `continuar-do-retorno.spec.mjs:255`. Decisão do Eli (25/12/2026): corrigir.
+
+Decisão do tech lead de 26/12/2026: o PR #325 fecha a issue.
+
+- `continuar-do-retorno.spec.mjs:255`: causa encontrada, no teste, e corrigida.
+- Clique em "Lazer": causa não encontrada. Só aconteceu na máquina local, 4 vezes em 3.697 execuções; no CI, nenhuma em 9.496. Não segura nada. Se aparecer no CI, reabrir com o trace interno do Chromium gravado no momento da parada.
+
+Pronto quando:
+- [ ] A causa está identificada, com evidência: app, teste ou máquina.
+- [ ] Se for do app, corrigida no app; se for do teste ou da máquina, corrigida sem esconder falha real (nada de só aumentar o tempo ou repetir o teste).
+- [ ] Os dois testes passam em repetição (por exemplo, 30 vezes) no CI ou em ambiente equivalente.
+
+#### VF-25 · Aviso de "apagado" em pop-up que some sozinho
+**Rótulos:** `etapa-1a` `front` · **Quem:** Claude Code · **Issue:** #321
+
+Hoje o aviso "Registro apagado." fica no topo da tela, e quem apagou um registro longe do topo não o vê. Decisão do Eli (25/12/2026): o aviso pode ser um pop-up, que aparece por alguns segundos e some.
+
+Os detalhes que o Eli não definiu (tempo exato, lugar e aparência) são propostos no PR, com os tokens que já existem, e ficam para ele conferir na tela.
+
+Pronto quando:
+- [ ] Depois de apagar, o aviso aparece à vista em qualquer posição da lista, no diário e em Escolhas e retornos, e some sozinho depois de alguns segundos. Ele substitui o aviso do topo.
+- [ ] Os textos são os de hoje; nenhum texto novo.
+- [ ] O aviso não cobre a barra inferior nem "Novo registro", não desloca a tela e não tira o foco de onde está.
+- [ ] O leitor de tela anuncia o aviso uma vez.
+- [ ] O tempo não corre enquanto o ponteiro ou o foco está no aviso.
+- [ ] Com "reduzir movimento", aparece e some sem deslocamento.
+- [ ] Temas claro e escuro, 320, 390 e 1280 px, com a seção "Conferência visual" no PR; axe sem violação nova.
+
+#### QA-06 · Job de e2e perto do limite de 15 minutos no CI
+**Rótulos:** `etapa-1a` `infra` `qualidade` · **Quem:** Claude Code · **Issue:** #326
+
+O job `e2e` levou 13m19s na run do PR #325, com limite de 15 min. Na run 51633044634, `playwright install` demorou 11 min e o job foi cancelado por tempo. `ci`, `api` e `e2e` são obrigatórios para o merge na `dev` e na `main`.
+
+Pronto quando:
+- [ ] O job tem folga clara em relação ao limite, com a medida antes e depois.
+- [ ] Uma instalação lenta do navegador não derruba o job, por exemplo com o navegador em cache.
+- [ ] Os nomes `ci`, `api` e `e2e` continuam sendo os das verificações obrigatórias, e uma falha em qualquer parte do e2e reprova `e2e`.
+- [ ] Nenhum teste sai, e nada de repetição automática para esconder falha.
+
 ## Desenho e textos (no projeto do claude.ai)
 
 Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
@@ -794,6 +950,7 @@ Rótulos: `design` ou `conteudo`, mais `fora-do-codigo` e o rótulo da etapa.
 | D-09 | Aviso de apoio (CVV): quando e onde aparece | Claude desenha; Eli aprova | PU-03 |
 | D-10 | Leituras: área, gerar resumo com intervalo, apagar leituras e limite atingido | Claude desenha; Eli aprova | B-08 |
 | D-11 | Notificações: pedido de permissão e recusa | Claude desenha; Eli aprova | B-09 |
+| D-12 | Página de rota não encontrada: desenho e texto (aprovados pelo Eli em 25/12/2026) | Claude desenha; Eli aprova | PU-04 |
 | C-01 | Textos de ajuda das 21 partes (faltam 20), seguindo as regras de conflito da Ideação | Claude escreve; Eli aprova | R-01, RG-01 |
 | C-02 | Lista de termos do aviso de apoio; vale a revisão de um profissional de saúde mental. Rascunho v2 em `docs/termos-aviso-de-apoio.md`; método e arquivo aprovados em 30/11 | Claude rascunha; Eli aprova | Versão `1.0.0` da lista da R-10 |
 | C-03 | Texto das boas-vindas | Claude escreve; Eli aprova | PU-01 |

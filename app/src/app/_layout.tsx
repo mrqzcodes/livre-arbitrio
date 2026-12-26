@@ -1,6 +1,7 @@
 import { Slot } from 'expo-router';
 import { useDiarioApagadoEmOutraAba } from '../telas/boas-vindas/diario-apagado-em-outra-aba';
 import { PortaoDasBoasVindas } from '../telas/boas-vindas/portao';
+import { useFocoDeQuemSome } from '../ui/foco-ao-voltar';
 import { useIniciarPwa } from '../ui/iniciar-pwa';
 import { ouvirPedidoDeInstalacao } from '../ui/pedido-de-instalacao';
 import { ProvedorDeTema } from '../ui/tema';
@@ -14,6 +15,7 @@ ouvirPedidoDeInstalacao();
 export default function LayoutRaiz() {
   useIniciarPwa();
   useDiarioApagadoEmOutraAba();
+  useFocoDeQuemSome();
   return (
     <ProvedorDeTema>
       <PortaoDasBoasVindas>

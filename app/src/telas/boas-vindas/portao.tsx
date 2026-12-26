@@ -8,6 +8,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { repositorioDoApp } from '../../dados/repositorio-do-app';
 import type { RepositorioDoDiario } from '../../dados/repositorio';
+import { focarTituloSeFocoPerdido } from '../../ui/foco-ao-voltar';
 import { useNoCliente } from '../../ui/layout';
 import { definirFase, lerFase, useFase } from './estado';
 import { TelaBoasVindas } from './tela-boas-vindas';
@@ -56,6 +57,8 @@ export function PortaoDasBoasVindas({
     if (!navegadorPronto) return;
     if (caminho === rotaDoDiario) {
       definirFase('passar');
+      // "Começar" levou o foco com ele.
+      focarTituloSeFocoPerdido();
     } else if (!navegou.current) {
       navegou.current = true;
       roteador.replace(rotaDoDiario);

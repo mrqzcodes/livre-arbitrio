@@ -309,9 +309,11 @@ test.describe('só pelo teclado, com "reduzir movimento"', () => {
         (elemento) => getComputedStyle(elemento).transform,
       ),
     ).toBe('none');
-    // Esc fecha a folha; reaberta, a continuação segue lá.
+    // Esc fecha a folha; reaberta, a continuação segue lá. "Responder antes do prazo",
+    // que a abriu, já não existe: o foco vai ao título da escolha.
     await pagina.keyboard.press('Escape');
     await expect(folha(pagina)).toHaveCount(0);
+    await expect(titulo(pagina, 'Escolha')).toBeFocused();
     await pagina.goForward();
     await conferirASelecaoCopiada(pagina);
   });

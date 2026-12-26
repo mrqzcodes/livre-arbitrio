@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 // O h1 ou o main da tela de agora. A que sai na troca de área e a que fica atrás
 // da folha do registro continuam no documento, inertes: não contam.
 function daTela(seletor: string) {
@@ -27,6 +29,18 @@ const quadrosMaximosDeEspera = 60;
 const focoNaBarraInferior = (ativo: Element) =>
   ativo.closest('[role="navigation"][aria-label="Áreas"]') !== null;
 
+// O foco caiu no body, ou ficou numa tela que está saindo ou atrás da folha.
+const focoPerdido = (ativo: Element | null) =>
+  !ativo || ativo === document.body || ativo.closest('[inert]') !== null;
+
+// O título de quem nomeia a região do controle, para quando ele sumir da tela.
+function tituloDaRegiao(controle: Element) {
+  const titulo = controle
+    .closest('[role="region"][aria-labelledby]')
+    ?.getAttribute('aria-labelledby');
+  return titulo ? `#${titulo}` : undefined;
+}
+
 // Ao mudar de tela, se o foco se perdeu (caiu no body ou ficou na tela que está
 // saindo) ou ficou na barra inferior, ele vai ao título da tela de destino. A
 // tela pode carregar depois: espera até ~1 s pelo h1 e, se outro elemento (como
@@ -37,13 +51,7 @@ export function focarTituloSeFocoPerdido(titulo = 'h1'): () => void {
   let quadro = 0;
   const passo = () => {
     const ativo = document.activeElement;
-    if (
-      ativo &&
-      ativo !== document.body &&
-      !ativo.closest('[inert]') &&
-      !focoNaBarraInferior(ativo)
-    )
-      return;
+    if (!focoPerdido(ativo) && !focoNaBarraInferior(ativo!)) return;
     tentativa += 1;
     if (daTela(titulo) || tentativa >= quadrosMaximosDeEspera) {
       focarTituloDaTela(titulo);
@@ -81,4 +89,47 @@ export function devolverFocoAQuemAbriu(): () => void {
     if (document.activeElement === quem) return () => undefined;
   }
   return focarTituloSeFocoPerdido();
+}
+
+// O controle que tem o foco pode sumir de uma tela que continua aberta (o retorno
+// respondido em outra aba): o navegador deixa o foco no body. Ele vai ao título da
+// região em que o controle estava ou, sem ela, ao da tela (VF-23). Se a tela inteira
+// trocou, quem cuida do foco é quem a trocou.
+export function useFocoDeQuemSome() {
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return;
+    let focado: Element | null = null;
+    let regiao: string | undefined;
+    let tituloDaTela: Element | undefined;
+    const aoFocar = ({ target: alvo }: FocusEvent) => {
+      focado = alvo as Element;
+      regiao = tituloDaRegiao(focado);
+      tituloDaTela = daTela('h1');
+    };
+    // Quem tirou o foco do controle foi a pessoa (um toque no fundo da página): não há
+    // o que devolver. Ao sumir, o controle também pode receber `focusout`, ainda na
+    // página: por isso a conferência vem depois.
+    const aoDesfocar = () =>
+      queueMicrotask(() => {
+        if (focado?.isConnected && document.activeElement === document.body)
+          focado = null;
+      });
+    const observador = new MutationObserver(() => {
+      if (!focado || focado.isConnected) return;
+      focado = null;
+      if (!focoPerdido(document.activeElement)) return;
+      // Na região, antes de pintar, para o leitor de tela receber só o título. Na tela,
+      // no quadro seguinte: um diálogo que fecha ainda devolve o foco a quem o abriu.
+      if (regiao && daTela(regiao)) focarTituloDaTela(regiao);
+      else if (daTela('h1') === tituloDaTela) focarTituloSeFocoPerdido();
+    });
+    document.addEventListener('focusin', aoFocar);
+    document.addEventListener('focusout', aoDesfocar);
+    observador.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      document.removeEventListener('focusin', aoFocar);
+      document.removeEventListener('focusout', aoDesfocar);
+      observador.disconnect();
+    };
+  }, []);
 }

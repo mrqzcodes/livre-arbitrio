@@ -154,11 +154,18 @@ describe.each(Object.entries(voltas))(
       expect(outros).toEqual([]);
       expect(espaco!.textContent).toContain('Texto pesado');
       expect(espaco!.style.opacity).toBe('0');
+      // Invisível, não recebe o foco nem é lido.
+      expect(espaco!.hasAttribute('inert')).toBe(true);
       // O título do dia já estava na lista: não chega de novo.
       expect(espaco!.textContent).not.toContain('Hoje');
       const [marca] = todos('marca-do-novo');
       expect(marca!.getAttribute('aria-hidden')).toBe('true');
       expect(marca!.style.opacity).toBe('1');
+
+      // Começou a aparecer: aceita o toque e o foco, sem esperar o espaço abrir.
+      await esperarAte(() => !espaco!.hasAttribute('inert'));
+      expect(Number(espaco!.style.opacity)).toBeGreaterThan(0);
+      expect(Number(espaco!.style.opacity)).toBeLessThan(0.5);
 
       const passos = new Set<string>();
       await esperarAte(() => {
@@ -171,6 +178,7 @@ describe.each(Object.entries(voltas))(
       expect(noTitulo()).toBe('40%60%');
       expect(espaco!.style.opacity).toBe('1');
       expect(espaco!.style.overflow).not.toBe('hidden');
+      expect(espaco!.hasAttribute('inert')).toBe(false);
       expect(document.querySelector('[aria-live]')).toBeNull();
 
       // Na próxima volta, sem nada novo, tudo já está no lugar.

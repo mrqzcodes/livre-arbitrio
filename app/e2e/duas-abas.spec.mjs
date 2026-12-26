@@ -162,6 +162,44 @@ test('continuação de um registro apagado em outra aba: o texto é guardado, se
   ]);
 });
 
+for (const largura of [390, 1280])
+  test(`${largura} px: retorno respondido em outra aba com o foco em "Responder antes do prazo": o foco vai ao título da escolha`, async ({
+    page: pagina,
+    context: contexto,
+  }) => {
+    test.slow();
+    await pagina.setViewportSize({ width: largura, height: 800 });
+    await entrarPeloComecar(pagina);
+    await guardarRegistro(pagina, {
+      texto: 'Decidi caminhar todo dia.',
+      pilar: 'Lazer',
+      parte: 'Descanso',
+      emocao: 'Calma',
+      prazo: '7 dias',
+    });
+    await pagina.getByRole('link', { name: /Decidi caminhar/ }).click();
+    const responder = pagina.getByRole('link', {
+      name: 'Responder antes do prazo',
+    });
+    await responder.focus();
+    await expect(responder).toBeFocused();
+
+    const outraAba = await contexto.newPage();
+    await outraAba.goto(
+      pagina.url().replace('/registro?', '/registro/retorno?'),
+    );
+    await outraAba.getByRole('textbox').fill('Fui todos os dias.');
+    await botao(outraAba, 'Continuar').click();
+    await botao(outraAba, 'Revisar retorno').click();
+    await botao(outraAba, 'Guardar para sempre').click();
+    await expect(titulo(outraAba, 'Retorno guardado')).toBeVisible();
+
+    await expect(responder).toHaveCount(0);
+    await expect(
+      pagina.getByRole('heading', { name: 'Escolha', exact: true }),
+    ).toBeFocused();
+  });
+
 // Decisão do Eli (25/12/2026): a tela aberta não precisa mudar. Quem acessa depois
 // não encontra o registro apagado.
 for (const largura of [390, 1280])

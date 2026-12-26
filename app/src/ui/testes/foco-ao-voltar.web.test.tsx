@@ -1,4 +1,16 @@
-import { focarTituloDaTela, focarTituloSeFocoPerdido } from '../foco-ao-voltar';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import {
+  devolverFocoAQuemAbriu,
+  focarTituloDaTela,
+  focarTituloSeFocoPerdido,
+  guardarQuemAbriu,
+  useFocoDeQuemSome,
+} from '../foco-ao-voltar';
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -138,5 +150,119 @@ describe('focarTituloSeFocoPerdido', () => {
     focarTituloSeFocoPerdido()();
     jest.advanceTimersByTime(100);
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('useFocoDeQuemSome', () => {
+  const Guarda = () => {
+    useFocoDeQuemSome();
+    return null;
+  };
+  let raiz: Root;
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    raiz = createRoot(document.createElement('div'));
+    await act(async () => raiz.render(<Guarda />));
+    document.body.innerHTML = `
+      <main role="main">
+        <h1>Meu diário</h1>
+        <button id="pedido">Responder</button>
+        <button id="outro">Novo registro</button>
+        <section role="region" aria-labelledby="ao-lado">
+          <h2 id="ao-lado">Escolha</h2>
+          <button id="acao">Responder antes do prazo</button>
+        </section>
+      </main>`;
+  });
+  afterEach(async () => {
+    await act(async () => raiz.unmount());
+    jest.useRealTimers();
+  });
+  const elemento = (id: string) => document.getElementById(id)!;
+  // A observação da página é uma microtarefa; a espera pelo título, um quadro.
+  const passar = async () => {
+    await Promise.resolve();
+    jest.advanceTimersByTime(100);
+  };
+
+  it('o controle com o foco some: o foco vai ao título da tela, sem rolar a página', async () => {
+    const focar = jest.spyOn(HTMLElement.prototype, 'focus');
+    elemento('pedido').focus();
+    elemento('pedido').remove();
+    expect(document.activeElement).toBe(document.body);
+    await passar();
+    expect(document.activeElement?.tagName).toBe('H1');
+    expect(focar).toHaveBeenLastCalledWith({ preventScroll: true });
+    focar.mockRestore();
+  });
+
+  it('dentro de uma região com título, vai ao dela, já antes do próximo quadro', async () => {
+    elemento('acao').focus();
+    elemento('acao').remove();
+    await Promise.resolve();
+    expect(document.activeElement?.id).toBe('ao-lado');
+  });
+
+  it('outro controle recebe o foco antes do próximo quadro, como quem abriu um diálogo que fecha: fica nele', async () => {
+    elemento('pedido').focus();
+    guardarQuemAbriu();
+    elemento('outro').focus();
+    elemento('outro').remove();
+    await Promise.resolve();
+    // Se o título já tivesse o foco, ele não voltaria a quem abriu.
+    devolverFocoAQuemAbriu();
+    await passar();
+    expect(document.activeElement?.id).toBe('pedido');
+  });
+
+  it('a região some junto: vai ao título da tela', async () => {
+    elemento('acao').focus();
+    document.querySelector('section')!.remove();
+    await passar();
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  it('a tela inteira troca: o foco é de quem a trocou, que pode querer outro título', async () => {
+    elemento('pedido').focus();
+    document.querySelector('main')!.outerHTML =
+      '<main role="main"><h1>Evolução</h1></main>';
+    await passar();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('o navegador avisa do foco perdido enquanto tira o controle: o título o recebe do mesmo jeito', async () => {
+    // O Chromium manda `focusout` com o controle ainda na página; o jsdom, não.
+    elemento('pedido').focus();
+    elemento('pedido').blur();
+    elemento('pedido').remove();
+    await passar();
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  it('some um controle que não tem o foco: nada muda', async () => {
+    elemento('outro').focus();
+    elemento('pedido').remove();
+    await passar();
+    expect(document.activeElement?.id).toBe('outro');
+  });
+
+  it('a pessoa já tinha tirado o foco do controle: nada muda', async () => {
+    elemento('pedido').focus();
+    elemento('pedido').blur();
+    await passar();
+    elemento('pedido').remove();
+    await passar();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('quem abriu a folha recebe o foco de volta e some logo depois: vai ao título', async () => {
+    elemento('pedido').focus();
+    guardarQuemAbriu();
+    elemento('pedido').blur();
+    devolverFocoAQuemAbriu();
+    expect(document.activeElement?.id).toBe('pedido');
+    elemento('pedido').remove();
+    await passar();
+    expect(document.activeElement?.tagName).toBe('H1');
   });
 });

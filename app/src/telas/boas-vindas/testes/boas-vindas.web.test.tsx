@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { reiniciarPreferenciaEmMemoria } from '../../../ui/preferencia-de-tema';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { definirAvisoDeDiarioApagado, reiniciarBoasVindas } from '../estado';
+import { PortaoDasBoasVindas } from '../portao';
 import { TelaBoasVindas } from '../tela-boas-vindas';
 import { textos } from '../textos';
 
@@ -11,8 +12,16 @@ import { textos } from '../textos';
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
+let mockCaminho = '/';
+const mockRoteador = { replace: jest.fn() };
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: jest.fn() }),
+  useRouter: () => mockRoteador,
+  usePathname: () => mockCaminho,
+  useRootNavigationState: () => ({ key: 'raiz' }),
+  useSegments: () => [],
+}));
+jest.mock('../../../dados/repositorio-do-app', () => ({
+  repositorioDoApp: {},
 }));
 
 function simularEsquema(esquema: 'light' | 'dark') {
@@ -37,6 +46,7 @@ beforeEach(() => {
   localStorage.clear();
   reiniciarPreferenciaEmMemoria();
   reiniciarBoasVindas();
+  mockCaminho = '/';
   raiz = document.createElement('div');
   document.body.appendChild(raiz);
   react = createRoot(raiz);
@@ -100,6 +110,32 @@ describe('Boas-vindas na web', () => {
     expect([...ordem].sort((primeiro, segundo) => primeiro - segundo)).toEqual(
       ordem,
     );
+  });
+
+  it('depois de "Começar", o foco vai ao título de Meu diário', async () => {
+    const repositorio = {
+      lerPreferencia: async () => undefined,
+      gravarPreferencia: async () => {},
+    };
+    const desenhar = () =>
+      react.render(
+        <ProvedorDeTema>
+          <PortaoDasBoasVindas repositorio={repositorio}>
+            <h1>Meu diário</h1>
+          </PortaoDasBoasVindas>
+        </ProvedorDeTema>,
+      );
+    await act(async () => desenhar());
+    const comecar = raiz.querySelector('button')!;
+    expect(comecar.textContent).toBe(textos.botao);
+    comecar.focus();
+    await act(async () => comecar.click());
+    expect(mockRoteador.replace).toHaveBeenCalledWith('/meu-diario');
+    mockCaminho = '/meu-diario';
+    await act(async () => desenhar());
+    await act(() => new Promise(requestAnimationFrame));
+    expect(document.activeElement).toBe(raiz.querySelector('h1'));
+    expect(document.activeElement?.textContent).toBe('Meu diário');
   });
 
   describe.each(['light', 'dark'] as const)('axe no tema %s', (esquema) => {

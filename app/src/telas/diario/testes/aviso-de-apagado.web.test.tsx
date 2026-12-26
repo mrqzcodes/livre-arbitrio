@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import { ProvedorDeTema } from '../../../ui/tema';
 import { avisoEmPopUp, cores, duracao } from '../../../ui/tokens';
-import { simularFocoVisivel } from '../../../ui/testes/modalidade-de-entrada';
 import {
   AvisoDeApagado,
   definirAvisoDeApagado,
@@ -56,13 +55,11 @@ const fonte: FonteDeRegistros = {
 
 let recipiente: HTMLElement;
 let raiz: Root;
-let restaurarFoco: () => void;
 
 beforeEach(() => {
   jest.useFakeTimers();
   simularEsquema('light');
   mockReduzido = false;
-  restaurarFoco = simularFocoVisivel();
   recipiente = document.body.appendChild(document.createElement('div'));
   raiz = createRoot(recipiente);
 });
@@ -70,7 +67,6 @@ afterEach(async () => {
   await act(async () => raiz.unmount());
   recipiente.remove();
   limparAvisoDeApagado();
-  restaurarFoco();
   jest.useRealTimers();
 });
 
@@ -102,12 +98,12 @@ const popUp = () =>
 // O React ouve o par pointerover/pointerout para o enter e o leave.
 const ponteiro = (evento: 'pointerover' | 'pointerout', tipo: string) =>
   act(async () => {
-    const doPonteiro = new MouseEvent(evento, {
+    const eventoDoPonteiro = new MouseEvent(evento, {
       bubbles: true,
       relatedTarget: document.body,
     });
-    Object.defineProperty(doPonteiro, 'pointerType', { value: tipo });
-    popUp()!.dispatchEvent(doPonteiro);
+    Object.defineProperty(eventoDoPonteiro, 'pointerType', { value: tipo });
+    popUp()!.dispatchEvent(eventoDoPonteiro);
   });
 
 describe.each(['light', 'dark'] as const)('pop-up de apagado, %s', (tema) => {
@@ -172,23 +168,6 @@ describe('tempo na tela', () => {
     await avisar('Registro apagado.');
     await ponteiro('pointerover', 'touch');
     await esperar(avisoEmPopUp.tempo);
-    await assentar();
-    expect(popUp()).toBeNull();
-  });
-
-  it('com o foco do teclado nele, mostra o anel e o tempo para', async () => {
-    await montar();
-    await avisar('Registro apagado.');
-    await esperar(5000);
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
-    await act(async () => popUp()!.focus());
-    expect(document.activeElement).toBe(popUp());
-    expect(popUp()!.style.outlineStyle).toBe('solid');
-    await esperar(60000);
-    expect(popUp()).not.toBeNull();
-    await act(async () => popUp()!.blur());
-    expect(popUp()!.style.outlineStyle).not.toBe('solid');
-    await esperar(1000);
     await assentar();
     expect(popUp()).toBeNull();
   });
@@ -261,6 +240,17 @@ describe('na volta ao diário', () => {
     expect(document.activeElement).toBe(titulo);
     expect(focar).toHaveBeenCalledTimes(1);
     focar.mockRestore();
+  });
+
+  it('o aviso não aceita foco: ele fica no título', async () => {
+    definirAvisoDeApagado('Registro apagado.');
+    await montar(true);
+    const titulo = recipiente.querySelector('h1');
+    expect(document.activeElement).toBe(titulo);
+    expect(regiao().matches('[tabindex]')).toBe(false);
+    expect(regiao().querySelector('[tabindex], a, button')).toBeNull();
+    await act(async () => popUp()!.focus());
+    expect(document.activeElement).toBe(titulo);
   });
 
   it('sem aviso, o foco não vai ao título', async () => {

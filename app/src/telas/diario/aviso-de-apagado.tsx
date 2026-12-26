@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Aviso } from '../../ui/aviso';
-import { estiloDeFoco, useInteracao } from '../../ui/interacao';
+import { useInteracao } from '../../ui/interacao';
 import { ritmo, useMovimentoReduzido } from '../../ui/movimento';
 import { useTema } from '../../ui/tema';
 import {
@@ -80,8 +80,8 @@ const lugar: ViewStyle = {
   maxWidth: avisoEmPopUp.larguraMaxima,
 };
 
-// Um aviso, do primeiro ao último quadro. O tempo para com o mouse ou o foco do
-// teclado nele e depois segue de onde estava.
+// Um aviso, do primeiro ao último quadro. O tempo para com o mouse em cima e depois
+// segue de onde estava. Sem ação, o aviso não recebe foco (#321).
 function PopUp({
   aviso: { texto, vez },
   saindo,
@@ -93,8 +93,11 @@ function PopUp({
 }) {
   const { cores } = useTema();
   const reduzido = useMovimentoReduzido();
-  const { sobre, focado, eventos } = useInteracao();
-  const parado = saindo || sobre || focado;
+  const {
+    sobre,
+    eventos: { onPointerEnter, onPointerLeave },
+  } = useInteracao();
+  const parado = saindo || sobre;
   const falta = useRef<number>(avisoEmPopUp.tempo);
   useEffect(() => {
     if (parado) return;
@@ -127,15 +130,14 @@ function PopUp({
   return (
     <Animated.View
       testID="aviso-de-apagado"
-      tabIndex={0}
-      {...eventos}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       style={[
         {
           borderWidth: avisoEmPopUp.borda,
           borderColor: cores.bordaDaOpcao,
           borderRadius: raio.grande + avisoEmPopUp.borda,
         },
-        estiloDeFoco(cores, focado),
         estilo,
       ]}
     >

@@ -52,12 +52,13 @@ Situação: aprovado por Eli em 02/12/2026. Prancha no projeto do claude.ai: "Li
 ### Depois de apagar
 
 - O app volta à lista de onde o registro foi aberto (Linha do tempo, Calendário ou Escolhas e retornos), na mesma posição. Se a origem era um registro que também foi apagado (por exemplo, o retorno de uma escolha apagada), volta a Meu diário.
-- Um pop-up mostra o sinal de feito e o texto do que foi apagado, anunciado pelo leitor de tela (`role="status"`), por alguns segundos, e some. Substitui o painel do topo da lista, que está nas pranchas (Eli, 25/12/2026; #321, VF-25). Vale também para "Pedido de retorno apagado." (D-04), na escolha aberta. **O resto é proposta do tech lead, para o Eli conferir na tela:**
-  - **Lugar:** embaixo do conteúdo, a 16 px das bordas, acima da barra inferior e da área segura. Largura de até 368 px, a da coluna da lista no computador; ali, fica embaixo dela. Não empurra nem rola a tela: por alguns segundos, cobre o que a lista mostra ali.
-  - **Tempo:** 6 segundos. Para enquanto o mouse ou o foco do teclado está no aviso, e depois segue de onde estava. Some antes se a pessoa sai da tela.
+- Um pop-up mostra o sinal de feito e o texto do que foi apagado, anunciado pelo leitor de tela (`role="status"`), por alguns segundos, e some. Substitui o painel do topo da lista, que está nas pranchas (Eli, 25/12/2026; #321, VF-25). **O resto é proposta do tech lead, para o Eli conferir na tela:**
+  - **Pedido de retorno:** vale também para "Pedido de retorno apagado." (D-04), na escolha aberta.
+  - **Lugar:** embaixo do conteúdo, a 16 px das bordas, acima da barra inferior e da área segura. Largura de até 368 px, a da coluna da lista no computador; ali, fica embaixo dela. Não empurra nem rola a tela: por alguns segundos, cobre o que a lista mostra ali. Na escolha aberta, pode cobrir um botão por alguns segundos (em 320 px, "Apagar registro").
+  - **Tempo:** 6 segundos. Para enquanto o mouse está em cima do aviso, e depois segue de onde estava. O toque com o dedo não para o tempo. Some antes se a pessoa sai da tela.
   - **Aparência:** o painel de aviso de antes, com uma borda de 1 px na cor da borda da opção (`#6A756E`). Sem ela, o painel tem só 1,13:1 contra o fundo, nos dois temas; com ela, 4,6:1 no claro e 3,5:1 no escuro.
   - **Movimento:** sobe 12 px com fade, em 250 ms, e sai pelo mesmo caminho (tempos do registro ao lado da lista). Com "reduzir movimento", só aparece e some.
-  - **Teclado e leitor de tela:** o foco vai ao título da tela e fica lá quando o aviso some. O aviso nunca recebe o foco sozinho; o Tab chega a ele.
+  - **Teclado e leitor de tela:** o foco vai ao título da tela e fica lá quando o aviso some. O aviso não tem ação e não recebe foco, nem pelo Tab.
   - **Outro aviso em seguida:** toma o lugar do primeiro e recomeça o tempo.
   - Sem botão, sem "desfazer" e sem X para fechar.
 

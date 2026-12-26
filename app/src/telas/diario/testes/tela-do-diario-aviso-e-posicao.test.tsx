@@ -209,6 +209,7 @@ describe('aviso de apagado no diário', () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
     await emitir(registros);
+    expect(screen.getByText('Registro apagado.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: 'Calendário' }));
     await waitFor(() =>
       expect(screen.queryByText('Registro apagado.')).toBeNull(),

@@ -15,14 +15,25 @@ test.use(fusoDosTestes);
 
 const instante = new Date('2026-12-16T12:00:00-03:00');
 const popUpDe = (pagina) => pagina.getByTestId('aviso-de-apagado');
+// No celular, "Novo registro" está na barra, nas duas áreas. No computador, só em
+// Meu diário.
 const areas = [
-  ['/meu-diario', 'lista-do-diario', 'Meu diário'],
-  ['/escolhas-e-retornos', 'lista-de-escolhas', 'Escolhas e retornos'],
+  {
+    rota: '/meu-diario',
+    lista: 'lista-do-diario',
+    titulo: 'Meu diário',
+    novoRegistroNoComputador: 1,
+  },
+  {
+    rota: '/escolhas-e-retornos',
+    lista: 'lista-de-escolhas',
+    titulo: 'Escolhas e retornos',
+    novoRegistroNoComputador: 0,
+  },
 ];
 
 // O falso positivo do axe já aceito pelo Eli nos links dos registros (#270 e #280; o
-// porquê está em acessibilidade.spec.mjs) e o que faz do aviso um pop-up: por alguns
-// segundos, ele fica por cima do que a lista mostra ali.
+// porquê está em acessibilidade.spec.mjs). O aviso não tem exceção.
 const excecoes = [
   {
     regra: 'label-content-name-mismatch',
@@ -31,14 +42,6 @@ const excecoes = [
     larguras: [320, 390, 1280],
     issue: '#270 e #280',
     defeito: 'O nome do link é o conteúdo com a pontuação do sistema.',
-  },
-  {
-    regra: 'controles-sobrepostos',
-    alvo: /^(link|button) .* \+ div "[^"]+ apagad[oa]s?\."$/,
-    telas: 'todas',
-    larguras: [320, 390, 1280],
-    issue: '#321',
-    defeito: 'O pop-up cobre a parte da lista que está embaixo dele.',
   },
 ];
 
@@ -83,7 +86,7 @@ for (const [largura, altura] of [
         largura,
         excecoes,
       });
-      for (const [rota, lista, titulo] of areas) {
+      for (const { rota, lista, titulo, novoRegistroNoComputador } of areas) {
         await pagina.goto(rota);
         const rolador = pagina.getByTestId(lista);
         const links = rolador.locator('a[href^="/registro?"]');
@@ -98,14 +101,26 @@ for (const [largura, altura] of [
 
         const rolagem = () =>
           rolador.evaluate((elemento) => Math.round(elemento.scrollTop));
+        const desenho = () =>
+          rolador.evaluate((elemento) => ({
+            posicao: Math.round(elemento.scrollTop),
+            altura: elemento.scrollHeight,
+            registros: [
+              ...elemento.querySelectorAll('a[href^="/registro?"]'),
+            ].map((link) => link.getAttribute('href')),
+          }));
+        // Só segue quando a lista já estava lá e nada muda depois que o relógio do app
+        // passa do fim da rolagem, quando a posição é guardada.
         await expect(async () => {
-          await rolador.evaluate((elemento) => {
-            elemento.scrollTop = 900;
-          });
-          expect(await rolagem()).toBe(900);
+          const desenhada = await desenho();
+          if (desenhada.posicao !== 900)
+            await rolador.evaluate((elemento) => {
+              elemento.scrollTop = 900;
+            });
+          expect(desenhada.posicao).toBe(900);
+          await pagina.clock.runFor(200);
+          expect(await desenho()).toEqual(desenhada);
         }).toPass({ intervals: [100] });
-        // A posição é guardada no fim da rolagem, e a janela termina de desenhar.
-        await pagina.waitForTimeout(500);
         // O clique sai daqui, e não do Playwright, que pode rolar a lista até o link.
         const antes = await rolador.evaluate((elemento) => {
           const { top: alto } = elemento.getBoundingClientRect();
@@ -135,7 +150,9 @@ for (const [largura, altura] of [
         const novoRegistro = pagina.getByRole('button', {
           name: 'Novo registro',
         });
-        if (await novoRegistro.count())
+        const quantos = largura < 960 ? 1 : novoRegistroNoComputador;
+        await expect(novoRegistro).toHaveCount(quantos);
+        if (quantos > 0)
           expect(seCruzam(caixa, await novoRegistro.boundingBox())).toBe(false);
         if (largura < 960) {
           const barra = await pagina
@@ -146,17 +163,21 @@ for (const [largura, altura] of [
           const menu = pagina.getByRole('navigation', { name: 'Menu' });
           expect(seCruzam(caixa, await menu.boundingBox())).toBe(false);
         }
-        const daTela = pagina.getByRole('heading', { name: titulo, level: 1 });
-        await expect(daTela).toBeFocused();
+        const tituloDaTela = pagina.getByRole('heading', {
+          name: titulo,
+          level: 1,
+        });
+        await expect(tituloDaTela).toBeFocused();
         expect(await rolagem()).toBe(antes);
         await auditor.auditar(`${titulo} com o aviso`);
 
         await pagina.mouse.move(largura - 1, 1);
         await esperarSumir(pagina);
         await expect(regiao).toHaveText('');
-        await expect(daTela).toBeFocused();
+        await expect(tituloDaTela).toBeFocused();
         expect(await rolagem()).toBe(antes);
       }
+      auditor.concluir();
     });
 
 test('com "reduzir movimento", aparece e some sem deslocamento; sem ele, sobe', async ({
@@ -199,7 +220,7 @@ test('com "reduzir movimento", aparece e some sem deslocamento; sem ele, sobe', 
   }
 });
 
-test('o Tab chega ao aviso e o tempo para; a folha do registro sobe por cima dele', async ({
+test('o aviso não recebe o foco pelo Tab nem pelo clique; a folha do registro sobe por cima dele', async ({
   page: pagina,
 }) => {
   await pagina.setViewportSize({ width: 390, height: 844 });
@@ -227,7 +248,7 @@ test('o Tab chega ao aviso e o tempo para; a folha do registro sobe por cima del
   ).toBeFocused();
   await esperarSumir(pagina);
 
-  // A escolha: a área fica vazia, e o aviso é o próximo do Tab.
+  // A escolha: a área fica vazia, e nada se foca entre o título e a barra.
   await pagina.getByRole('button', { name: 'Apagar registro' }).click();
   await confirmarOApagar(pagina, 'Apagar escolha');
   await expect(popUp).toHaveText('Escolha apagada.');
@@ -235,10 +256,13 @@ test('o Tab chega ao aviso e o tempo para; a folha do registro sobe por cima del
     pagina.getByRole('heading', { name: 'Escolhas e retornos', level: 1 }),
   ).toBeFocused();
   await pagina.keyboard.press('Tab');
-  await expect(popUp).toBeFocused();
-  await expect(popUp).toHaveCSS('outline-style', 'solid');
-  await pagina.clock.fastForward(60_000);
-  await expect(popUp).toBeVisible();
+  await expect(pagina.getByRole('link', { name: 'Diário' })).toBeFocused();
+  await popUp.click();
+  expect(
+    await pagina
+      .getByRole('status')
+      .evaluate((elemento) => elemento.contains(document.activeElement)),
+  ).toBe(false);
 
   await pagina.getByRole('button', { name: 'Novo registro' }).click();
   const folha = pagina.getByTestId('folha');

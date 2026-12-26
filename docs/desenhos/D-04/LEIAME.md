@@ -85,7 +85,7 @@ A linha do retorno fica depois das emoções, onde o D-03 já mostrava "Retorno 
   - a escolha em resumo;
   - "A escolha continua guardada, sem retorno, e o app não vai mais pedir o retorno dela." e "Não há como desfazer.";
   - os botões "Cancelar" e "Apagar pedido".
-- Depois, o app volta à escolha aberta, com o aviso "Pedido de retorno apagado." (`role="status"`) no topo.
+- Depois, o app volta à escolha aberta, com o aviso "Pedido de retorno apagado." (`role="status"`). O aviso é o pop-up da D-03 ("Depois de apagar"), e não mais o painel do topo: proposta do tech lead, para o Eli conferir na tela (#321, VF-25).
 - Só o pedido sai: texto, partes, emoções e peso da escolha não mudam. Na 1b, o lembrete no servidor também é apagado.
 
 ### Computador

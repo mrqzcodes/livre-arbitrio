@@ -559,7 +559,22 @@ test('a leitura que chega depois da volta traz o registro com o movimento, e dep
   expect(escritos(await medir(pagina))).toEqual(['100%', '0%']);
   await soltarALeitura();
   await esperarODiario(pagina, 2);
-  const quadros = await gravar(pagina);
+  // O primeiro da lista: o anterior chegou da mesma forma.
+  const novo = pagina.getByTestId('registro-que-chega').first();
+  const quadros = await gravarQuadros(
+    pagina,
+    async () => {
+      const doQuadro = await medir(pagina);
+      // Invisível, fora do Tab e do leitor de tela; ao aparecer, já não (VF-23). O
+      // relógio está parado: a espera é só pelo desenho deste quadro.
+      const conferir = expect(novo);
+      await (
+        doQuadro.espaco.opacidade > 0 ? conferir.not : conferir
+      ).toHaveAttribute('inert');
+      return doQuadro;
+    },
+    quadrosDaVolta,
+  );
   expect(escritos(quadros[0])).toEqual(['100%', '0%']);
   expect(quadros[0].espaco.altura).toBe(0);
   expect(

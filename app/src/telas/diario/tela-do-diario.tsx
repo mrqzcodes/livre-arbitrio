@@ -264,20 +264,23 @@ export function TelaDoDiario({
   const [leitura, definirLeitura] = useState(lida);
   const [volta, definirVolta] = useState(semVolta);
   // Os registros novos cuja linha ainda não nasceu, porque a lista monta as linhas em
-  // lotes, e onde a lista estava na volta. Quem nasce com a chegada sai daqui: ela
+  // lotes, e onde a lista estava quando a leitura os trouxe. Quem nasce com a chegada sai daqui: ela
   // acontece uma vez só (BUG-03).
   const [aChegar, definirAChegar] = useState(ninguemAChegar);
   const aMostrar = coberto ? semOsApagados(leitura, lida) : lida;
   if (leitura !== aMostrar) {
     definirLeitura(aMostrar);
     if (!coberto) {
-      const nova =
+      const voltaNova =
         lida.estado === 'pronto'
           ? lerVolta(lida.registros, vista === 'lista')
           : semVolta;
-      definirVolta(nova);
-      if (nova.novos.length > 0)
-        definirAChegar({ ids: nova.novos, posicao: posicaoDaLista(origem) });
+      definirVolta(voltaNova);
+      if (voltaNova.novos.length > 0)
+        definirAChegar({
+          ids: voltaNova.novos,
+          posicao: posicaoDaLista(origem),
+        });
     }
   }
   // Fora da Lista, ou com "reduzir movimento", quem não chegou já não chega: aparece no

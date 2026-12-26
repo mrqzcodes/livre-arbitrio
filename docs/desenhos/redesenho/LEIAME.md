@@ -102,6 +102,7 @@ Hoje só a onda das baterias se move; o resto troca seco. Tempos e curvas vêm d
   - Enquanto a folha está aberta, o registro novo e o nível novo esperam a volta para aparecer. Registro apagado, inclusive em outra aba, sai da página na hora: conteúdo apagado não fica à espera de animação.
   - O movimento acontece na primeira vez que a pessoa vê o diário depois de guardar ou apagar, mesmo passando antes por outra área. No Calendário, só as baterias assentam.
   - Se o registro novo fica acima do que a pessoa está lendo, a lista não rola nem se desloca.
+  - **Registro novo que atrasa (tech lead, 26/12/2026, BUG-03; para o Eli conferir na tela):** se a leitura do banco só traz o registro depois da volta, ou se a lista só monta a linha dele mais tarde, ele chega com o mesmo movimento, uma vez só. O limite vale depois que a leitura o trouxe: se antes de a linha nascer a lista andou mais de uma altura de janela, ou a pessoa saiu da Lista (Calendário, folha ou outra tela), o registro aparece no lugar, sem movimento. Ir ao Calendário e voltar antes de a leitura chegar não tira o movimento; abrir a folha ou sair do diário tira.
   - O nível anda depois que o espaço abre, como diz a tabela de movimento. Diverge do protótipo, em que os dois andam quase juntos.
   - A bateria vizinha desliza junto com o nível quando um lado sai de 100% ou chega a ele, no lugar do salto que o tamanho maior do "100%" (RD-04) causaria.
   - A barra de peso continua inteiriça, como na p. 15 do guia, sem o vão de 2 px do protótipo: a tarefa muda só o movimento.

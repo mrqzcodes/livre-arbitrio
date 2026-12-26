@@ -87,20 +87,45 @@ const passar = (tempo: number) =>
 const chegando = () =>
   document.querySelectorAll('[data-testid="registro-que-chega"]').length;
 
-// Guarda o registro que fica nessa posição da lista e volta ao diário, que ainda não
-// tem a linha dele.
-async function guardarEVoltar(posicao: number) {
+// O diário sem o registro que fica nessa posição da lista.
+const abrirSem = (posicao: number) => {
   const { id } = registroNa(posicao);
   gravados = todosOsRegistros.filter(({ registro }) => registro.id !== id);
-  await montar();
+  return montar();
+};
+// Guarda esse registro na folha e volta ao mesmo diário.
+async function guardar(posicao: number) {
   await montar({ coberto: true });
   await act(async () => ouvinteDaTela(todosOsRegistros));
-  avisarRegistroGuardado(id);
+  avisarRegistroGuardado(registroNa(posicao).id);
   await montar();
+}
+// Na volta, a linha dele ainda não existe.
+async function guardarEVoltar(posicao: number) {
+  await abrirSem(posicao);
+  await guardar(posicao);
   expect(naPagina(posicao)).toBe(false);
 }
 
-it('a linha que só nasce num lote posterior chega com o movimento, uma vez só', async () => {
+it('a linha que sai da página ao rolar e volta não chega de novo', async () => {
+  await abrirSem(37);
+  await desenharLotes();
+  await rolar(20);
+  await desenharLotes();
+  await guardar(37);
+  await desenharLotes();
+  expect(chegando()).toBe(1);
+  // Menos de uma janela: só a chegada já feita impede outra.
+  await rolar(15);
+  await desenharLotes();
+  expect(naPagina(37)).toBe(false);
+  await rolar(20);
+  await desenharLotes();
+  expect(naPagina(37)).toBe(true);
+  expect(chegando()).toBe(0);
+});
+
+it('a linha que só nasce num lote posterior chega com o movimento, e não de novo na volta do Calendário', async () => {
   await guardarEVoltar(14);
   await desenharLotes();
   expect(naPagina(14)).toBe(true);

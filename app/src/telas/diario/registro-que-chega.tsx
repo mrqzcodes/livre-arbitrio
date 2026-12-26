@@ -29,7 +29,7 @@ const { folgaDaMarca } = diario.registro;
 
 // Com `hidden`, o foco que chega ao registro enquanto o espaço abre rola o conteúdo
 // dentro dele (BUG-03). Ele fica para quem não tem `clip`: o app nativo e navegadores
-// antigos.
+// antigos. O `as`: os tipos do React Native não conhecem `clip`.
 const corte = (
   globalThis.CSS?.supports?.('overflow', 'clip') ? 'clip' : 'hidden'
 ) as 'hidden';

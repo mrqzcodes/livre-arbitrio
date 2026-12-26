@@ -767,6 +767,11 @@ test.describe('movimento em tela própria', () => {
 
       await linhasDe(pagina).nth(1).click();
       await expect(pagina.getByTestId('tela-saindo')).toHaveCount(1);
+      // O movimento espera o registro, e a leitura do banco não segue o relógio
+      // simulado: sem ele na tela, parte dos quadros gravados seria de espera.
+      await expect(
+        pagina.getByTestId('tela-da-area').getByRole('heading', { level: 1 }),
+      ).toBeAttached();
       const abrindo = await gravarQuadros(pagina, () => medir(pagina), 40);
       expect(abrindo[0].entrando.parteDeslocada).toBeCloseTo(1, 2);
       expect(

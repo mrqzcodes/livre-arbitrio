@@ -4,11 +4,13 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
 import type { NomeDoTema } from '../../../ui/tokens';
 import {
+  AvisoDeApagado,
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
@@ -111,6 +113,7 @@ async function abrir(
         via={via}
         repositorio={repositorio}
       />
+      <AvisoDeApagado />
     </ProvedorDeTema>,
   );
   await screen.findAllByRole('heading');
@@ -446,7 +449,7 @@ describe('Retorno em <data>', () => {
 describe.each(['claro', 'escuro'] as const)(
   'Escolha aberta e o pedido de retorno (ER-03), tema %s',
   (tema) => {
-    afterEach(() => limparAvisoDeApagado());
+    afterEach(() => act(async () => limparAvisoDeApagado()));
 
     const aguardando = registro({
       id: 'a',
@@ -526,7 +529,7 @@ describe.each(['claro', 'escuro'] as const)(
       expect(screen.getByText('Retorno desta escolha')).toBeTruthy();
     });
 
-    it('depois de apagar o pedido: aviso em role="status", só nesta tela', async () => {
+    it('depois de apagar o pedido: aviso em role="status"', async () => {
       definirAvisoDeApagado('Pedido de retorno apagado.');
       await abrir(
         repositorioFalso(
@@ -536,20 +539,17 @@ describe.each(['claro', 'escuro'] as const)(
         'a',
         tema,
       );
-      expect(screen.getByRole('status')).toBeTruthy();
-      expect(screen.getByText('Pedido de retorno apagado.')).toBeTruthy();
-    });
-
-    it('outro aviso (de apagar registro) não aparece na escolha aberta', async () => {
-      definirAvisoDeApagado('Registro apagado.');
-      await abrir(repositorioFalso([escolha]), 'e', tema);
-      expect(screen.queryByRole('status')).toBeNull();
+      expect(
+        within(screen.getByRole('status')).getByText(
+          'Pedido de retorno apagado.',
+        ),
+      ).toBeTruthy();
     });
   },
 );
 
 describe('Escolha aberta que volta do histórico (ER-03)', () => {
-  afterEach(() => limparAvisoDeApagado());
+  afterEach(() => act(async () => limparAvisoDeApagado()));
 
   const vencida = registro({
     id: 'a',
@@ -573,10 +573,6 @@ describe('Escolha aberta que volta do histórico (ER-03)', () => {
     act(async () => {
       for (const foco of mockFocos) foco.limpar = foco.cb();
     });
-  const voltarAoFoco = async () => {
-    await perderFoco();
-    await ganharFoco();
-  };
 
   it('lê as marcas ao ganhar o foco: não fica mostrando "Aguardando" depois de apagar o pedido', async () => {
     const marcas: {
@@ -589,17 +585,17 @@ describe('Escolha aberta que volta do histórico (ER-03)', () => {
     expect(
       screen.getByText('Aguardando preenchimento do retorno'),
     ).toBeTruthy();
-    // A confirmação apagou o pedido e guardou o aviso; a tela volta ao foco.
+    // A confirmação, na frente, apagou o pedido e guardou o aviso; a tela volta ao foco.
+    await perderFoco();
     marcas.push({ escolha_id: 'a', agora_nao: false, pedido_apagado: true });
-    definirAvisoDeApagado('Pedido de retorno apagado.');
-    await voltarAoFoco();
+    await act(async () => definirAvisoDeApagado('Pedido de retorno apagado.'));
+    await ganharFoco();
     await waitFor(() => expect(screen.getByText('Sem retorno')).toBeTruthy());
     expect(
       screen.queryByText('Aguardando preenchimento do retorno'),
     ).toBeNull();
     expect(screen.queryByText('Apagar pedido de retorno')).toBeNull();
     expect(screen.getByText('Pedido de retorno apagado.')).toBeTruthy();
-    expect(screen.getByRole('status')).toBeTruthy();
     // Nenhuma cópia nova da escolha foi aberta.
     expect(mockRoteador.push).not.toHaveBeenCalled();
     expect(mockRoteador.replace).not.toHaveBeenCalled();
@@ -608,11 +604,11 @@ describe('Escolha aberta que volta do histórico (ER-03)', () => {
   it('o aviso sai quando a tela perde o foco e não volta ao ganhá-lo de novo', async () => {
     definirAvisoDeApagado('Pedido de retorno apagado.');
     await abrir(repositorioFalso([vencida]), 'a');
-    expect(screen.getByRole('status')).toBeTruthy();
+    const aviso = () => screen.queryByText('Pedido de retorno apagado.');
+    expect(aviso()).toBeTruthy();
     await perderFoco();
-    expect(screen.queryByRole('status')).toBeNull();
-    // O painel global já foi consumido: ganhar o foco não o traz de volta.
+    await waitFor(() => expect(aviso()).toBeNull());
     await ganharFoco();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(aviso()).toBeNull();
   });
 });

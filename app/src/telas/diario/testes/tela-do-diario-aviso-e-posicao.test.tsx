@@ -1,9 +1,17 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import type { FonteDeRegistros } from '../../../dados/bateria-principal';
 import type { RegistroCompleto } from '../../../dados/repositorio';
 import { ProvedorDeTema } from '../../../ui/tema';
 import {
+  AvisoDeApagado,
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../aviso-de-apagado';
@@ -47,6 +55,7 @@ async function montar(
   await render(
     <ProvedorDeTema>
       <TelaDoDiario vista={vista} origem={ROTA} fonte={fonte} />
+      <AvisoDeApagado />
     </ProvedorDeTema>,
   );
 }
@@ -183,21 +192,16 @@ describe('posição da lista ao voltar', () => {
   });
 });
 
-describe('painel de apagado no diário', () => {
-  it('aparece no topo da lista, como status, com o texto', async () => {
+describe('aviso de apagado no diário', () => {
+  it('aparece uma vez só, fora da lista, como status', async () => {
     definirAvisoDeApagado('Escolha e retorno apagados.');
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
     await emitir(registros);
-    expect(screen.getByRole('status')).toBeTruthy();
-    expect(screen.getByText('Escolha e retorno apagados.')).toBeTruthy();
-  });
-
-  it('sem aviso, não há status', async () => {
-    const { fonte, emitir } = fonteFalsa();
-    await montar(fonte);
-    await emitir(registros);
-    expect(screen.queryByRole('status')).toBeNull();
+    const texto = 'Escolha e retorno apagados.';
+    expect(within(screen.getByRole('status')).getByText(texto)).toBeTruthy();
+    expect(screen.getAllByText(texto)).toHaveLength(1);
+    expect(within(lista()).queryByText(texto)).toBeNull();
   });
 
   it('some quando a pessoa troca de vista', async () => {
@@ -205,8 +209,11 @@ describe('painel de apagado no diário', () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
     await emitir(registros);
+    expect(screen.getByText('Registro apagado.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: 'Calendário' }));
-    expect(screen.queryByRole('status')).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByText('Registro apagado.')).toBeNull(),
+    );
   });
 
   it('some quando a pessoa sai da tela', async () => {
@@ -214,11 +221,11 @@ describe('painel de apagado no diário', () => {
     const { fonte, emitir } = fonteFalsa();
     await montar(fonte);
     await emitir(registros);
-    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Registro apagado.')).toBeTruthy();
     await screen.unmount();
     const outra = fonteFalsa();
     await montar(outra.fonte);
     await outra.emitir(registros);
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Registro apagado.')).toBeNull();
   });
 });

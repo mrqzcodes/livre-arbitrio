@@ -6,7 +6,10 @@ import { ProvedorDeTema } from '../../../ui/tema';
 import { TelaApagarPedido } from '../tela-apagar-pedido';
 import { TelaApagarRegistro } from '../tela-apagar-registro';
 import { TelaRegistroAberto } from '../tela-registro-aberto';
-import { definirAvisoDeApagado } from '../../diario/aviso-de-apagado';
+import {
+  AvisoDeApagado,
+  definirAvisoDeApagado,
+} from '../../diario/aviso-de-apagado';
 import { registro, repositorioFalso } from './fixtures';
 
 (
@@ -228,14 +231,17 @@ describe.each(['light', 'dark'] as const)(
     it('depois de apagar: aviso em role="status" e o foco no título, não no aviso', async () => {
       definirAvisoDeApagado('Pedido de retorno apagado.');
       const { raiz, desmontar } = await montar(
-        <TelaRegistroAberto
-          id="v"
-          origem="/escolhas-e-retornos"
-          repositorio={repositorioFalso(
-            [vencida],
-            [{ escolha_id: 'v', agora_nao: false, pedido_apagado: true }],
-          )}
-        />,
+        <>
+          <TelaRegistroAberto
+            id="v"
+            origem="/escolhas-e-retornos"
+            repositorio={repositorioFalso(
+              [vencida],
+              [{ escolha_id: 'v', agora_nao: false, pedido_apagado: true }],
+            )}
+          />
+          <AvisoDeApagado />
+        </>,
       );
       const aviso = raiz.querySelector('[role="status"]');
       expect(aviso?.textContent).toBe('Pedido de retorno apagado.');

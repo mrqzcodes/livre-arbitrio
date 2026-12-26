@@ -50,6 +50,8 @@ test('apagar um registro: some da lista e as baterias acompanham', async ({
   await expect(
     pagina.getByRole('heading', { name: 'Meu diário', level: 1 }),
   ).toBeVisible();
+  // Antes do resto: o aviso some sozinho (VF-25).
+  await expect(pagina.getByRole('status')).toContainText('Registro apagado.');
   await expect(
     pagina.getByRole('link', {
       name: 'Vivência · 15h00. Caminhei no intervalo do trabalho.',
@@ -60,7 +62,6 @@ test('apagar um registro: some da lista e as baterias acompanham', async ({
       name: 'Vivência · 15h00. Discuti com um colega.',
     }),
   ).toHaveCount(0);
-  await expect(pagina.getByRole('status')).toContainText('Registro apagado.');
   await expect(leve).toHaveAccessibleName('Leve 100%');
   await expect(pesado).toHaveAccessibleName('Pesado 0%');
 });

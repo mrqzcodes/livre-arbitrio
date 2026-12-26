@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { semAnelDoNavegador } from './interacao';
 import { useLayoutDeCelular } from './layout';
@@ -53,6 +53,10 @@ export function TituloDaArea({
       semRolar ? { preventScroll: true } : undefined,
     );
   }, [web, focar, semRolar, titulo]);
+  // Quem recebeu o foco por código continua a aceitá-lo: sem o tabindex, o
+  // navegador tiraria o foco daqui quando `focar` acaba (VF-25).
+  const [focavel, definirFocavel] = useState(focar);
+  if (focar && !focavel) definirFocavel(true);
   const estilo = celular
     ? estilos.titulo
     : [estilos.titulo, estilos.tituloNoComputador];
@@ -63,12 +67,12 @@ export function TituloDaArea({
     <View style={estilos.caixa}>
       <Text
         ref={ref}
-        {...(focar ? ({ tabIndex: -1 } as object) : {})}
+        {...(focavel ? ({ tabIndex: -1 } as object) : {})}
         role="heading"
         aria-level={nivel}
         // Sem contorno no foco por código (o título não é um controle). Fica
         // fora do StyleSheet para não mudar o CSS do HTML estático (CSP).
-        style={focar ? [base, semAnelDoNavegador] : base}
+        style={focavel ? [base, semAnelDoNavegador] : base}
       >
         {titulo}
       </Text>

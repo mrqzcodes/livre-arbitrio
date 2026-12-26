@@ -12,6 +12,7 @@ import { ProvedorDeTema } from '../../../ui/tema';
 import { cores, type NomeDoTema } from '../../../ui/tokens';
 import { registroEm } from '../../diario/testes/fixtures';
 import {
+  AvisoDeApagado,
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
@@ -77,6 +78,7 @@ async function montar(
         fonte={fonteCom(registros)}
         hoje={dataDeHoje}
       />
+      <AvisoDeApagado />
     </ProvedorDeTema>,
   );
 }
@@ -311,14 +313,13 @@ describe('título do dia e aviso de apagado', () => {
     expect(screen.queryByText(/1º/)).toBeNull();
   });
 
-  it('mostra o aviso de apagado no topo e o tira ao sair da tela', async () => {
+  it('mostra o aviso de apagado e o tira ao sair da tela', async () => {
     definirAvisoDeApagado('Registro apagado.');
     await montar(registrosDoDia20);
-    expect(screen.getByRole('status')).toBeTruthy();
     expect(screen.getByText('Registro apagado.')).toBeTruthy();
     await screen.unmount();
     await montar(registrosDoDia20);
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Registro apagado.')).toBeNull();
   });
 });
 

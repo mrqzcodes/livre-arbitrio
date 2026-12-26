@@ -2,6 +2,7 @@ import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ProvedorDeTema } from '../../../ui/tema';
 import {
+  AvisoDeApagado,
   definirAvisoDeApagado,
   limparAvisoDeApagado,
 } from '../../diario/aviso-de-apagado';
@@ -65,7 +66,12 @@ async function montar(tela: ReactElement) {
   document.body.appendChild(raiz);
   const react = createRoot(raiz);
   await act(async () => {
-    react.render(<ProvedorDeTema>{tela}</ProvedorDeTema>);
+    react.render(
+      <ProvedorDeTema>
+        {tela}
+        <AvisoDeApagado />
+      </ProvedorDeTema>,
+    );
   });
   await act(async () => {
     await new Promise((resolverPromessa) => setTimeout(resolverPromessa, 0));
@@ -110,7 +116,7 @@ describe.each(['light', 'dark'] as const)(
     });
     afterEach(() => limparAvisoDeApagado());
 
-    it('com aviso, o foco volta ao título e não vai ao painel', async () => {
+    it('com aviso, o foco volta ao título e não vai ao aviso', async () => {
       const { raiz, desmontar } = await montar(
         <TelaRegistroAberto
           id="v"
@@ -148,7 +154,7 @@ describe.each(['light', 'dark'] as const)(
       outro.focus();
       await perderFoco();
       await ganharFoco();
-      expect(raiz.querySelector('[role="status"]')).toBeNull();
+      expect(raiz.querySelector('[role="status"]')?.textContent).toBe('');
       expect(document.activeElement).toBe(outro);
       outro.remove();
       await desmontar();

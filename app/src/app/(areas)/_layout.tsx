@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Navigator, usePathname } from 'expo-router';
+import { AvisoDeApagado } from '../../telas/diario/aviso-de-apagado';
 import { idDoTituloAoLado } from '../../telas/registro-aberto/blocos';
 import {
   diarioDaRota,
@@ -55,6 +56,7 @@ function AreasComFolha() {
         rodape={celular && barra.porBaixo ? barraInferior.altura : 0}
         aoAssentar={barra.aoAssentar}
       />
+      <AvisoDeApagado />
     </EstruturaDeNavegacao>
   );
 }

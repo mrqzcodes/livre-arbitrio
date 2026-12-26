@@ -1,12 +1,7 @@
 import { diaDoCalendario } from '@livre-arbitrio/dominio';
-import { act, render, screen, within } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { ProvedorDeTema } from '../../../ui/tema';
-import {
-  AvisoDeApagado,
-  definirAvisoDeApagado,
-  limparAvisoDeApagado,
-} from '../aviso-de-apagado';
 import { RegistroNaLinha, trechoDoRegistro } from '../registro-na-linha';
 import { guardarPosicaoDaLista, posicaoDaLista } from '../posicao-da-lista';
 import { registroEm } from './fixtures';
@@ -26,7 +21,6 @@ beforeEach(() => {
     .mockReturnValue({ width: 390, height: 800, scale: 1, fontScale: 1 });
 });
 afterEach(() => {
-  limparAvisoDeApagado();
   jest.restoreAllMocks();
 });
 
@@ -162,27 +156,6 @@ describe('registro na lista', () => {
     expect(screen.getByRole('link').props.accessibilityLabel).toMatch(
       /Descanso · Calma\.$/,
     );
-  });
-});
-
-describe('painel de apagado', () => {
-  it('aparece como status com o texto e some quando a pessoa sai da tela', async () => {
-    await render(
-      <ProvedorDeTema>
-        <AvisoDeApagado />
-      </ProvedorDeTema>,
-    );
-    expect(screen.queryByRole('status')).toBeNull();
-    await act(async () => definirAvisoDeApagado('Escolha e retorno apagados.'));
-    expect(screen.getByRole('status')).toBeTruthy();
-    expect(screen.getByText('Escolha e retorno apagados.')).toBeTruthy();
-    await screen.unmount();
-    await render(
-      <ProvedorDeTema>
-        <AvisoDeApagado />
-      </ProvedorDeTema>,
-    );
-    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 

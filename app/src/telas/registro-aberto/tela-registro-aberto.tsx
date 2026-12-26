@@ -21,8 +21,8 @@ import {
   type Cores,
 } from '../../ui/tokens';
 import {
-  consumirAvisoDeApagado,
-  PainelDeAviso,
+  lerAvisoDoPedidoApagado,
+  limparAvisoDeApagado,
 } from '../diario/aviso-de-apagado';
 import { useRegistrosDoDiario } from '../diario/use-registros-do-diario';
 import {
@@ -52,7 +52,6 @@ import {
   useVoltar,
 } from './rotas';
 import {
-  avisoDoPedidoApagado,
   prazoAte,
   retornoEm,
   rotuloAguardando,
@@ -135,10 +134,9 @@ export function TelaRegistroAberto({
 }: Props) {
   const estilos = useEstilos();
   const roteador = useRouter();
-  // Aviso de depois de apagar o pedido (D-04): o painel não recebe foco (o
-  // foco vai ao título). Vem do painel global (padrão da MD-02) e é pego ao ganhar o foco:
-  // tanto na tela nova (sem histórico) quanto na que volta do histórico. Sai
-  // quando a tela perde o foco.
+  // Aviso de depois de apagar o pedido (D-04): o pop-up não recebe foco (o
+  // foco vai ao título). É lido ao ganhar o foco: tanto na tela nova (sem
+  // histórico) quanto na que volta do histórico. Sai quando a tela perde o foco.
   // Cada volta do histórico a esta tela lê as marcas do pedido de novo.
   const [leituras, definirLeituras] = useState(0);
   const primeiroFoco = useRef(true);
@@ -154,8 +152,11 @@ export function TelaRegistroAberto({
     useCallback(() => {
       if (primeiroFoco.current) primeiroFoco.current = false;
       else definirLeituras((leituraAtual) => leituraAtual + 1);
-      definirAviso(consumirAvisoDeApagado(avisoDoPedidoApagado));
-      return () => definirAviso(null);
+      definirAviso(lerAvisoDoPedidoApagado());
+      return () => {
+        definirAviso(null);
+        limparAvisoDeApagado();
+      };
     }, []),
   );
   const ausente = leitura.estado === 'ausente';
@@ -172,7 +173,6 @@ export function TelaRegistroAberto({
   const { aberto } = leitura;
   return (
     <View style={estilos.pagina}>
-      {aviso ? <PainelDeAviso texto={aviso} /> : null}
       <BotaoVoltar aoPressionar={voltar} />
       <CabecalhoDoRegistro registro={aberto.dados.registro} refocar={aviso} />
       <CorpoDoRegistro aberto={aberto} origem={origem} via={via} />

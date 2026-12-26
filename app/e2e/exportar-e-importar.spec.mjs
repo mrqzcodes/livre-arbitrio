@@ -76,7 +76,10 @@ test('exportar, apagar o diário, importar o arquivo e repetir a importação se
         .click(),
     ]);
     await seletor.setFiles(caminhoDoArquivo);
-    await expect(pagina.getByRole('status')).toContainText(
+    // A outra região é a do aviso de apagado, vazia (VF-25).
+    await expect(
+      pagina.getByRole('status').filter({ hasText: 'Importação' }),
+    ).toContainText(
       `Importação concluída Entraram ${contagens.entraram} Já estavam no diário ${contagens.jaEstavam} Recusados 0`,
       { useInnerText: true },
     );

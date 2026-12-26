@@ -195,9 +195,10 @@ for (const [largura, altura] of [
     await pagina
       .getByRole('button', { name: /^Apagar (registro|escolha|retorno)/ })
       .click();
+    // Antes do resto: o aviso some sozinho (VF-25).
+    await expect(pagina.getByRole('status')).toContainText(/apagad/);
     await conferirPosicao(antes.rolagem);
     await expect(pagina.locator(`a[href="${antes.endereco}"]`)).toHaveCount(0);
-    await expect(pagina.getByRole('status')).toContainText(/apagad/);
   });
 
 test('Tab passa do que estava desenhado ao abrir, sem pular cartão nem perder o foco, e Shift+Tab refaz o caminho', async ({

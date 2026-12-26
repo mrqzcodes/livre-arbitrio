@@ -57,7 +57,7 @@ export function PortaoDasBoasVindas({
     if (!navegadorPronto) return;
     if (caminho === rotaDoDiario) {
       definirFase('passar');
-      // "Começar" sumiu com o foco, e a área só aparece agora.
+      // "Começar" levou o foco com ele.
       focarTituloSeFocoPerdido();
     } else if (!navegou.current) {
       navegou.current = true;

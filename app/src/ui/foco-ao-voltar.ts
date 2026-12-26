@@ -91,17 +91,20 @@ export function devolverFocoAQuemAbriu(): () => void {
   return focarTituloSeFocoPerdido();
 }
 
-// O controle que tem o foco pode sumir da tela por uma mudança que não é da pessoa
-// (o retorno respondido em outra aba): o navegador deixa o foco no body. Ele vai ao
-// título da região em que o controle estava ou, sem ela, ao da tela (VF-23).
+// O controle que tem o foco pode sumir de uma tela que continua aberta (o retorno
+// respondido em outra aba): o navegador deixa o foco no body. Ele vai ao título da
+// região em que o controle estava ou, sem ela, ao da tela (VF-23). Se a tela inteira
+// trocou, quem cuida do foco é quem a trocou.
 export function useFocoDeQuemSome() {
   useEffect(() => {
     if (typeof MutationObserver === 'undefined') return;
     let focado: Element | null = null;
-    let titulo: string | undefined;
+    let regiao: string | undefined;
+    let tituloDaTela: Element | undefined;
     const aoFocar = ({ target: alvo }: FocusEvent) => {
       focado = alvo as Element;
-      titulo = tituloDaRegiao(focado);
+      regiao = tituloDaRegiao(focado);
+      tituloDaTela = daTela('h1');
     };
     // Quem tirou o foco do controle foi a pessoa (um toque no fundo da página): não há
     // o que devolver. Ao sumir, o controle também pode receber `focusout`, ainda na
@@ -115,10 +118,10 @@ export function useFocoDeQuemSome() {
       if (!focado || focado.isConnected) return;
       focado = null;
       if (!focoPerdido(document.activeElement)) return;
-      // A região continua na tela: antes de pintar, para o leitor de tela receber só
-      // o título. Sem ela, a tela seguinte ainda pode estar chegando.
-      if (titulo && daTela(titulo)) focarTituloDaTela(titulo);
-      else focarTituloSeFocoPerdido();
+      // Na região, antes de pintar, para o leitor de tela receber só o título. Na tela,
+      // no quadro seguinte: um diálogo que fecha ainda devolve o foco a quem o abriu.
+      if (regiao && daTela(regiao)) focarTituloDaTela(regiao);
+      else if (daTela('h1') === tituloDaTela) focarTituloSeFocoPerdido();
     });
     document.addEventListener('focusin', aoFocar);
     document.addEventListener('focusout', aoDesfocar);

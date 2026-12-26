@@ -210,6 +210,14 @@ describe('useFocoDeQuemSome', () => {
     expect(document.activeElement?.tagName).toBe('H1');
   });
 
+  it('a tela inteira troca: o foco é de quem a trocou, que pode querer outro título', async () => {
+    elemento('pedido').focus();
+    document.querySelector('main')!.outerHTML =
+      '<main role="main"><h1>Evolução</h1></main>';
+    await passar();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('o navegador avisa do foco perdido enquanto tira o controle: o título o recebe do mesmo jeito', async () => {
     // O Chromium manda `focusout` com o controle ainda na página; o jsdom, não.
     elemento('pedido').focus();

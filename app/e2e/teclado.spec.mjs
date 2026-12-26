@@ -236,6 +236,11 @@ test.describe('computador', () => {
     const cartao = pagina.getByRole('link', {
       name: 'Escolha · 15h00. Decidi caminhar todo dia.',
     });
+    // Enquanto abre o espaço dele na lista, o registro ainda não recebe o foco.
+    await expect(cartao).toBeVisible();
+    await expect(
+      pagina.locator('[data-testid="registro-que-chega"][inert]'),
+    ).toHaveCount(0);
     await pagina.getByRole('radio', { name: 'Lista' }).focus();
     await pagina.keyboard.press('Tab');
     await expect(cartao).toBeFocused();
@@ -341,7 +346,7 @@ test.describe('computador', () => {
 test('depois de "Começar", o foco vai ao título de Meu diário', async ({
   page: pagina,
 }) => {
-  await pagina.goto('/pilares');
+  await pagina.goto('/');
   await pagina.getByRole('button', { name: 'Começar' }).focus();
   await pagina.keyboard.press('Enter');
   await expect(pagina).toHaveURL(/\/meu-diario$/);

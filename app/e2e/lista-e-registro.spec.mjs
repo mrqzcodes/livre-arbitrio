@@ -345,8 +345,8 @@ for (const largura of [390, 1280])
     expect(new Set(ida).size).toBe(toques);
     const volta = await segurar(comShift);
     expect(volta.slice(0, -1)).toEqual(ida.slice(0, -1).reverse());
-    // Só o que está perto da tela e do foco está desenhado.
-    expect(await linhasDe(pagina).count()).toBeLessThan(100);
+    // Só o que está perto da tela e do foco fica desenhado.
+    await expect.poll(() => linhasDe(pagina).count()).toBeLessThan(100);
   });
 
 test.describe('o registro ao lado troca com o foco dentro dele', () => {

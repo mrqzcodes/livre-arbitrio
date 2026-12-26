@@ -59,8 +59,9 @@ beforeEach(() => {
 });
 
 const abrirEm = async (initialUrl: string) => {
-  await renderRouter('./src/app', { initialUrl });
+  const tela = await renderRouter('./src/app', { initialUrl });
   await act(async () => {});
+  return tela;
 };
 const lista = () => screen.queryByTestId('lista-do-diario');
 const coluna = () => screen.queryByTestId('registro-ao-lado');
@@ -104,6 +105,19 @@ describe('três colunas, a partir de 1.200 px', () => {
 
     expect(lista()).toBe(listaDoComeco);
     expect(mockObservar).toHaveBeenCalledTimes(leituras);
+  });
+
+  it('tocar no registro que já está no endereço não navega de novo', async () => {
+    const { getRouterState: rotas } = await abrirEm('/meu-diario');
+    // Sem escolha, o primeiro está aberto ao lado, mas o endereço é o da lista.
+    await escolher('Almocei com calma.');
+    expect(screen).toHaveSearchParams(enderecoDe(vivencia));
+    const antes = rotas();
+    await escolher('Almocei com calma.');
+    expect(rotas()).toBe(antes);
+    expect(aoLado()).toBe('Vivência');
+    await voltarNoHistorico();
+    expect(screen).toHavePathname('/meu-diario');
   });
 
   it('o menu continua marcando Meu diário, e só ele', async () => {

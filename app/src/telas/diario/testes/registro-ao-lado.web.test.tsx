@@ -300,12 +300,12 @@ describe('trocar de registro', () => {
     expect(todos.map(({ registro: { id } }) => linha(id))).toEqual(antes);
     expect(observarRegistros).toHaveBeenCalledTimes(leituras);
     expect(listarMarcas).toHaveBeenCalledTimes(leiturasDasMarcas);
-    // O terceiro é o cartão da escolha, no registro que abriu. Só o que está aberto
-    // não vira outro passo do histórico.
+    // O terceiro é o cartão da escolha, no registro que abriu. Cada um que se abre é um
+    // passo do histórico.
     expect(mockLinks.mock.calls).toEqual(
       expect.arrayContaining([
         ['vivencia', true],
-        ['retorno', false],
+        ['retorno', true],
         ['escolha', true],
       ]),
     );

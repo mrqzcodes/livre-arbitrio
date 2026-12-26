@@ -417,6 +417,7 @@ export function TelaDoDiario({
               : undefined
           }
           atual={item.dados.registro.id === idAoLado}
+          noEndereco={item.dados.registro.id === pedidoNoEndereco}
           letrasDoTrecho={
             ladoALado ? diario.ladoALado.letrasDoTrecho : undefined
           }
@@ -430,7 +431,16 @@ export function TelaDoDiario({
         linha
       );
     },
-    [origem, abrindo, ligacoes, novos, registros, idAoLado, ladoALado],
+    [
+      origem,
+      abrindo,
+      ligacoes,
+      novos,
+      registros,
+      idAoLado,
+      pedidoNoEndereco,
+      ladoALado,
+    ],
   );
 
   const rolar = useCallback(

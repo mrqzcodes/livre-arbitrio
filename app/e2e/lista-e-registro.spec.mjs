@@ -134,10 +134,6 @@ test('escolher vários, com a lista rolada: ela não sai do lugar nem perde o fo
   for (const ordem of [0, 2, 1]) {
     const linha = await linhaAVista(pagina, ordem);
     const endereco = await enderecoDe(linha);
-    // Escolher de novo o que já está aberto não é outro passo. O roteador regrava o
-    // endereço logo depois: voltar antes disso o poria no passo errado, e o registro
-    // seguinte, que espera a vez, garante que já foi.
-    if (visitados.length === 2) await atualDe(pagina).click();
     await linha.click();
     await conferirAoLado(pagina, endereco);
     await expect(pagina).toHaveURL(endereco);
@@ -149,6 +145,8 @@ test('escolher vários, com a lista rolada: ela não sai do lugar nem perde o fo
     expect(await rolagemDe(listaDe(pagina))).toBe(posicao);
     visitados.push(endereco);
   }
+  // Escolher de novo o que já está aberto não é outro passo, nem com o voltar logo depois.
+  await atualDe(pagina).click();
   await pagina.goBack();
   await conferirAoLado(pagina, visitados[1]);
   await pagina.goBack();
@@ -170,6 +168,39 @@ test('escolher vários, com a lista rolada: ela não sai do lugar nem perde o fo
           document.querySelector('[data-testid="baterias-do-topo"]'),
     ),
   ).toBe(true);
+});
+
+test('o registro já aberto não regrava o histórico, e com Ctrl abre em outra aba', async ({
+  page: pagina,
+}) => {
+  await abrirODiario(pagina, 1280);
+  await linhasDe(pagina).nth(1).click();
+  await expect(pagina).toHaveURL(/\/registro\?id=/);
+  const endereco = caminhoDa(pagina);
+  await pagina.evaluate(() => {
+    window.__gravacoes = 0;
+    for (const metodo of ['pushState', 'replaceState']) {
+      const original = history[metodo].bind(history);
+      history[metodo] = (...dados) => {
+        window.__gravacoes += 1;
+        original(...dados);
+      };
+    }
+  });
+  const gravacoes = () => pagina.evaluate(() => window.__gravacoes);
+  await atualDe(pagina).click();
+  await expect(atualDe(pagina)).toBeFocused();
+  await atualDe(pagina).press('Enter');
+  expect(await gravacoes()).toBe(0);
+  await conferirAoLado(pagina, endereco);
+
+  const outraAba = pagina.context().waitForEvent('page');
+  await atualDe(pagina).click({ modifiers: ['ControlOrMeta'] });
+  await expect(await outraAba).toHaveURL(endereco);
+  expect(await gravacoes()).toBe(0);
+  // Outro registro grava: a contagem funciona.
+  await linhasDe(pagina).nth(2).click();
+  await expect.poll(gravacoes).toBe(1);
 });
 
 test('a coluna rola sozinha, e outro registro nela começa do alto', async ({

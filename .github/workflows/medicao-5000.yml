@@ -32,7 +32,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
         working-directory: app
       - run: node scripts/gerar-registros-ficticios.mjs
       - run: node scripts/gerar-registros-ficticios.mjs registros-controle.json 20

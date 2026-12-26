@@ -170,6 +170,36 @@ test('escolher vários, com a lista rolada: ela não sai do lugar nem perde o fo
   ).toBe(true);
 });
 
+// Com a página ocupada, o toque e o "voltar" chegam juntos: o navegador já mudou de passo
+// quando o roteador gravaria o endereço (BUG-02). Com outro registro, o caso é um limite
+// aceito na #317.
+test('tocar no registro já aberto e voltar na mesma hora: o endereço é o do registro ao lado, e o histórico continua certo', async ({
+  page: pagina,
+}) => {
+  await abrirODiario(pagina, 1280);
+  const enderecos = [];
+  for (const ordem of [1, 2]) {
+    enderecos.push(await enderecoDe(linhasDe(pagina).nth(ordem)));
+    await linhasDe(pagina).nth(ordem).click();
+    await expect(pagina).toHaveURL(enderecos.at(-1));
+  }
+  await atualDe(pagina).evaluate((linha) => {
+    history.back();
+    const liberaEm = performance.now() + 50;
+    while (performance.now() < liberaEm);
+    linha.click();
+  });
+  await conferirAoLado(pagina, enderecos[0]);
+  await expect(pagina).toHaveURL(enderecos[0]);
+
+  await pagina.goForward();
+  await conferirAoLado(pagina, enderecos[1]);
+  await expect(pagina).toHaveURL(enderecos[1]);
+  await pagina.goBack();
+  await pagina.goBack();
+  await expect(pagina).toHaveURL(/\/meu-diario$/);
+});
+
 test('o registro já aberto não regrava o histórico, e com Ctrl abre em outra aba', async ({
   page: pagina,
 }) => {
